@@ -266,10 +266,9 @@
       />
     </p>
   {/if}
-  <p>
-    {signalKeys.map((key) => label(key) + ': ' + a.signal_word_counts![key]).join(' · ')}.
-    Restricted-use flag Yes: {a.restricted_use_products ?? 'Unknown'}.
-  </p>
+  {#if !ready || !signalKeys.length}<p>
+      Restricted-use flag Yes: {a.restricted_use_products ?? 'Unknown'}.
+    </p>{/if}
   <p>
     Signal words and restricted-use flags refresh from each product’s own EPA row. Current label
     contents are not automatically extracted. FRAC/IRAC references and the fact sheet have a

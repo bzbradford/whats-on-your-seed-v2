@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, flushSync } from 'svelte';
   import { getApp } from '../lib/context';
   import { count } from '../lib/format';
   import {
@@ -24,6 +24,28 @@
   const countText = $derived(
     query.trim() ? `${shown} of ${count(GLOSSARY_SIZE, 'term')}` : count(GLOSSARY_SIZE, 'term'),
   );
+
+  // Printing shows every term: the filter is cleared while printing, then restored.
+  $effect(() => {
+    let saved = '';
+    const before = () => {
+      saved = query;
+      if (saved) {
+        query = '';
+        flushSync();
+      }
+    };
+    const after = () => {
+      if (saved) query = saved;
+      saved = '';
+    };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  });
 
   $effect(() => {
     if (!query.trim()) return;
