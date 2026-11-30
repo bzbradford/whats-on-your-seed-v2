@@ -427,6 +427,16 @@ describe('AppState URL state', () => {
     expect(app.filters.sites).toEqual(['Wheat (seed treatment)']);
   });
 
+  it('showProducts clears the other filters and applies the patch', async () => {
+    const { app } = await startedAt('?crop=wheat&tab=guide');
+    await app.showProducts({ frac: ['4'] });
+    flushSync();
+    expect(app.view).toBe('products');
+    expect(app.filters.sites).toEqual([]);
+    expect(app.filters.frac).toEqual(['4']);
+    expect(app.result.products.length).toBeGreaterThan(0);
+  });
+
   it('"show these products" from another tab pushes a products entry', async () => {
     const { app, history } = await startedAt('?tab=ingredients');
     await app.showIngredientProducts('Thiram');

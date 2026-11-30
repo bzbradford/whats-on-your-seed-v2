@@ -418,13 +418,13 @@ export class AppState {
   #leaveDialogEntry = false;
 
   /**
-   * "Show these products": the products tab filtered to one ingredient, every other filter
-   * cleared (so the count matches the ingredient's product count). From a dialog, the
+   * "Show these products": the Explore tab with every filter cleared, then `patch`
+   * applied (so the count matches what the caller described), e.g. `{ frac: ['4'] }` from
+   * a guide table or `{ ingredient: [...] }` from an ingredient. From a dialog, the
    * dialog's history entry is replaced rather than stepped back over.
    */
-  async showIngredientProducts(name: string): Promise<void> {
-    const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
-    this.filters = { ...resetFilters(this.filters, this.catalog), ingredient: [display] };
+  async showProducts(patch: Partial<Filters>): Promise<void> {
+    this.filters = { ...resetFilters(this.filters, this.catalog), ...patch };
     this.page = 1;
     if (this.dialog) {
       this.#leaveDialogEntry = true;
@@ -432,6 +432,12 @@ export class AppState {
     }
     await this.goTo('products');
     focusById('count', { preventScroll: true });
+  }
+
+  /** The Explore tab filtered to one ingredient (by any spelling). */
+  showIngredientProducts(name: string): Promise<void> {
+    const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
+    return this.showProducts({ ingredient: [display] });
   }
 
   openDialog(content: Exclude<DialogContent, null>): void {
