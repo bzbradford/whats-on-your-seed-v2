@@ -4,7 +4,14 @@
 
 import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName } from './ingredient-names';
-import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
+import {
+  compareMoaCodes,
+  moaGroups,
+  moaLabel,
+  ref,
+  signalKey,
+  type ReferenceMap,
+} from './product-facts';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
@@ -301,8 +308,16 @@ export const SIGNAL_LABELS: Record<string, string> = {
   NOT_SUPPLIED: 'Not supplied / needs review',
 };
 
-/** How a value reads in its filter's option list ("None reported by EPA"). */
-export function optionLabel(field: ListFilter, value: string): string {
+/**
+ * How a value reads in its filter's option list ("None reported by EPA"; FRAC / IRAC
+ * codes with their group names from the reviewed reference, "4A · Neonicotinoids").
+ */
+export function optionLabel(
+  field: ListFilter,
+  value: string,
+  reference: ReferenceMap = {},
+): string {
+  if (field === 'frac' || field === 'irac') return moaLabel(reference, field, value);
   if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
   if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
   if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;

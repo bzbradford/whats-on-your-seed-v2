@@ -17,6 +17,7 @@ import {
   familySites,
   toggleFilterValues,
   valueLabel,
+  optionLabel,
   type Filters,
 } from '../../src/lib/filters';
 import { norm } from '../../src/lib/format';
@@ -305,6 +306,14 @@ describe('result summary', () => {
     expect(selectionSummary(['Syngenta Crop Protection, Llc'], 'All')).toBe(
       'Syngenta Crop Protection, Llc',
     );
+  });
+
+  it('labels FRAC / IRAC options with their group names (chips stay short)', () => {
+    const reference = catalog.ingredient_reference;
+    expect(optionLabel('frac', '3', reference)).toBe('3 · DMI');
+    expect(optionLabel('irac', '4A', reference)).toBe('4A · Neonicotinoids');
+    expect(optionLabel('signal', 'NONE', reference)).toBe('None reported by EPA');
+    expect(valueLabel('irac', '4A')).toBe('IRAC 4A');
   });
 
   it('labels each value of a list filter for its chip', () => {

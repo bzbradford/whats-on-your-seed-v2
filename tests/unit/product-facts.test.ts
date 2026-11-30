@@ -5,6 +5,8 @@ import {
   epaSpelling,
   groupText,
   moaGroups,
+  moaLabel,
+  moaName,
   quality,
   ref,
   shownIngredientCount,
@@ -21,6 +23,30 @@ const catalog = fixtureCatalog();
 const reference = catalog.ingredient_reference;
 const product = (id: string) => catalog.products.find((p) => p.id === id)!;
 const withSafety = (safety: Product['safety']) => ({ ...product('100-1508'), safety }) as Product;
+
+describe('FRAC / IRAC group labels (one source for both tabs)', () => {
+  it('names a group from the reviewed reference, without "fungicides" / "insecticides"', () => {
+    expect(moaLabel(reference, 'frac', '3')).toBe('3 · DMI');
+    expect(moaLabel(reference, 'irac', '4A')).toBe('4A · Neonicotinoids');
+    expect(moaName(reference, 'frac', '7')).toBe('SDHI');
+    expect(moaName(reference, 'frac', 'M03')).toBe('Dithiocarbamates');
+  });
+
+  it('falls back to the bare code', () => {
+    expect(moaLabel(reference, 'frac', '999')).toBe('999');
+    expect(moaLabel({}, 'irac', '4A')).toBe('4A');
+    // The scheme matters: IRAC 3A is not FRAC 3A.
+    expect(moaName(reference, 'frac', '4A')).toBe('');
+  });
+
+  it('joins the names of several groups sharing a code, A–Z', () => {
+    const two = {
+      a: { ...reference['thiram'], frac_code: '9', classification: 'Beta fungicides; x' },
+      b: { ...reference['thiram'], frac_code: '9', classification: 'Alpha; y' },
+    };
+    expect(moaLabel(two, 'frac', '9')).toBe('9 · Alpha / Beta');
+  });
+});
 
 describe('ingredient classification', () => {
   it('looks up the reviewed reference by normalised name', () => {

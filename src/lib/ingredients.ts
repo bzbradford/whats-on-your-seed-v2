@@ -16,7 +16,15 @@ import { DATA_USE_NOTICE, toCsv } from './csv';
 import { matchesQuery } from './filters';
 import { count, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName, traitProteins } from './ingredient-names';
-import { compareMoaCodes, ingredientPurposes, productsWithIngredient, ref } from './product-facts';
+import {
+  chemicalGroup,
+  compareMoaCodes,
+  ingredientPurposes,
+  moaGroupName,
+  moaLabel,
+  productsWithIngredient,
+  ref,
+} from './product-facts';
 import type { Catalog, IngredientReference, IngredientTypeName, Product } from './types';
 
 export interface IngredientEntry {
@@ -236,19 +244,7 @@ export function resetIngredientFilters(
   return { ...emptyIngredientFilters(), sort: f.sort, group: f.group };
 }
 
-/** The chemical group of a classification: the part before "; " ("SDHI fungicides"). */
-export function chemicalGroup(classification: string): string {
-  return classification.split(';')[0].trim();
-}
-
-/**
- * The name of an ingredient's FRAC / IRAC group for its tag: the chemical group without
- * a trailing "fungicides" / "insecticides" ("SDHI fungicides; …" → "SDHI").
- */
-export function moaGroupName(classification: string): string {
-  const group = chemicalGroup(classification);
-  return group.replace(/\s+(?:fungicides|insecticides)$/i, '') || group;
-}
+export { chemicalGroup, moaGroupName };
 
 /** An entry's FRAC or IRAC code, as a filter field and value, or null. */
 export function moaCode(
@@ -569,8 +565,8 @@ export function ingredientFilterOptions(catalog: Catalog): IngredientOptions {
 }
 
 /**
- * How an option reads in its list: FRAC / IRAC codes with their chemical groups
- * ("3 · DMI fungicides"), crops by their short site name, review states in words.
+ * How an option reads in its list: FRAC / IRAC codes with their group names
+ * (`moaLabel`: "3 · DMI"), crops by their short site name, review states in words.
  */
 export function ingredientOptionLabel(
   catalog: Catalog,
@@ -579,14 +575,8 @@ export function ingredientOptionLabel(
 ): string {
   if (field === 'review') return REVIEW_LABELS[value as ReviewValue] ?? value;
   if (field === 'sites') return shortSite(value);
-  if (field === 'frac' || field === 'irac') {
-    const groups = aToZ(
-      ingredientEntries(catalog)
-        .filter((e) => e.info[`${field}_code`] === value)
-        .map((e) => chemicalGroup(e.info.classification)),
-    );
-    return groups.length ? `${value} · ${groups.join(' / ')}` : value;
-  }
+  if (field === 'frac' || field === 'irac')
+    return moaLabel(catalog.ingredient_reference || {}, field, value);
   return value;
 }
 

@@ -75,8 +75,9 @@
   function choices(field: ListFilter): MultiOption[] {
     return allOptions[field].map((value) => ({
       value,
-      label: optionLabel(field, value),
+      label: optionLabel(field, value, app.catalog.ingredient_reference),
       ...(field === 'sites' && { short: shortSite(value) }),
+      ...((field === 'frac' || field === 'irac') && { short: value }),
       ...(ready && { count: app.facets[field].get(value) ?? 0 }),
     }));
   }

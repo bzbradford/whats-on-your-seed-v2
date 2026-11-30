@@ -153,7 +153,7 @@ describe('ingredient filters', () => {
     expect(o.frac.slice(0, 3)).toEqual(['1', '2', '3']);
     expect(o.review).toEqual(['reviewed', 'awaiting']);
     expect(o.sites.every((s) => catalog.scope.sites.includes(s))).toBe(true);
-    expect(ingredientOptionLabel(catalog, 'frac', '3')).toBe('3 · DMI fungicides');
+    expect(ingredientOptionLabel(catalog, 'frac', '3')).toBe('3 · DMI');
     expect(ingredientOptionLabel(catalog, 'sites', SOY)).toBe('Soybeans');
     expect(ingredientOptionLabel(catalog, 'review', 'awaiting')).toBe('Awaiting review');
   });

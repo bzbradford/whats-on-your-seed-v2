@@ -62,9 +62,7 @@ test.describe('ingredient guide controls', () => {
     await expect(page.locator('#ingredient-applied .chip')).toHaveText(['Insecticide×']);
     // FRAC options name their chemical group, and narrow by the other filters (none left).
     await page.locator('#ig-frac').click();
-    await expect(page.getByRole('option', { name: counted('3 · DMI fungicides') })).toHaveText(
-      /\(0\)/,
-    );
+    await expect(page.getByRole('option', { name: counted('3 · DMI') })).toHaveText(/\(0\)/);
     await page.keyboard.press('Escape');
     // × clears just that filter and returns focus to it.
     await page.locator('#ig-purpose-clear').click();
@@ -72,7 +70,7 @@ test.describe('ingredient guide controls', () => {
     await expect(page.locator('#ig-purpose')).not.toHaveClass(/active/);
     expect(await total(page)).toBe(all);
     // Chips remove their value; Reset clears everything and focuses the search.
-    await pick(page, 'ig-frac', '3 · DMI fungicides', '11 · QoI fungicides');
+    await pick(page, 'ig-frac', '3 · DMI', '11 · QoI');
     await page.locator('#ingredient-search').fill('azole');
     await expect(page.locator('#ingredient-applied .chip')).toHaveCount(3);
     await page.getByRole('button', { name: 'Remove filter: FRAC 11' }).click();
