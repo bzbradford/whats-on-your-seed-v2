@@ -66,6 +66,20 @@ def changes_between(old, new):
 
 
 # Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
+# Per-record changes kept in an update-history entry. The UI shows only the counts, and
+# the file is polled and embedded in the standalone build; git history of public/data/
+# has the full diff.
+MAX_HISTORY_RECORDS = 100
+
+
+def history_records(changes):
+    """The first MAX_HISTORY_RECORDS changes, plus how many were left out (if any)."""
+    kept = {'records': changes[:MAX_HISTORY_RECORDS]}
+    if len(changes) > MAX_HISTORY_RECORDS:
+        kept['records_omitted'] = len(changes) - MAX_HISTORY_RECORDS
+    return kept
+
+
 DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
 
 
@@ -243,7 +257,7 @@ def run(args):
             'workbook_created': candidate['meta']['source_snapshot_date'],
             'workbook_sha256': candidate['meta']['audit']['sha256'],
             'counts': counts,
-            'records': changes,
+            **history_records(changes),
         }
         history['updates'] = ([entry] + history['updates'])[:52]
         candidate['meta']['last_update_summary'] = counts

@@ -357,3 +357,23 @@ class ScheduledTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HistoryRecordsTest(unittest.TestCase):
+    def test_keeps_small_change_lists_whole(self):
+        from scheduled_update import history_records
+
+        changes = [
+            {'registration_number': str(i), 'action': 'changed', 'fields': []} for i in range(3)
+        ]
+        self.assertEqual(history_records(changes), {'records': changes})
+
+    def test_caps_long_change_lists_and_counts_the_rest(self):
+        from scheduled_update import MAX_HISTORY_RECORDS, history_records
+
+        changes = [
+            {'registration_number': str(i), 'action': 'changed', 'fields': []} for i in range(880)
+        ]
+        kept = history_records(changes)
+        self.assertEqual(kept['records'], changes[:MAX_HISTORY_RECORDS])
+        self.assertEqual(kept['records_omitted'], 880 - MAX_HISTORY_RECORDS)

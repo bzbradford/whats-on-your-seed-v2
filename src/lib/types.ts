@@ -289,6 +289,8 @@ export interface UpdateHistoryEntry {
     action: 'added' | 'changed' | 'removed';
     fields: string[];
   }[];
+  /** Changes left out of `records` (the pipeline keeps the first 100). */
+  records_omitted?: number;
 }
 
 /** public/data/update-history.json */
