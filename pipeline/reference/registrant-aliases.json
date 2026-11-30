@@ -1,0 +1,4 @@
+{
+  "_about": "Hand-reviewed registrant groups (pipeline/names.py). Each entry lists raw EPA COMPANY_NAME spellings (matched case- and punctuation-insensitively) that are shown under one display name, with the reason. Only add a merge when the spellings are the same company; different legal entities (a subsidiary, a d/b/a trade name, a seeds vs. crop-protection arm) stay separate unless reviewed. Run `uv run python name_audit.py` for candidates. A forced data run is needed to republish (see CLAUDE.md).",
+  "registrants": []
+}

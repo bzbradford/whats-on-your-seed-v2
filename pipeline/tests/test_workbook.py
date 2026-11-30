@@ -210,6 +210,25 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(a['active_matching_site_rows'], 2)
         self.assertEqual(len(a['excluded_records']), 1)
 
+    def test_display_names_keep_the_epa_values(self):
+        p, _ = self.parse(
+            [
+                record(PRODUCT_NAME='Maxim 4fs ', COMPANY_NAME='Albaugh, Llc.'),
+                record(REG_NUM='100-2', PRODUCT_NAME='Apron Xl', COMPANY_NAME='Albaugh, Llc'),
+                record(REG_NUM='100-3', COMPANY_NAME=''),
+            ]
+        )
+        byid = {x['id']: x for x in p}
+        self.assertEqual(byid['100-1']['name'], 'Maxim 4FS')
+        self.assertEqual(byid['100-1']['name_raw'], 'Maxim 4fs ')
+        self.assertEqual(byid['100-1']['registrant'], 'Albaugh, LLC')
+        self.assertEqual(byid['100-1']['registrant_raw'], 'Albaugh, Llc.')
+        self.assertEqual(byid['100-2']['registrant'], 'Albaugh, LLC')
+        self.assertEqual(byid['100-3']['registrant'], 'Not supplied')
+        self.assertEqual(byid['100-3']['registrant_raw'], '')
+        # Sorted by the display name.
+        self.assertEqual([x['id'] for x in p], ['100-2', '100-1', '100-3'])
+
     def test_edible_soybeans_comma_and_no_group_expansion(self):
         self.assertEqual(
             selected_sites('Soybeans, Edible (Seed and Pod Vegetable) (Seed Treatment), '),

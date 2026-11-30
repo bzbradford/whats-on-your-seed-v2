@@ -218,6 +218,28 @@ class ScheduledTests(unittest.TestCase):
                     'Reference or scope changes published; source data unchanged.',
                 )
 
+    def test_name_cleaning_is_not_new_source_data(self):
+        self.candidate = copy.deepcopy(self.catalog)
+        for p in self.candidate['products']:
+            p['name_raw'], p['registrant_raw'] = p['name'], p['registrant']
+            p['name'], p['registrant'] = p['name'].upper(), p['registrant'].upper()
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['name_cleaning'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'reference_updated')
+        self.assertEqual(status['publication_reasons'], ['name_cleaning'])
+        self.assertEqual(
+            status['message'], 'Name display cleaning published; source data unchanged.'
+        )
+        self.assertEqual(status['changes']['changed'], len(self.catalog['products']))
+        # EPA renaming a product is a source change, cleaned or not.
+        published = json.loads(self.out.read_text())
+        renamed = copy.deepcopy(published)
+        renamed['products'][0]['name_raw'] += ' revised'
+        self.assertEqual(publication_reasons(published, renamed), ['product_records'])
+        recased = copy.deepcopy(published)
+        recased['products'][0]['registrant'] = 'Reviewed display name'
+        self.assertEqual(publication_reasons(published, recased), ['name_cleaning'])
+
     def test_mode_and_provider_bookkeeping_are_metadata_publications(self):
         for key in ('mode', 'greenbook', 'cdms'):
             with self.subTest(key=key):
