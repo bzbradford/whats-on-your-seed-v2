@@ -57,6 +57,20 @@ jobs:
             echo 'No changes to publish.'
           fi
 
+      # Report only: possible duplicate or near-duplicate names for manual review
+      # (pipeline/name_audit.py), shown on the run's summary page. Never blocks.
+      - name: Name audit (report only)
+        if: steps.diff.outputs.changed == 'true'
+        continue-on-error: true
+        working-directory: pipeline
+        run: |
+          {
+            echo '## Name audit (report only)'
+            echo '```'
+            uv run python name_audit.py
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Validate the new data against the pipeline tests and the full web app
       # (unit, build, e2e) before anything is published.
       - name: Validate the updated catalog
