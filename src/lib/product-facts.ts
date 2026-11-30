@@ -109,6 +109,21 @@ export function productsWithIngredient(products: Product[], name: string): Produ
   return products.filter((p) => p.ingredients.some((i: Ingredient) => norm(i.name) === n));
 }
 
+// eslint-disable-next-line no-control-regex -- EPA has a few stray C0/C1 bytes
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+
+/**
+ * EPA's own spelling of a display name, when the pipeline changed more than casing,
+ * spacing or a legal-suffix period: a reviewed typo correction ("Monsnato'S" shown as
+ * "Monsanto's") or punctuation. Null when they read the same or EPA left it blank.
+ */
+export function epaSpelling(shown: string, raw: string | undefined): string | null {
+  const plain = (s: string) => s.replace(CONTROL, '').replace(/\s+/g, ' ').trim();
+  const key = (s: string) => plain(s).toLowerCase().replace(/[\s.]/g, '');
+  if (!raw || !plain(raw)) return null;
+  return key(raw) === key(shown) ? null : plain(raw);
+}
+
 /** Warning shown at the top of the product dialog. */
 export function detailWarning(p: Product): string {
   let warning = p.notes || '';

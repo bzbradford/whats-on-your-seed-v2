@@ -2,7 +2,14 @@
   import { getApp } from '../lib/context';
   import { fmt } from '../lib/format';
   import { EPA_LABEL_SEARCH, labelAccess, workbookLabelFile } from '../lib/labels';
-  import { coverageText, detailWarning, recordTypeText, ref, rupText } from '../lib/product-facts';
+  import {
+    coverageText,
+    detailWarning,
+    epaSpelling,
+    recordTypeText,
+    ref,
+    rupText,
+  } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import Icon from './Icon.svelte';
@@ -15,6 +22,8 @@
   const warning = $derived(detailWarning(p));
   const x = $derived(labelAccess(p));
   const workbookLabel = $derived(workbookLabelFile(p));
+  const epaName = $derived(epaSpelling(p.name, p.name_raw));
+  const epaRegistrant = $derived(epaSpelling(p.registrant, p.registrant_raw));
   const docLabel = (type: string) =>
     type === 'sds'
       ? 'Safety data sheet'
@@ -161,6 +170,10 @@
       <dd>{p.registration_number}</dd>
       <dt>Registrant / manufacturer</dt>
       <dd>{p.registrant}</dd>
+      {#if epaName}<dt>EPA lists the name as</dt>
+        <dd class="epa-spelling">{epaName}</dd>{/if}
+      {#if epaRegistrant}<dt>EPA lists the registrant as</dt>
+        <dd class="epa-spelling">{epaRegistrant}</dd>{/if}
       <dt>Record type</dt>
       <dd>{recordTypeText(p.record_type)}</dd>
       <dt>Ingredient basis</dt>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   coverageText,
+  epaSpelling,
   groupText,
   moaGroups,
   quality,
@@ -92,5 +93,32 @@ describe('ingredient-data quality', () => {
 describe('shownIngredientCount', () => {
   it('shows up to four, otherwise three and counts the rest', () => {
     expect([0, 1, 4, 5, 9].map(shownIngredientCount)).toEqual([0, 1, 4, 3, 3]);
+  });
+});
+
+describe("EPA's spelling of corrected names", () => {
+  it('is shown when the words differ, not for casing or spacing', () => {
+    expect(epaSpelling("Hybrids Containing Monsanto's", "Hybrids  Containing Monsnato'S")).toBe(
+      "Hybrids Containing Monsnato'S",
+    );
+    expect(epaSpelling('Porter Hybrids, Inc.', 'Porter Hybrios, Inc.')).toBe(
+      'Porter Hybrios, Inc.',
+    );
+    expect(epaSpelling("Monsanto's YieldGard", 'Monsantos Yieldgard')).toBe('Monsantos Yieldgard');
+    expect(epaSpelling('Bifenthrin ST (Seed Treatment)', 'Bifenthrin St (Seed Treatment')).toBe(
+      'Bifenthrin St (Seed Treatment',
+    );
+    expect(epaSpelling('Albaugh, LLC', 'Albaugh, Llc.')).toBeNull();
+    expect(epaSpelling('Hughes Hybrids, Inc.', 'Hughes Hybrids,Inc.')).toBeNull();
+    expect(epaSpelling('SmartStax Enlist', 'Smartstax\x93\x93 Enlist')).toBeNull();
+    expect(epaSpelling('Maxim 4FS', ' Maxim  4fs ')).toBeNull();
+    expect(
+      epaSpelling('BASF Agricultural Solutions US, LLC', 'Basf Agricultural Solutions Us, Llc'),
+    ).toBeNull();
+  });
+
+  it('is absent without an EPA value (older catalogs, blank registrant)', () => {
+    expect(epaSpelling('Maxim 4FS', undefined)).toBeNull();
+    expect(epaSpelling('Not supplied', '')).toBeNull();
   });
 });
