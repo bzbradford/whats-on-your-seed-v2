@@ -261,9 +261,9 @@ test.describe('products', () => {
     await expect(page.locator('.product .label-action')).toContainText('Find product label');
     // The per-product note is in the dialog; the cards share one explanation.
     await expect(page.locator('.product .label-meta')).toHaveCount(0);
-    await expect(page.locator('#label-help')).toBeHidden();
-    await page.getByText('About label links', { exact: true }).click();
-    await expect(page.locator('#label-help')).toContainText('acceptance letter');
+    // Explained once, in the footer (no disclosure).
+    await expect(page.locator('footer.disclaimer #label-help')).toContainText('acceptance letter');
+    await expect(page.locator('#label-links-title')).toHaveText('About label links');
     await page.locator('.product-name').click();
     await expect(page.locator('#dialog-body .label-panel')).toContainText('5905-491-38167');
     await page.keyboard.press('Escape');
@@ -928,8 +928,7 @@ test.describe('guides and sources', () => {
       await page.evaluate(() => {
         window.print = () => {
           (window as unknown as { printState: unknown }).printState = {
-            disclaimerOpen: (document.getElementById('tool-disclaimer') as HTMLDetailsElement).open,
-            labelAboutOpen: (document.querySelector('.label-about') as HTMLDetailsElement).open,
+            openDetails: [...document.querySelectorAll('details')].filter((d) => d.open).length,
           };
         };
       });
@@ -940,10 +939,9 @@ test.describe('guides and sources', () => {
       } else await page.locator(`#${view} .print-view`).click();
       expect(
         await page.evaluate(() => (window as unknown as { printState: unknown }).printState),
-      ).toEqual({ disclaimerOpen: true, labelAboutOpen: view === 'products' });
-      expect(
-        await page.locator('#tool-disclaimer').evaluate((e) => (e as HTMLDetailsElement).open),
-      ).toBe(false);
+      ).toMatchObject({ openDetails: expect.any(Number) });
+      // Restored afterwards: nothing left open that wasn't.
+      expect(await page.locator('details[open]').count()).toBe(0);
       // The print layout shows this view's content and hides the controls.
       await page.emulateMedia({ media: 'print' });
       const shown = (sel: string) =>
@@ -1006,7 +1004,10 @@ test.describe('guides and sources', () => {
     );
     await expect(page.locator('footer.disclaimer')).toContainText('Educational reference only.');
     await expect(page.locator('footer.disclaimer')).not.toContainText('not been reviewed');
-    await page.locator('#tool-disclaimer > summary').click();
+    await expect(page.locator('#tool-disclaimer-title')).toHaveText(
+      'Draft disclaimer & limitation of liability',
+    );
+    await expect(page.locator('#tool-disclaimer')).toBeVisible();
     await expect(page.locator('#tool-disclaimer')).toContainText('pending CPN legal review');
   });
 });
@@ -1173,6 +1174,22 @@ test('the full page shows the CPN review banner above the header', async ({ page
   await expect(banner).toContainText('Preview for CPN review.');
   const [b, h] = await Promise.all([banner.boundingBox(), page.locator('header').boundingBox()]);
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
+});
+
+test('applied filters stay in view in the pinned search row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, './?purpose=fungicide');
+  const head = page.locator('.results-head');
+  await expect(head.locator('#applied .chip')).toHaveText(['Fungicide×']);
+  await page.evaluate(() => scrollTo(0, 3000));
+  await expect(head).toHaveClass(/pinned/);
+  const chip = head.locator('#applied .chip').first();
+  await expect(chip).toBeInViewport();
+  const [h, c] = [(await head.boundingBox())!, (await chip.boundingBox())!];
+  expect(c.y + c.height).toBeLessThanOrEqual(h.y + h.height);
+  // Removing it from the pinned row works and the row closes up.
+  await chip.click();
+  await expect(page.locator('#applied')).toBeHidden();
 });
 
 test('pinning the search row never changes the page height (short list pages)', async ({

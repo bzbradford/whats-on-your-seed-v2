@@ -23,8 +23,20 @@
     use. EPA ingredient percentages are not application rates; check the source concentration basis. Inclusion
     is not an endorsement or an efficacy rating.
   </p>
-  <details id="tool-disclaimer" class="guide-block">
-    <summary>Draft disclaimer &amp; limitation of liability</summary>
+  <section class="footer-section" aria-labelledby="label-links-title">
+    <h3 id="label-links-title">About label links</h3>
+    <p id="label-help" class="label-help">
+      <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration: EPA’s
+      acceptance letter first, then the EPA-accepted master label, which can differ from the label
+      on the container. <strong>Find product label</strong> opens EPA’s label search where there is
+      no direct file (distributor products: search the full EPA number, or ask the registrant for
+      the marketed label). Newer supplemental labeling is linked separately. Each product’s details
+      give its file date. PDFs need an internet connection. <strong>Label links (CSV)</strong> (in the
+      Download menu) saves the links for all matching products across every page.
+    </p>
+  </section>
+  <section id="tool-disclaimer" class="footer-section" aria-labelledby="tool-disclaimer-title">
+    <h3 id="tool-disclaimer-title">Draft disclaimer &amp; limitation of liability</h3>
     <div class="guide-copy">
       <p><strong>Proposed language — pending CPN legal review.</strong></p>
       <p>
@@ -65,10 +77,21 @@
         or omission is not a finding of safety, efficacy, suitability, or legal authorization.
       </p>
     </div>
-  </details>
+  </section>
 </footer>
 
 <style>
+  .footer-section {
+    margin-top: 20px;
+  }
+  .footer-section h3 {
+    margin: 0 0 6px;
+    color: var(--ink);
+    font: 700 1rem/1.4 var(--font-heading);
+  }
+  .footer-section p {
+    margin: 0 0 8px;
+  }
   /* Printed views keep the disclaimer (the Oct 19 print CSS hid it). */
   @media print {
     .disclaimer {

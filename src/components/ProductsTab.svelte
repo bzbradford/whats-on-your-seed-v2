@@ -213,18 +213,6 @@
       side-by-side view.
     </p>
   </div>
-  <details class="label-about">
-    <summary>About label links</summary>
-    <p id="label-help" class="small muted label-help">
-      <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration: EPA’s
-      acceptance letter first, then the EPA-accepted master label, which can differ from the label
-      on the container. <strong>Find product label</strong> opens EPA’s label search where there is
-      no direct file (distributor products: search the full EPA number, or ask the registrant for
-      the marketed label). Newer supplemental labeling is linked separately. Each product’s details
-      give its file date. PDFs need an internet connection.
-      <strong>Export label links</strong> saves a CSV for all matching products across every page.
-    </p>
-  </details>
   <button
     id="mobile-filter"
     class="mobile-filters"
@@ -338,20 +326,26 @@
             />
           </div>
         </div>
-      </div>
-      <div id="applied" class="applied" role="group" aria-label="Applied product filters">
-        <!-- Shown with an invalid date range too: its chip is the way to clear it now that
-             the sidebar has no date fields. -->
-        {#if ready}
-          {#each chips as chip, i (JSON.stringify(chip.key))}<button
-              type="button"
-              class="chip removable"
-              aria-label="Remove filter: {chip.label}"
-              onclick={() => removeChip(chip, i)}
-            >
-              {chip.label}<span aria-hidden="true">×</span>
-            </button>{/each}
-        {/if}
+        <div
+          id="applied"
+          class="applied"
+          class:has-chips={ready && chips.length > 0}
+          role="group"
+          aria-label="Applied product filters"
+        >
+          <!-- Shown with an invalid date range too: its chip is the way to clear it now that
+               the sidebar has no date fields. -->
+          {#if ready}
+            {#each chips as chip, i (JSON.stringify(chip.key))}<button
+                type="button"
+                class="chip removable"
+                aria-label="Remove filter: {chip.label}"
+                onclick={() => removeChip(chip, i)}
+              >
+                {chip.label}<span aria-hidden="true">×</span>
+              </button>{/each}
+          {/if}
+        </div>
       </div>
       <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
         {#if app.loadState === 'unavailable'}
@@ -427,7 +421,6 @@
     }
     .filter,
     .toolbar,
-    .label-help,
     .pager,
     .mobile-filters {
       display: none !important;
@@ -622,40 +615,19 @@
   .filter-body .side-note {
     margin-top: 16px;
   }
-  /* 4a follow-up 2: the label explanation is a one-line disclosure (open when printing). */
-  .label-about {
-    margin: -6px 0 14px;
-  }
-  .label-about summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    list-style: none;
-    min-height: 44px;
-    color: var(--green-dark);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .label-about summary::-webkit-details-marker {
+  /* Applied-filter chips sit in the search/toolbar head, so they stay in view while it is
+     pinned. Hidden when there are none (no empty row in the pinned bar). */
+  .results-head .applied {
     display: none;
   }
-  .label-about summary::before {
-    content: '';
-    border-block: 5px solid transparent;
-    border-left: 7px solid currentColor;
-    transition: transform 0.15s;
+  .results-head .applied.has-chips {
+    display: flex;
+    margin: 0 0 12px;
   }
-  .label-about[open] summary::before {
-    transform: rotate(90deg);
-  }
-  .label-about .label-help {
-    max-width: 80ch;
-    margin: 0 0 8px;
-  }
-  @media print {
-    .label-about .label-help {
-      display: block !important;
+  @media screen and (min-width: 701px) {
+    .results-head.pinned .applied.has-chips {
+      flex: 1 0 100%;
+      margin: 0;
     }
   }
 </style>
