@@ -256,7 +256,9 @@ def audit(catalog, aliases=None):
 
 
 def _company(d):
-    return f'"{d["name"]}" ({d["products"]} products; EPA co. {", ".join(d["company_numbers"])})'
+    n = d['products']
+    products = f'{n} product' + ('' if n == 1 else 's')
+    return f'"{d["name"]}" ({products}; EPA co. {", ".join(d["company_numbers"])})'
 
 
 def report(result):

@@ -64,6 +64,7 @@ uv run ruff check . && uv run ruff format .
 uv run python scheduled_update.py            # check EPA; writes public/data/ only if the catalog changed
 uv run python scheduled_update.py --force    # download even if EPA's headers are unchanged
 uv run python scheduled_update.py --output /tmp/out/catalog.json  # dry run (copy public/data/*.json there first)
+uv run python name_audit.py  # report-only review of possible duplicate names (registrants, products, ingredients); always exits 0
 ```
 
 ## Key files
@@ -82,10 +83,12 @@ uv run python scheduled_update.py --output /tmp/out/catalog.json  # dry run (cop
 - `.github/workflows/deploy.yaml` — CI (web: lint, check, unit, builds, e2e; pipeline: ruff, pytest) and Pages deploy from `main`
 - `.github/workflows/data-update.yml` — weekly, Mondays 06:30 America/Chicago (manual run has a `force` option): HEAD-check EPA → download only if changed → if `public/data/` changed, validate everything → commit → dispatch `deploy.yaml`. Unchanged weeks commit nothing; failures fail the job (GitHub emails) and write nothing.
 - `pipeline/scheduled_update.py` — entry point for the weekly job (its docstring explains the write rules); `sync-status.json` holds EPA's last-seen `source_headers`; `catalog.py` holds scope/reference data, validation helpers, provider-feed `enrich()` and `publish()` (catalog assembly + loss guard vs the previous catalog); `refresh_epa.py` downloads/imports a workbook (also usable directly with `--workbook` for a local file); `appril_workbook.py` parses the EPA xlsx with stdlib only
+- `pipeline/names.py` — display cleaning of EPA names: `company_display()` / `product_display()` (casing and spacing only, from `reference/name-casing.json`), `loose_key()` grouping, and reviewed registrant merges from `reference/registrant-aliases.json` (each with a reason). Products keep EPA's spelling as `name_raw` / `registrant_raw` (searched, and in the CSVs); `name` / `registrant` are display values. `pipeline/name_audit.py` reports merge candidates and near-duplicates for review (never merges); the weekly job writes it to the run summary when it publishes (`continue-on-error`)
 
 ## Gotchas
 
-- Changing pipeline logic or `pipeline/reference/*.json` doesn't change `public/data/` until the data job reprocesses: the weekly run skips the download when EPA's headers are unchanged. After merging such a change, run **Data update** with `force` (Actions → Data update → Run workflow), which validates and commits the result.
+- Changing pipeline logic or `pipeline/reference/*.json` doesn't change `public/data/` until the data job reprocesses: the weekly run skips the download when EPA's headers are unchanged. After merging such a change, run **Data update** with `force` (Actions → Data update → Run workflow), which validates and commits the result. This includes name cleaning (`name-casing.json`, `registrant-aliases.json`, `names.py`): a run whose only product changes are display names is published as `name_cleaning` ("source data unchanged"), not as new EPA data.
+- Registrant merges beyond punctuation/case (different words, a d/b/a, a seeds vs. crop-protection arm) are never automatic: they can be distinct legal registrants. Add one to `registrant-aliases.json` only after review, with the EPA company numbers in its reason. The Companies filter compares `registrant` (the display name).
 - Label links: `safety.label_url` is the newest _full_ EPA label; files hand-reviewed as supplemental-only are listed in `pipeline/reference/label-files.json` and published as `safety.supplemental_labels` (only on the products that have them). `src/lib/labels.ts` applies the same identity guards to both.
 - `sync-status.json` is only rewritten when the catalog changes, so its `checked_at` is when the current catalog was produced, not the last check. Don't build a "last checked" UI on it; the Actions run history is the record of checks.
 - Scheduled cron times avoid `:00` on purpose: GitHub delays or drops scheduled runs at the top of the hour under load.
