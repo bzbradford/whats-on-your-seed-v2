@@ -112,7 +112,7 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
    - **List:** dense rows with sortable column headers in a sticky header row. Columns: product (name; registrant · EPA no.), active ingredients with %, purpose badges, signal word / RUP, FRAC/IRAC codes when assigned, crops (short), and label + compare actions. Clicking a row opens the existing detail dialog. On phones, rows stack compactly.
    - **Card:** the friendlier view, slimmed down.
 
-   Both must show the most relevant facts per product. Remember the choice (localStorage in try/catch; the URL comes with 4b).
+   Both must show the most relevant facts per product. Remember the choice (localStorage in try/catch; the URL comes with 4b, now done).
 
    Done: `ViewToggle` (Bits `ToggleGroup`, radios), `ProductList` (table with sticky headers; Product, Active ingredient, Purpose and Signal word sort both ways with `aria-sort`; the name button is the keyboard path to the dialog, a click elsewhere on the row is a mouse shortcut; phones get compact stacked rows and sort with the Sort menu). Rows list up to four ingredients (longer Bt stacks show three and "+N more"), crop families (exact sites in the tooltip and dialog), FRAC/IRAC when assigned, the label link and supplemental labeling, and Compare. Preference in `src/lib/preferences.ts` (`cpn-seed-view`). Sort keys gained reverse orders, registrant and signal severity (`SORTS` in `filters.ts`).
 
@@ -154,9 +154,12 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 
 ### 4b. Shareable state and filtering (next batch)
 
-- Search, filters, sort, view mode and tab in the URL (shareable links, back button, pre-filtered embeds such as `?embed&crop=soybeans`)
-- Counts next to filter options (e.g. "Soybeans (412)")
-- Clicking an ingredient filters products to it
+- [x] Search, filters, sort, view mode and tab in the URL (shareable links, back button, pre-filtered embeds such as `?embed&crop=soybeans`)
+
+  Done: `src/lib/url-state.ts` (parameter list in its header comment: `tab`, `q`, `crop`, `purpose`, `technology`, `manufacturer`, `quality`, `frac`, `irac`, `signal`, `rup`, `from`, `to`, `sort`, `view`, `page`, `product`, `ingredient`, `compare`), also the page, the open dialog and the matrix comparison. Only non-default values are written; products values only on the products tab, `compare` only on the matrix tab; unknown values are dropped and the link tidied; foreign params (`embed`) kept verbatim. Tab switches and opening a dialog push a history entry, everything else replaces (search after a 400 ms pause); closing a dialog from the page steps back over its entry; `?embed` never pushes. A link's view and comparison win over the saved ones without overwriting them (the comparison is saved once the viewer changes it).
+
+- [ ] Counts next to filter options (e.g. "Soybeans (412)")
+- [ ] Clicking an ingredient filters products to it
 
 ### 4. Embed and polish
 
