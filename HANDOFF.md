@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-11-30_
 
 ## Where things stand
 
@@ -10,18 +10,30 @@ _Last updated: 2026-11-25_
 - **Phase 3 (UI port with exact visual parity): done and merged to `main` (PR #1).** The target changed: the user's chosen look is the **Oct 19 version** of the legacy app (upstream `435c0bf`, now in `legacy/static/`, see `legacy/REFERENCE.md`), not the streamlined master UI that `phase-3-ui` ported. `phase-3b-ui` re-ports onto Oct 19 (five tabs, cream hero, sidebar filters, cards, icons, Roboto Condensed), without the hero art or any state registration UI, and with the later About/citation/disclaimer/data-currency/online-refresh features brought forward. PLAN.md Phase 3 lists every deviation, where the brought-forward content sits, and the Oct 19 oddities kept on purpose.
 - Tests: Vitest unit tests and Playwright behaviour tests. The 23 Oct 19-vs-new screenshot comparisons (all at 0 px) were retired after the user signed off on the look.
 
+## Current round: pre-review (branch `pre-review`, 2026-11-30)
+
+The site goes to a few CPN colleagues for feedback from the Pages URL (feedback comes by email). The tool is CPN-sanctioned: identity is CPN's. On `pre-review`, not yet merged:
+
+- CPN identity: footer no longer says "not reviewed or endorsed by CPN"; citation cites the Pages site; a slim "Preview for CPN review" banner (`PreviewBanner.svelte`; remove at the permanent address). The draft disclaimer stays "pending CPN legal review" (not approved yet).
+- URL state (PLAN 4b): `src/lib/url-state.ts` (params in its header comment), push/replace rules in `app-state.svelte.ts`.
+- Filter option counts and "show an ingredient's products" (PLAN 4b).
+- "Missing ingredients or percentages" filter = missing/partial only (was every non-verified record).
+- Axe checks (`tests/e2e/a11y.spec.ts`) and the two fixes they found.
+- `E2E_PORT` lets parallel checkouts run e2e without sharing a preview server.
+- Data cleaning (company names etc.) in progress on branch `data-cleaning` (worktree `../wos2-data`).
+
 ## Next
 
-1. Review branch `layout-density` (PLAN.md 4a and "4a follow-up", one commit per item) and merge it. `dist/` is built from the branch head.
-2. PLAN 4b: search, filters, sort, view mode and tab in the URL; counts next to filter options; click an ingredient to filter.
-3. Decide whether "Needs review" should exclude base-linked distributor records (PLAN.md 3c).
-4. Phase 4: compact `?embed` layout tested in a cross-origin iframe; accessibility pass.
-5. Parked: state registration; "widely used" ranking (no product-level usage data; PLAN backlog).
+1. Merge `data-cleaning` into `pre-review`; the user decides the uncertain company merges.
+2. User reviews `pre-review` in their dev server; PR to `main`; send the link to CPN.
+3. After the CPN round: an end-user usability round (agronomists, dealers, growers) is worth suggesting.
+4. Phase 4: compact `?embed` in a cross-origin iframe; screen-reader/zoom pass; tab order (sidebar before search on desktop, compare tray after the footer).
+5. Parked: state registration; "widely used" ranking (PLAN backlog).
 
 ## Things to know
 
 - **Weekly data job** (`data-update.yml`, Mondays 06:30 Central): most weeks it finishes in seconds and commits nothing. When it commits, it's as github-actions[bot] with a summary like "Update catalog from EPA: … (2 added, 1 changed, 0 removed)", then it redeploys Pages. Run `git pull` before working. Its validation runs `pnpm test:e2e` (behaviour tests only; the screenshot comparisons are gone).
-- `pnpm test:e2e` builds both targets and starts two servers: `vite preview` (4173) and `python3 legacy/serve.py` (8081). Parity images, diffs and pixel counts land in `test-results/<test>/` (`*-legacy.png`, `*-current.png`, `*-diff.png`, `*-diff.txt`).
+- `pnpm test:e2e` builds both targets and serves `dist/` with `vite preview` on 4173 (`E2E_PORT` to change it; Playwright reuses a running server on that port, so parallel checkouts need different ports).
 - Styling: the Oct 19 CSS (`src/styles/legacy.css`) is the base and isn't edited; changes go in scoped component styles. Bits UI is used for Select, Accordion, ToggleGroup and Tooltip (CLAUDE.md "Conventions").
 - Products tab has Cards and List views (pill in the results toolbar; remembered in localStorage), a Download menu, and a sticky stack (tab bar at every width; search + toolbar on desktop). See CLAUDE.md "Sticky stack" before adding anything sticky. See CLAUDE.md "Conventions" and "Gotchas" (Svelte whitespace/text-node pitfalls).
 - Catalog split was deferred: Pages serves the 2.8 MB catalog gzipped at ~287 KB. Reasoning in PLAN.md Phase 2.
