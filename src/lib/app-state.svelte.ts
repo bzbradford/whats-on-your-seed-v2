@@ -37,7 +37,25 @@ import {
   fetchStatus,
   publicationChanged,
 } from './sync';
-import { loadView, saveView, type ProductView } from './preferences';
+import {
+  emptyIngredientFilters,
+  filterIngredients,
+  ingredientEntries,
+  ingredientFacetCounts,
+  ingredientFilterOptions,
+  keepValidIngredientFilters,
+  resetIngredientFilters,
+  toggleIngredientValues,
+  type IngredientFilter,
+  type IngredientFilters,
+} from './ingredients';
+import {
+  loadIngredientView,
+  loadView,
+  saveIngredientView,
+  saveView,
+  type ProductView,
+} from './preferences';
 import {
   VIEWS,
   onlySearchDiffers,
@@ -138,7 +156,10 @@ export class AppState {
   /** Cards or List on the products tab; remembered per viewer. */
   productView = $state<ProductView>(loadView());
   matrixQuery = $state('');
-  ingredientQuery = $state('');
+  /** Ingredient guide: search, filters and order (PLAN 4e). */
+  ingredientFilters = $state<IngredientFilters>(emptyIngredientFilters());
+  /** Cards or List on the Ingredient guide; remembered per viewer. */
+  ingredientView = $state<ProductView>(loadIngredientView());
 
   #pageState = $state({ key: '', page: 1 });
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -177,6 +198,12 @@ export class AppState {
       this.pageInfo.page * PAGE_SIZE,
     ),
   );
+  /** Every ingredient of the catalog, its classification and products. */
+  ingredients = $derived(ingredientEntries(this.catalog));
+  ingredientOptions = $derived(ingredientFilterOptions(this.catalog));
+  ingredientResult = $derived(filterIngredients(this.ingredients, this.ingredientFilters));
+  /** Ingredients per guide filter option, given the other filters. */
+  ingredientFacets = $derived(ingredientFacetCounts(this.ingredients, this.ingredientFilters));
   comparison = $derived(comparisonProducts(this.catalog, this.selected));
   selectedProducts = $derived(selectedInCatalogOrder(this.catalog, this.selected));
   /** The URL's query for the current state (`url-state.ts`); null until the catalog loads. */
@@ -190,6 +217,7 @@ export class AppState {
             productView: this.productView,
             dialog: this.dialog,
             compare: this.selected,
+            ingredients: { filters: this.ingredientFilters, view: this.ingredientView },
           },
           this.catalog,
         )
@@ -301,6 +329,10 @@ export class AppState {
         this.catalog = next;
         this.filters = kept.filters;
         this.selected = kept.selected;
+        this.ingredientFilters = keepValidIngredientFilters(
+          this.ingredientFilters,
+          ingredientFilterOptions(next),
+        );
         if (!this.#compareFromUrl) saveSelection(this.selected);
         if (this.dialog) this.closeDialog();
         this.showToast('The published catalog has been updated.');
@@ -340,6 +372,27 @@ export class AppState {
   setProductView(view: ProductView): void {
     this.productView = view;
     saveView(view);
+  }
+
+  // ---- ingredient guide ----------------------------------------------------
+
+  /** A clicked tag on an ingredient: add its value(s) to a guide filter, or remove them. */
+  toggleIngredientFilter(field: IngredientFilter, values: readonly string[]): void {
+    this.ingredientFilters = toggleIngredientValues(
+      this.ingredientFilters,
+      field,
+      values,
+      this.ingredientOptions[field],
+    );
+  }
+
+  resetIngredientFilters(): void {
+    this.ingredientFilters = resetIngredientFilters(this.ingredientFilters);
+  }
+
+  setIngredientView(view: ProductView): void {
+    this.ingredientView = view;
+    saveIngredientView(view);
   }
 
   // ---- comparison ----------------------------------------------------------
@@ -434,10 +487,13 @@ export class AppState {
     focusById('count', { preventScroll: true });
   }
 
-  /** The Explore tab filtered to one ingredient (by any spelling). */
-  showIngredientProducts(name: string): Promise<void> {
+  /**
+   * The Explore tab filtered to one ingredient (by any spelling), plus `patch` (the
+   * Ingredient guide passes its crop and technology filters along).
+   */
+  showIngredientProducts(name: string, patch: Partial<Filters> = {}): Promise<void> {
     const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
-    return this.showProducts({ ingredient: [display] });
+    return this.showProducts({ ...patch, ingredient: [display] });
   }
 
   openDialog(content: Exclude<DialogContent, null>): void {
@@ -588,6 +644,12 @@ export class AppState {
       const view = parsed.products.productView;
       if (view) this.productView = view;
       else if (!initial) this.productView = 'cards';
+    }
+    if (parsed.ingredients) {
+      this.ingredientFilters = parsed.ingredients.filters;
+      const view = parsed.ingredients.view;
+      if (view) this.ingredientView = view;
+      else if (!initial) this.ingredientView = 'cards';
     }
     if (parsed.compare) {
       this.selected = parsed.compare;

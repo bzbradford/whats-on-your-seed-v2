@@ -1,0 +1,337 @@
+// The Ingredient guide tab (PLAN 4e): search, the filter bar with counts, clickable tags,
+// chips and Reset, sorting, Cards / List, the CSV export, links to Explore, URL state,
+// the pinned head (and its share of --head-h with Explore's) and the phone layout.
+
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fixtureCatalog, freezeClock, serveFixture } from './fixture';
+
+const fixture = fixtureCatalog() as unknown as {
+  products: { ingredients: { name: string }[]; sites: string[] }[];
+};
+const SOY = 'Soybeans (seed treatment)';
+
+async function open(
+  page: Page,
+  url = './?tab=ingredients',
+  ready = '#ingredients h3#ingredient-count',
+) {
+  await freezeClock(page);
+  await serveFixture(page);
+  await page.goto(url);
+  await expect(page.locator(ready)).toHaveText(/\d/);
+}
+
+const counted = (label: string) =>
+  new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\([\\d,]+\\))?$');
+
+async function pick(page: Page, id: string, ...options: string[]) {
+  await page.locator('#' + id).click();
+  for (const option of options) await page.getByRole('option', { name: counted(option) }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
+
+const total = async (page: Page) =>
+  Number((await page.locator('#ingredient-count').innerText()).match(/\d+/)![0]);
+const search = (page: Page) => page.evaluate(() => window.location.search);
+const headH = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--head-h'));
+const rect = (page: Page, sel: string) =>
+  page.locator(sel).evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, height: r.height };
+  });
+
+test.describe('ingredient guide controls', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('filters with counts, the active look, × clear, chips and Reset', async ({ page }) => {
+    const all = await total(page);
+    expect(all).toBe(187);
+    // Each option shows how many ingredients it would show.
+    await page.locator('#ig-purpose').click();
+    const option = page.getByRole('option', { name: /^Insecticide \(\d+\)$/ });
+    await expect(option).toBeVisible();
+    const n = Number((await option.innerText()).match(/\((\d+)\)/)![1]);
+    await option.click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ingredient-count')).toHaveText(`${n} ingredients`);
+    await expect(page.locator('#ig-purpose')).toHaveClass(/active/);
+    await expect(page.locator('#ig-purpose')).toBeFocused();
+    await expect(page.locator('#ingredient-applied .chip')).toHaveText(['Insecticide×']);
+    // FRAC options name their chemical group, and narrow by the other filters (none left).
+    await page.locator('#ig-frac').click();
+    await expect(page.getByRole('option', { name: counted('3 · DMI fungicides') })).toHaveText(
+      /\(0\)/,
+    );
+    await page.keyboard.press('Escape');
+    // × clears just that filter and returns focus to it.
+    await page.locator('#ig-purpose-clear').click();
+    await expect(page.locator('#ig-purpose')).toBeFocused();
+    await expect(page.locator('#ig-purpose')).not.toHaveClass(/active/);
+    expect(await total(page)).toBe(all);
+    // Chips remove their value; Reset clears everything and focuses the search.
+    await pick(page, 'ig-frac', '3 · DMI fungicides', '11 · QoI fungicides');
+    await page.locator('#ingredient-search').fill('azole');
+    await expect(page.locator('#ingredient-applied .chip')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Remove filter: FRAC 11' }).click();
+    await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Remove filter: FRAC 3' })).toBeFocused();
+    for (const card of await page.locator('.ingredient-card .chip').allInnerTexts())
+      expect(card).toMatch(/FRAC 3/);
+    await page.locator('#ingredient-reset').click();
+    expect(await total(page)).toBe(all);
+    await expect(page.locator('#ingredient-search')).toBeFocused();
+    await expect(page.locator('#ingredient-search')).toHaveValue('');
+    await expect(page.locator('#ingredient-reset')).toHaveCount(0);
+  });
+
+  test('tags on a card toggle the matching filters', async ({ page }) => {
+    await page.locator('#ingredient-search').fill('sedaxane');
+    const card = page.locator('.ingredient-card').first();
+    const group = card.getByRole('button', { name: 'Filter by FRAC 7' });
+    await group.click();
+    await expect(group).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ig-frac')).toHaveText(/^7/);
+    await expect(page.locator('#ingredient-applied .chip')).toContainText(['FRAC 7']);
+    await card.getByRole('button', { name: 'Filter by Fungicide' }).click();
+    await card.getByRole('button', { name: /^Filter by SDHI fungicides/ }).click();
+    await expect(
+      page.getByRole('button', { name: /Remove filter: Chemical group: SDHI/ }),
+    ).toBeVisible();
+    await expect(page.locator('#ig-chem')).toHaveText(/SDHI fungicides/);
+    // A second click removes the filter again.
+    await group.click();
+    await expect(group).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#ig-frac')).not.toHaveClass(/active/);
+    // Unclassified ingredients: the group chip filters to those awaiting review.
+    await page.locator('#ingredient-reset').click();
+    await page.locator('#ingredient-search').fill('bacillus firmus');
+    await page
+      .locator('.ingredient-card')
+      .first()
+      .getByRole('button', { name: 'Filter by Not classified' })
+      .click();
+    await expect(page.locator('#ig-review')).toHaveText(/Awaiting review/);
+  });
+
+  test('crop filter narrows the product counts, and the count opens Explore with them', async ({
+    page,
+  }) => {
+    await pick(page, 'ig-crop', 'Soybeans');
+    await expect(page.locator('#ingredient-narrowed')).toBeVisible();
+    await page.locator('#ingredient-search').fill('thiamethoxam');
+    const button = page.locator('.ingredient-products').first();
+    const n = Number((await button.innerText()).match(/\d+/)![0]);
+    const expected = fixture.products.filter(
+      (p) =>
+        p.sites.includes(SOY) && p.ingredients.some((a) => a.name.toLowerCase() === 'thiamethoxam'),
+    ).length;
+    expect(n).toBe(expected);
+    await button.click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#count')).toHaveText(`${n} products`);
+    expect(await search(page)).toBe('?ai=thiamethoxam&crop=soybeans');
+    await page.goBack();
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#ig-crop')).toHaveText(/Soybeans/);
+  });
+
+  test('sorting and the List view (sortable headers, remembered)', async ({ page }) => {
+    // Sort menu: most products first.
+    await page.locator('#ingredient-sort').click();
+    await page.getByRole('option', { name: 'Most products first' }).click();
+    const counts = (await page.locator('.ingredient-products').allInnerTexts())
+      .slice(0, 10)
+      .map((t) => Number(t.match(/\d+/)![0]));
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-sort=products');
+    // List view.
+    const pill = page.getByRole('group', { name: 'Ingredient guide view' });
+    await pill.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.ingredient-row')).toHaveCount(187);
+    await expect(page.locator('th.col-products')).toHaveAttribute('aria-sort', 'descending');
+    await page.locator('[data-sort-column="group"]').click();
+    await expect(page.locator('th.col-group')).toHaveAttribute('aria-sort', 'ascending');
+    await expect(page.locator('.ingredient-row .col-group').first()).toHaveText('FRAC 1');
+    await page.locator('[data-sort-column="group"]').click();
+    await expect(page.locator('th.col-group')).toHaveAttribute('aria-sort', 'descending');
+    await expect(page.locator('.ingredient-row .col-group').first()).toHaveText(/^IRAC/);
+    // The name opens the dialog; a tag filters.
+    await page.locator('.ingredient-row .row-name').first().click();
+    await expect(page.locator('#dialog[open]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('.ingredient-row .col-group').first().getByRole('button').click();
+    await expect(page.locator('#ig-irac')).toHaveClass(/active/);
+    // Remembered separately from Explore's view.
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-ingredient-view'))).toBe(
+      'list',
+    );
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-view'))).toBeNull();
+    await page.goto('./?tab=ingredients');
+    await expect(page.locator('.ingredient-row').first()).toBeVisible();
+    await page.locator('#tab-products').click();
+    await expect(page.locator('.product').first()).toBeVisible();
+  });
+
+  test('Download: the ingredient list as CSV, and print', async ({ page }) => {
+    await pick(page, 'ig-irac', '4A · Neonicotinoids');
+    const n = await total(page);
+    await page.locator('#ingredient-download').click();
+    const download = page.waitForEvent('download');
+    await page.locator('#ingredient-export').click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('CPN-ingredient-guide-2026-10-19.csv');
+    const text = readFileSync((await file.path())!, 'utf8').replace(/^\uFEFF/, '');
+    const lines = text.split('\r\n');
+    expect(lines).toHaveLength(n + 1);
+    expect(lines[0]).toMatch(/^"Ingredient","Name in EPA product records","Purpose"/);
+    expect(lines.slice(1).every((l) => l.includes('"4A"'))).toBe(true);
+    await expect(page.locator('#toast')).toContainText(`${n} ingredient`);
+  });
+
+  test('keyboard: a filter opens, checks and closes from the keyboard', async ({ page }) => {
+    await page.locator('#ig-review').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'Classification' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: counted('Awaiting review') })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ig-review')).toBeFocused();
+    await expect(page.locator('#ig-review')).toHaveText(/Awaiting review/);
+    await expect(page.locator('#a11y-status')).toContainText('ingredients found.');
+  });
+});
+
+test.describe('ingredient guide URL', () => {
+  test('a link sets the guide; Explore and the dialog parameter keep working', async ({ page }) => {
+    await open(page, './?tab=ingredients&ing-frac=3&ing-view=list&ingredient=tebuconazole');
+    await expect(page.locator('#dialog-title')).toHaveText('Tebuconazole');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ig-frac')).toHaveText(/^3/);
+    await expect(page.locator('.ingredient-row')).not.toHaveCount(0);
+    expect(await search(page)).toBe('?tab=ingredients&ing-frac=3&ing-view=list');
+    // Typing is written after a pause; Explore's parameters aren't touched.
+    await page.locator('#ingredient-search').fill('tebu');
+    await expect
+      .poll(() => search(page))
+      .toBe('?tab=ingredients&ing-q=tebu&ing-frac=3&ing-view=list');
+    await page.locator('#tab-products').click();
+    expect(await search(page)).toBe('');
+    await expect(page.locator('#count')).toHaveText('880 products');
+    await page.goBack();
+    await expect(page.locator('#ingredient-search')).toHaveValue('tebu');
+    await expect(page.locator('#ig-frac')).toHaveText(/^3/);
+  });
+});
+
+test.describe('ingredient guide layout', () => {
+  test('desktop: the head pins under the tab bar; --head-h follows the visible tab', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './', '#count');
+    // Explore pinned first.
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const exploreH = (await rect(page, '.results-head')).height;
+    await expect.poll(() => headH(page)).toBe(`${exploreH}px`);
+    // Switch tab while scrolled: the guide starts at the top of its content.
+    await page.locator('#tab-ingredients').click();
+    await expect(page.locator('.ingredient-card').first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    const head = await rect(page, '.ingredient-head');
+    const tabs = await rect(page, '.tabs');
+    expect(tabs.top).toBe(0);
+    expect(head.top).toBeCloseTo(tabs.bottom, 0);
+    expect(head.bottom).toBeLessThanOrEqual(170);
+    await expect.poll(() => headH(page)).toBe(`${head.height}px`);
+    await expect(page.locator('#ingredient-search')).toBeInViewport();
+    await expect(page.locator('#ig-crop')).toBeInViewport();
+    // A resize makes the hidden Explore head re-measure: it must not reset the value.
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    const resized = (await rect(page, '.ingredient-head')).height;
+    await expect.poll(() => headH(page)).toBe(`${resized}px`);
+    // The List's column headers stick below the pinned head.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    const listHead = await rect(page, '.ingredient-head');
+    const th = await rect(page, 'thead th.col-name');
+    expect(th.top).toBeCloseTo(listHead.bottom, 0);
+    // Back to Explore: its own head publishes again.
+    await page.locator('#tab-products').click();
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const exploreAgain = (await rect(page, '.results-head')).height;
+    await expect.poll(() => headH(page)).toBe(`${exploreAgain}px`);
+    await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);
+    // The hidden guide head re-measures on a resize too (after Explore's): it must not
+    // reset Explore's value.
+    await page.setViewportSize({ width: 1400, height: 820 });
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(200);
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const exploreResized = (await rect(page, '.results-head')).height;
+    expect(await headH(page)).toBe(`${exploreResized}px`);
+  });
+
+  test('desktop: the page height stays put while the head pins (short result)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './?tab=ingredients&ing-irac=4a');
+    const state = () =>
+      page.evaluate(() => ({
+        pinned: document.querySelector('.ingredient-head')!.classList.contains('pinned'),
+        height: document.documentElement.scrollHeight,
+      }));
+    const before = await state();
+    expect(before.pinned).toBe(false);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => (await state()).pinned).toBe(true);
+    // Stays pinned (no pin/unpin loop), within sub-pixel rounding of the height.
+    await page.waitForTimeout(300);
+    const after = await state();
+    expect(after.pinned).toBe(true);
+    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+  });
+
+  test('phones: filters fold behind a button, only the tab bar pins, no sideways scroll', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const toggle = page.locator('#ingredient-filters-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#ig-purpose')).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await pick(page, 'ig-purpose', 'Fungicide');
+    await expect(toggle).toHaveText(/\(1 on\)/);
+    await page.getByRole('radio', { name: 'List' }).click();
+    for (let i = 0; i < 2; i++) {
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await page.getByRole('radio', { name: 'Cards' }).click();
+    }
+    const sort = (await page.locator('#ingredient-sort').boundingBox())!;
+    const download = (await page.locator('#ingredient-download').boundingBox())!;
+    expect(sort.x + sort.width).toBeLessThanOrEqual(download.x);
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await expect(page.locator('.tabs')).toHaveClass(/stuck/);
+    await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);
+    expect(await headH(page)).toBe('0px');
+  });
+});

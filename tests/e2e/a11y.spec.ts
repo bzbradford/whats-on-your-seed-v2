@@ -113,6 +113,45 @@ test.describe('axe: open states', () => {
   });
 });
 
+test.describe('axe: Ingredient guide states', () => {
+  test.beforeEach(async ({ page }) => {
+    await freezeClock(page);
+    await serveFixture(page);
+    await page.goto('./?tab=ingredients');
+    await page.locator('.ingredient-card').first().waitFor();
+  });
+
+  test('filters applied (active fields, chips, pressed tags) and a filter list open', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.locator('.ingredient-card').first().locator('.filter-tag').first().click();
+    await page.locator('#ingredient-search').fill('a');
+    await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
+    await expectNoViolations(page);
+    await page.locator('#ig-frac').click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('List view, pinned head, Download menu', async ({ page }) => {
+    test.slow();
+    await page.getByRole('radio', { name: 'List' }).click();
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    await expectNoViolations(page);
+    await page.locator('#ingredient-download').click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('no matches', async ({ page }) => {
+    await page.locator('#ingredient-search').fill('zzzz');
+    await expect(page.locator('#ingredients .empty')).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
 test.describe('axe: phone layout', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test.beforeEach(async ({ page }) => open(page));
@@ -130,6 +169,15 @@ test.describe('axe: phone layout', () => {
     await page.getByRole('radio', { name: 'List' }).click();
     await expectNoViolations(page);
   });
+
+  test('Ingredient guide with its filters shown, List view', async ({ page }) => {
+    await showTab(page, 'ingredients');
+    await page.locator('#ingredient-filters-toggle').click();
+    await expect(page.locator('#ig-purpose')).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expectNoViolations(page);
+  });
 });
 
 test('axe: ?embed', async ({ page }) => {
@@ -143,7 +191,13 @@ test.describe('keyboard', () => {
     page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
       const a = e.getBoundingClientRect();
-      return ['#comparebar', '.tabs.stuck', '.results-head.pinned', '#mobile-filter']
+      return [
+        '#comparebar',
+        '.tabs.stuck',
+        '.results-head.pinned',
+        '.ingredient-head.pinned',
+        '#mobile-filter',
+      ]
         .filter((sel) => {
           const o = document.querySelector(sel);
           if (!o || o.contains(e)) return false;
@@ -182,6 +236,25 @@ test.describe('keyboard', () => {
       }
       expect(hidden).toEqual([]);
     });
+
+  test('Ingredient guide: focus is never hidden under its pinned head', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await showTab(page, 'ingredients');
+    await page.getByRole('radio', { name: 'List' }).click();
+    const hidden: string[] = [];
+    await page.locator('#ingredient-search').focus();
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      hidden.push(...(await obscured(page)));
+    }
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Shift+Tab');
+      hidden.push(...(await obscured(page)));
+    }
+    expect(hidden).toEqual([]);
+  });
 
   test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
     test.slow();

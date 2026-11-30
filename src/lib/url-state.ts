@@ -33,6 +33,18 @@
 //   Comparison matrix tab only:
 //   compare=264-929,70506-625   compared product ids, in column order
 //
+//   Ingredient guide tab only (prefixed, so they never read as Explore's filters):
+//   ing-q=bacillus              search
+//   ing-purpose=fungicide       reviewed purposes (comma lists, as above)
+//   ing-frac=3,11  ing-irac=4a  FRAC / IRAC group codes
+//   ing-chem=sdhi-fungicides    chemical groups (the reviewed classification, slugged by
+//                               its part before ";")
+//   ing-crop=soybeans           crops of the products listing the ingredient
+//   ing-tech=microbial          EPA technology of the products listing it
+//   ing-review=awaiting         reviewed | awaiting (classification status)
+//   ing-sort=products           any key of INGREDIENT_SORTS except the default `name`
+//   ing-view=list               List view (Cards is the default)
+//
 // Category values are written as slugs ("Fungicide And Nematicide" ->
 // fungicide-and-nematicide) when the slug is unique among the options, else verbatim.
 // Parsing accepts the exact value, any letter case, or the slug. A verbatim value may
@@ -52,7 +64,17 @@ import {
   type SortKey,
 } from './filters';
 import { norm, shortSite } from './format';
-import { ingredientNames } from './ingredients';
+import {
+  chemicalGroup,
+  emptyIngredientFilters,
+  INGREDIENT_FILTERS,
+  INGREDIENT_SORTS,
+  ingredientFilterOptions,
+  ingredientNames,
+  type IngredientFilter,
+  type IngredientFilters,
+  type IngredientSortKey,
+} from './ingredients';
 import { MAX_COMPARE } from './compare';
 import type { ProductView } from './preferences';
 import type { Catalog } from './types';
@@ -71,6 +93,20 @@ export interface UrlState {
   productView: ProductView;
   dialog: DialogContent;
   compare: readonly string[];
+  /** The Ingredient guide's search, filters, order and view (written on its tab only). */
+  ingredients?: IngredientUrlState;
+}
+
+export interface IngredientUrlState {
+  filters: IngredientFilters;
+  view: ProductView;
+}
+
+/** Ingredient-guide state described by a URL (complete: absent values are defaults). */
+export interface ParsedIngredients {
+  filters: IngredientFilters;
+  /** Only when the URL names it, so a clean URL keeps the viewer's saved preference. */
+  view?: ProductView;
 }
 
 /** Products-tab state described by a URL (complete: absent values are defaults). */
@@ -91,6 +127,11 @@ export interface ParsedUrl {
   products?: ParsedProducts;
   /** Present only with a valid `compare=`; absent leaves the selection alone. */
   compare?: string[];
+  /**
+   * Present when the URL describes the Ingredient guide (it is the tab, or an `ing-`
+   * parameter is given). Absent leaves the guide's filters alone.
+   */
+  ingredients?: ParsedIngredients;
 }
 
 /** Parameters that describe the products tab. */
@@ -114,8 +155,44 @@ const PRODUCTS_PARAMS = [
   'page',
 ] as const;
 
+/** Parameters that describe the Ingredient guide tab. */
+const INGREDIENT_PARAMS = [
+  'ing-q',
+  'ing-purpose',
+  'ing-frac',
+  'ing-irac',
+  'ing-chem',
+  'ing-crop',
+  'ing-tech',
+  'ing-review',
+  'ing-sort',
+  'ing-view',
+] as const;
+
+/** The URL parameter of each Ingredient guide filter. */
+const INGREDIENT_PARAM: Record<IngredientFilter, string> = {
+  purpose: 'ing-purpose',
+  frac: 'ing-frac',
+  irac: 'ing-irac',
+  chemistry: 'ing-chem',
+  sites: 'ing-crop',
+  technology: 'ing-tech',
+  review: 'ing-review',
+};
+
+/** How a guide filter's options are slugged (crops by short name, chemistry by group). */
+const ingredientLabel = (field: IngredientFilter) =>
+  field === 'sites' ? shortSite : field === 'chemistry' ? chemicalGroup : (o: string) => o;
+
 /** Every parameter this module reads or writes. */
-export const PARAMS = ['tab', 'product', 'ingredient', ...PRODUCTS_PARAMS, 'compare'] as const;
+export const PARAMS = [
+  'tab',
+  'product',
+  'ingredient',
+  ...PRODUCTS_PARAMS,
+  'compare',
+  ...INGREDIENT_PARAMS,
+] as const;
 
 const NO_END = 'none';
 
@@ -264,6 +341,24 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
     if (state.page > 1) add('page', String(state.page));
   }
   if (state.tab === 'matrix') add('compare', state.compare.join(','));
+  if (state.tab === 'ingredients' && state.ingredients) {
+    const { filters: f, view } = state.ingredients;
+    const options = ingredientFilterOptions(catalog);
+    add('ing-q', f.query.trim());
+    for (const field of INGREDIENT_FILTERS) {
+      const opts = options[field];
+      const chosen: readonly string[] = f[field];
+      add(
+        INGREDIENT_PARAM[field],
+        opts
+          .filter((o) => chosen.includes(o))
+          .map((o) => writeOption(o, opts, ingredientLabel(field)))
+          .join(','),
+      );
+    }
+    if (f.sort !== 'name') add('ing-sort', f.sort);
+    if (view !== 'cards') add('ing-view', view);
+  }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
     const options = ingredientOptions(catalog);
@@ -323,6 +418,23 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
     parsed.products = { filters, page, ...(view ? { productView: view } : {}) };
   }
 
+  if (tab === 'ingredients' || INGREDIENT_PARAMS.some((k) => params.has(k))) {
+    const options = ingredientFilterOptions(catalog);
+    const filters = emptyIngredientFilters();
+    filters.query = params.get('ing-q')?.slice(0, 200) ?? '';
+    for (const field of INGREDIENT_FILTERS)
+      (filters[field] as string[]) = readList(
+        pieces(params, INGREDIENT_PARAM[field]),
+        options[field],
+        ingredientLabel(field),
+      );
+    filters.sort =
+      (readOption(get('ing-sort'), Object.keys(INGREDIENT_SORTS)) as
+        IngredientSortKey | undefined) ?? 'name';
+    const view = readOption(get('ing-view'), ['cards', 'list']) as ProductView | undefined;
+    parsed.ingredients = { filters, ...(view ? { view } : {}) };
+  }
+
   if (params.has('compare')) {
     const wanted = [...new Set(list(params, 'compare'))].filter((id) => ids.has(id));
     if (wanted.length) parsed.compare = wanted.slice(0, MAX_COMPARE);
@@ -364,13 +476,13 @@ export function ownedQuery(search: string): string {
     .join('&');
 }
 
-/** True when two serialized states differ only in the search text (debounced writes). */
+/** True when two serialized states differ only in a search text (debounced writes). */
 export function onlySearchDiffers(a: string, b: string): boolean {
   if (a === b) return false;
   const strip = (q: string) =>
     q
       .split('&')
-      .filter((part) => part && !part.startsWith('q='))
+      .filter((part) => part && !part.startsWith('q=') && !part.startsWith('ing-q='))
       .join('&');
   return strip(a) === strip(b);
 }

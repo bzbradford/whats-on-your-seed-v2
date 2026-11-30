@@ -936,6 +936,9 @@ test.describe('guides and sources', () => {
       if (view === 'products') {
         await openDownloads(page);
         await page.locator('#print-results').click();
+      } else if (view === 'ingredients') {
+        await page.locator('#ingredient-download').click();
+        await page.locator('#ingredient-print').click();
       } else await page.locator(`#${view} .print-view`).click();
       expect(
         await page.evaluate(() => (window as unknown as { printState: unknown }).printState),
@@ -959,7 +962,15 @@ test.describe('guides and sources', () => {
       expect(await shown(content)).toBe(true);
       expect(await shown('#filters')).toBe(false);
       expect(await shown('footer.disclaimer')).toBe(true);
-      expect(await shown(view === 'products' ? '.download' : `#${view} .print-view`)).toBe(false);
+      expect(
+        await shown(
+          view === 'products'
+            ? '.download'
+            : view === 'ingredients'
+              ? '#ingredients .download'
+              : `#${view} .print-view`,
+        ),
+      ).toBe(false);
       await page.emulateMedia({ media: 'screen' });
     });
 

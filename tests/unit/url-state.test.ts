@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFilters, type Filters } from '../../src/lib/filters';
+import { emptyIngredientFilters, type IngredientFilters } from '../../src/lib/ingredients';
 import {
   onlySearchDiffers,
   ownedQuery,
@@ -415,5 +416,84 @@ describe('onlySearchDiffers', () => {
     expect(onlySearchDiffers('q=a', 'q=a')).toBe(false);
     expect(onlySearchDiffers('q=a', 'q=a&page=2')).toBe(false);
     expect(onlySearchDiffers('q=a', 'tab=data')).toBe(false);
+  });
+});
+
+describe('Ingredient guide parameters', () => {
+  const SOY = 'Soybeans (seed treatment)';
+  const ing = (over: Partial<IngredientFilters> = {}, view: 'cards' | 'list' = 'cards') => ({
+    filters: { ...emptyIngredientFilters(), ...over },
+    view,
+  });
+  const sdhi = 'SDHI fungicides; respiration complex II';
+
+  it('are written on the ingredients tab only, with an ing- prefix', () => {
+    const ingredients = ing(
+      {
+        query: 'bacillus ',
+        purpose: ['Fungicide'],
+        frac: ['11', '3'],
+        chemistry: [sdhi],
+        sites: [SOY],
+        technology: ['Microbial'],
+        review: ['awaiting'],
+        sort: 'products',
+      },
+      'list',
+    );
+    expect(ser({ tab: 'ingredients', ingredients })).toBe(
+      'tab=ingredients&ing-q=bacillus&ing-purpose=fungicide&ing-frac=3,11' +
+        '&ing-chem=sdhi-fungicides&ing-crop=soybeans&ing-tech=microbial' +
+        '&ing-review=awaiting&ing-sort=products&ing-view=list',
+    );
+    expect(ser({ tab: 'products', ingredients })).toBe('');
+    expect(ser({ tab: 'ingredients', ingredients: ing() })).toBe('tab=ingredients');
+  });
+
+  it('are read back (any case, slugs, verbatim); unknown values dropped', () => {
+    const parsed = parse(
+      '?tab=ingredients&ing-q=thiram&ing-purpose=FUNGICIDE,nope&ing-frac=3&ing-frac=m01' +
+        '&ing-chem=sdhi-fungicides&ing-crop=soybeans&ing-review=reviewed&ing-sort=group-desc' +
+        '&ing-view=list',
+    );
+    expect(parsed.ingredients).toEqual({
+      filters: {
+        ...emptyIngredientFilters(),
+        query: 'thiram',
+        purpose: ['Fungicide'],
+        frac: ['3', 'M01'],
+        chemistry: [sdhi],
+        sites: [SOY],
+        review: ['reviewed'],
+        sort: 'group-desc',
+      },
+      view: 'list',
+    });
+    expect(parsed.products).toBeUndefined();
+    expect(parse('?tab=ingredients&ing-sort=zzz').ingredients).toEqual({
+      filters: emptyIngredientFilters(),
+    });
+  });
+
+  it("other tabs' links leave the guide alone; Explore's params stay Explore's", () => {
+    expect(parse('?tab=data').ingredients).toBeUndefined();
+    expect(parse('?crop=soybeans').ingredients).toBeUndefined();
+    const both = parse('?tab=ingredients&frac=3&ing-frac=11');
+    expect(both.products?.filters.frac).toEqual(['3']);
+    expect(both.ingredients?.filters.frac).toEqual(['11']);
+    // The ingredient dialog parameter is unchanged.
+    expect(parse('?tab=ingredients&ingredient=sedaxane').dialog).toEqual({
+      kind: 'ingredient',
+      name: 'Sedaxane',
+    });
+  });
+
+  it('round-trip and are owned (not kept as foreign parameters)', () => {
+    const ingredients = ing({ irac: ['4A'], sort: 'name-desc' });
+    const query = ser({ tab: 'ingredients', ingredients });
+    expect(parse('?' + query).ingredients).toEqual({ filters: ingredients.filters });
+    expect(withState('?embed&ing-frac=3', query)).toBe('?embed&' + query);
+    expect(onlySearchDiffers('tab=ingredients&ing-q=a', 'tab=ingredients&ing-q=ab')).toBe(true);
+    expect(onlySearchDiffers('tab=ingredients&ing-q=a', 'tab=ingredients&ing-frac=3')).toBe(false);
   });
 });
