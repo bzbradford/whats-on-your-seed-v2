@@ -542,6 +542,10 @@
       top: var(--tabs-h, 51px);
       z-index: 20;
       background: var(--paper);
+      /* Contain the last child's bottom margin (it escaped this block, but not the pinned
+         flex row), so flowKeeper's height measure covers it and pinning can't shrink the
+         page by that margin (which made short pages flip between pinned and unpinned). */
+      display: flow-root;
     }
     .results-head.pinned {
       display: flex;

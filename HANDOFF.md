@@ -19,12 +19,15 @@ The site goes to a few CPN colleagues for feedback from the Pages URL (feedback 
 - Filter option counts and "show an ingredient's products" (PLAN 4b).
 - "Missing ingredients or percentages" filter = missing/partial only (was every non-verified record).
 - Axe checks (`tests/e2e/a11y.spec.ts`) and the two fixes they found.
+- EPA typo corrections (`pipeline/reference/name-corrections.json`, 23 entries); the dialog shows "EPA lists the name as …" when the display differs in words.
+- Filter controls (PLAN 4c): every list filter is a type-to-filter multi-select (`FilterMultiSelect.svelte`, Bits Popover; logic in `src/lib/multi-select.ts`); `Filters` list fields are `string[]`; card/List tags toggle filters (`FilterTag.svelte`); FRAC/IRAC natural order (`compareMoaCodes`); popup lists no longer scroll the page.
+- Dialog: backdrop click closes; focus ring on the title only for keyboard; purpose icons on ingredient pills (`purposeIcon()`).
 - `E2E_PORT` lets parallel checkouts run e2e without sharing a preview server.
 - Data cleaning (PLAN "Data cleaning"): `pipeline/names.py` cleans EPA's naive casing for display (`name_raw`/`registrant_raw` keep EPA's spelling; search matches both; CSVs export both); `reference/name-casing.json`, `reference/registrant-aliases.json` (Albaugh, BASF merged: 274 → 272 companies); `name_audit.py` fuzzy report (also in the data job's run summary). update-history entries keep at most 100 records.
 
 ## Next
 
-1. The user decides the uncertain company merges (Novozymes, Syngenta, Sumitomo/MGK, Helena, Gowan, Four Star, Clorox); add accepted ones to `registrant-aliases.json` and regenerate with `--force`.
+1. Company near-matches (Novozymes, Syngenta, Sumitomo/MGK, Helena, Gowan, Four Star, Clorox) stay separate (user decision 2026-11-30). Open: EPA-truncated names, "Protrition Feed", "Frontiers Men"/"Frontiersmen", "Ottilie Ro"/"Ottilie Farms" (left as EPA has them).
 2. User reviews `pre-review` in their dev server; PR to `main`; send the link to CPN.
 3. After the CPN round: an end-user usability round (agronomists, dealers, growers) is worth suggesting.
 4. Phase 4: compact `?embed` in a cross-origin iframe; screen-reader/zoom pass; tab order (sidebar before search on desktop, compare tray after the footer).

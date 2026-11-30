@@ -1183,6 +1183,24 @@ test('the full page shows the CPN review banner above the header', async ({ page
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
+test('pinning the search row never changes the page height (short list pages)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, './?q=maxim&view=list');
+  const state = () =>
+    page.evaluate(() => ({
+      pinned: document.querySelector('.results-head')!.classList.contains('pinned'),
+      height: document.documentElement.scrollHeight,
+    }));
+  const before = await state();
+  expect(before.pinned).toBe(false);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => (await state()).pinned).toBe(true);
+  // Within sub-pixel rounding (heights are fractional; scrollHeight is whole pixels).
+  expect(Math.abs((await state()).height - before.height)).toBeLessThanOrEqual(1);
+});
+
 test.describe('detail dialog', () => {
   test('a click on the backdrop closes it; a click inside does not', async ({ page }) => {
     await open(page);
