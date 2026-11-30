@@ -1,0 +1,51 @@
+{
+  "note": "Hand-reviewed ingredient types where the name rules in pipeline/ingredient_types.py would be wrong or are silent. Keys match EPA's ingredient name (case and spacing ignored). Types: Conventional chemical, Biochemical, Microbial, Plant-incorporated protectant.",
+  "reviewed_on": "2026-11-30",
+  "overrides": [
+    {
+      "name": "Natamycin",
+      "type": "Biochemical",
+      "reason": "A fermentation-derived antifungal that EPA registers in biochemical pesticide products."
+    },
+    {
+      "name": "Methyl anthranilate",
+      "type": "Biochemical",
+      "reason": "A naturally occurring grape flavour compound used as a bird repellent; EPA reviews it as a biochemical."
+    },
+    {
+      "name": "(2S)-5-Oxopyrrolidine-2-carboxylic Acid",
+      "type": "Biochemical",
+      "reason": "L-pyroglutamic acid, a naturally occurring amino-acid derivative; its EPA product is a biochemical."
+    },
+    {
+      "name": "Potassium phosphate, monobasic",
+      "type": "Biochemical",
+      "reason": "Its EPA product is a biochemical (plant growth regulator)."
+    },
+    {
+      "name": "PDHP 25279",
+      "type": "Biochemical",
+      "reason": "A plant-defence harpin-derived peptide; its EPA product is a biochemical."
+    },
+    {
+      "name": "Copper sulfate pentahydrate",
+      "type": "Conventional chemical",
+      "reason": "An inorganic copper salt (FRAC M01), though one EPA product record lists it as Biochemical."
+    },
+    {
+      "name": "Hydrogen peroxide",
+      "type": "Conventional chemical",
+      "reason": "A synthetic oxidiser; EPA lists its seed-disinfectant products as Antimicrobial, which is not an ingredient type here."
+    },
+    {
+      "name": "Ethaneperoxoic acid",
+      "type": "Conventional chemical",
+      "reason": "Peracetic acid, a synthetic oxidiser; EPA lists its seed-disinfectant products as Antimicrobial, which is not an ingredient type here."
+    },
+    {
+      "name": "Sodium hypochlorite",
+      "type": "Conventional chemical",
+      "reason": "Bleach, an inorganic oxidiser; EPA lists its seed-disinfectant products as Antimicrobial, which is not an ingredient type here."
+    }
+  ]
+}

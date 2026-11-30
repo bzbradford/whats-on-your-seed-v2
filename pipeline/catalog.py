@@ -235,11 +235,15 @@ def publish(
             'More than 30% of existing registrations would disappear; review source then use --allow-large-change'
         )
     from comparison_evidence import load_label_specs
+    from ingredient_types import ingredient_types
 
     catalog = {
         'mode': mode,
         'scope': SCOPE,
         'ingredient_reference': INGREDIENTS,
+        # Every ingredient named by a product: its type (ingredient_types.py), keyed by
+        # the normalised EPA name like ingredient_reference.
+        'ingredient_types': ingredient_types(a['name'] for p in products for a in p['ingredients']),
         'education': EDUCATION,
         'label_specs': load_label_specs(),
         'products': products,

@@ -132,6 +132,16 @@ export interface IngredientReference {
   identity_source_url?: string;
 }
 
+/** Kinds of active ingredient (pipeline/ingredient_types.py), independent of products. */
+export type IngredientTypeName =
+  'Conventional chemical' | 'Biochemical' | 'Microbial' | 'Plant-incorporated protectant';
+
+export interface IngredientTypeEntry {
+  type: IngredientTypeName;
+  /** "Rule: …" or "Reviewed: <reason>" (pipeline/reference/ingredient-types.json). */
+  basis: string;
+}
+
 export interface Scope {
   status_group: string;
   status_date_start: string | null;
@@ -255,6 +265,11 @@ export interface Catalog {
   mode: string;
   scope: Scope;
   ingredient_reference: Record<string, IngredientReference>;
+  /**
+   * The type of every ingredient a product names, keyed by normalised EPA name like
+   * `ingredient_reference`. Absent in catalogs before 2026-11-30 (the frozen fixture).
+   */
+  ingredient_types?: Record<string, IngredientTypeEntry>;
   education?: Education;
   label_specs?: LabelSpecs;
   products: Product[];
