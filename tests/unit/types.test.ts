@@ -10,7 +10,9 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   id: (v) => typeof v === 'string',
   registration_number: (v) => typeof v === 'string',
   name: (v) => typeof v === 'string',
+  name_raw: (v) => v === undefined || typeof v === 'string',
   registrant: (v) => typeof v === 'string',
+  registrant_raw: (v) => v === undefined || typeof v === 'string',
   aliases: Array.isArray,
   alternate_names_raw: (v) => typeof v === 'string',
   record_type: (v) => typeof v === 'string',
@@ -58,7 +60,13 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   ingredient_source_url: (v) => v === undefined || typeof v === 'string',
   ingredient_source: (v) => v === undefined || typeof v === 'string',
 };
-const OPTIONAL = new Set(['ingredient_source_url', 'ingredient_source']);
+// name_raw / registrant_raw arrived with name cleaning (the frozen fixture predates it).
+const OPTIONAL = new Set([
+  'ingredient_source_url',
+  'ingredient_source',
+  'name_raw',
+  'registrant_raw',
+]);
 
 describe.each([
   ['public/data/catalog.json', publishedCatalog()],

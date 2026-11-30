@@ -53,6 +53,26 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     );
   });
 
+  it("matches EPA's spelling as well as the cleaned display names", () => {
+    const p = all.find((x) => x.registrant === 'Valent U.S.A. LLC') ?? all[0];
+    const cleaned: Product = {
+      ...p,
+      name: 'Cleaned Display Name',
+      name_raw: 'Epa Raw Spelling Xq',
+      registrant: 'BASF Example, LLC',
+      registrant_raw: 'Basf Example, Llc.',
+    };
+    const search = (query: string) =>
+      filterProducts({ ...catalog, products: [cleaned] }, { ...base(), query }).products;
+    for (const query of [
+      'raw spelling xq',
+      'cleaned display',
+      'example, llc.',
+      'basf example, llc',
+    ])
+      expect(search(query), query).toHaveLength(1);
+  });
+
   it('requires every search term', () => {
     const both = run({ query: 'fludioxonil thiamethoxam' });
     expect(both.length).toBeGreaterThan(0);

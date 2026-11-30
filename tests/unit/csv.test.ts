@@ -53,6 +53,26 @@ describe('results CSV (ported from legacy logic_test)', () => {
     expect(csv).not.toContain('State evidence sources and dates');
   });
 
+  it("keeps EPA's spelling next to the cleaned names (fixture: the names are EPA's)", () => {
+    const p = catalog.products.find((x) => x.ingredients.length === 1)!;
+    const cleaned = { ...p, name_raw: 'Maxim 4fs ', registrant_raw: 'Albaugh, Llc.' };
+    const [head, row] = lines(resultsCsv(catalog, [cleaned]));
+    const cells = (line: string) =>
+      line
+        .replace(/^\uFEFF/, '')
+        .slice(1, -1)
+        .split('","');
+    const at = (header: string) => cells(row)[cells(head).indexOf(header)];
+    expect(at('Product')).toBe(p.name);
+    expect(at('Product name as in EPA workbook')).toBe('Maxim 4fs ');
+    expect(at('Registrant as in EPA workbook')).toBe('Albaugh, Llc.');
+    const [, fixtureRow] = lines(resultsCsv(catalog, [p]));
+    expect(cells(fixtureRow)[cells(head).indexOf('Registrant as in EPA workbook')]).toBe(
+      p.registrant,
+    );
+    expect(labelLinksCsv([cleaned])).toContain('"Albaugh, Llc."');
+  });
+
   it('writes "Unknown" for a product without ingredients', () => {
     const missing = catalog.products.find((p) => !p.ingredients.length)!;
     expect(resultsCsv(catalog, [missing])).toContain('"Unknown"');

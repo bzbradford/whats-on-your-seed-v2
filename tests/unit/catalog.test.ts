@@ -34,9 +34,11 @@ describe('parseCatalog (legacy published-catalog validation)', () => {
     expect(parseCatalog(fixtureCatalog()).products).toHaveLength(880);
   });
 
-  it('accepts a minimal valid catalog', () => {
+  it('accepts a minimal valid catalog, with or without EPA name spellings', () => {
     const c = minimal();
     expect(parseCatalog(c)).toBe(c);
+    const raw = { ...c, products: [{ ...c.products[0], name_raw: 'a ', registrant_raw: '' }] };
+    expect(parseCatalog(raw)).toBe(raw);
   });
 
   it.each<[string, (c: ReturnType<typeof minimal>) => unknown]>([
@@ -51,6 +53,10 @@ describe('parseCatalog (legacy published-catalog validation)', () => {
       (c) => ({ ...c, products: [{ ...c.products[0], ingredients: undefined }] }),
     ],
     ['a product with a numeric name', (c) => ({ ...c, products: [{ ...c.products[0], name: 1 }] })],
+    [
+      'a product with a non-string EPA registrant',
+      (c) => ({ ...c, products: [{ ...c.products[0], registrant_raw: null }] }),
+    ],
     ['duplicate ids', (c) => ({ ...c, products: [c.products[0], c.products[0]] })],
   ])('rejects %s', (_label, mutate) => {
     expect(() => parseCatalog(mutate(minimal()))).toThrow(CatalogError);
