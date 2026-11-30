@@ -10,7 +10,12 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig(({ mode }) => {
   const standalone = mode === 'standalone';
   return {
-    plugins: [tailwindcss(), svelte(), ...(standalone ? [viteSingleFile()] : [])],
+    plugins: [
+      tailwindcss(),
+      // Vitest compiles runes modules for the client too (see `environments` below).
+      svelte(process.env.VITEST ? { dynamicCompileOptions: () => ({ generate: 'client' }) } : {}),
+      ...(standalone ? [viteSingleFile()] : []),
+    ],
     base: './',
     resolve: {
       alias: { $data: fileURLToPath(new URL('./public/data', import.meta.url)) },
@@ -22,6 +27,11 @@ export default defineConfig(({ mode }) => {
       // The catalog is a multi-MB string in the standalone bundle; that's expected.
       chunkSizeWarningLimit: standalone ? 8000 : 500,
     },
+    // Vitest: Svelte's client runtime (not its server no-ops), so `$effect` and
+    // `flushSync` run in the unit tests of the runes glue.
+    ...(process.env.VITEST && {
+      environments: { ssr: { resolve: { conditions: ['browser'] } } },
+    }),
     test: {
       include: ['tests/unit/**/*.test.ts'],
     },

@@ -41,7 +41,10 @@
   });
 
   onMount(() => {
+    // URL state (url-state.ts): links reproduce the view; Back/Forward follow tabs and dialogs.
+    const stopUrlSync = app.startUrlSync();
     void app.load();
+    return stopUrlSync;
   });
 
   const TABS: { id: View; label: string; icon: IconName }[] = [

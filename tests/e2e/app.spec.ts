@@ -13,7 +13,7 @@ async function open(page: Page, url = './') {
   await freezeClock(page);
   await serveFixture(page);
   await page.goto(url);
-  await page.locator('.product').first().waitFor();
+  await page.locator('.product, .product-row').first().waitFor();
 }
 
 /** Pick an option in a Bits UI Select (a combobox button and a listbox). */
@@ -1091,4 +1091,200 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.gap).toBeGreaterThanOrEqual(0);
   expect(g.gap).toBeLessThan(40);
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
+});
+
+test.describe('shareable links (4b)', () => {
+  /** The query string, decoded for readable assertions. */
+  const search = (page: Page) => decodeURIComponent(new URL(page.url()).search);
+
+  test('a link reproduces the search, filters, sort, view and page', async ({ page }) => {
+    await open(
+      page,
+      './?q=fludioxonil&crop=soybeans,corn&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
+    );
+    await expect(page.locator('#query')).toHaveValue('fludioxonil');
+    await page.locator('.site-picker summary').click();
+    await expect(
+      page.getByRole('checkbox', { name: 'Soybeans (seed treatment)', exact: true }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole('checkbox', { name: 'Corn (seed treatment)', exact: true }),
+    ).toBeChecked();
+    await expect(page.locator('#site-summary')).toHaveText('2 sites selected');
+    await expect(page.locator('#purpose')).toContainText('Fungicide');
+    await expect(page.locator('#sort')).toContainText('Status date, newest');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Search: “fludioxonil”×',
+      'Corn×',
+      'Soybeans×',
+      'Fungicide×',
+      'Restricted-use flag: No×',
+      'Status date: Jan 1, 2015 – Oct 19, 2026×',
+    ]);
+    await expect(page.locator('.product-row').first()).toBeVisible();
+    await expect(page.locator('#page-label')).toContainText('Page 2 of');
+    // More than one page of results, so page 2 is real.
+    const count = await page.locator('#count').textContent();
+    expect(count).toMatch(/^\d+ products$/);
+    expect(Number(count!.split(' ')[0])).toBeGreaterThan(25);
+    // The link is already canonical, so it stays as it was.
+    expect(search(page)).toBe(
+      '?q=fludioxonil&crop=corn,soybeans&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
+    );
+  });
+
+  test('invalid values are dropped and the link tidied', async ({ page }) => {
+    await open(page, './?crop=moon,wheat&sort=price&page=-1&tab=admin&product=nope&utm=x');
+    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => search(page)).toBe('?utm=x&crop=wheat');
+  });
+
+  test('changing filters updates the link without adding history', async ({ page }) => {
+    await open(page);
+    expect(new URL(page.url()).search).toBe('');
+    const length = await page.evaluate(() => history.length);
+    await page.locator('.site-picker summary').click();
+    await page.getByRole('checkbox', { name: 'Barley (seed treatment)', exact: true }).check();
+    await expect.poll(() => search(page)).toBe('?crop=barley');
+    await choose(page, 'technology', 'Plant-Incorp. Protectant');
+    await expect.poll(() => search(page)).toBe('?crop=barley&technology=plant-incorp-protectant');
+    await page.locator('#query').fill('corn rootworm');
+    await expect
+      .poll(() => search(page))
+      .toBe('?q=corn+rootworm&crop=barley&technology=plant-incorp-protectant');
+    await choose(page, 'sort', 'Registrant A–Z');
+    await expect.poll(() => search(page)).toContain('&sort=registrant');
+    await page
+      .getByRole('group', { name: 'Results view' })
+      .getByRole('radio', { name: 'List' })
+      .click();
+    await expect.poll(() => search(page)).toContain('&view=list');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+    // Clearing the filters keeps the sort and view.
+    await page.locator('#reset').click();
+    await expect.poll(() => search(page)).toBe('?sort=registrant&view=list');
+    // Pages.
+    await page.locator('#page-next').click();
+    await expect.poll(() => search(page)).toBe('?sort=registrant&view=list&page=2');
+    // A reload shows the same thing.
+    await page.reload();
+    await page.locator('.product-row').first().waitFor();
+    await expect(page.locator('#page-label')).toContainText('Page 2');
+    await expect(page.locator('#sort')).toContainText('Registrant A–Z');
+  });
+
+  test('Back closes a dialog and returns to the previous tab', async ({ page }) => {
+    await open(page, './?q=100-1508');
+    await page.locator('.product-name').click();
+    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
+    await expect.poll(() => search(page)).toBe('?q=100-1508&product=100-1508');
+    // Moving to an ingredient inside the dialog doesn't add a step.
+    await page.locator('#dialog-body [data-ingredient="Sedaxane"]').first().click();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expect.poll(() => search(page)).toBe('?q=100-1508&ingredient=sedaxane');
+    await page.goBack();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Forward reopens it.
+    await page.goForward();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await page.goBack();
+    await expect(page.locator('#dialog')).toBeHidden();
+
+    // Tabs.
+    await page.locator('#tab-ingredients').click();
+    await expect.poll(() => search(page)).toBe('?tab=ingredients');
+    await page.locator('#tab-guide').click();
+    await expect.poll(() => search(page)).toBe('?tab=guide');
+    await page.goBack();
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#query')).toHaveValue('100-1508');
+    await expect(page.locator('#tab-products')).toBeFocused();
+  });
+
+  test('closing a dialog from the page leaves no stale entry behind', async ({ page }) => {
+    await open(page, './?q=100-1508');
+    // History: products, data, products.
+    await page.locator('#tab-data').click();
+    await page.locator('#tab-products').click();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await page.locator('.product-name').click();
+    await expect.poll(() => search(page)).toContain('product=100-1508');
+    await page.locator('#close-dialog').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Escape too.
+    await page.locator('.product-name').click();
+    await expect(page.locator('#dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Back goes to the previous tab; it doesn't reopen the dialog.
+    await page.goBack();
+    await expect(page.locator('#tab-data')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?tab=data');
+  });
+
+  test('a product link opens its dialog; closing it cleans the link', async ({ page }) => {
+    await open(page, './?product=100-1508');
+    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
+    await expect(page.locator('#dialog-title')).toBeFocused();
+    await page.locator('#close-dialog').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => new URL(page.url()).search).toBe('');
+    // An ingredient link on another tab.
+    await page.goto('./?tab=ingredients&ingredient=SEDAXANE');
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&ingredient=sedaxane');
+  });
+
+  test('a matrix link shows its comparison without replacing the saved one', async ({ page }) => {
+    await open(page);
+    await page.locator('#query').fill('7969-441');
+    await page.locator('[data-select="7969-441"]').check();
+    await page.goto('./?tab=matrix&compare=100-1648,352-937');
+    await expect(page.locator('#matrix-count')).toHaveText('2 of 4 formulations selected');
+    await expect(page.locator('#matrix-body .label-action')).toHaveCount(2);
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
+      '["7969-441"]',
+    );
+    // A change of the viewer's own is saved.
+    await page.locator('#matrix-search').fill('100-1508');
+    await page.locator('#matrix-add').click();
+    await expect.poll(() => search(page)).toBe('?tab=matrix&compare=100-1648,352-937,100-1508');
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
+      '["100-1648","352-937","100-1508"]',
+    );
+  });
+
+  test('a link view wins over the remembered one, without replacing it', async ({ page }) => {
+    await open(page, './?view=list');
+    await expect(page.locator('.product-row')).toHaveCount(25);
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-view'))).toBeNull();
+    await page.goto('./');
+    await page.locator('.product').first().waitFor();
+    await expect(page.locator('.product-row')).toHaveCount(0);
+  });
+
+  test('?embed is kept, and nothing is pushed onto the host page history', async ({ page }) => {
+    await open(page, './?embed&crop=soybeans');
+    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    const length = await page.evaluate(() => history.length);
+    await page.locator('.product-name').first().click();
+    await expect(page.locator('#dialog')).toBeVisible();
+    await expect.poll(() => search(page)).toMatch(/^\?embed&crop=soybeans&product=[\w-]+$/);
+    await page.keyboard.press('Escape');
+    await page.locator('#tab-guide').click();
+    await expect.poll(() => search(page)).toBe('?embed&tab=guide');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+  });
 });
