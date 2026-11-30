@@ -293,6 +293,14 @@
     color: var(--ink);
     font: inherit;
   }
+  /* Focus ring drawn inside the box: the global ring (offset plus a white halo) spilled
+     past the overlay's edge and looked cut off behind it. */
+  :global(.multi-content) .multi-search:focus-visible {
+    outline: 2px solid var(--green-dark);
+    outline-offset: -1px;
+    box-shadow: none;
+    border-color: var(--green-dark);
+  }
   :global(.multi-content) .multi-list {
     position: relative;
     flex: 1 1 auto;

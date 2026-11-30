@@ -6,7 +6,6 @@
   import IngredientDetail from './IngredientDetail.svelte';
   import ProductDetail from './ProductDetail.svelte';
 
-  const DEFAULT_NOTE = 'Product facts, not efficacy rankings.';
   const app = getApp();
   let dialog: HTMLDialogElement | undefined = $state();
   let title: HTMLHeadingElement | undefined = $state();
@@ -33,7 +32,7 @@
   };
 
   // Keep the last content while closed, as legacy did (the closed dialog isn't shown).
-  let shown = $state<{ title: string; note: string }>({ title: '', note: DEFAULT_NOTE });
+  let shown = $state<{ title: string; note: string }>({ title: '', note: '' });
 
   $effect(() => {
     const content = app.dialog;
@@ -50,7 +49,7 @@
           fmt(product.source_snapshot_date) +
           '. Follow the current product label.',
       };
-    else if (ingredient) shown = { title: ingredient.name, note: DEFAULT_NOTE };
+    else if (ingredient) shown = { title: ingredient.name, note: '' };
     else return;
     if (!dialog.open) dialog.showModal();
     void tick().then(() => {

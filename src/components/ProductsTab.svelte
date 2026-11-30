@@ -25,7 +25,6 @@
   import { fmt, localDate, shortSite } from '../lib/format';
   import { printCurrentView } from '../lib/print';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
-  import { Accordion } from 'bits-ui';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import Icon from './Icon.svelte';
@@ -81,28 +80,20 @@
     }));
   }
 
-  /** The sidebar's list filters, by group: id (= URL parameter), label, "All …" text. */
+  /**
+   * The sidebar's list filters, most used first (no group headings): id (= URL parameter),
+   * label, "All …" text.
+   */
   type FilterSpec = { field: ListFilter; id: string; label: string; all: string };
-  const CROP: FilterSpec[] = [
+  const FILTERS: FilterSpec[] = [
     { field: 'sites', id: 'crop', label: 'Crop / EPA site', all: 'All seed-treatment sites' },
-  ];
-  const PURPOSE: FilterSpec[] = [
-    { field: 'purpose', id: 'purpose', label: 'EPA product purpose', all: 'All purposes' },
-    { field: 'technology', id: 'technology', label: 'Technology type', all: 'All technologies' },
-  ];
-  const GROUPS: FilterSpec[] = [
-    { field: 'frac', id: 'frac', label: 'FRAC fungicide group', all: 'All FRAC groups' },
-    { field: 'irac', id: 'irac', label: 'IRAC insecticide group', all: 'All IRAC groups' },
+    { field: 'purpose', id: 'purpose', label: 'Purpose', all: 'All purposes' },
+    { field: 'frac', id: 'frac', label: 'FRAC group (fungicides)', all: 'All FRAC groups' },
+    { field: 'irac', id: 'irac', label: 'IRAC group (insecticides)', all: 'All IRAC groups' },
+    { field: 'manufacturer', id: 'manufacturer', label: 'Company', all: 'All companies' },
+    { field: 'technology', id: 'technology', label: 'Technology', all: 'All technologies' },
     { field: 'signal', id: 'signal', label: 'EPA signal word', all: 'All signal words' },
-    { field: 'rup', id: 'rup', label: 'EPA restricted-use flag', all: 'All flags' },
-  ];
-  const RECORDS: FilterSpec[] = [
-    {
-      field: 'manufacturer',
-      id: 'manufacturer',
-      label: 'Registrant / manufacturer',
-      all: 'All companies',
-    },
+    { field: 'rup', id: 'rup', label: 'Restricted use', all: 'All products' },
     { field: 'quality', id: 'quality', label: 'Ingredient data', all: 'All records' },
   ];
   const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
@@ -258,8 +249,8 @@
         </button>
       </div>
       <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
-      {#snippet multi(specs: FilterSpec[])}
-        {#each specs as spec (spec.id)}
+      <div class="filter-body">
+        {#each FILTERS as spec (spec.id)}
           <FilterMultiSelect
             id={spec.id}
             label={spec.label}
@@ -272,78 +263,40 @@
             }
           />
         {/each}
-      {/snippet}
-      <fieldset class="filter-group">
-        <legend>Crop &amp; location</legend>
-        {@render multi(CROP)}
-      </fieldset>
-      <fieldset class="filter-group">
-        <legend>Treatment purpose</legend>
-        {@render multi(PURPOSE)}
-      </fieldset>
-      <Accordion.Root type="multiple" class="filter-accordion">
-        <Accordion.Item value="groups" class="filter-section">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Groups &amp; EPA hazards
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            {@render multi(GROUPS)}
-          </Accordion.Content>
-        </Accordion.Item>
-        <Accordion.Item value="records" class="filter-section record-filters">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Company &amp; ingredient evidence
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            {@render multi(RECORDS)}
-          </Accordion.Content>
-        </Accordion.Item>
-        <Accordion.Item value="dates" class="filter-section">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Registration status &amp; dates
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            <label class="field">
-              <span>Status group</span><input value="Active Products" disabled />
-            </label><label class="field">
-              <span>Status date – start</span><input
-                type="date"
-                id="start"
-                max={today}
-                aria-describedby="date-help date-error"
-                aria-invalid={app.result.invalidDates ? 'true' : undefined}
-                bind:value={app.filters.start}
-              />
-            </label><label class="field">
-              <span>Status date – end</span><input
-                type="date"
-                id="end"
-                max={today}
-                aria-describedby="date-help date-error"
-                aria-invalid={app.result.invalidDates ? 'true' : undefined}
-                bind:value={app.filters.end}
-              />
-            </label>
-            <p class="small muted" id="date-help">
-              {ready
-                ? 'Uses EPA STATUS_DT. Blank start; end is the import cutoff. Changing this filter does not retrieve newer EPA records.'
-                : 'Start is blank; end defaults to today. Uses EPA status dates.'}
-            </p>
-            <p id="date-error" class="field-error" hidden={!app.result.invalidDates}>
-              {app.result.invalidDates ? DATE_ERROR : ''}
-            </p>
-          </Accordion.Content>
-        </Accordion.Item>
-      </Accordion.Root>
-      <div class="side-note">
-        <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
-        are excluded. Crop groups are not expanded into unverified uses.
+        <fieldset class="date-range">
+          <legend>EPA status date</legend>
+          <label class="field">
+            <span>From</span><input
+              type="date"
+              id="start"
+              max={today}
+              aria-describedby="date-help date-error"
+              aria-invalid={app.result.invalidDates ? 'true' : undefined}
+              bind:value={app.filters.start}
+            />
+          </label><label class="field">
+            <span>To</span><input
+              type="date"
+              id="end"
+              max={today}
+              aria-describedby="date-help date-error"
+              aria-invalid={app.result.invalidDates ? 'true' : undefined}
+              bind:value={app.filters.end}
+            />
+          </label>
+        </fieldset>
+        <p class="small muted" id="date-help">
+          {ready
+            ? 'EPA’s STATUS_DT for each active registration. The end date defaults to the import cutoff.'
+            : 'Start is blank; end defaults to today. Uses EPA status dates.'}
+        </p>
+        <p id="date-error" class="field-error" hidden={!app.result.invalidDates}>
+          {app.result.invalidDates ? DATE_ERROR : ''}
+        </p>
+        <div class="side-note">
+          <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
+          are excluded. Crop groups are not expanded into unverified uses.
+        </div>
       </div>
       <button
         id="apply-filters"
@@ -529,10 +482,30 @@
   @media screen and (min-width: 701px) {
     /* The pinned search/toolbar row spans only the results column, so the sidebar pins
        beside it, level with the search box (the row's 6px top padding), not below it. */
+    /* The title row stays put; the filters scroll beneath it. */
     .filter {
       position: sticky;
       top: calc(var(--tabs-h, 51px) + 6px);
+      display: flex;
+      flex-direction: column;
       max-height: calc(100vh - var(--tabs-h, 51px) - 18px - var(--comparison-clearance, 0px));
+      padding: 0;
+      overflow: hidden;
+    }
+    .filter .filter-title {
+      flex: none;
+      margin: 0;
+      padding: 12px 14px 10px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .filter .filter-title h2 {
+      font-size: 1.25rem;
+      white-space: nowrap;
+    }
+    .filter-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 16px 20px 20px;
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -621,56 +594,44 @@
     color: var(--muted);
     font-size: 0.875rem;
   }
-  /* Filter groups (Bits UI Accordion), styled like the legacy disclosures they replace. */
-  .filter :global(.filter-section) {
-    margin-top: 16px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
+  /* Filters: one flat list, no group headings or separators; even spacing. */
+  .filter-body :global(.multi-field) {
+    margin: 0 0 14px;
   }
-  .filter :global(.filter-section h3) {
-    margin: 0;
-    font: inherit;
-  }
-  .filter :global(.filter-section-trigger) {
-    display: flex;
-    align-items: center;
+  .date-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 0;
+    margin: 0;
+    padding: 0;
     border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.9375rem;
+    min-width: 0;
+  }
+  .date-range legend {
+    margin-bottom: 7px;
+    padding: 0;
     font-weight: 600;
+    color: var(--ink);
+  }
+  .date-range .field {
+    margin: 0;
+    min-width: 0;
+  }
+  .date-range .field > span {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .date-range input {
+    width: 100%;
+    min-width: 0;
+  }
+  #date-help {
+    margin: 8px 0 0;
+    font-size: 0.8125rem;
     line-height: 1.5;
-    text-align: left;
   }
-  .filter :global(.filter-section-trigger:hover:not(:disabled)) {
-    background: transparent;
-    color: var(--green-dark);
-  }
-  .filter :global(.filter-section-trigger)::before {
-    content: '';
-    flex: none;
-    width: 0;
-    height: 0;
-    border-block: 5px solid transparent;
-    border-left: 7px solid currentColor;
-    transition: transform 0.15s;
-  }
-  .filter :global(.filter-section-trigger[data-state='open'])::before {
-    transform: rotate(90deg);
-  }
-  .filter :global(.filter-section-content) {
-    padding-bottom: 6px;
-  }
-  .filter :global(.multi-field) {
-    margin: 12px 0;
-  }
-  .filter-group :global(.multi-field:first-of-type) {
-    margin-top: 4px;
+  .filter-body .side-note {
+    margin-top: 16px;
   }
   /* 4a follow-up 2: the label explanation is a one-line disclosure (open when printing). */
   .label-about {

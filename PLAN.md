@@ -170,6 +170,13 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 - [x] **Clickable tags** (`FilterTag`): purpose badges, signal word, restricted use, registrant, FRAC/IRAC codes and crop sites on cards; the same in List rows (crop families stand for all their sites). Toggle buttons with `aria-pressed`, name "Filter by …" in both states (APG: a toggle's name doesn't change; the tooltip says "Remove the … filter"). The dialog's tags stay static.
 - Fixed: at the bottom of a short result page the pinned search row could flip between pinned and unpinned. Cause: the unpinned head (block) let its last child's 16 px bottom margin escape, the pinned head (flex) didn't, so `flowKeeper` under-compensated. The head is now `display: flow-root`; e2e checks the page height stays put.
 
+### 4d. Sidebar and dialog cleanup (user review, 2026-11-30)
+
+- [x] Sidebar: the "Refine your search · Reset" row stays put; the filters scroll beneath it (desktop). No group headings, fieldsets or accordions: one flat list, most used first (crop, purpose, FRAC, IRAC, company, technology, signal word, restricted use, ingredient data, then the EPA status-date range as a compact From/To pair). The "Status group" field (always "Active Products") is gone.
+- [x] Filter list search box: focus ring drawn inside the box (the global ring spilled past the overlay edge).
+- [x] Ingredient dialog: "Show all N in Explore products →" is the one solid button, beside the "Listed in N catalog products" heading; products are a list of links with registrant · EPA number; the quality note appears only for records that aren't a verified EPA row. The "Product facts, not efficacy rankings." footer note is gone.
+- Open (user to decide): which filters are worth keeping (see the session's recommendation).
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin

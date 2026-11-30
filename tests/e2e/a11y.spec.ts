@@ -66,8 +66,8 @@ test.describe('axe: open states', () => {
     await expectNoViolations(page);
   });
 
-  test('open accordion and filter multi-select, filtered and with choices', async ({ page }) => {
-    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
+  test('open filter multi-select, filtered and with choices', async ({ page }) => {
+    test.slow(); // several axe scans; slow when the whole suite runs in parallel
     await page.locator('#signal').click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await expectNoViolations(page);

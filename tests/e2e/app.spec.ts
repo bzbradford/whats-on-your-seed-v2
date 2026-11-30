@@ -104,11 +104,9 @@ test.describe('products', () => {
     await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect(page.locator('#count')).toHaveText('85 products');
     await page.locator('#reset').click();
-    await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
     await pick(page, 'quality', 'Related base formulation');
     await expect(page.locator('#count')).toHaveText('185 products');
     await page.locator('#reset').click();
-    await page.getByText('Groups & EPA hazards', { exact: true }).click();
     await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('25 products');
     // Any of the chosen signal words.
@@ -137,9 +135,7 @@ test.describe('products', () => {
     page,
   }) => {
     await page.locator('#query').fill('fludioxonil');
-    await page.getByText('Groups & EPA hazards', { exact: true }).click();
     await pick(page, 'rup', 'No');
-    await page.getByText('Registration status & dates', { exact: true }).click();
     await page.locator('#start').fill('2020-01-01');
     await expect(page.locator('#applied .chip')).toHaveText([
       'Search: “fludioxonil”×',
@@ -161,7 +157,6 @@ test.describe('products', () => {
   });
 
   test('date range validation', async ({ page }) => {
-    await page.getByText('Registration status & dates', { exact: true }).click();
     await expect(page.locator('#end')).toHaveValue('2026-10-19');
     await page.locator('#start').fill('2099-01-01');
     await expect(page.locator('#count')).toHaveText('Check your dates');
@@ -407,19 +402,7 @@ test.describe('filters stay at hand', () => {
 test.describe('filter controls: keyboard and screen readers', () => {
   test.beforeEach(async ({ page }) => open(page));
 
-  test('filter groups are accordion buttons with aria-expanded', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: 'Groups & EPA hazards' });
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('button', { name: /^EPA signal word/ })).toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  });
-
   test('filters are labelled multi-selects operable from the keyboard', async ({ page }) => {
-    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
     // Name: the label, then the current choice; it opens a dialog with a filterable list.
     const signal = page.locator('#signal');
     await expect(signal).toHaveAccessibleName('EPA signal word All signal words');
@@ -543,12 +526,10 @@ test.describe('filter controls: keyboard and screen readers', () => {
       await expect(list).toHaveCount(0);
     };
     // A long list (it scrolls inside itself), a short one, the Sort menu, the Download menu.
-    await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
     await page.locator('#manufacturer').click();
     await wheelPast(page.getByRole('listbox'));
     await page.locator('#crop').click();
     await wheelPast(page.getByRole('listbox'));
-    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
     await page.locator('#signal').click();
     await wheelPast(page.getByRole('listbox'));
     await page.evaluate(() => scrollTo(0, 1500));
@@ -1295,7 +1276,6 @@ test.describe('clickable tags filter the products', () => {
     ]);
     await page.locator('#reset').click();
     // Restricted use: only shown (and clickable) when the flag is Yes.
-    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
     await pick(page, 'rup', 'Yes');
     const rup = page
       .locator('.product')
