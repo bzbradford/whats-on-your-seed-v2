@@ -168,16 +168,15 @@ export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolea
     (!purpose || p.purposes.includes(purpose)) &&
     (!technology || p.pesticide_type === technology) &&
     (!manufacturer || p.registrant === manufacturer) &&
-    // "Needs review / missing fields" deliberately matches every record whose ingredients
-    // are not a complete EPA product row: missing, partial, and base-linked distributor
-    // records (ingredients taken from the base registration; the UI says "check
-    // distributor label"). The legacy logic tests encode this; see PLAN.md Phase 3.
+    // "Missing ingredients or percentages" matches only records with gaps (missing or
+    // partial). Base-linked distributor records have complete ingredients from their base
+    // registration and their own option; legacy included them here (PLAN.md 3c).
     (!q ||
       (q === 'verified'
         ? p.ingredient_quality === 'verified'
         : q === 'base-linked'
           ? p.ingredient_quality === 'base-linked'
-          : p.ingredient_quality !== 'verified')) &&
+          : p.ingredient_quality === 'missing' || p.ingredient_quality === 'partial')) &&
     (!start || !!(p.status_date && p.status_date >= start)) &&
     (!end || !!(p.status_date && p.status_date <= end))
   );
@@ -239,7 +238,7 @@ export function siteSummary(sites: string[]): string {
 export const QUALITY_LABELS: Record<Exclude<QualityFilter, ''>, string> = {
   verified: 'EPA row · complete percentages',
   'base-linked': 'Related base formulation',
-  'needs-review': 'Needs review',
+  'needs-review': 'Missing ingredients or percentages',
 };
 
 /** Option labels of the restricted-use filter, reused by its chip. */

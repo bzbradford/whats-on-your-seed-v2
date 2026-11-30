@@ -87,13 +87,23 @@ describe('filterProducts (ported from legacy logic_test)', () => {
   it.each([
     ['verified', (p: Product) => p.ingredient_quality === 'verified'],
     ['base-linked', (p: Product) => p.ingredient_quality === 'base-linked'],
-    ['needs-review', (p: Product) => p.ingredient_quality !== 'verified'],
+    [
+      'needs-review',
+      (p: Product) => p.ingredient_quality === 'missing' || p.ingredient_quality === 'partial',
+    ],
   ] as const)('filters ingredient data quality %s', (quality, test) => {
     expect(run({ quality })).toHaveLength(count(test));
   });
 
   it('has 185 base-linked distributor records in the fixture', () => {
     expect(run({ quality: 'base-linked' })).toHaveLength(185);
+  });
+
+  it('does not count base-linked distributor records as missing data', () => {
+    const gaps = run({ quality: 'needs-review' });
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(gaps.length).toBeLessThan(10);
+    expect(gaps.every((p) => p.ingredient_quality !== 'base-linked')).toBe(true);
   });
 
   it('filters FRAC and IRAC groups via the reviewed reference', () => {
@@ -190,7 +200,7 @@ describe('result summary', () => {
       'IRAC 4A',
       'Signal: None reported',
       'Restricted-use flag: Not supplied',
-      'Needs review',
+      'Missing ingredients or percentages',
       'Status date: Jan 1, 2020 – Oct 19, 2026',
     ]);
   });

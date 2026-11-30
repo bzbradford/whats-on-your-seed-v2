@@ -11,6 +11,7 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
+    QUALITY_LABELS,
     RUP_LABELS,
     SORTS,
     appliedFilters,
@@ -82,7 +83,7 @@
   const QUALITY_OPTIONS: SelectOption[] = [
     { value: 'verified', label: 'EPA row · complete percentages' },
     { value: 'base-linked', label: 'Related base formulation' },
-    { value: 'needs-review', label: 'Needs review / missing fields' },
+    { value: 'needs-review', label: QUALITY_LABELS['needs-review'] },
   ];
   const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
     value,

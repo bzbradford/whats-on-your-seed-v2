@@ -1,26 +1,14 @@
 <script lang="ts">
-  // A slim line above the header while the tool is in CPN review (src/lib/preview.ts).
-  import { FEEDBACK_URL, PREVIEW, feedbackHref } from '../lib/preview';
-
-  const href = feedbackHref(FEEDBACK_URL);
-  const external = href?.startsWith('https://');
+  // A slim line above the header while the tool is in CPN review. Remove the component
+  // (and its line in App.svelte) when the tool is published at its permanent address.
 </script>
 
-{#if PREVIEW}
-  <div class="preview-banner" id="preview-banner">
-    <div class="shell">
-      <strong>Preview for CPN review.</strong>
-      <span>Content and design are still changing.</span>
-      {#if href}<a
-          {href}
-          target={external ? '_blank' : undefined}
-          rel={external ? 'noopener noreferrer' : undefined}
-        >
-          Send feedback{#if external}<span class="sr-only"> (opens in a new tab)</span>{/if}
-        </a>{/if}
-    </div>
+<div class="preview-banner" id="preview-banner">
+  <div class="shell">
+    <strong>Preview for CPN review.</strong>
+    <span>Content and design are still changing.</span>
   </div>
-{/if}
+</div>
 
 <style>
   @reference '../app.css';
@@ -37,11 +25,6 @@
     align-items: baseline;
     gap: 0.25rem 0.5rem;
     padding-block: 0.35rem;
-  }
-  .preview-banner a {
-    color: var(--ink);
-    font-weight: 700;
-    text-decoration: underline;
   }
   :global(html[data-view='embed']) .preview-banner {
     display: none;
