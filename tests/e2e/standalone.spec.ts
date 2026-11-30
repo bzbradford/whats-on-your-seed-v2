@@ -160,7 +160,7 @@ test('links work from file://: the URL follows the state, Back closes the dialog
   const search = () => decodeURIComponent(new URL(page.url()).search);
   await page.goto('file://' + FILE + '?crop=wheat&product=nope');
   await page.locator('.product').first().waitFor();
-  await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+  await expect(page.locator('#crop')).toHaveText('Wheat');
   // replaceState: the invalid product is tidied away, and filters are written.
   await expect.poll(search).toBe('?crop=wheat');
   await page.locator('#query').fill('thiram');

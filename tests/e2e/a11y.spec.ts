@@ -66,11 +66,18 @@ test.describe('axe: open states', () => {
     await expectNoViolations(page);
   });
 
-  test('open accordion and filter select', async ({ page }) => {
+  test('open accordion and filter multi-select, filtered and with choices', async ({ page }) => {
     await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
-    await page.locator('.site-picker summary').click();
-    await page.getByRole('combobox', { name: 'EPA signal word' }).click();
+    await page.locator('#signal').click();
     await expect(page.getByRole('listbox')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('n');
+    await expect(page.getByRole('option', { selected: true })).toHaveCount(1);
+    await expectNoViolations(page);
+    await page.keyboard.type('zzz');
+    await expect(page.getByRole('option')).toHaveCount(0);
     await expectNoViolations(page);
   });
 
@@ -110,9 +117,12 @@ test.describe('axe: phone layout', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test.beforeEach(async ({ page }) => open(page));
 
-  test('filter drawer open', async ({ page }) => {
+  test('filter drawer open, with a filter list open', async ({ page }) => {
     await page.locator('#mobile-filter').click();
     await expect(page.locator('#filters')).toBeVisible();
+    await expectNoViolations(page);
+    await page.locator('#crop').click();
+    await expect(page.getByRole('listbox')).toBeVisible();
     await expectNoViolations(page);
   });
 

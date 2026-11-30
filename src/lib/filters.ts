@@ -289,6 +289,14 @@ export const SIGNAL_LABELS: Record<string, string> = {
   NOT_SUPPLIED: 'Not supplied / needs review',
 };
 
+/** How a value reads in its filter's option list ("None reported by EPA"). */
+export function optionLabel(field: ListFilter, value: string): string {
+  if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
+  if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
+  if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
+  return value;
+}
+
 /** How an applied value reads in the chip row ("FRAC 4", "Signal: DANGER", "Corn"). */
 export function valueLabel(field: ListFilter, value: string): string {
   switch (field) {

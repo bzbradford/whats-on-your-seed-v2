@@ -12,7 +12,8 @@
 
   // A single-choice dropdown (Bits UI Select) in the CPN field style. The trigger is a
   // labelled combobox button; the list supports arrow keys, Home/End and type-ahead.
-  // `allLabel` adds an "All …" choice that stands for the empty value.
+  // `allLabel` adds an "All …" choice that stands for the empty value. Used by Sort; the
+  // filters are multi-selects (FilterMultiSelect).
   let {
     id,
     label,

@@ -20,10 +20,18 @@ async function open(page: Page, url = './') {
 const counted = (label: string) =>
   new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\([\\d,]+\\))?$');
 
-/** Pick an option in a Bits UI Select (a combobox button and a listbox). */
+/** Pick an option in a Bits UI Select (the Sort control: a combobox button and a listbox). */
 async function choose(page: Page, id: string, option: string) {
   await page.locator('#' + id).click();
   await page.getByRole('option', { name: counted(option) }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
+
+/** Check or uncheck options of a filter multi-select (FilterMultiSelect), then close it. */
+async function pick(page: Page, id: string, ...options: string[]) {
+  await page.locator('#' + id).click();
+  for (const option of options) await page.getByRole('option', { name: counted(option) }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
@@ -86,33 +94,38 @@ test.describe('products', () => {
   }) => {
     await expect(page.locator('#filters')).toBeVisible();
     await expect(page.locator('#filters details[open]')).toHaveCount(0);
-    await page.locator('.site-picker summary').click();
-    await page.getByRole('checkbox', { name: counted('Barley (seed treatment)') }).check();
+    await pick(page, 'crop', 'Barley (seed treatment)');
     await expect(page.locator('#count')).toHaveText('299 products');
-    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    await expect(page.locator('#crop')).toHaveText('Barley');
     await expect(page.locator('#applied .chip')).toHaveText(['Barley×']);
     await page.locator('#reset').click();
     await expect(page.locator('#count')).toHaveText('880 products');
-    await choose(page, 'technology', 'Plant-Incorp. Protectant');
+    await expect(page.locator('#crop')).toHaveText('All 14 seed-treatment sites');
+    await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect(page.locator('#count')).toHaveText('85 products');
     await page.locator('#reset').click();
     await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
-    await choose(page, 'quality', 'Related base formulation');
+    await pick(page, 'quality', 'Related base formulation');
     await expect(page.locator('#count')).toHaveText('185 products');
     await page.locator('#reset').click();
     await page.getByText('Groups & EPA hazards', { exact: true }).click();
-    await choose(page, 'signal', 'None reported by EPA');
+    await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('25 products');
-    await choose(page, 'signal', 'Not supplied / needs review');
+    // Any of the chosen signal words.
+    await pick(page, 'signal', 'Not supplied / needs review');
+    await expect(page.locator('#count')).toHaveText('212 products');
+    await expect(page.locator('#signal')).toHaveText('2 selected');
+    await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('187 products');
     await page.locator('#reset').click();
-    await choose(page, 'rup', 'Yes');
+    await pick(page, 'rup', 'Yes');
     await expect(page.locator('#count')).toHaveText('19 products');
     // Oct 19 cards show a restricted-use badge only when the flag is Yes.
     await expect(page.locator('.product').first().locator('.safety-badge.warning')).toHaveText(
       'Restricted-use flag: Yes',
     );
-    await choose(page, 'rup', 'No');
+    await pick(page, 'rup', 'Yes', 'No');
+    await expect(page.locator('#rup')).toHaveText('No');
     await expect(page.locator('.product .safety-badge', { hasText: 'Restricted-use' })).toHaveCount(
       0,
     );
@@ -125,7 +138,7 @@ test.describe('products', () => {
   }) => {
     await page.locator('#query').fill('fludioxonil');
     await page.getByText('Groups & EPA hazards', { exact: true }).click();
-    await choose(page, 'rup', 'No');
+    await pick(page, 'rup', 'No');
     await page.getByText('Registration status & dates', { exact: true }).click();
     await page.locator('#start').fill('2020-01-01');
     await expect(page.locator('#applied .chip')).toHaveText([
@@ -369,34 +382,119 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('combobox', { name: 'EPA signal word' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^EPA signal word/ })).toBeVisible();
     await page.keyboard.press('Space');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('selects are labelled comboboxes operable from the keyboard', async ({ page }) => {
+  test('filters are labelled multi-selects operable from the keyboard', async ({ page }) => {
     await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
-    const signal = page.getByRole('combobox', { name: 'EPA signal word' });
-    await expect(signal).toHaveText('All signal words');
+    // Name: the label, then the current choice; it opens a dialog with a filterable list.
+    const signal = page.locator('#signal');
+    await expect(signal).toHaveAccessibleName('EPA signal word All signal words');
+    await expect(signal).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(signal).toHaveAttribute('aria-expanded', 'false');
     await signal.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(signal).toHaveAttribute('aria-expanded', 'true');
+    const dialog = page.getByRole('dialog', { name: 'EPA signal word' });
+    const box = dialog.getByRole('combobox', { name: 'EPA signal word' });
+    const list = dialog.getByRole('listbox', { name: 'EPA signal word' });
+    await expect(box).toBeFocused();
+    await expect(box).toHaveAttribute('aria-controls', (await list.getAttribute('id'))!);
+    await expect(list).toHaveAttribute('aria-multiselectable', 'true');
+    await expect(list.getByRole('option')).toHaveCount(5);
+    // End, then Enter checks the last option; the list stays open for more.
     await page.keyboard.press('End');
+    const last = list.getByRole('option', { name: counted('Not supplied / needs review') });
+    await expect(box).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(signal).toHaveText('Not supplied / needs review');
-    await expect(signal).toBeFocused();
+    await expect(last).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#count')).toHaveText('187 products');
-    // Escape closes without changing the choice.
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('listbox')).toBeVisible();
+    // Arrow up, Space checks a second one (any of them matches).
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    await expect(list.getByRole('option', { selected: true })).toHaveCount(2);
+    await expect(page.locator('#count')).toHaveText('212 products');
+    // Typing narrows the list; Enter toggles the first match; Space then types.
+    await page.keyboard.type('dan');
+    await expect(list.getByRole('option')).toHaveCount(1);
+    await expect(dialog.getByRole('status')).toHaveText('1 of 5 options');
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('option', { name: counted('DANGER') })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.keyboard.press('Space');
+    await expect(box).toHaveValue('dan ');
+    await page.keyboard.type('zzz');
+    await expect(list.getByRole('option')).toHaveCount(0);
+    await expect(dialog).toContainText('No options match');
+    // Escape closes and returns focus to the button, which summarises the choice.
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(signal).toBeFocused();
-    await expect(page.locator('#count')).toHaveText('187 products');
-    // Choosing "All signal words" clears the filter again.
-    await choose(page, 'signal', 'All signal words');
-    await expect(page.locator('#count')).toHaveText('880 products');
+    await expect(signal).toHaveText('3 selected');
+    await expect(signal).toHaveAccessibleName('EPA signal word 3 selected');
+    await expect(signal).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Signal: DANGER×',
+      'Signal: None reported×',
+      'Signal: Not supplied×',
+    ]);
+    // Reopening starts unfiltered, at the first checked option; unchecking works the same.
+    await page.keyboard.press('ArrowDown');
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('');
+    await expect(list.getByRole('option')).toHaveCount(5);
+    await expect(box).toHaveAttribute(
+      'aria-activedescendant',
+      (await list.getByRole('option', { name: counted('DANGER') }).getAttribute('id'))!,
+    );
+    await page.keyboard.press('Space');
+    await expect(list.getByRole('option', { selected: true })).toHaveCount(2);
+    // Tab closes and moves on to the next control.
+    await page.keyboard.press('Tab');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#rup')).toBeFocused();
+    // A click on an option toggles it and keeps the list open.
+    await page.locator('#rup').click();
+    await page.getByRole('option', { name: counted('Yes') }).click();
+    await expect(page.getByRole('option', { name: counted('Yes') })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByRole('listbox')).toBeVisible();
+    // A click outside closes it (the page ignores the pointer while a list is open).
+    const outside = (await page.locator('#count').boundingBox())!;
+    await page.mouse.click(outside.x + 5, outside.y + 5);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  });
+
+  test('the crop list is an overlay that doesn’t move the sidebar', async ({ page }) => {
+    /** The purpose control's offset below the crop control. */
+    const gap = async () =>
+      (await page.locator('#purpose').boundingBox())!.y -
+      (await page.locator('#crop').boundingBox())!.y;
+    const before = await gap();
+    await page.locator('#crop').click();
+    const list = page.getByRole('listbox', { name: 'Crop / EPA site' });
+    await expect(list.getByRole('option')).toHaveCount(14);
+    expect(await gap()).toBe(before);
+    // It is portalled out of the sidebar, over the page.
+    await expect(page.locator('#filters .multi-content')).toHaveCount(0);
+    await page.keyboard.type('corn');
+    await expect(list.getByRole('option')).toHaveCount(2);
+    // The first match is highlighted as you type.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#crop')).toHaveText('Corn, Corn (field)');
+    await expect(page.locator('#applied .chip')).toHaveText(['Corn×', 'Corn (field)×']);
+    // A chip removes just its value.
+    await page.getByRole('button', { name: 'Remove filter: Corn (field)' }).click();
+    await expect(page.locator('#crop')).toHaveText('Corn');
   });
 
   test('scrolling a popup list never scrolls the page behind it', async ({ page }) => {
@@ -416,6 +514,8 @@ test.describe('filter controls: keyboard and screen readers', () => {
     // A long list (it scrolls inside itself), a short one, the Sort menu, the Download menu.
     await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
     await page.locator('#manufacturer').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.locator('#crop').click();
     await wheelPast(page.getByRole('listbox'));
     await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
     await page.locator('#signal').click();
@@ -904,6 +1004,21 @@ test.describe('mobile', () => {
       false,
     );
     await expect(page.locator('#filter-title')).toBeFocused();
+    // A filter list opens over the drawer, within the screen; Escape closes just the list.
+    await page.locator('#crop').click();
+    const list = page.getByRole('listbox', { name: 'Crop / EPA site' });
+    await expect(list).toBeVisible();
+    const box = (await page.locator('.multi-content').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await list.getByRole('option', { name: counted('Wheat (seed treatment)') }).click();
+    await expect(page.locator('#count')).toHaveText(/^\d+ products$/);
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await expect(page.locator('#filters')).toBeVisible();
+    await expect(page.locator('#crop')).toBeFocused();
+    await expect(page.locator('#crop')).toHaveText('Wheat');
+    await page.locator('#filter-title').focus();
     await page.keyboard.press('Escape');
     await expect(page.locator('#mobile-filter')).toBeFocused();
     await expect(page.locator('#mobile-filter')).toHaveAttribute('aria-expanded', 'false');
@@ -1040,19 +1155,25 @@ test('the full page shows the CPN review banner above the header', async ({ page
 test.describe('filter counts and ingredient links', () => {
   test('options show product counts that follow the other filters', async ({ page }) => {
     await open(page);
-    await page.locator('#site-summary').click();
-    const corn = page.locator('#site-options label', { hasText: 'Corn (seed treatment)' });
-    const cornBefore = Number((await corn.locator('.site-count').innerText()).replace(/\D/g, ''));
+    /** The product count an open list shows for an option. */
+    const optionCount = async (name: string) => {
+      const option = page.getByRole('option', { name: counted(name) });
+      return Number((await option.locator('.multi-count').innerText()).replace(/\D/g, ''));
+    };
+    await page.locator('#crop').click();
+    const cornBefore = await optionCount('Corn (seed treatment)');
     expect(cornBefore).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
     await page.locator('#purpose').click();
-    const fungicide = page.getByRole('option', { name: /^Fungicide \(\d+\)$/ });
-    const n = Number((await fungicide.locator('.select-count').innerText()).replace(/\D/g, ''));
-    await fungicide.click();
+    const n = await optionCount('Fungicide');
+    await page.getByRole('option', { name: counted('Fungicide') }).click();
+    await page.keyboard.press('Escape');
     await expect(page.locator('#count')).toHaveText(`${n} products`);
     // The crop counts now count within fungicides.
-    const cornAfter = Number((await corn.locator('.site-count').innerText()).replace(/\D/g, ''));
+    await page.locator('#crop').click();
+    const cornAfter = await optionCount('Corn (seed treatment)');
     expect(cornAfter).toBeLessThan(cornBefore);
-    await corn.locator('input').check();
+    await page.getByRole('option', { name: counted('Corn (seed treatment)') }).click();
     await expect(page.locator('#count')).toHaveText(`${cornAfter} products`);
   });
 
@@ -1200,15 +1321,16 @@ test.describe('shareable links (4b)', () => {
       './?q=fludioxonil&crop=soybeans,corn&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
     );
     await expect(page.locator('#query')).toHaveValue('fludioxonil');
-    await page.locator('.site-picker summary').click();
+    await page.locator('#crop').click();
     await expect(
-      page.getByRole('checkbox', { name: counted('Soybeans (seed treatment)') }),
-    ).toBeChecked();
+      page.getByRole('option', { name: counted('Soybeans (seed treatment)') }),
+    ).toHaveAttribute('aria-selected', 'true');
     await expect(
-      page.getByRole('checkbox', { name: counted('Corn (seed treatment)') }),
-    ).toBeChecked();
-    await expect(page.locator('#site-summary')).toHaveText('2 sites selected');
-    await expect(page.locator('#purpose')).toContainText('Fungicide');
+      page.getByRole('option', { name: counted('Corn (seed treatment)') }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#crop')).toHaveText('Corn, Soybeans');
+    await expect(page.locator('#purpose')).toHaveText('Fungicide');
     await expect(page.locator('#sort')).toContainText('Status date, newest');
     await expect(page.locator('#applied .chip')).toHaveText([
       'Search: “fludioxonil”×',
@@ -1232,7 +1354,7 @@ test.describe('shareable links (4b)', () => {
 
   test('invalid values are dropped and the link tidied', async ({ page }) => {
     await open(page, './?crop=moon,wheat&sort=price&page=-1&tab=admin&product=nope&utm=x');
-    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    await expect(page.locator('#crop')).toHaveText('Wheat');
     await expect(page.locator('#dialog')).toBeHidden();
     await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => search(page)).toBe('?utm=x&crop=wheat');
@@ -1242,10 +1364,9 @@ test.describe('shareable links (4b)', () => {
     await open(page);
     expect(new URL(page.url()).search).toBe('');
     const length = await page.evaluate(() => history.length);
-    await page.locator('.site-picker summary').click();
-    await page.getByRole('checkbox', { name: counted('Barley (seed treatment)') }).check();
+    await pick(page, 'crop', 'Barley (seed treatment)');
     await expect.poll(() => search(page)).toBe('?crop=barley');
-    await choose(page, 'technology', 'Plant-Incorp. Protectant');
+    await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect.poll(() => search(page)).toBe('?crop=barley&technology=plant-incorp-protectant');
     await page.locator('#query').fill('corn rootworm');
     await expect
@@ -1374,7 +1495,7 @@ test.describe('shareable links (4b)', () => {
 
   test('?embed is kept, and nothing is pushed onto the host page history', async ({ page }) => {
     await open(page, './?embed&crop=soybeans');
-    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    await expect(page.locator('#crop')).toHaveText('Soybeans');
     const length = await page.evaluate(() => history.length);
     await page.locator('.product-name').first().click();
     await expect(page.locator('#dialog')).toBeVisible();
