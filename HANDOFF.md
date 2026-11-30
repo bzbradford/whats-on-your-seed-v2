@@ -20,11 +20,11 @@ The site goes to a few CPN colleagues for feedback from the Pages URL (feedback 
 - "Missing ingredients or percentages" filter = missing/partial only (was every non-verified record).
 - Axe checks (`tests/e2e/a11y.spec.ts`) and the two fixes they found.
 - `E2E_PORT` lets parallel checkouts run e2e without sharing a preview server.
-- Data cleaning (company names etc.) in progress on branch `data-cleaning` (worktree `../wos2-data`).
+- Data cleaning (PLAN "Data cleaning"): `pipeline/names.py` cleans EPA's naive casing for display (`name_raw`/`registrant_raw` keep EPA's spelling; search matches both; CSVs export both); `reference/name-casing.json`, `reference/registrant-aliases.json` (Albaugh, BASF merged: 274 → 272 companies); `name_audit.py` fuzzy report (also in the data job's run summary). update-history entries keep at most 100 records.
 
 ## Next
 
-1. Merge `data-cleaning` into `pre-review`; the user decides the uncertain company merges.
+1. The user decides the uncertain company merges (Novozymes, Syngenta, Sumitomo/MGK, Helena, Gowan, Four Star, Clorox); add accepted ones to `registrant-aliases.json` and regenerate with `--force`.
 2. User reviews `pre-review` in their dev server; PR to `main`; send the link to CPN.
 3. After the CPN round: an end-user usability round (agronomists, dealers, growers) is worth suggesting.
 4. Phase 4: compact `?embed` in a cross-origin iframe; screen-reader/zoom pass; tab order (sidebar before search on desktop, compare tray after the footer).
