@@ -42,6 +42,19 @@ def column(i):
     return s
 
 
+class _FixedTimes:
+    """Write entries with a fixed timestamp: the same rows give the same file (and sha256),
+    even when two writes straddle a clock tick."""
+
+    def __init__(self, archive):
+        self.archive = archive
+
+    def writestr(self, name, data):
+        info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        self.archive.writestr(info, data)
+
+
 def fixture(path, records, headers=HEADERS, created='2026-09-21T11:58:19Z', declared_rows=None):
     rows = [dict(zip(headers, headers, strict=True))] + records
     content = []
@@ -51,7 +64,8 @@ def fixture(path, records, headers=HEADERS, created='2026-09-21T11:58:19Z', decl
             for i, h in enumerate(headers, 1)
         )
         content.append(f'<row r="{rowno}">{cells}</row>')
-    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        z = _FixedTimes(archive)
         z.writestr(
             'xl/workbook.xml',
             '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="false"/><sheets><sheet name="ACTIVE_REGISTRATIONS5_PUBLIC_V" r:id="rId1"/></sheets></workbook>',
