@@ -10,7 +10,9 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   id: (v) => typeof v === 'string',
   registration_number: (v) => typeof v === 'string',
   name: (v) => typeof v === 'string',
+  name_raw: (v) => v === undefined || typeof v === 'string',
   registrant: (v) => typeof v === 'string',
+  registrant_raw: (v) => v === undefined || typeof v === 'string',
   aliases: Array.isArray,
   alternate_names_raw: (v) => typeof v === 'string',
   record_type: (v) => typeof v === 'string',
@@ -58,7 +60,13 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   ingredient_source_url: (v) => v === undefined || typeof v === 'string',
   ingredient_source: (v) => v === undefined || typeof v === 'string',
 };
-const OPTIONAL = new Set(['ingredient_source_url', 'ingredient_source']);
+// name_raw / registrant_raw arrived with name cleaning (the frozen fixture predates it).
+const OPTIONAL = new Set([
+  'ingredient_source_url',
+  'ingredient_source',
+  'name_raw',
+  'registrant_raw',
+]);
 
 describe.each([
   ['public/data/catalog.json', publishedCatalog()],
@@ -98,6 +106,15 @@ describe.each([
       expect(typeof r.group).toBe('string');
       expect(r.frac_code === null || typeof r.frac_code === 'string').toBe(true);
       expect(r.irac_code === null || typeof r.irac_code === 'string').toBe(true);
+    }
+  });
+});
+
+describe('public/data/catalog.json has the EPA name spellings', () => {
+  it('every product keeps name_raw and registrant_raw', () => {
+    for (const p of publishedCatalog().products) {
+      expect(typeof p.name_raw, p.id).toBe('string');
+      expect(typeof p.registrant_raw, p.id).toBe('string');
     }
   });
 });

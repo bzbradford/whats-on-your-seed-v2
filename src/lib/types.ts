@@ -56,8 +56,14 @@ export type IngredientQuality = 'verified' | 'base-linked' | 'missing' | 'partia
 export interface Product {
   id: string;
   registration_number: string;
+  /** Display name, cleaned by the pipeline (casing, spacing); `name_raw` is EPA's. */
   name: string;
+  /** EPA's PRODUCT_NAME as published. Absent in catalogs from before name cleaning. */
+  name_raw?: string;
+  /** Display name, cleaned and grouped by the pipeline; `registrant_raw` is EPA's. */
   registrant: string;
+  /** EPA's COMPANY_NAME as published ('' if blank). Absent before name cleaning. */
+  registrant_raw?: string;
   aliases: string[];
   alternate_names_raw: string;
   /** 'Sec3' | 'DP' in current data. */

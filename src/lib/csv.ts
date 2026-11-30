@@ -26,6 +26,8 @@ export const RESULTS_HEADERS = [
   'Product',
   'EPA registration',
   'Registrant',
+  'Product name as in EPA workbook',
+  'Registrant as in EPA workbook',
   'Sites in scope',
   'Ingredient',
   'EPA reported percent; see source for basis',
@@ -58,6 +60,10 @@ export const RESULTS_HEADERS = [
   'Data-use notice',
 ];
 
+// Catalogs from before name cleaning have no *_raw fields: their names are EPA's.
+const epaName = (p: Product) => p.name_raw ?? p.name;
+const epaRegistrant = (p: Product) => p.registrant_raw ?? p.registrant;
+
 /** All filtered products (every page), one row per ingredient. */
 export function resultsCsv(catalog: Catalog, products: Product[]): string {
   const reference = catalog.ingredient_reference || {};
@@ -72,6 +78,8 @@ export function resultsCsv(catalog: Catalog, products: Product[]): string {
         p.name,
         p.registration_number,
         p.registrant,
+        epaName(p),
+        epaRegistrant(p),
         p.sites.join('; '),
         a.name,
         a.percent,
@@ -114,6 +122,7 @@ export function labelLinksCsv(products: Product[]): string {
       'Product',
       'EPA registration',
       'Registrant',
+      'Registrant as in EPA workbook',
       'Record type',
       'Label access',
       'EPA PDF URL',
@@ -132,6 +141,7 @@ export function labelLinksCsv(products: Product[]): string {
       p.name,
       p.registration_number,
       p.registrant,
+      epaRegistrant(p),
       p.record_type,
       x.pdf ? 'Direct EPA PDF (EPA-accepted label)' : 'Lookup required',
       x.pdf || '',

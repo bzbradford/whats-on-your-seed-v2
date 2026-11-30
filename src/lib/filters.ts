@@ -132,8 +132,10 @@ export function haystack(reference: ReferenceMap, p: Product): string {
   if (hay === undefined) {
     hay = [
       p.name,
+      p.name_raw || '',
       p.registration_number,
       p.registrant,
+      p.registrant_raw || '',
       p.alternate_names_raw || '',
       ...(p.aliases || []),
       ...p.ingredients.flatMap((a) => [a.name, ...(ref(reference, a).synonyms || [])]),

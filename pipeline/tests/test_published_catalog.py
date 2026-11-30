@@ -59,6 +59,21 @@ class PublishedCatalogTests(unittest.TestCase):
                 self.assertEqual(p['base_registration'], '-'.join(p['id'].split('-')[:2]))
                 self.assertIsInstance(p['base_source_row'], int)
 
+    def test_display_names_are_the_cleaned_epa_names(self):
+        from names import product_display, registrant_groups
+
+        groups = registrant_groups([p['registrant_raw'] for p in self.products])
+        for p in self.products:
+            self.assertIsInstance(p['name_raw'], str)
+            self.assertIsInstance(p['registrant_raw'], str)
+            self.assertEqual(p['name'], product_display(p['name_raw']), p['id'])
+            self.assertEqual(p['registrant'], groups[p['registrant_raw']], p['id'])
+            self.assertEqual(p['name'], p['name'].strip())
+        # The reviewed punctuation-only duplicates are gone from the filter.
+        shown = {p['registrant'] for p in self.products}
+        self.assertNotIn('Albaugh, Llc.', shown)
+        self.assertEqual(sum(r.startswith('BASF Agricultural') for r in shown), 1)
+
     def test_provenance_agrees_between_files(self):
         self.assertEqual(self.catalog['meta']['audit'], self.audit)
         self.assertEqual(

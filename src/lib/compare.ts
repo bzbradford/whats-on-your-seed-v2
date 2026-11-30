@@ -81,8 +81,10 @@ export function matrixMatches(
     const hay = norm(
       [
         p.name,
+        p.name_raw || '',
         p.registration_number,
         p.registrant,
+        p.registrant_raw || '',
         p.alternate_names_raw,
         ...(p.aliases || []),
         ...p.ingredients.flatMap((a) => [a.name, ...(ref(reference, a).synonyms || [])]),

@@ -219,6 +219,18 @@ Taken from the legacy `static/index.html`. Tick items when ported **and** tested
 - [x] Label links CSV
 - [x] Print: comparison matrix and product dialog (Oct 19). The master-era "Print this view" buttons were not brought forward
 
+## Data cleaning (2026-11-30, branch `data-cleaning`)
+
+EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim 4fs") and spells some registrants several ways; the Companies filter showed the duplicates. The casing is EPA's (the workbook cells read that way), so the fix is in the pipeline.
+
+- [x] `pipeline/names.py` (v1's `strip`/`norm`/`looseNorm` in Python): casing and spacing only, from `reference/name-casing.json` (legal suffixes, acronyms, brand casing, formulation codes); `loose_key()` groups registrant spellings; reviewed merges in `reference/registrant-aliases.json` (Albaugh, BASF: punctuation only, with EPA company numbers). Different words never merge automatically.
+- [x] Provenance: products keep `name_raw` / `registrant_raw`; search matches both, the results CSV has both, the label-links CSV the registrant. The frozen fixture lacks them (optional in the types).
+- [x] `pipeline/name_audit.py` (v1's fuzzy report): alias audit, loose duplicates, near-misses, registrant merge candidates with EPA company numbers. Report only; manual command and the weekly job's run summary.
+- [x] Republished (same EPA workbook): registrants 274 → 272; 561 registrant and 452 product display names changed; published as `name_cleaning`.
+- [ ] **Decide the merge candidates** (`uv run python name_audit.py`): Novozymes BioAg / Biologicals; Syngenta Crop Protection / Syngenta Seeds; Sumitomo Biorational / its d/b/a MGK; Helena Agri-Enterprises d/b/a Helena Chemical / d/b/a Setre; Gowan Company / Gowan Seedtech; Four Star Seed Company / Four Star Seed North; Clorox Co. / Clorox Professional Products. Each is a separate EPA company number.
+- [ ] Not cleaned yet: `base_product_name` (raw EPA spelling), the alternate brand names (`alternate_names_raw`, searched only), ingredient names (consistent per PC code; a few have double spaces, collapsed by HTML). EPA typos stay as published ("Monsnato'S", "Porter Hybrios", "Generic Crop Science, LCC").
+- [ ] More brand casing (e.g. "Dekalb", "Croplan", "Agsciences") only with a confirmed spelling; add to `name-casing.json`, then a forced data run.
+
 ## Labels: EPA-accepted vs manufacturer labels (investigated 2026-11-25)
 
 **What we link (updated 2026-11-25):** `safety.label_url` is the newest PPLS file for the exact Section 3 registration that holds a **full** label. A PPLS file is EPA's stamped-label package: a 1–3 page EPA acceptance letter, then the EPA-accepted master label (bracketed optional text, alternate brand names and reviewer notes included, so not the marketed container label). The UI calls it "EPA-accepted label (PDF)" and says the PDF opens with EPA's letter.

@@ -23,6 +23,7 @@ import tempfile
 from types import SimpleNamespace
 
 from catalog import ROOT, atomic_write, now, product_facts, source_url
+from names import NOT_SUPPLIED
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 
@@ -64,6 +65,32 @@ def changes_between(old, new):
     return changes
 
 
+# Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
+DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
+
+
+def epa_name_values(p):
+    """The EPA spellings of a product's names (catalogs before cleaning stored them as is,
+    with a blank registrant published as "Not supplied")."""
+    return (
+        p.get('name_raw', p.get('name')),
+        p.get('registrant_raw', p.get('registrant')) or NOT_SUPPLIED,
+    )
+
+
+def display_only(old, new, changes):
+    """True when every product change is name cleaning: EPA's own values are unchanged."""
+    before = {p['id']: p for p in old['products']}
+    after = {p['id']: p for p in new['products']}
+    return all(
+        c['action'] == 'changed'
+        and set(c['fields']) <= DISPLAY_FIELDS
+        and epa_name_values(before[c['registration_number']])
+        == epa_name_values(after[c['registration_number']])
+        for c in changes
+    )
+
+
 def publication_reasons(old, new):
     """Describe why a catalog must be republished, independently of check dates."""
     reasons = []
@@ -73,8 +100,9 @@ def publication_reasons(old, new):
         reasons.append('automation')
     if old['meta'].get('audit', {}).get('sha256') != new['meta'].get('audit', {}).get('sha256'):
         reasons.append('epa_workbook')
-    if changes_between(old, new):
-        reasons.append('product_records')
+    changes = changes_between(old, new)
+    if changes:
+        reasons.append('name_cleaning' if display_only(old, new, changes) else 'product_records')
     # Reviewed references and scope can change independently of source data.
     for key in ('scope', 'ingredient_reference', 'education', 'label_specs'):
         if old.get(key) != new.get(key):
@@ -97,7 +125,12 @@ def publication_report(reasons):
     """Do not infer new source data from a publication or registration count alone."""
     if any(k in reasons for k in ('epa_workbook', 'product_records')):
         return 'updated', 'Source data published.'
-    if any(k in reasons for k in ('scope', 'ingredient_reference', 'education', 'label_specs')):
+    if reasons == ['name_cleaning']:
+        return 'reference_updated', 'Name display cleaning published; source data unchanged.'
+    if any(
+        k in reasons
+        for k in ('scope', 'ingredient_reference', 'education', 'label_specs', 'name_cleaning')
+    ):
         return 'reference_updated', 'Reference or scope changes published; source data unchanged.'
     if reasons:
         return 'metadata_updated', 'Catalog metadata published; source data unchanged.'

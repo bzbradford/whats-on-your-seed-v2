@@ -14,6 +14,7 @@ from contextlib import closing
 from xml.etree import ElementTree as ET
 
 from catalog import INGREDIENTS, LABEL_FILES, SCOPE, norm, now, regno, valid_date
+from names import NOT_SUPPLIED, clean_products
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 SOURCE_URL = 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx'
@@ -379,8 +380,12 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         p = {
             'id': rid,
             'registration_number': rid,
+            # Display names are set by names.clean_products() below; the EPA
+            # values are kept as provenance (and searched).
             'name': raw['PRODUCT_NAME'],
-            'registrant': raw.get('COMPANY_NAME') or 'Not supplied',
+            'name_raw': raw['PRODUCT_NAME'],
+            'registrant': raw.get('COMPANY_NAME') or NOT_SUPPLIED,
+            'registrant_raw': raw.get('COMPANY_NAME') or '',
             'aliases': [],
             'alternate_names_raw': raw.get('ABNS', ''),
             'record_type': raw['REG_TYPE'],
@@ -455,6 +460,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             )
     if not products:
         raise ValueError('No in-scope active products; prior catalog retained')
+    clean_products(products)
     products.sort(key=lambda p: (norm(p['name']), p['id']))
     published_ids = {p['id'] for p in products}
     exclusions = {p['registration_number']: p['reason'] for p in excluded}
