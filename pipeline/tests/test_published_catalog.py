@@ -7,7 +7,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from catalog import SCOPE, regno, valid_date
+from catalog import SCOPE, load_ingredient_reference, norm, regno, valid_date
+from ingredient_types import TYPES, ingredient_types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -126,8 +127,29 @@ class PublishedCatalogTests(unittest.TestCase):
             self.assertTrue(r['composition'])
             self.assertTrue(r['source_url'].startswith('https://www3.epa.gov/'))
 
+    def test_ingredient_types_cover_every_ingredient(self):
+        names = [a['name'] for p in self.products for a in p['ingredients']]
+        published = self.catalog['ingredient_types']
+        self.assertEqual(set(published), {norm(n) for n in names})
+        self.assertEqual(published, ingredient_types(names))
+        self.assertTrue(all(v['type'] in TYPES for v in published.values()))
+
+    def test_distributor_records_take_their_published_base_type(self):
+        by_id = {p['id']: p for p in self.products}
+        inherited = 0
+        for p in self.products:
+            base = by_id.get('-'.join(p['id'].split('-')[:2]))
+            if 'pesticide_type_raw' in p:
+                inherited += 1
+                self.assertEqual(p['record_type'], 'DP')
+                self.assertNotEqual(p['pesticide_type_raw'], p['pesticide_type'])
+                self.assertIn('EPA lists this distributor record as', p['notes'])
+            if p['record_type'] == 'DP' and base and base['record_type'] == 'Sec3':
+                self.assertEqual(p['pesticide_type'], base['pesticide_type'], p['id'])
+        self.assertEqual(self.audit['inherited_pesticide_types'], inherited)
+
     def test_classification_sources_and_published_guide(self):
-        refs = json.loads((ROOT / 'reference/ingredients.json').read_text())
+        refs = load_ingredient_reference()
         self.assertEqual(self.catalog['ingredient_reference'], refs)
         self.assertEqual(
             self.catalog['education'], json.loads((ROOT / 'reference/education.json').read_text())
