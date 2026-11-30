@@ -12,6 +12,9 @@ sorting only: each product keeps the EPA value as `registrant_raw` / `name_raw`.
 - reference/registrant-aliases.json: hand-reviewed groups and their display name.
   Anything that is not punctuation/casing only (different words, different legal
   entities) is never merged automatically; name_audit.py lists it for review.
+- reference/name-corrections.json: hand-reviewed typo fixes ("Monsnato's" ->
+  "Monsanto's"), applied to the display names after the casing cleanup. Entries that
+  match nothing are harmless (name_audit.py reports them as stale).
 """
 
 import collections
@@ -22,6 +25,8 @@ from catalog import ROOT
 
 CASING = json.loads((ROOT / 'reference/name-casing.json').read_text(encoding='utf-8'))
 ALIASES = json.loads((ROOT / 'reference/registrant-aliases.json').read_text(encoding='utf-8'))
+CORRECTIONS = json.loads((ROOT / 'reference/name-corrections.json').read_text(encoding='utf-8'))
+CORRECTION_FIELDS = ('name', 'registrant')
 NOT_SUPPLIED = 'Not supplied'
 
 _WORDS = {w.casefold(): w for w in CASING['words']}
@@ -142,10 +147,64 @@ def registrant_groups(raw_names, aliases=None):
     return result
 
 
-def clean_products(products, aliases=None):
-    """Set display names in place; the EPA values stay in registrant_raw / name_raw."""
+def correction_rules(corrections=None):
+    """Validated (entry, compiled pattern) pairs from reference/name-corrections.json.
+
+    `match` is the display text (after casing cleanup), matched case-sensitively as
+    whole words; with `whole`, it must be the entire display value.
+    """
+    corrections = CORRECTIONS if corrections is None else corrections
+    rules, seen = [], set()
+    for entry in corrections['corrections']:
+        field, match, replace = entry.get('field'), entry.get('match'), entry.get('replace')
+        if field not in CORRECTION_FIELDS:
+            raise ValueError(f'Name correction field must be one of {CORRECTION_FIELDS}: {entry}')
+        if not match or not replace or not entry.get('reason') or match == replace:
+            raise ValueError(
+                f'Name corrections need match, replace (different) and reason: {entry}'
+            )
+        if (field, match) in seen:
+            raise ValueError(f'Name correction listed twice: {field} "{match}"')
+        seen.add((field, match))
+        if entry.get('whole'):
+            pattern = re.compile('^' + re.escape(match) + '$')
+        else:
+            pattern = re.compile(r'(?<![A-Za-z0-9])' + re.escape(match) + r'(?![A-Za-z0-9])')
+        rules.append((entry, pattern))
+    return rules
+
+
+def correct(text, field, rules, hits=None):
+    """Apply the corrections for `field` in file order; count matches per rule in `hits`."""
+    for i, (entry, pattern) in enumerate(rules):
+        if entry['field'] != field:
+            continue
+        text, n = pattern.subn(lambda m, r=entry['replace']: r, text)
+        if n and hits is not None:
+            hits[i] += 1
+    return text
+
+
+def display_names(products, aliases=None, corrections=None):
+    """(name, registrant) display pairs for each product, from its EPA values, and the
+    number of products each correction rule changed (a Counter by rule index)."""
+    rules = correction_rules(corrections)
     names = registrant_groups([p['registrant_raw'] for p in products], aliases)
-    for p in products:
-        p['registrant'] = names[p['registrant_raw']]
-        p['name'] = product_display(p['name_raw'])
+    hits = collections.Counter()
+    shown = [
+        (
+            correct(product_display(p['name_raw']), 'name', rules, hits),
+            correct(names[p['registrant_raw']], 'registrant', rules, hits),
+        )
+        for p in products
+    ]
+    return shown, hits
+
+
+def clean_products(products, aliases=None, corrections=None):
+    """Set display names in place; the EPA values stay in registrant_raw / name_raw."""
+    shown, _ = display_names(products, aliases, corrections)
+    for p, (name, registrant) in zip(products, shown, strict=True):
+        p['name'] = name
+        p['registrant'] = registrant
     return products
