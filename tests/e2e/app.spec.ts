@@ -1390,6 +1390,21 @@ test.describe('filter counts and ingredient links', () => {
   });
 });
 
+test('the CPN badge is the favicon (32 px and a 180 px touch icon)', async ({ page }) => {
+  await open(page);
+  for (const [rel, size] of [
+    ['icon', 32],
+    ['apple-touch-icon', 180],
+  ] as const) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href');
+    const res = await page.request.get(new URL(href!, page.url()).href);
+    expect(res.ok()).toBe(true);
+    expect(res.headers()['content-type']).toBe('image/png');
+    const png = await res.body();
+    expect(png.readUInt32BE(16)).toBe(size); // IHDR width
+  }
+});
+
 test.describe('embedding', () => {
   test('?embed hides the page header and the preview banner', async ({ page }) => {
     await open(page, './?embed');

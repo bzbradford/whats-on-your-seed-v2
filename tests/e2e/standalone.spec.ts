@@ -56,6 +56,11 @@ test('is one self-contained file', async ({ page }) => {
   expect(await page.locator('.brand-logo').evaluate((e) => (e as HTMLImageElement).src)).toMatch(
     /^data:image\/png/,
   );
+  // The favicons too.
+  for (const href of await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((l) => l.getAttribute('href') ?? '')))
+    expect(href).toMatch(/^data:image\/png;base64,/);
   // Roboto Condensed is inlined too.
   expect(
     await page.evaluate(() =>
