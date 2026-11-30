@@ -1111,6 +1111,9 @@ test.describe('guides and sources', () => {
       if (view === 'products') {
         await openDownloads(page);
         await page.locator('#print-results').click();
+      } else if (view === 'ingredients') {
+        await page.locator('#ingredient-download').click();
+        await page.locator('#ingredient-print').click();
       } else await page.locator(`#${view} .print-view`).click();
       expect(
         await page.evaluate(() => (window as unknown as { printState: unknown }).printState),
@@ -1134,7 +1137,15 @@ test.describe('guides and sources', () => {
       expect(await shown(content)).toBe(true);
       expect(await shown('#filters')).toBe(false);
       expect(await shown('footer.disclaimer')).toBe(true);
-      expect(await shown(view === 'products' ? '.download' : `#${view} .print-view`)).toBe(false);
+      expect(
+        await shown(
+          view === 'products'
+            ? '.download'
+            : view === 'ingredients'
+              ? '#ingredients .download'
+              : `#${view} .print-view`,
+        ),
+      ).toBe(false);
       await page.emulateMedia({ media: 'screen' });
     });
 
@@ -1347,6 +1358,17 @@ test('the full page shows the CPN review banner above the header', async ({ page
   await expect(banner).toContainText('Preview for CPN review.');
   const [b, h] = await Promise.all([banner.boundingBox(), page.locator('header').boundingBox()]);
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
+});
+
+test('phones: Sort and Download share a row without overlapping', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const [sort, download] = [
+    (await page.locator('#sort').boundingBox())!,
+    (await page.locator('#download-menu').boundingBox())!,
+  ];
+  expect(Math.abs(sort.y - download.y)).toBeLessThan(sort.height);
+  expect(sort.x + sort.width).toBeLessThanOrEqual(download.x);
 });
 
 test('applied filters stay in view in the pinned search row', async ({ page }) => {

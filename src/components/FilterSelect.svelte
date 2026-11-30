@@ -119,6 +119,16 @@
     min-width: 12rem;
     font-size: 0.875rem;
   }
+  /* Phones: the Sort field shares a row with Download; let its button shrink. */
+  @media (max-width: 700px) {
+    .select-field.inline {
+      min-width: 0;
+    }
+    .select-field.inline :global(.select-trigger) {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
   .select-field :global(.select-trigger:hover:not(:disabled)) {
     background: #f7f9f3;
     border-color: #4f6b4d;

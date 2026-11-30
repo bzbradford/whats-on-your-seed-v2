@@ -518,3 +518,53 @@ describe('AppState URL state', () => {
     expect(history.search).toBe('');
   });
 });
+
+describe('AppState Ingredient guide', () => {
+  it('applies an ingredient link, keeps its state in the URL, and Back restores it', async () => {
+    const { app, history } = await startedAt('?tab=ingredients&ing-frac=3&ing-view=list');
+    expect(app.view).toBe('ingredients');
+    expect(app.ingredientFilters.frac).toEqual(['3']);
+    expect(app.ingredientView).toBe('list');
+    expect(app.ingredientResult.entries.every((e) => e.info.frac_code === '3')).toBe(true);
+    // Tags toggle filters (in option order); the URL follows, replacing the entry.
+    app.toggleIngredientFilter('frac', ['11']);
+    flushSync();
+    expect(app.ingredientFilters.frac).toEqual(['3', '11']);
+    expect(history.search).toBe('?tab=ingredients&ing-frac=3,11&ing-view=list');
+    // Typing waits for a pause.
+    app.ingredientFilters.query = 'tebu';
+    flushSync();
+    expect(history.search).toBe('?tab=ingredients&ing-frac=3,11&ing-view=list');
+    await vi.advanceTimersByTimeAsync(SEARCH_URL_DELAY_MS);
+    expect(history.search).toBe('?tab=ingredients&ing-q=tebu&ing-frac=3,11&ing-view=list');
+    expect(history.entries).toHaveLength(1);
+    // Products from a card: Explore with the ingredient (and the guide's crops).
+    await app.showIngredientProducts('Tebuconazole', { sites: ['Wheat (seed treatment)'] });
+    flushSync();
+    expect(history.search).toBe('?ai=tebuconazole&crop=wheat');
+    expect(app.filters.frac).toEqual([]);
+    await history.back();
+    expect(app.view).toBe('ingredients');
+    expect(app.ingredientFilters).toMatchObject({ query: 'tebu', frac: ['3', '11'] });
+  });
+
+  it('the guide view is remembered separately; reset keeps the order', async () => {
+    const storage = memoryStorage();
+    const { app } = await startedAt('?tab=ingredients', storage);
+    app.setIngredientView('list');
+    expect(storage.data.get('cpn-seed-ingredient-view')).toBe('list');
+    expect(app.productView).toBe('cards');
+    app.ingredientFilters = { ...app.ingredientFilters, purpose: ['Fungicide'], sort: 'products' };
+    app.resetIngredientFilters();
+    expect(app.ingredientFilters.purpose).toEqual([]);
+    expect(app.ingredientFilters.sort).toBe('products');
+  });
+
+  it('Explore links leave the guide filters alone', async () => {
+    const { app, history } = await startedAt('?tab=ingredients&ing-purpose=insecticide');
+    app.view = 'products';
+    flushSync();
+    expect(history.search).toBe('');
+    expect(app.ingredientFilters.purpose).toEqual(['Insecticide']);
+  });
+});

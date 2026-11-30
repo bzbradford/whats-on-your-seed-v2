@@ -1,24 +1,157 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { focusById } from '../lib/app-state.svelte';
   import { getApp } from '../lib/context';
-  import { s } from '../lib/format';
-  import { ingredientCountText, ingredientGuide } from '../lib/ingredients';
+  import { downloadCsv } from '../lib/csv';
+  import { shortSite } from '../lib/format';
+  import {
+    INGREDIENT_SORTS,
+    appliedIngredientFilters,
+    chemicalGroup,
+    clearIngredientChip,
+    ingredientCountText,
+    ingredientCsv,
+    ingredientExportFileName,
+    ingredientExportToast,
+    ingredientOptionLabel,
+    type IngredientChip,
+    type IngredientFilter,
+  } from '../lib/ingredients';
+  import type { MultiOption } from '../lib/multi-select';
+  import { printCurrentView } from '../lib/print';
+  import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
+  import DownloadMenu from './DownloadMenu.svelte';
+  import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import Icon from './Icon.svelte';
-  import PrintViewButton from './PrintViewButton.svelte';
-  import PurposeBadge from './PurposeBadge.svelte';
+  import IngredientCard from './IngredientCard.svelte';
+  import IngredientList from './IngredientList.svelte';
+  import ViewToggle from './ViewToggle.svelte';
 
+  // Ingredient guide (PLAN 4e): a compact filter bar instead of Explore's sidebar (seven
+  // filters over ~190 ingredients; the cards keep the full width). The search, filters,
+  // count and view controls form one head that pins under the tab bar on desktop, as
+  // Explore's search row does; phones pin only the tab bar and fold the filters away.
   const app = getApp();
   const ready = $derived(app.loadState === 'ready');
-  const entries = $derived(ready ? ingredientGuide(app.catalog, app.ingredientQuery) : []);
+  const rows = $derived(ready ? app.ingredientResult.entries : []);
+  const n = $derived(rows.length);
+  const visible = $derived(app.view === 'ingredients');
+
+  type FilterSpec = { field: IngredientFilter; id: string; label: string; all: string };
+  const FILTERS: FilterSpec[] = [
+    { field: 'purpose', id: 'ig-purpose', label: 'Purpose', all: 'All purposes' },
+    { field: 'frac', id: 'ig-frac', label: 'FRAC group', all: 'All FRAC groups' },
+    { field: 'irac', id: 'ig-irac', label: 'IRAC group', all: 'All IRAC groups' },
+    { field: 'chemistry', id: 'ig-chem', label: 'Chemical group', all: 'All chemical groups' },
+    { field: 'sites', id: 'ig-crop', label: 'Crop', all: 'All crops' },
+    { field: 'technology', id: 'ig-tech', label: 'Technology', all: 'All technologies' },
+    { field: 'review', id: 'ig-review', label: 'Classification', all: 'All ingredients' },
+  ];
+  const SORT_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_SORTS).map(([value, sort]) => ({
+    value,
+    label: sort.label,
+  }));
+
+  /** A filter's options with their ingredient counts (given the other filters). */
+  function choices(field: IngredientFilter): MultiOption[] {
+    return app.ingredientOptions[field].map((value) => ({
+      value,
+      label: ingredientOptionLabel(app.catalog, field, value),
+      ...(field === 'sites' && { short: shortSite(value) }),
+      ...(field === 'chemistry' && { short: chemicalGroup(value) }),
+      ...((field === 'frac' || field === 'irac') && { short: value }),
+      ...(ready && { count: app.ingredientFacets[field].get(value) ?? 0 }),
+    }));
+  }
+
+  // ---- sticky head (desktop) -------------------------------------------------
+
+  let headEl: HTMLElement | undefined = $state();
+  let headSentinel: HTMLElement | undefined = $state();
+  let headPinned = $state(false);
+  let headHeight: ReturnType<typeof publishPinnedHeight> | undefined;
+  $effect(() => {
+    if (!headEl || !headSentinel) return;
+    const sentinel = headSentinel;
+    const desktop = matchMedia(DESKTOP);
+    const tabsBottom = () =>
+      document.querySelector('.tabs.stuck')?.getBoundingClientRect().bottom ?? 0;
+    const stopKeeper = flowKeeper(headEl, 'pinned');
+    const height = publishPinnedHeight(headEl, '--head-h', 'pinned', () => desktop.matches);
+    headHeight = height;
+    const stopScroll = onScrollFrame(
+      () =>
+        (headPinned =
+          desktop.matches &&
+          sentinel.offsetParent !== null &&
+          sentinel.getBoundingClientRect().top < tabsBottom()),
+    );
+    return () => {
+      stopKeeper();
+      height.destroy();
+      stopScroll();
+    };
+  });
+  $effect(() => {
+    // Leaving or returning to this tab: the head stops or starts counting.
+    void app.view;
+    queueMicrotask(() => headHeight?.update());
+  });
+
+  // ---- announcements and focus -----------------------------------------------
 
   // Legacy renderIngredients(): announce the count while this tab is showing.
   $effect(() => {
-    const n = entries.length;
-    if (!ready || app.view !== 'ingredients') return;
+    const count = n;
+    if (!ready || !visible) return;
     untrack(() =>
-      app.announcer.announce(ingredientCountText(n) + (n ? ' found.' : '. Try a broader search.')),
+      app.announcer.announce(
+        ingredientCountText(count) + (count ? ' found.' : '. Try a broader search.'),
+      ),
     );
   });
+
+  // If the focused control in the results disappears on re-render, focus the count.
+  let resultsEl: HTMLElement | undefined = $state();
+  let resultsHadFocus = false;
+  $effect.pre(() => {
+    void rows;
+    resultsHadFocus = !!resultsEl?.contains(document.activeElement);
+  });
+  $effect(() => {
+    void rows;
+    if (resultsHadFocus && !resultsEl?.contains(document.activeElement))
+      focusById('ingredient-count', { preventScroll: true });
+  });
+
+  /** Phones: the filters fold away behind a button (desktop always shows them). */
+  let filtersShown = $state(false);
+  const chips = $derived(appliedIngredientFilters(app.ingredientFilters));
+  const chosenFilters = $derived(
+    FILTERS.reduce((total, spec) => total + app.ingredientFilters[spec.field].length, 0),
+  );
+
+  /** Clear one applied filter; keep keyboard focus in the chip row (or on the count). */
+  async function removeChip(chip: IngredientChip, index: number) {
+    app.ingredientFilters = clearIngredientChip(app.ingredientFilters, chip.key);
+    await tick();
+    const remaining = document.querySelectorAll<HTMLButtonElement>('#ingredient-applied .chip');
+    (
+      remaining[Math.min(index, remaining.length - 1)] ??
+      document.getElementById('ingredient-count')
+    )?.focus();
+  }
+
+  function reset() {
+    app.resetIngredientFilters();
+    focusById('ingredient-search');
+  }
+
+  function exportGuide() {
+    downloadCsv(ingredientCsv(rows), ingredientExportFileName());
+    app.showToast(ingredientExportToast(n));
+  }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
@@ -27,66 +160,343 @@
   role="tabpanel"
   tabindex="0"
   aria-labelledby="tab-ingredients"
-  hidden={app.view !== 'ingredients'}
+  hidden={!visible}
 >
-  <div class="introline">
-    <div>
-      <h2>Understand each component.</h2>
-      <p>Purpose explains what it does. FRAC / IRAC groups describe mode of action.</p>
-    </div>
-    <div class="search" style="max-width:350px">
-      <label for="ingredient-search">Search ingredient guide</label><span aria-hidden="true">
-        <Icon name="search" />
-      </span><input
-        id="ingredient-search"
-        type="search"
-        placeholder="Find an ingredient or group…"
-        bind:value={app.ingredientQuery}
-      />
-    </div>
-    <PrintViewButton class="" />
+  <div class="section-intro">
+    <h2>Understand each component.</h2>
+    <p>
+      Purpose explains what it does. FRAC / IRAC groups describe mode of action. Purpose, groups and
+      chemical group come from the reviewed classification; crop and technology from the EPA product
+      records listing the ingredient.
+    </p>
   </div>
-  <p id="ingredient-count" class="small muted">
-    {ready ? ingredientCountText(entries.length) : ''}
-  </p>
-  <div class="ingredient-grid" id="ingredient-grid">
-    {#each entries as { key, info: a, count } (key)}
-      <article class="ingredient-card">
-        <span class="chip">{a.group}</span>
-        <h3>{a.name}</h3>
-        <PurposeBadge purpose={a.purpose} />
-        <p class="classification">{a.classification}</p>
-        <p>{a.explanation}</p>
-        <footer>
-          <button
-            class="quiet small ingredient-products"
-            data-show-products={a.name}
-            onclick={() => app.showIngredientProducts(a.name)}
+  <div class="ingredient-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
+  <div class="ingredient-head" class:pinned={headPinned} bind:this={headEl}>
+    <div class="ingredient-toolbar">
+      <div class="search">
+        <label for="ingredient-search">Search ingredient guide</label><span aria-hidden="true">
+          <Icon name="search" />
+        </span><input
+          id="ingredient-search"
+          type="search"
+          placeholder="Find an ingredient, group or chemistry…"
+          bind:value={app.ingredientFilters.query}
+        />
+      </div>
+      <div class="ingredient-heading">
+        <h3 id="ingredient-count" tabindex="-1">{ready ? ingredientCountText(n) : ''}</h3>
+        <div class="ingredient-controls">
+          <ViewToggle
+            label="Ingredient guide view"
+            value={app.ingredientView}
+            onchange={(view) => app.setIngredientView(view)}
+          />
+          <FilterSelect
+            id="ingredient-sort"
+            label="Sort"
+            inline
+            options={SORT_OPTIONS}
+            bind:value={app.ingredientFilters.sort as string}
+          />
+          <DownloadMenu
+            triggerId="ingredient-download"
+            printId="ingredient-print"
+            canExport={ready && n > 0}
+            items={[
+              {
+                id: 'ingredient-export',
+                label: 'Ingredient list (CSV)',
+                hint: 'The ingredients shown, with classification sources',
+                onSelect: exportGuide,
+              },
+            ]}
+            onPrint={() => printCurrentView(app.view)}
+          />
+        </div>
+      </div>
+    </div>
+    <button
+      type="button"
+      id="ingredient-filters-toggle"
+      class="filters-toggle"
+      aria-expanded={filtersShown}
+      aria-controls="ingredient-filters"
+      onclick={() => (filtersShown = !filtersShown)}
+    >
+      {filtersShown ? 'Hide filters' : 'Show filters'}{#if chosenFilters}<span class="toggle-count">
+          ({chosenFilters} on)
+        </span>{/if}
+    </button>
+    <div
+      id="ingredient-filters"
+      class="ingredient-filters"
+      class:shown={filtersShown}
+      role="group"
+      aria-label="Ingredient filters"
+    >
+      {#each FILTERS as spec (spec.id)}
+        <FilterMultiSelect
+          id={spec.id}
+          label={spec.label}
+          allLabel={spec.all}
+          options={choices(spec.field)}
+          bind:value={
+            () => app.ingredientFilters[spec.field],
+            (v) => (app.ingredientFilters[spec.field] = v as never)
+          }
+        />
+      {/each}
+    </div>
+    <div
+      id="ingredient-applied"
+      class="applied"
+      class:has-chips={ready && chips.length > 0}
+      role="group"
+      aria-label="Applied ingredient filters"
+    >
+      {#if ready}
+        {#each chips as chip, i (JSON.stringify(chip.key))}<button
+            type="button"
+            class="chip removable"
+            aria-label="Remove filter: {chip.label}"
+            onclick={() => removeChip(chip, i)}
           >
-            {count} product{s(count)}<span class="sr-only">
-              with {a.name}: show in Explore products
-            </span>
-          </button><button
-            class="quiet small"
-            data-ingredient={a.name}
-            aria-haspopup="dialog"
-            aria-label="Explore {a.name}"
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
+            {chip.label}<span aria-hidden="true">×</span>
+          </button>{/each}{#if chips.length}<button
+            type="button"
+            class="quiet small reset"
+            id="ingredient-reset"
+            aria-label="Reset all ingredient filters and search"
+            onclick={reset}
           >
-            Explore →
-          </button>
-        </footer>
-      </article>
+            Reset
+          </button>{/if}
+      {/if}
+    </div>
+  </div>
+  {#if ready && app.ingredientResult.narrowed && n}
+    <p class="small muted narrowed" id="ingredient-narrowed">
+      Product counts are for the chosen crops and technologies.
+    </p>
+  {/if}
+  <div
+    id="ingredient-results"
+    role="region"
+    aria-labelledby="ingredient-count"
+    bind:this={resultsEl}
+  >
+    {#if ready && n && app.ingredientView === 'list'}
+      <IngredientList {rows} />
     {:else}
-      {#if ready}<div class="empty">No matching ingredients.</div>{/if}
-    {/each}
+      <div class="ingredient-grid" id="ingredient-grid">
+        {#each rows as row (row.key)}
+          <IngredientCard {row} />
+        {:else}
+          {#if ready}<div class="empty">
+              <h3>No matching ingredients.</h3>
+              <p class="muted">Try a broader search or reset the filters.</p>
+              <button data-ingredient-reset onclick={reset}>Reset filters</button>
+            </div>{/if}
+        {/each}
+      </div>
+    {/if}
   </div>
 </section>
 
 <style>
+  .ingredient-head {
+    /* Contain the last child's margins, so flowKeeper measures them (see ProductsTab). */
+    display: flow-root;
+  }
+  .ingredient-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 20px;
+  }
+  .ingredient-toolbar .search {
+    flex: 1 1 18rem;
+  }
+  .ingredient-heading {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .ingredient-heading h3 {
+    margin: 0;
+    font: 700 1.3125rem/1.3 var(--font-heading);
+    white-space: nowrap;
+  }
+  .ingredient-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  /* The filter bar: one row of compact multi-selects on wide screens. */
+  .ingredient-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 10px 12px;
+    margin: 16px 0 12px;
+  }
+  .ingredient-filters :global(.multi-field) {
+    margin: 0;
+  }
+  .ingredient-filters :global(.multi-label) {
+    margin-bottom: 4px;
+    font-size: 0.875rem;
+  }
+  .ingredient-filters :global(.multi-trigger) {
+    min-height: 40px;
+    padding-block: 7px;
+    font-size: 0.875rem;
+  }
+  .filters-toggle {
+    display: none;
+  }
+  .toggle-count {
+    margin-left: 0.3em;
+    font-weight: 400;
+  }
+  /* Applied-filter chips (Explore's look), with Reset at the end; hidden when none. */
+  .ingredient-head .applied {
+    display: none;
+    align-items: center;
+  }
+  .ingredient-head .applied.has-chips {
+    display: flex;
+    margin: 0 0 12px;
+  }
+  .applied .chip.removable {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-weight: 400;
+    color: #354936;
+    background: #edf1e8;
+    border: 1px solid #d0dbc7;
+    border-radius: 5px;
+  }
+  .applied .chip.removable:hover {
+    background: #e2eadb;
+    border-color: #99b59e;
+  }
+  .applied .chip.removable span {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .applied .reset {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+  .narrowed {
+    margin: 0 0 12px;
+  }
+
+  @media screen and (min-width: 701px) {
+    /* Pinned under the tab bar: the same rows, compact (field labels read out only). */
+    .ingredient-head {
+      position: sticky;
+      top: var(--tabs-h, 51px);
+      z-index: 20;
+      margin-bottom: 8px;
+      background: var(--paper);
+    }
+    .ingredient-head.pinned {
+      padding: 6px 0 8px;
+      box-shadow: 0 8px 10px -10px #233b2d40;
+    }
+    .ingredient-head.pinned .search label,
+    .ingredient-head.pinned .ingredient-filters :global(.multi-label) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .ingredient-head.pinned .search input {
+      min-height: 40px;
+      padding-block: 6px;
+    }
+    .ingredient-head.pinned .search :global(.icon) {
+      margin-bottom: -3px;
+    }
+    .ingredient-head.pinned .ingredient-toolbar {
+      align-items: center;
+    }
+    .ingredient-head.pinned .ingredient-filters {
+      margin: 8px 0 0;
+    }
+    .ingredient-head.pinned .applied.has-chips {
+      margin: 8px 0 0;
+    }
+    .ingredient-head.pinned :global(.select-trigger) {
+      min-height: 40px;
+    }
+  }
+  @media screen and (max-width: 700px) {
+    .ingredient-heading,
+    .ingredient-controls {
+      width: 100%;
+    }
+    .ingredient-controls > :global(:first-child) {
+      flex: 1 0 100%;
+    }
+    .ingredient-controls > :global(:nth-child(2)) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .ingredient-controls > :global(:nth-child(3)) {
+      flex: 0 0 auto;
+    }
+    /* The Sort field shares the row with Download: let its button shrink. */
+    .ingredient-controls :global(.select-field.inline .select-trigger) {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    /* The filters fold away behind a button; two columns when shown. */
+    .filters-toggle {
+      display: block;
+      width: 100%;
+      margin: 14px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--green);
+      border-radius: 7px;
+      background: #eef3e6;
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+    .ingredient-filters {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ingredient-filters.shown {
+      display: grid;
+    }
+    .ingredient-head .applied.has-chips {
+      margin-top: 12px;
+    }
+  }
+
   @media print {
+    .ingredient-toolbar .search,
+    .ingredient-controls,
+    .filters-toggle,
+    .ingredient-filters,
+    .applied .reset {
+      display: none !important;
+    }
     .ingredient-grid {
       display: grid !important;
+    }
+    .applied .chip.removable span {
+      display: none;
     }
   }
 </style>
