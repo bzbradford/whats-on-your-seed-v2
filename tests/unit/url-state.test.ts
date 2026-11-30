@@ -1,0 +1,345 @@
+import { describe, expect, it } from 'vitest';
+import { emptyFilters, type Filters } from '../../src/lib/filters';
+import {
+  onlySearchDiffers,
+  ownedQuery,
+  parseState,
+  serializeState,
+  slug,
+  withState,
+  type UrlState,
+} from '../../src/lib/url-state';
+import { fixtureCatalog } from './fixtures';
+
+const catalog = fixtureCatalog();
+const END = '2026-10-19'; // the fixture's status_date_end, i.e. defaultEnd(catalog)
+
+function filters(over: Partial<Filters> = {}): Filters {
+  return { ...emptyFilters(), end: END, ...over };
+}
+function state(over: Partial<UrlState> = {}): UrlState {
+  return {
+    tab: 'products',
+    filters: filters(),
+    page: 1,
+    productView: 'cards',
+    dialog: null,
+    compare: [],
+    ...over,
+  };
+}
+const ser = (over: Partial<UrlState> = {}) => serializeState(state(over), catalog);
+const parse = (search: string) => parseState(search, catalog);
+
+describe('slug', () => {
+  it.each([
+    ['Corn (field)', 'corn-field'],
+    ['Soybeans, Edible (Seed and Pod Vegetable)', 'soybeans-edible-seed-and-pod-vegetable'],
+    ['Syngenta Crop Protection, Llc', 'syngenta-crop-protection-llc'],
+    ['NOT_SUPPLIED', 'not-supplied'],
+    ['Café', 'cafe'],
+    ['  --  ', ''],
+  ])('%j -> %j', (value, expected) => expect(slug(value)).toBe(expected));
+});
+
+describe('serializeState', () => {
+  it('writes nothing for the default state (a fresh page keeps a clean URL)', () => {
+    expect(ser()).toBe('');
+  });
+
+  it('writes every products-tab value, readable, in a stable order', () => {
+    const query = ser({
+      filters: filters({
+        query: ' thiram  metalaxyl ',
+        sites: ['Corn (field) (seed treatment)', 'Soybeans (seed treatment)'],
+        purpose: 'Fungicide',
+        technology: 'Conventional Chemical',
+        manufacturer: 'Syngenta Crop Protection, Llc',
+        quality: 'verified',
+        frac: '4',
+        irac: '4A',
+        signal: 'NOT_SUPPLIED',
+        rup: 'no',
+        start: '2020-01-01',
+        end: '2025-12-31',
+        sort: 'updated',
+      }),
+      productView: 'list',
+      page: 3,
+    });
+    expect(query).toBe(
+      'q=thiram++metalaxyl&crop=corn-field,soybeans&purpose=fungicide' +
+        '&technology=conventional-chemical&manufacturer=syngenta-crop-protection-llc' +
+        '&quality=verified&frac=4&irac=4a&signal=not-supplied&rup=no&from=2020-01-01' +
+        '&to=2025-12-31&sort=updated&view=list&page=3',
+    );
+  });
+
+  it('omits the end date only when it is the catalog default; a cleared one is to=none', () => {
+    expect(ser({ filters: filters({ end: END }) })).toBe('');
+    expect(ser({ filters: filters({ end: '' }) })).toBe('to=none');
+    expect(ser({ filters: filters({ end: '2026-01-01' }) })).toBe('to=2026-01-01');
+  });
+
+  it('writes an option verbatim when its slug is shared by another option', () => {
+    // "Albaugh, Llc" and "Albaugh, Llc." both slug to albaugh-llc.
+    expect(ser({ filters: filters({ manufacturer: 'Albaugh, Llc.' }) })).toBe(
+      'manufacturer=Albaugh,+Llc.',
+    );
+  });
+
+  it('writes the tab, and products values only on the products tab', () => {
+    const f = filters({ purpose: 'Fungicide', sort: 'updated' });
+    expect(ser({ tab: 'guide', filters: f, page: 2, productView: 'list' })).toBe('tab=guide');
+  });
+
+  it('writes the comparison only on the matrix tab', () => {
+    const compare = ['42750-75', '5905-491-38167'];
+    expect(ser({ tab: 'matrix', compare })).toBe('tab=matrix&compare=42750-75,5905-491-38167');
+    expect(ser({ compare })).toBe('');
+    expect(ser({ tab: 'matrix' })).toBe('tab=matrix');
+  });
+
+  it('writes an open dialog on any tab', () => {
+    expect(ser({ dialog: { kind: 'product', id: '42750-75' } })).toBe('product=42750-75');
+    expect(ser({ tab: 'ingredients', dialog: { kind: 'ingredient', name: 'Thiabendazole' } })).toBe(
+      'tab=ingredients&ingredient=thiabendazole',
+    );
+    // Record spelling or reference spelling: the same ingredient.
+    expect(ser({ dialog: { kind: 'ingredient', name: 'THIABENDAZOLE' } })).toBe(
+      'ingredient=thiabendazole',
+    );
+    expect(ser({ dialog: { kind: 'ingredient', name: 'not an ingredient' } })).toBe('');
+  });
+
+  it('drops sites outside the catalog scope', () => {
+    expect(ser({ filters: filters({ sites: ['Moon rocks', 'Wheat (seed treatment)'] }) })).toBe(
+      'crop=wheat',
+    );
+  });
+});
+
+describe('parseState', () => {
+  it('reads an empty query as the default products view', () => {
+    const parsed = parse('');
+    expect(parsed).toEqual({
+      tab: 'products',
+      dialog: null,
+      products: { filters: filters(), page: 1 },
+    });
+  });
+
+  it('accepts exact values, any letter case and slugs', () => {
+    const { products } = parse(
+      '?crop=SOYBEANS&crop=Corn (field) (seed treatment),corn-field&purpose=FUNGICIDE' +
+        '&manufacturer=Syngenta+Crop+Protection,+Llc&signal=None&frac=m01&irac=4a&sort=Signal-ASC',
+    );
+    expect(products!.filters).toMatchObject({
+      sites: ['Corn (field) (seed treatment)', 'Soybeans (seed treatment)'],
+      purpose: 'Fungicide',
+      manufacturer: 'Syngenta Crop Protection, Llc',
+      signal: 'NONE',
+      frac: 'M01',
+      irac: '4A',
+      sort: 'signal-asc',
+    });
+  });
+
+  it('reads an ambiguous slug as nothing, but the exact value still works', () => {
+    expect(parse('?manufacturer=albaugh-llc').products!.filters.manufacturer).toBe('');
+    expect(parse('?manufacturer=Albaugh,+Llc.').products!.filters.manufacturer).toBe(
+      'Albaugh, Llc.',
+    );
+  });
+
+  it('reads dates, a cleared end date, the view and the page', () => {
+    const { products } = parse('?from=2020-02-29&to=none&view=list&page=4');
+    expect(products).toEqual({
+      filters: filters({ start: '2020-02-29', end: '' }),
+      page: 4,
+      productView: 'list',
+    });
+  });
+
+  it('reads the dialog: a known product id, else a known ingredient', () => {
+    expect(parse('?product=42750-75').dialog).toEqual({ kind: 'product', id: '42750-75' });
+    expect(parse('?ingredient=Thiabendazole').dialog).toEqual({
+      kind: 'ingredient',
+      name: 'Thiabendazole',
+    });
+    expect(parse('?product=nope&ingredient=thiabendazole').dialog).toEqual({
+      kind: 'ingredient',
+      name: 'Thiabendazole',
+    });
+  });
+
+  it('describes products only for the products tab or when products values are given', () => {
+    expect(parse('?tab=matrix').products).toBeUndefined();
+    expect(parse('?tab=data&crop=wheat').products!.filters.sites).toEqual([
+      'Wheat (seed treatment)',
+    ]);
+  });
+
+  it('reads the comparison: known ids, de-duplicated, at most four', () => {
+    const ids = catalog.products.slice(0, 6).map((p) => p.id);
+    expect(parse(`?tab=matrix&compare=${ids[0]},nope,${ids[0]},${ids[1]}`).compare).toEqual([
+      ids[0],
+      ids[1],
+    ]);
+    expect(parse(`?tab=matrix&compare=${ids.join(',')}`).compare).toEqual(ids.slice(0, 4));
+    expect(parse('?tab=matrix&compare=nope').compare).toBeUndefined();
+    expect(parse('?tab=matrix').compare).toBeUndefined();
+  });
+
+  it.each([
+    '?tab=admin',
+    '?tab=',
+    '?sort=price',
+    '?sort=__proto__',
+    '?sort=constructor',
+    '?crop=moon&purpose=nothing&technology=x&manufacturer=&quality=great&frac=999&irac=zz',
+    '?signal=loud&rup=maybe',
+    '?from=2026-02-30&to=yesterday',
+    '?from=20200101&to=2020-1-1',
+    '?page=-2',
+    '?page=abc',
+    '?page=1e9',
+    '?page=0',
+    '?view=grid',
+    '?product=&ingredient=',
+    '?product=%E0%A4%A',
+    '?%%%=%%%&q',
+    '?compare=,,,',
+    '?q=&q=second',
+    '&&&=&',
+    'not a query at all',
+  ])('drops junk without throwing: %j', (search) => {
+    const parsed = parse(search);
+    expect(parsed.tab).toBe('products');
+    expect(parsed.dialog).toBeNull();
+    expect(parsed.compare).toBeUndefined();
+    const f = parsed.products!.filters;
+    expect({ ...f, query: '' }).toEqual(filters());
+    expect(parsed.products!.page).toBe(1);
+    expect(parsed.products!.productView).toBeUndefined();
+    // And the canonical form of junk is a clean URL.
+    expect(serializeState(state({ filters: f, page: parsed.products!.page }), catalog)).toBe(
+      f.query ? `q=${f.query}` : '',
+    );
+  });
+
+  it('caps the search text', () => {
+    expect(parse('?q=' + 'x'.repeat(1000)).products!.filters.query).toHaveLength(200);
+  });
+
+  it('works before the catalog loads (tab only)', () => {
+    const empty = {
+      products: [],
+      meta: {},
+      scope: { sites: [] },
+      ingredient_reference: {},
+    } as unknown as typeof catalog;
+    expect(parseState('?tab=guide&crop=wheat&product=42750-75', empty).tab).toBe('guide');
+  });
+});
+
+describe('round trips', () => {
+  const ids = catalog.products.slice(0, 3).map((p) => p.id);
+  const cases: [string, Partial<UrlState>][] = [
+    ['default', {}],
+    [
+      'every filter',
+      {
+        filters: filters({
+          query: 'metalaxyl',
+          sites: catalog.scope.sites.slice(0, 5),
+          purpose: 'Insecticide',
+          technology: 'Microbial',
+          manufacturer: 'Bayer Cropscience, Llc',
+          quality: 'needs-review',
+          frac: 'M01',
+          irac: '4A',
+          signal: 'CAUTION',
+          rup: 'unknown',
+          start: '2001-01-01',
+          end: '',
+          sort: 'ingredient-desc',
+        }),
+        productView: 'list',
+        page: 2,
+      },
+    ],
+    ['every site', { filters: filters({ sites: [...catalog.scope.sites] }) }],
+    ['ambiguous manufacturer', { filters: filters({ manufacturer: 'Albaugh, Llc' }) }],
+    ['product dialog', { dialog: { kind: 'product', id: ids[1] } }],
+    [
+      'ingredient dialog',
+      { tab: 'ingredients', dialog: { kind: 'ingredient', name: 'Iprodione' } },
+    ],
+    ['matrix', { tab: 'matrix', compare: ids }],
+    ['other tab', { tab: 'data' }],
+  ];
+  it.each(cases)('%s: parse(serialize(state)) reproduces it', (_name, over) => {
+    const original = state(over);
+    const query = serializeState(original, catalog);
+    const parsed = parse('?' + query);
+    expect(parsed.tab).toBe(original.tab);
+    expect(parsed.dialog).toEqual(original.dialog);
+    if (original.tab === 'products') {
+      expect(parsed.products!.filters).toEqual(original.filters);
+      expect(parsed.products!.page).toBe(original.page);
+      expect(parsed.products!.productView ?? 'cards').toBe(original.productView);
+    } else expect(parsed.products).toBeUndefined();
+    if (original.tab === 'matrix') expect(parsed.compare).toEqual(original.compare);
+    // And serializing again gives the same text.
+    const again = serializeState(
+      {
+        ...original,
+        ...(parsed.products && {
+          filters: parsed.products.filters,
+          page: parsed.products.page,
+          productView: parsed.products.productView ?? 'cards',
+        }),
+        compare: parsed.compare ?? original.compare,
+        dialog: parsed.dialog,
+      },
+      catalog,
+    );
+    expect(again).toBe(query);
+  });
+
+  it('sites come back in catalog order whatever the link order', () => {
+    const sites = catalog.scope.sites;
+    const query = '?crop=' + ['wheat', 'alfalfa'].join(',');
+    expect(parse(query).products!.filters.sites).toEqual([sites[0], sites.at(-1)]);
+  });
+});
+
+describe('withState / ownedQuery', () => {
+  it('keeps foreign parameters (embed, tags) verbatim, before ours', () => {
+    expect(withState('?embed', 'crop=soybeans')).toBe('?embed&crop=soybeans');
+    expect(withState('?embed&crop=corn&utm_source=x', 'crop=soybeans')).toBe(
+      '?embed&utm_source=x&crop=soybeans',
+    );
+    expect(withState('?embed=1&q=old', '')).toBe('?embed=1');
+    expect(withState('?q=old&tab=guide', '')).toBe('');
+    expect(withState('', 'tab=data')).toBe('?tab=data');
+    expect(withState('?%ZZ=1', 'tab=data')).toBe('?%ZZ=1&tab=data');
+  });
+
+  it('ownedQuery is the part of a search this module owns', () => {
+    expect(ownedQuery('?embed&crop=soybeans&page=2')).toBe('crop=soybeans&page=2');
+    expect(ownedQuery('?embed')).toBe('');
+    expect(ownedQuery(withState('?embed', ser({ tab: 'data' })))).toBe('tab=data');
+  });
+});
+
+describe('onlySearchDiffers', () => {
+  it('is true only when the search text alone changed', () => {
+    expect(onlySearchDiffers('q=a&crop=wheat', 'q=ab&crop=wheat')).toBe(true);
+    expect(onlySearchDiffers('crop=wheat', 'q=a&crop=wheat')).toBe(true);
+    expect(onlySearchDiffers('q=a', 'q=a')).toBe(false);
+    expect(onlySearchDiffers('q=a', 'q=a&page=2')).toBe(false);
+    expect(onlySearchDiffers('q=a', 'tab=data')).toBe(false);
+  });
+});

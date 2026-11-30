@@ -151,3 +151,31 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   await expect(page.locator('.product').first()).toContainText('Second refresh fixture');
   await expect(page.locator('#query')).toHaveValue(id);
 });
+
+test('links work from file://: the URL follows the state, Back closes the dialog', async ({
+  page,
+}) => {
+  const remote: Remote = { available: false, catalog: null, status: {}, requests: [] };
+  await serveRemote(page, remote);
+  const search = () => decodeURIComponent(new URL(page.url()).search);
+  await page.goto('file://' + FILE + '?crop=wheat&product=nope');
+  await page.locator('.product').first().waitFor();
+  await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+  // replaceState: the invalid product is tidied away, and filters are written.
+  await expect.poll(search).toBe('?crop=wheat');
+  await page.locator('#query').fill('thiram');
+  await expect.poll(search).toBe('?q=thiram&crop=wheat');
+  expect(page.url()).toMatch(/^file:\/\/.*index\.html\?q=thiram&crop=wheat$/);
+  // pushState: a dialog adds a step that Back removes.
+  await page.locator('.product-name').first().click();
+  await expect(page.locator('#dialog')).toBeVisible();
+  await expect.poll(search).toMatch(/^\?q=thiram&crop=wheat&product=[\w-]+$/);
+  await page.goBack();
+  await expect(page.locator('#dialog')).toBeHidden();
+  await expect.poll(search).toBe('?q=thiram&crop=wheat');
+  await page.locator('#tab-guide').click();
+  await expect.poll(search).toBe('?tab=guide');
+  await page.goBack();
+  await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#query')).toHaveValue('thiram');
+});

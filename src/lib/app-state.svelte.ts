@@ -33,13 +33,70 @@ import {
   publicationChanged,
 } from './sync';
 import { loadView, saveView, type ProductView } from './preferences';
+import {
+  VIEWS,
+  onlySearchDiffers,
+  ownedQuery,
+  parseState,
+  serializeState,
+  withState,
+  type DialogContent,
+  type ParsedUrl,
+  type View,
+} from './url-state';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
+import { getViewMode } from './view-mode';
 
-/** The five tabs of the Oct 19 reference. */
-export const VIEWS = ['products', 'matrix', 'ingredients', 'guide', 'data'] as const;
-export type View = (typeof VIEWS)[number];
-export type DialogContent =
-  { kind: 'product'; id: string } | { kind: 'ingredient'; name: string } | null;
+export { VIEWS, type View, type DialogContent };
+
+/**
+ * The page's location and history, injectable for tests. History calls may throw (some
+ * browsers restrict them on file://); then the URL just isn't updated.
+ */
+export interface UrlHost {
+  search(): string;
+  /** Whether the current history entry is one a dialog pushed (`history.state` marker). */
+  dialogEntry(): boolean;
+  replace(search: string, dialogEntry: boolean): void;
+  push(search: string, dialogEntry: boolean): void;
+  back(): void;
+  /** Subscribe to popstate; returns the unsubscribe function. */
+  listen(onPop: () => void): () => void;
+}
+
+const DIALOG_MARK = 'cpnSeedDialog';
+
+/** The real location/history, or null outside a browser (unit tests of other glue). */
+export function browserHost(): UrlHost | null {
+  if (typeof window === 'undefined' || !window.history) return null;
+  const url = (search: string) => window.location.pathname + search + window.location.hash;
+  const mark = (dialog: boolean) => (dialog ? { [DIALOG_MARK]: true } : null);
+  const safely = (fn: () => void) => {
+    try {
+      fn();
+    } catch {
+      // History blocked (sandboxed frame, file:// restrictions): the URL stays as it is.
+    }
+  };
+  return {
+    search: () => window.location.search,
+    dialogEntry: () => {
+      const state: unknown = window.history.state;
+      return !!(state && typeof state === 'object' && DIALOG_MARK in state);
+    },
+    replace: (search, dialog) =>
+      safely(() => window.history.replaceState(mark(dialog), '', url(search))),
+    push: (search, dialog) => safely(() => window.history.pushState(mark(dialog), '', url(search))),
+    back: () => window.history.back(),
+    listen: (onPop) => {
+      window.addEventListener('popstate', onPop);
+      return () => window.removeEventListener('popstate', onPop);
+    },
+  };
+}
+
+/** Search typing is written to the URL once the viewer pauses. */
+export const SEARCH_URL_DELAY_MS = 400;
 
 const EMPTY_CATALOG = {
   mode: 'loading',
@@ -52,6 +109,8 @@ const EMPTY_CATALOG = {
 export class AppState {
   readonly standalone: boolean;
   readonly dataBase: string;
+  /** `?embed`: inside someone else's page, so history entries are never pushed. */
+  readonly embed: boolean;
 
   // Large immutable data: replaced wholesale, never deep-proxied.
   catalog = $state.raw<Catalog>(EMPTY_CATALOG);
@@ -82,6 +141,17 @@ export class AppState {
   /** The sync status of the publication the displayed catalog came from. */
   #catalogStatus: SyncStatus | null = null;
   readonly announcer: Announcer;
+  readonly #host: UrlHost | null;
+  /** The state last written to (or read from) the URL. */
+  #written: { query: string; tab: View; dialog: boolean } | null = null;
+  #pendingSearch: { timer: ReturnType<typeof setTimeout>; query: string } | null = null;
+  /**
+   * The comparison came from a `compare=` link. It is shown, but not saved over the
+   * viewer's own saved comparison (localStorage) until they change it themselves: opening
+   * a colleague's link shouldn't silently discard the products you were comparing. The
+   * first add/remove/clear saves the selection as it then stands.
+   */
+  #compareFromUrl = false;
 
   options = $derived(categoryOptions(this.catalog));
   result = $derived(filterProducts(this.catalog, this.filters));
@@ -102,11 +172,32 @@ export class AppState {
   );
   comparison = $derived(comparisonProducts(this.catalog, this.selected));
   selectedProducts = $derived(selectedInCatalogOrder(this.catalog, this.selected));
+  /** The URL's query for the current state (`url-state.ts`); null until the catalog loads. */
+  urlQuery = $derived(
+    this.loadState === 'ready'
+      ? serializeState(
+          {
+            tab: this.view,
+            filters: this.filters,
+            page: this.pageInfo.page,
+            productView: this.productView,
+            dialog: this.dialog,
+            compare: this.selected,
+          },
+          this.catalog,
+        )
+      : null,
+  );
 
-  constructor(opts: { standalone: boolean; baseUrl: string }) {
+  constructor(opts: { standalone: boolean; baseUrl: string; host?: UrlHost | null }) {
     this.standalone = opts.standalone;
     this.dataBase = dataBase(opts.standalone, PUBLISHED_DATA_URL, opts.baseUrl);
     this.announcer = new Announcer(this.live);
+    this.#host = opts.host === undefined ? browserHost() : opts.host;
+    const search = this.#host?.search() ?? '';
+    this.embed = getViewMode(search) === 'embed';
+    // The tab needs no catalog: show it from the first paint. The rest waits for the data.
+    this.view = parseState(search, this.catalog).tab;
   }
 
   // ---- loading and refresh -------------------------------------------------
@@ -140,6 +231,8 @@ export class AppState {
     this.filters.end = defaultEnd(catalog);
     this.selected = loadSelection(catalog.products);
     saveSelection(this.selected);
+    // A link's values win over the saved preferences (view pill, comparison).
+    if (this.#host) this.#applyUrl(parseState(this.#host.search(), catalog), true);
     this.loadState = 'ready';
   }
 
@@ -201,7 +294,7 @@ export class AppState {
         this.catalog = next;
         this.filters = kept.filters;
         this.selected = kept.selected;
-        saveSelection(this.selected);
+        if (!this.#compareFromUrl) saveSelection(this.selected);
         if (this.dialog) this.closeDialog();
         this.showToast('The published catalog has been updated.');
       }
@@ -240,6 +333,7 @@ export class AppState {
       return false;
     }
     this.selected = selected;
+    this.#compareFromUrl = false;
     saveSelection(this.selected);
     const name = this.catalog.products.find((p) => p.id === id)?.name;
     this.announcer.announce(
@@ -250,6 +344,7 @@ export class AppState {
 
   clearComparison(): void {
     this.selected = [];
+    this.#compareFromUrl = false;
     saveSelection(this.selected);
     focusById(this.view === 'matrix' ? 'matrix-search' : 'query');
     this.announcer.announce('Comparison cleared.');
@@ -265,7 +360,7 @@ export class AppState {
     // bar (so it's pinned), jump back to where the bar sits; in the hero, stay put.
     // Measure before swapping content: the browser's scroll anchoring moves the page as
     // the old tab hides, so measuring afterwards misses the case.
-    const sentinel = document.querySelector('.tabs-sentinel');
+    const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
     const barTop = sentinel ? sentinel.getBoundingClientRect().top + window.scrollY : null;
     const pastBar = this.view !== id && barTop !== null && window.scrollY > barTop;
     this.view = id as View;
@@ -275,7 +370,7 @@ export class AppState {
     // Phones: the tab row scrolls sideways; keep the active tab in view. Only the row
     // scrolls: scrollIntoView would also move the page vertically (it honours the pinned
     // header's scroll-padding) and undo the jump above.
-    const tab = document.getElementById('tab-' + id);
+    const tab = globalThis.document?.getElementById('tab-' + id);
     const row = tab?.parentElement;
     if (tab && row && row.scrollWidth > row.clientWidth) {
       const left = tab.offsetLeft - row.offsetLeft;
@@ -302,24 +397,151 @@ export class AppState {
   #dialogTrigger: Element | null = null;
 
   openDialog(content: Exclude<DialogContent, null>): void {
-    if (!this.dialog) this.#dialogTrigger = document.activeElement;
+    if (!this.dialog) this.#dialogTrigger = globalThis.document?.activeElement ?? null;
     this.dialog = content;
   }
 
   closeDialog(restore = true): void {
     // Close the element now: focus can't move out of a modal dialog while it's open.
-    (document.getElementById('dialog') as HTMLDialogElement | null)?.close();
+    (globalThis.document?.getElementById('dialog') as HTMLDialogElement | null)?.close();
     this.dialog = null;
-    if (restore) {
+    if (restore && globalThis.document) {
       const trigger = this.#dialogTrigger as HTMLElement | null;
       const valid =
         trigger?.isConnected &&
+        trigger !== document.body &&
         !trigger.closest('[hidden]') &&
         trigger.getClientRects().length &&
         !(trigger as HTMLButtonElement).disabled;
       (valid ? trigger : document.getElementById('tab-' + this.view))?.focus();
     }
     this.#dialogTrigger = null;
+  }
+
+  // ---- URL state -----------------------------------------------------------
+  //
+  // History rules: switching tab or opening a dialog pushes an entry, so Back returns to
+  // the previous tab or closes the dialog. Filters, search, sort, page, view and the
+  // comparison replace the current entry (search typing after a pause). Closing a dialog
+  // from the page steps back over the entry its opening pushed, so Back doesn't reopen
+  // it. In `?embed` (someone else's page) every change replaces: the host page's Back
+  // button stays theirs.
+
+  /** Keep the URL in step with the state, and follow Back/Forward. Returns a stop function. */
+  startUrlSync(): () => void {
+    const host = this.#host;
+    if (!host) return () => {};
+    const stopEffect = $effect.root(() => {
+      $effect(() => this.#writeUrl(host, this.urlQuery));
+    });
+    const stopListening = host.listen(() => this.#onPopState(host));
+    return () => {
+      stopEffect();
+      stopListening();
+      this.#cancelPendingSearch();
+    };
+  }
+
+  #writeUrl(host: UrlHost, query: string | null): void {
+    if (query === null) return;
+    const before = this.#written;
+    if (before?.query === query) return;
+    const now = { query, tab: this.view, dialog: this.dialog !== null };
+    this.#written = now;
+    if (!before) {
+      // First write after loading: tidy the link (drop invalid or default values).
+      this.#replace(host, query);
+      return;
+    }
+    const navigable = !this.embed;
+    const inDialogEntry = before.dialog && host.dialogEntry();
+    if (navigable && inDialogEntry && !now.dialog && before.tab === now.tab) {
+      // Closed from the page: go back over the dialog's entry (the previous entry is this
+      // same view without the dialog), so Back doesn't reopen it. popstate re-applies it.
+      this.#cancelPendingSearch();
+      host.back();
+      return;
+    }
+    const opened = !before.dialog && now.dialog;
+    // A tab switch from inside a pushed dialog entry reuses that entry: Back then returns
+    // to the page the dialog was opened from.
+    const switched = before.tab !== now.tab && !inDialogEntry;
+    if (navigable && (opened || switched)) {
+      this.#flushPendingSearch(host);
+      host.push(withState(host.search(), query), now.dialog);
+      return;
+    }
+    if (onlySearchDiffers(before.query, query)) {
+      this.#cancelPendingSearch();
+      const timer = setTimeout(() => this.#flushPendingSearch(host), SEARCH_URL_DELAY_MS);
+      this.#pendingSearch = { timer, query };
+      return;
+    }
+    this.#cancelPendingSearch();
+    this.#replace(host, query);
+  }
+
+  #replace(host: UrlHost, query: string): void {
+    host.replace(withState(host.search(), query), this.dialog !== null && host.dialogEntry());
+  }
+
+  #flushPendingSearch(host: UrlHost): void {
+    const pending = this.#pendingSearch;
+    if (!pending) return;
+    this.#cancelPendingSearch();
+    this.#replace(host, pending.query);
+  }
+
+  #cancelPendingSearch(): void {
+    if (this.#pendingSearch) clearTimeout(this.#pendingSearch.timer);
+    this.#pendingSearch = null;
+  }
+
+  /** Back/Forward: show what the entry's URL describes. */
+  #onPopState(host: UrlHost): void {
+    this.#cancelPendingSearch();
+    if (this.loadState !== 'ready') return;
+    this.#applyUrl(parseState(host.search(), this.catalog), false);
+    const query = this.urlQuery ?? '';
+    this.#written = { query, tab: this.view, dialog: this.dialog !== null };
+    // A catalog refresh may have dropped values the entry had: tidy it.
+    if (ownedQuery(host.search()) !== query) this.#replace(host, query);
+  }
+
+  /**
+   * Apply a parsed URL. `initial`: the first load, where an absent value keeps the
+   * viewer's saved preference (view pill, comparison) and the tab was already set.
+   */
+  #applyUrl(parsed: ParsedUrl, initial: boolean): void {
+    const tabChanges = !initial && parsed.tab !== this.view;
+    const sameDialog = dialogKey(parsed.dialog) === dialogKey(this.dialog);
+    // Back out of a dialog: focus returns to what opened it (or follows the tab switch).
+    if (this.dialog && !parsed.dialog) this.closeDialog(!tabChanges);
+    if (tabChanges) {
+      const doc = globalThis.document;
+      const active = doc?.activeElement;
+      // Move focus to the new tab when it would otherwise be lost (in the closed dialog or
+      // the hidden panel) or sit on the previous tab (the tab row's roving tabindex).
+      const moveFocus =
+        !!doc &&
+        (!active ||
+          active === doc.body ||
+          active.getAttribute('role') === 'tab' ||
+          !!active.closest('#' + this.view));
+      void this.goTo(parsed.tab, moveFocus);
+    }
+    if (parsed.products) {
+      this.filters = parsed.products.filters;
+      this.page = parsed.products.page;
+      const view = parsed.products.productView;
+      if (view) this.productView = view;
+      else if (!initial) this.productView = 'cards';
+    }
+    if (parsed.compare) {
+      this.selected = parsed.compare;
+      this.#compareFromUrl = true;
+    }
+    if (parsed.dialog && !sameDialog) this.openDialog(parsed.dialog);
   }
 
   showToast(message: string): void {
@@ -330,6 +552,10 @@ export class AppState {
   }
 }
 
+function dialogKey(dialog: DialogContent): string {
+  return dialog ? dialog.kind + ':' + (dialog.kind === 'product' ? dialog.id : dialog.name) : '';
+}
+
 export function focusById(id: string, options?: FocusOptions): void {
-  document.getElementById(id)?.focus(options);
+  globalThis.document?.getElementById(id)?.focus(options);
 }

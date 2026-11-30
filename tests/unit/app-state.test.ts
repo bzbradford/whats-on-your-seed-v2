@@ -3,7 +3,7 @@
 // refresh harness). Runs the real runes-based class with a stubbed fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { AppState } from '../../src/lib/app-state.svelte';
+import { AppState, SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/app-state.svelte';
 import type { Catalog, SyncStatus } from '../../src/lib/types';
 import { fixtureCatalog, publishedHistory } from './fixtures';
 
@@ -211,5 +211,266 @@ describe('AppState comparison and filters', () => {
     flushSync();
     expect(app.count).toBe('880 products');
     expect(app.filters.end).toBe('2026-10-19');
+  });
+});
+
+/** An in-memory history: entries with a dialog marker, Back fires popstate later. */
+function fakeHistory(initial = '') {
+  const entries = [{ search: initial, dialog: false }];
+  let index = 0;
+  let onPop: (() => void) | null = null;
+  const host: UrlHost = {
+    search: () => entries[index].search,
+    dialogEntry: () => entries[index].dialog,
+    replace: (search, dialog) => void (entries[index] = { search, dialog }),
+    push: (search, dialog) => {
+      entries.splice(index + 1);
+      entries.push({ search, dialog });
+      index++;
+    },
+    back: () => {
+      if (index === 0) return;
+      index--;
+      queueMicrotask(() => onPop?.());
+    },
+    listen: (fn) => {
+      onPop = fn;
+      return () => (onPop = null);
+    },
+  };
+  return {
+    host,
+    entries,
+    get index() {
+      return index;
+    },
+    get search() {
+      return entries[index].search;
+    },
+    /** The browser's Back button. */
+    async back() {
+      host.back();
+      await Promise.resolve();
+      flushSync();
+    },
+  };
+}
+
+function memoryStorage(seed: Record<string, string> = {}) {
+  const data = new Map(Object.entries(seed));
+  return {
+    data,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  };
+}
+
+async function startedAt(search: string, storage = memoryStorage()) {
+  vi.stubGlobal('localStorage', storage);
+  const history = fakeHistory(search);
+  const app = new AppState({ standalone: false, baseUrl: './', host: history.host });
+  const stop = app.startUrlSync();
+  await app.load();
+  flushSync();
+  return { app, history, storage, stop };
+}
+
+describe('AppState URL state', () => {
+  it('applies a link after the catalog loads, then tidies it', async () => {
+    const { app, history } = await startedAt(
+      '?embed&crop=WHEAT&purpose=fungicide&sort=updated&junk=1&page=2&product=100-1508&tab=nope',
+    );
+    expect(app.view).toBe('products');
+    expect(app.filters).toMatchObject({
+      sites: ['Wheat (seed treatment)'],
+      purpose: 'Fungicide',
+      sort: 'updated',
+      end: '2026-10-19',
+    });
+    expect(app.page).toBe(2);
+    expect(app.dialog).toEqual({ kind: 'product', id: '100-1508' });
+    expect(history.entries).toEqual([
+      {
+        search: '?embed&junk=1&crop=wheat&purpose=fungicide&sort=updated&page=2&product=100-1508',
+        dialog: false,
+      },
+    ]);
+  });
+
+  it('keeps a clean URL clean', async () => {
+    const { app, history } = await startedAt('');
+    expect(app.result.products).toHaveLength(880);
+    expect(history.entries).toEqual([{ search: '', dialog: false }]);
+  });
+
+  it('sets the tab before the catalog arrives', () => {
+    const app = new AppState({
+      standalone: false,
+      baseUrl: './',
+      host: fakeHistory('?tab=guide').host,
+    });
+    expect(app.view).toBe('guide');
+  });
+
+  it('a link view wins over the saved one, without replacing it', async () => {
+    const storage = memoryStorage({ 'cpn-seed-view': 'cards' });
+    const { app } = await startedAt('?view=list', storage);
+    expect(app.productView).toBe('list');
+    expect(storage.data.get('cpn-seed-view')).toBe('cards');
+    app.setProductView('cards');
+    expect(storage.data.get('cpn-seed-view')).toBe('cards');
+    const saved = await startedAt('', memoryStorage({ 'cpn-seed-view': 'list' }));
+    expect(saved.app.productView).toBe('list');
+    expect(saved.history.search).toBe('?view=list');
+  });
+
+  it("a link's comparison is shown but saved only once the viewer changes it", async () => {
+    const storage = memoryStorage({ 'cpn-seed-compare': JSON.stringify(['7969-441']) });
+    const { app, history } = await startedAt('?tab=matrix&compare=100-1648,352-937,bogus', storage);
+    expect(app.view).toBe('matrix');
+    expect(app.selected).toEqual(['100-1648', '352-937']);
+    expect(storage.data.get('cpn-seed-compare')).toBe('["7969-441"]');
+    expect(history.search).toBe('?tab=matrix&compare=100-1648,352-937');
+    app.setComparison('100-1508', true);
+    flushSync();
+    expect(storage.data.get('cpn-seed-compare')).toBe('["100-1648","352-937","100-1508"]');
+    expect(history.search).toBe('?tab=matrix&compare=100-1648,352-937,100-1508');
+    expect(history.entries).toHaveLength(1);
+  });
+
+  it('without a compare link, the saved comparison is used', async () => {
+    const storage = memoryStorage({ 'cpn-seed-compare': JSON.stringify(['7969-441']) });
+    const { app, history } = await startedAt('?tab=matrix', storage);
+    expect(app.selected).toEqual(['7969-441']);
+    expect(history.search).toBe('?tab=matrix&compare=7969-441');
+  });
+
+  it('filters, sort and page replace the entry; search waits for a pause', async () => {
+    const { app, history } = await startedAt('');
+    app.filters.purpose = 'Fungicide';
+    flushSync();
+    expect(history.search).toBe('?purpose=fungicide');
+    app.filters.sort = 'name-desc';
+    flushSync();
+    app.page = 2;
+    flushSync();
+    expect(history.search).toBe('?purpose=fungicide&sort=name-desc&page=2');
+    // The first letter also returns to page 1, which is written at once.
+    app.filters.query = 'f';
+    flushSync();
+    expect(history.search).toBe('?q=f&purpose=fungicide&sort=name-desc');
+    // Further typing is written after the pause.
+    app.filters.query = 'flu';
+    flushSync();
+    app.filters.query = 'fludioxonil';
+    flushSync();
+    expect(history.search).toBe('?q=f&purpose=fungicide&sort=name-desc');
+    await vi.advanceTimersByTimeAsync(SEARCH_URL_DELAY_MS);
+    expect(history.search).toBe('?q=fludioxonil&purpose=fungicide&sort=name-desc');
+    expect(history.entries).toHaveLength(1);
+  });
+
+  it('a tab switch pushes, and writes any pending search first', async () => {
+    const { app, history } = await startedAt('');
+    app.filters.query = 'thiram';
+    flushSync();
+    app.view = 'data';
+    flushSync();
+    expect(history.entries.map((e) => e.search)).toEqual(['?q=thiram', '?tab=data']);
+    await vi.advanceTimersByTimeAsync(SEARCH_URL_DELAY_MS);
+    expect(history.search).toBe('?tab=data');
+  });
+
+  it('opening a dialog pushes; moving within it replaces; Back closes it', async () => {
+    const { app, history } = await startedAt('?crop=wheat');
+    app.openDialog({ kind: 'product', id: '100-1508' });
+    flushSync();
+    expect(history.entries).toEqual([
+      { search: '?crop=wheat', dialog: false },
+      { search: '?crop=wheat&product=100-1508', dialog: true },
+    ]);
+    // Within the dialog, moving to an ingredient replaces the entry.
+    app.openDialog({ kind: 'ingredient', name: 'Thiram' });
+    flushSync();
+    expect(history.entries).toHaveLength(2);
+    expect(history.search).toBe('?crop=wheat&ingredient=thiram');
+    await history.back();
+    expect(app.dialog).toBeNull();
+    expect(history.index).toBe(0);
+    expect(app.filters.sites).toEqual(['Wheat (seed treatment)']);
+  });
+
+  it('closing a dialog from the page steps back over its entry', async () => {
+    const { app, history } = await startedAt('?crop=wheat');
+    app.openDialog({ kind: 'product', id: '100-1508' });
+    flushSync();
+    app.closeDialog();
+    flushSync();
+    await Promise.resolve();
+    flushSync();
+    expect(history.index).toBe(0);
+    expect(history.search).toBe('?crop=wheat');
+    expect(app.dialog).toBeNull();
+  });
+
+  it('closing a dialog that came with the link just removes it from the URL', async () => {
+    const { app, history } = await startedAt('?product=100-1508');
+    app.closeDialog();
+    flushSync();
+    expect(history.entries).toEqual([{ search: '', dialog: false }]);
+  });
+
+  it('Back restores the filters of an earlier entry', async () => {
+    const { app, history } = await startedAt('?purpose=fungicide');
+    app.view = 'guide';
+    flushSync();
+    app.filters.purpose = 'Insecticide';
+    flushSync();
+    // Back to the products entry without switching tabs through the DOM-driven goTo.
+    app.view = 'products';
+    flushSync();
+    expect(history.entries.map((e) => e.search)).toEqual([
+      '?purpose=fungicide',
+      '?tab=guide',
+      '?purpose=insecticide',
+    ]);
+    await history.back(); // to ?tab=guide, which leaves the filters alone
+    await history.back(); // to ?purpose=fungicide
+    expect(app.filters.purpose).toBe('Fungicide');
+  });
+
+  it('in ?embed nothing is pushed: dialogs and tabs replace the entry', async () => {
+    const { app, history } = await startedAt('?embed');
+    app.openDialog({ kind: 'product', id: '100-1508' });
+    flushSync();
+    expect(history.entries).toEqual([{ search: '?embed&product=100-1508', dialog: false }]);
+    app.closeDialog();
+    flushSync();
+    app.view = 'data';
+    flushSync();
+    expect(history.entries).toEqual([{ search: '?embed&tab=data', dialog: false }]);
+  });
+
+  it('a catalog refresh keeps the URL state', async () => {
+    const { app, history } = await startedAt('?crop=wheat&q=thiram&to=2026-10-01&sort=updated');
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    await app.poll();
+    flushSync();
+    expect(app.filters).toMatchObject({
+      sites: ['Wheat (seed treatment)'],
+      query: 'thiram',
+      end: '2026-10-01',
+      sort: 'updated',
+    });
+    expect(history.search).toBe('?q=thiram&crop=wheat&to=2026-10-01&sort=updated');
+  });
+
+  it('stops listening when stopped', async () => {
+    const { app, history, stop } = await startedAt('');
+    stop();
+    app.filters.purpose = 'Fungicide';
+    flushSync();
+    expect(history.search).toBe('');
   });
 });
