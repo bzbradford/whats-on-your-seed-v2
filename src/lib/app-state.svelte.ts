@@ -20,6 +20,7 @@ import {
   defaultEnd,
   emptyFilters,
   facetCounts,
+  ingredientDisplay,
   filterOptions,
   filterProducts,
   pageInfo,
@@ -422,7 +423,8 @@ export class AppState {
    * dialog's history entry is replaced rather than stepped back over.
    */
   async showIngredientProducts(name: string): Promise<void> {
-    this.filters = { ...resetFilters(this.filters, this.catalog), ingredient: name };
+    const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
+    this.filters = { ...resetFilters(this.filters, this.catalog), ingredient: [display] };
     this.page = 1;
     if (this.dialog) {
       this.#leaveDialogEntry = true;

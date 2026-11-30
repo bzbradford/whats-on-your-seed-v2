@@ -104,9 +104,18 @@ test.describe('products', () => {
     await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect(page.locator('#count')).toHaveText('85 products');
     await page.locator('#reset').click();
-    await pick(page, 'quality', 'Related base formulation');
-    await expect(page.locator('#count')).toHaveText('185 products');
+    // Distributor products: hidden on request (the fixture has 187 DP records).
+    await page.locator('#hide-distributors').check();
+    await expect(page.locator('#count')).toHaveText('693 products');
+    await expect(page.locator('#applied .chip')).toHaveText(['Distributor products hidden×']);
     await page.locator('#reset').click();
+    await expect(page.locator('#hide-distributors')).not.toBeChecked();
+    // Active ingredient: any of the chosen ones.
+    await pick(page, 'ingredient-filter', 'Thiram');
+    await expect(page.locator('#applied .chip')).toHaveText(['Ingredient: Thiram×']);
+    await expect(page.locator('#ingredient-filter')).toHaveClass(/active/);
+    await page.locator('#reset').click();
+    await expect(page.locator('#ingredient-filter')).not.toHaveClass(/active/);
     await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('25 products');
     // Any of the chosen signal words.
@@ -134,9 +143,9 @@ test.describe('products', () => {
   test('applied filters include search and dates, and each chip removes its filter', async ({
     page,
   }) => {
-    await page.locator('#query').fill('fludioxonil');
-    await pick(page, 'rup', 'No');
-    await page.locator('#start').fill('2020-01-01');
+    // The date range is no longer in the sidebar; a link can still carry it.
+    await page.goto('./?q=fludioxonil&rup=no&from=2020-01-01');
+    await page.locator('.product').first().waitFor();
     await expect(page.locator('#applied .chip')).toHaveText([
       'Search: “fludioxonil”×',
       'Restricted-use flag: No×',
@@ -148,33 +157,23 @@ test.describe('products', () => {
     await expect(page.locator('#count')).not.toHaveText(before!);
     await expect(page.locator('#applied .chip').first()).toBeFocused();
     await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
-    await expect(page.locator('#start')).toHaveValue('');
-    await expect(page.locator('#end')).toHaveValue('2026-10-19');
+    expect(new URL(page.url()).searchParams.get('from')).toBeNull();
     await page.getByRole('button', { name: /Remove filter: Restricted-use/ }).click();
     await expect(page.locator('#applied .chip')).toHaveCount(0);
     await expect(page.locator('#count')).toBeFocused();
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 
-  test('date range validation', async ({ page }) => {
-    await expect(page.locator('#end')).toHaveValue('2026-10-19');
-    await page.locator('#start').fill('2099-01-01');
+  test('an invalid date range from a link says so', async ({ page }) => {
+    await page.goto('./?from=2099-01-01');
     await expect(page.locator('#count')).toHaveText('Check your dates');
-    await expect(page.locator('#date-error')).toHaveText(
-      'Start date must be on or before the end date.',
-    );
-    await expect(page.locator('#start')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#results')).toContainText('Start date is after end date.');
     await expect(page.locator('#pager')).toBeHidden();
     await openDownloads(page);
     await expect(page.locator('#export-labels')).toBeDisabled();
     await closeMenu(page);
-    await expect(page.locator('#a11y-alert')).toHaveText(
-      'Start date must be on or before the end date.',
-    );
-    await page.locator('#start').fill('2026-01-01');
-    await expect(page.locator('#date-error')).toBeHidden();
-    await expect(page.locator('#start')).not.toHaveAttribute('aria-invalid');
+    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
+    await expect(page.locator('#count')).toHaveText('880 products');
   });
 
   test('empty results', async ({ page }) => {

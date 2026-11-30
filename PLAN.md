@@ -175,7 +175,8 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 - [x] Sidebar: the "Refine your search · Reset" row stays put; the filters scroll beneath it (desktop). No group headings, fieldsets or accordions: one flat list, most used first (crop, purpose, FRAC, IRAC, company, technology, signal word, restricted use, ingredient data, then the EPA status-date range as a compact From/To pair). The "Status group" field (always "Active Products") is gone.
 - [x] Filter list search box: focus ring drawn inside the box (the global ring spilled past the overlay edge).
 - [x] Ingredient dialog: "Show all N in Explore products →" is the one solid button, beside the "Listed in N catalog products" heading; products are a list of links with registrant · EPA number; the quality note appears only for records that aren't a verified EPA row. The "Product facts, not efficacy rankings." footer note is gone.
-- Open (user to decide): which filters are worth keeping (see the session's recommendation).
+- [x] Filter review (user decision): added **Active ingredient** (multi-select; `ingredient: string[]`, URL `ai=` comma list, names merged by reference key via `ingredientDisplay()`) and **Hide distributor products** (checkbox; EPA `DP` records, 187 today; URL `distributors=hide`; count via `distributorCount()`). Removed from the sidebar: **Ingredient data** (records with gaps stay flagged on their cards) and the **status-date range**. Both still work from old links and show as removable chips (an invalid range from a link now keeps its chip, the only way to clear it besides Reset).
+- [x] Changed filters stand out: a multi-select with choices, and the distributor checkbox when on, get a light green fill, green border and a green left edge.
 
 ### 4. Embed and polish
 

@@ -77,6 +77,7 @@ export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPL
  * An empty list doesn't filter.
  */
 export type ListFilter =
+  | 'ingredient'
   | 'sites'
   | 'purpose'
   | 'technology'
@@ -88,6 +89,7 @@ export type ListFilter =
   | 'rup';
 
 export const LIST_FILTERS: readonly ListFilter[] = [
+  'ingredient',
   'sites',
   'purpose',
   'technology',
@@ -101,8 +103,8 @@ export const LIST_FILTERS: readonly ListFilter[] = [
 
 export interface Filters {
   query: string;
-  /** An active ingredient (as named in the records or the reference; matched by `norm`). */
-  ingredient: string;
+  /** Active ingredients, by display name (`ingredientDisplay`; matched by `norm`). */
+  ingredient: string[];
   /** EPA seed-treatment sites, in catalog order. */
   sites: string[];
   purpose: string[];
@@ -115,6 +117,8 @@ export interface Filters {
   /** `SIGNAL_VALUES` */
   signal: string[];
   rup: RupFilter[];
+  /** Leave out distributor products (EPA supplemental distributor registrations, `DP`). */
+  hideDistributors: boolean;
   /** YYYY-MM-DD or '' */
   start: string;
   end: string;
@@ -134,7 +138,8 @@ export function resetFilters(
 ): Filters {
   return {
     query: '',
-    ingredient: '',
+    ingredient: [],
+    hideDistributors: false,
     sites: [],
     purpose: [],
     technology: [],
@@ -194,13 +199,15 @@ export function matchesQuery(hay: string, query: string): boolean {
 export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
   const { start, end } = f;
-  const ingredient = f.ingredient ? norm(f.ingredient) : '';
+  const ingredients = new Set(f.ingredient.map((name) => norm(name)));
   return (
-    (!ingredient || p.ingredients.some((a) => norm(a.name) === ingredient)) &&
+    (!ingredients.size || p.ingredients.some((a) => ingredients.has(norm(a.name)))) &&
+    (!f.hideDistributors || p.record_type !== 'DP') &&
     matchesQuery(haystack(reference, p), f.query) &&
     LIST_FILTERS.every((field) => {
       const wanted: readonly string[] = f[field];
-      if (!wanted.length) return true;
+      // Ingredients match by normalised name (above), so any spelling of one works.
+      if (!wanted.length || field === 'ingredient') return true;
       const values = facetValues(reference, p, field);
       return wanted.some((v) => values.includes(v));
     }) &&
@@ -306,6 +313,8 @@ export function valueLabel(field: ListFilter, value: string): string {
       return 'FRAC ' + value;
     case 'irac':
       return 'IRAC ' + value;
+    case 'ingredient':
+      return 'Ingredient: ' + value;
     case 'signal':
       return (
         'Signal: ' +
@@ -320,9 +329,12 @@ export function valueLabel(field: ListFilter, value: string): string {
   }
 }
 
-/** Which filter a chip clears: the search, the ingredient, one value, or the date range. */
+/** Which filter a chip clears: the search, one value, the distributor toggle, or the dates. */
 export type ChipKey =
-  { field: 'query' | 'ingredient' } | { field: ListFilter; value: string } | { dates: true };
+  | { field: 'query' }
+  | { field: ListFilter; value: string }
+  | { distributors: true }
+  | { dates: true };
 
 export interface AppliedChip {
   label: string;
@@ -331,6 +343,7 @@ export interface AppliedChip {
 
 /** Chip order of the list filters (the sidebar's order, crops first). */
 const CHIP_ORDER: readonly ListFilter[] = [
+  'ingredient',
   'sites',
   'purpose',
   'technology',
@@ -352,9 +365,9 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const add = (label: string, key: ChipKey) => label && chips.push({ label, key });
   const q = f.query.trim();
   if (q) add(`Search: “${q}”`, { field: 'query' });
-  if (f.ingredient) add('Ingredient: ' + f.ingredient, { field: 'ingredient' });
   for (const field of CHIP_ORDER)
     for (const value of f[field]) add(valueLabel(field, value), { field, value });
+  if (f.hideDistributors) add('Distributor products hidden', { distributors: true });
   const endChanged = f.end !== defaultEndDate;
   if (f.start || endChanged) {
     const label =
@@ -373,6 +386,7 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
 /** Filters with one chip's filter or value cleared (dates go back to their defaults). */
 export function clearChip(f: Filters, key: ChipKey, defaultEndDate: string): Filters {
   if ('dates' in key) return { ...f, start: '', end: defaultEndDate };
+  if ('distributors' in key) return { ...f, hideDistributors: false };
   if ('value' in key) return { ...f, [key.field]: f[key.field].filter((x) => x !== key.value) };
   return { ...f, [key.field]: '' };
 }
@@ -439,6 +453,7 @@ export function pageInfo(total: number, requested: number): PageInfo {
 }
 
 export interface CategoryOptions {
+  ingredient: string[];
   sites: string[];
   purpose: string[];
   technology: string[];
@@ -457,6 +472,11 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
   const uniq = (values: string[]) =>
     [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
   return {
+    ingredient: uniq(
+      catalog.products.flatMap((p) =>
+        p.ingredients.map((a) => ingredientDisplay(reference, a.name)),
+      ),
+    ),
     sites: [...(catalog.scope?.sites ?? [])],
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),
@@ -484,6 +504,7 @@ export function keepValidSelections(f: Filters, options: CategoryOptions): Filte
     values.filter((v) => list.includes(v));
   return {
     ...f,
+    ingredient: keep(f.ingredient, options.ingredient),
     sites: keep(f.sites, options.sites),
     purpose: keep(f.purpose, options.purpose),
     technology: keep(f.technology, options.technology),
@@ -491,6 +512,22 @@ export function keepValidSelections(f: Filters, options: CategoryOptions): Filte
     irac: keep(f.irac, options.irac),
     manufacturer: keep(f.manufacturer, options.manufacturer),
   };
+}
+
+/**
+ * An ingredient's name in the filter: the reviewed reference name when there is one,
+ * else the name as written in the records (so spellings of one ingredient merge).
+ */
+export function ingredientDisplay(reference: ReferenceMap, name: string): string {
+  return reference[norm(name)]?.name || name;
+}
+
+/** Distributor products the other filters leave in (the "Hide distributor products" count). */
+export function distributorCount(catalog: Catalog, f: Filters): number {
+  if (invalidDateRange(f)) return 0;
+  const shown: Filters = { ...f, hideDistributors: false };
+  return catalog.products.filter((p) => p.record_type === 'DP' && matchesFilters(catalog, p, shown))
+    .length;
 }
 
 /** The filters that offer a choice list, and so get a count per option. */
@@ -505,6 +542,8 @@ export type FacetCounts = Record<Facet, Map<string, number>>;
  */
 function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[] {
   switch (facet) {
+    case 'ingredient':
+      return p.ingredients.map((a) => ingredientDisplay(reference, a.name));
     case 'sites':
       return p.sites;
     case 'purpose':

@@ -5,6 +5,7 @@ import {
   clearChip,
   categoryOptions,
   countText,
+  distributorCount,
   facetCounts,
   filterProducts,
   invalidDateRange,
@@ -165,9 +166,36 @@ describe('filterProducts (ported from legacy logic_test)', () => {
 
   it('filters to one active ingredient, by name in any case', () => {
     const withThiram = (p: Product) => p.ingredients.some((a) => a.name.toLowerCase() === 'thiram');
-    expect(run({ ingredient: 'THIRAM' })).toHaveLength(count(withThiram));
+    expect(run({ ingredient: ['THIRAM'] })).toHaveLength(count(withThiram));
     expect(count(withThiram)).toBeGreaterThan(0);
-    expect(run({ ingredient: 'not an ingredient' })).toHaveLength(0);
+    expect(run({ ingredient: ['not an ingredient'] })).toHaveLength(0);
+  });
+
+  it('several ingredients match any of them', () => {
+    const has = (n: string) => (p: Product) =>
+      p.ingredients.some((a) => a.name.toLowerCase() === n);
+    expect(run({ ingredient: ['Thiram', 'Metalaxyl'] })).toHaveLength(
+      count((p) => has('thiram')(p) || has('metalaxyl')(p)),
+    );
+  });
+
+  it('hides distributor products on request, and counts them', () => {
+    const dp = count((p) => p.record_type === 'DP');
+    expect(dp).toBeGreaterThan(0);
+    expect(run({ hideDistributors: true })).toHaveLength(catalog.products.length - dp);
+    expect(distributorCount(catalog, base())).toBe(dp);
+    expect(distributorCount(catalog, { ...base(), hideDistributors: true })).toBe(dp);
+    const chips = appliedFilters({ ...base(), hideDistributors: true }, base().end);
+    expect(chips.map((c) => c.label)).toEqual(['Distributor products hidden']);
+    expect(clearChip({ ...base(), hideDistributors: true }, chips[0].key, base().end)).toEqual(
+      base(),
+    );
+  });
+
+  it('offers each ingredient once, by its reference name', () => {
+    const names = categoryOptions(catalog).ingredient;
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(names.length);
+    expect(names).toContain('Thiram');
   });
 
   it('counts each option with the other filters applied and its own choice ignored', () => {
@@ -292,7 +320,7 @@ describe('result summary', () => {
       {
         ...base(),
         query: '  fludioxonil ',
-        ingredient: 'Thiram',
+        ingredient: ['Thiram'],
         sites: ['Corn (seed treatment)'],
         purpose: ['Fungicide', 'Insecticide'],
         technology: ['Conventional Chemical'],

@@ -412,7 +412,7 @@ describe('AppState URL state', () => {
     flushSync();
     expect(app.dialog).toBeNull();
     expect(app.filters.sites).toEqual([]);
-    expect(app.filters.ingredient).toBe('Thiram');
+    expect(app.filters.ingredient).toEqual(['Thiram']);
     expect(app.result.products.length).toBeGreaterThan(0);
     expect(
       app.result.products.every((p) =>
@@ -423,7 +423,7 @@ describe('AppState URL state', () => {
     expect(history.search).toBe('?ai=thiram');
     // Back returns to where the dialog was opened.
     await history.back();
-    expect(app.filters.ingredient).toBe('');
+    expect(app.filters.ingredient).toEqual([]);
     expect(app.filters.sites).toEqual(['Wheat (seed treatment)']);
   });
 

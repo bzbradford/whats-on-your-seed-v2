@@ -11,6 +11,7 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
+    distributorCount,
     SORTS,
     appliedFilters,
     clearChip,
@@ -22,7 +23,7 @@
   } from '../lib/filters';
   import type { MultiOption } from '../lib/multi-select';
   import { epaDataAsOf } from '../lib/currency';
-  import { fmt, localDate, shortSite } from '../lib/format';
+  import { fmt, shortSite } from '../lib/format';
   import { printCurrentView } from '../lib/print';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
@@ -87,6 +88,12 @@
   type FilterSpec = { field: ListFilter; id: string; label: string; all: string };
   const FILTERS: FilterSpec[] = [
     { field: 'sites', id: 'crop', label: 'Crop / EPA site', all: 'All seed-treatment sites' },
+    {
+      field: 'ingredient',
+      id: 'ingredient-filter',
+      label: 'Active ingredient',
+      all: 'All active ingredients',
+    },
     { field: 'purpose', id: 'purpose', label: 'Purpose', all: 'All purposes' },
     { field: 'frac', id: 'frac', label: 'FRAC group (fungicides)', all: 'All FRAC groups' },
     { field: 'irac', id: 'irac', label: 'IRAC group (insecticides)', all: 'All IRAC groups' },
@@ -94,7 +101,6 @@
     { field: 'technology', id: 'technology', label: 'Technology', all: 'All technologies' },
     { field: 'signal', id: 'signal', label: 'EPA signal word', all: 'All signal words' },
     { field: 'rup', id: 'rup', label: 'Restricted use', all: 'All products' },
-    { field: 'quality', id: 'quality', label: 'Ingredient data', all: 'All records' },
   ];
   const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
     value,
@@ -102,7 +108,7 @@
   }));
   const ready = $derived(app.loadState === 'ready');
   const n = $derived(app.result.products.length);
-  const today = localDate();
+  const distributors = $derived(ready ? distributorCount(app.catalog, app.filters) : 0);
 
   let resultsEl: HTMLDivElement | undefined = $state();
   let filtersEl: HTMLElement | undefined = $state();
@@ -263,35 +269,21 @@
             }
           />
         {/each}
-        <fieldset class="date-range">
-          <legend>EPA status date</legend>
-          <label class="field">
-            <span>From</span><input
-              type="date"
-              id="start"
-              max={today}
-              aria-describedby="date-help date-error"
-              aria-invalid={app.result.invalidDates ? 'true' : undefined}
-              bind:value={app.filters.start}
-            />
-          </label><label class="field">
-            <span>To</span><input
-              type="date"
-              id="end"
-              max={today}
-              aria-describedby="date-help date-error"
-              aria-invalid={app.result.invalidDates ? 'true' : undefined}
-              bind:value={app.filters.end}
-            />
-          </label>
-        </fieldset>
-        <p class="small muted" id="date-help">
-          {ready
-            ? 'EPA’s STATUS_DT for each active registration. The end date defaults to the import cutoff.'
-            : 'Start is blank; end defaults to today. Uses EPA status dates.'}
-        </p>
-        <p id="date-error" class="field-error" hidden={!app.result.invalidDates}>
-          {app.result.invalidDates ? DATE_ERROR : ''}
+        <label class="check distributors" class:active={app.filters.hideDistributors}>
+          <input
+            type="checkbox"
+            id="hide-distributors"
+            aria-describedby="distributors-help"
+            bind:checked={app.filters.hideDistributors}
+          /><span>
+            Hide distributor products{#if ready}<span class="distributor-count">
+                ({distributors.toLocaleString()})
+              </span>{/if}
+          </span>
+        </label>
+        <p class="small muted" id="distributors-help">
+          Another company’s registered product sold under a distributor’s name (EPA supplemental
+          distributor registrations).
         </p>
         <div class="side-note">
           <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
@@ -350,7 +342,9 @@
         </div>
       </div>
       <div id="applied" class="applied" role="group" aria-label="Applied product filters">
-        {#if ready && !app.result.invalidDates}
+        <!-- Shown with an invalid date range too: its chip is the way to clear it now that
+             the sidebar has no date fields. -->
+        {#if ready}
           {#each chips as chip, i (JSON.stringify(chip.key))}<button
               type="button"
               class="chip removable"
@@ -372,7 +366,7 @@
         {:else if app.result.invalidDates}
           <div class="empty">
             <h3>Start date is after end date.</h3>
-            <p>Choose a valid status-date range.</p>
+            <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
           {#if app.pageProducts.length && app.productView === 'list'}
@@ -598,35 +592,32 @@
   .filter-body :global(.multi-field) {
     margin: 0 0 14px;
   }
-  .date-range {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-  }
-  .date-range legend {
-    margin-bottom: 7px;
-    padding: 0;
+  .distributors {
+    align-items: flex-start;
+    margin: 4px -8px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--ink);
   }
-  .date-range .field {
-    margin: 0;
-    min-width: 0;
+  .distributors input {
+    margin-top: 1px;
   }
-  .date-range .field > span {
+  /* On: the same light green as a filter with choices. */
+  .distributors.active {
+    background: #e9f2dd;
+    box-shadow: inset 3px 0 0 var(--green);
+    color: var(--green-dark);
+  }
+  .distributor-count {
+    margin-left: 0.3em;
     color: var(--muted);
-    font-size: 0.8125rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
-  .date-range input {
-    width: 100%;
-    min-width: 0;
-  }
-  #date-help {
-    margin: 8px 0 0;
+  #distributors-help {
+    margin: 2px 0 0;
     font-size: 0.8125rem;
     line-height: 1.5;
   }

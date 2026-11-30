@@ -81,11 +81,17 @@ describe('serializeState', () => {
     expect(ser({ filters: filters({ end: '2026-01-01' }) })).toBe('to=2026-01-01');
   });
 
-  it('writes and reads the ingredient filter as ai=<slug>', () => {
-    expect(ser({ filters: filters({ ingredient: 'thiram' }) })).toBe('ai=thiram');
-    expect(ser({ filters: filters({ ingredient: 'not an ingredient' }) })).toBe('');
-    expect(parse('?ai=THIRAM').products!.filters.ingredient).toBe('Thiram');
-    expect(parse('?ai=nope').products!.filters.ingredient).toBe('');
+  it('writes and reads the ingredient filter as ai=<slug list>', () => {
+    expect(ser({ filters: filters({ ingredient: ['Thiram'] }) })).toBe('ai=thiram');
+    expect(ser({ filters: filters({ ingredient: ['not an ingredient'] }) })).toBe('');
+    expect(parse('?ai=THIRAM').products!.filters.ingredient).toEqual(['Thiram']);
+    expect(parse('?ai=nope').products!.filters.ingredient).toEqual([]);
+  });
+
+  it('writes and reads hidden distributor products', () => {
+    expect(ser({ filters: filters({ hideDistributors: true }) })).toBe('distributors=hide');
+    expect(parse('?distributors=hide').products!.filters.hideDistributors).toBe(true);
+    expect(parse('?distributors=x').products!.filters.hideDistributors).toBe(false);
   });
 
   it('writes an option verbatim when its slug is shared by another option', () => {

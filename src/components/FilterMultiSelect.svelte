@@ -125,7 +125,7 @@
   <Popover.Root bind:open {onOpenChange}>
     <Popover.Trigger
       {id}
-      class="multi-trigger"
+      class="multi-trigger{value.length ? ' active' : ''}"
       aria-labelledby="{id}-label {id}-value"
       onkeydown={(event: KeyboardEvent) => {
         // As a select: ↓ / ↑ open the list too.
@@ -251,6 +251,19 @@
   .multi-field :global(.multi-trigger:hover:not(:disabled)) {
     background: #f7f9f3;
     border-color: #4f6b4d;
+  }
+  /* Something is chosen: a light green fill and green border, so changed filters stand
+     out from the ones left at "All …" (the text says what was chosen). */
+  .multi-field :global(.multi-trigger.active) {
+    background: #e9f2dd;
+    border-color: var(--green);
+    box-shadow: inset 3px 0 0 var(--green);
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .multi-field :global(.multi-trigger.active:hover:not(:disabled)) {
+    background: #dfeccf;
+    border-color: var(--green-dark);
   }
   .multi-value {
     min-width: 0;

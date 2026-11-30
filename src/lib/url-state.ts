@@ -10,10 +10,10 @@
 //
 //   Products tab only (other tabs don't carry them, so their links stay short):
 //   q=thiram+metalaxyl      search
-//   ai=thiamethoxam         products with this active ingredient (name, slugged)
 //
 //   The list filters take one value or a comma list (any of them matches; a repeated
 //   parameter is accepted too, as are the single-value links written before 4c):
+//   ai=thiram,metalaxyl     active ingredients (reference name, slugged)
 //   crop=soybeans,corn      seed-treatment sites (short site name, slugged)
 //   purpose=fungicide,insecticide   purposes
 //   technology=microbial    technology (pesticide type)
@@ -22,7 +22,8 @@
 //   frac=3,11  irac=4a      FRAC / IRAC group codes
 //   signal=danger,warning   danger | warning | caution | none | not-supplied
 //   rup=yes                 yes | no | unknown
-//   from=2020-01-01         status date from
+//   distributors=hide       leave out distributor products (EPA `DP` records)
+//   from=2020-01-01         status date from (no longer in the sidebar; links still work)
 //   to=2025-12-31           status date to; omitted when it is the catalog's default end
 //                           date (`defaultEnd`); `to=none` means a cleared end date
 //   sort=updated            any key of SORTS except the default `name`
@@ -105,6 +106,7 @@ const PRODUCTS_PARAMS = [
   'irac',
   'signal',
   'rup',
+  'distributors',
   'from',
   'to',
   'sort',
@@ -119,6 +121,7 @@ const NO_END = 'none';
 
 /** The URL parameter of each list filter. */
 const LIST_PARAM: Record<ListFilter, string> = {
+  ingredient: 'ai',
   sites: 'crop',
   purpose: 'purpose',
   technology: 'technology',
@@ -242,11 +245,6 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
     const f = state.filters;
     const options = filterOptions(categoryOptions(catalog));
     add('q', f.query.trim());
-    if (f.ingredient) {
-      const ingredients = ingredientOptions(catalog);
-      const name = ingredients.get(norm(f.ingredient));
-      if (name) add('ai', writeOption(name, [...ingredients.values()]));
-    }
     for (const field of LIST_FILTERS) {
       const opts = options[field];
       const chosen: readonly string[] = f[field];
@@ -258,6 +256,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
           .join(','),
       );
     }
+    if (f.hideDistributors) add('distributors', 'hide');
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
     if (f.sort !== 'name') add('sort', f.sort);
@@ -303,7 +302,8 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
     const to = get('to');
     const filters: Filters = {
       query: params.get('q')?.slice(0, 200) ?? '',
-      ingredient: readOption(get('ai'), [...ingredientOptions(catalog).values()]) ?? '',
+      ingredient: pick('ingredient'),
+      hideDistributors: get('distributors').toLowerCase() === 'hide',
       // Option order (sites: catalog order), as the lists show them.
       sites: pick('sites'),
       purpose: pick('purpose'),
