@@ -1,21 +1,42 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
-  import { fmt, s } from '../lib/format';
-  import { productsWithIngredient, quality } from '../lib/product-facts';
+  import { fmt, norm, s } from '../lib/format';
+  import { shortIngredientName } from '../lib/ingredient-names';
+  import { findIngredientEntry, typeBasisText } from '../lib/ingredients';
+  import { ingredientPurposes, productsWithIngredient, quality } from '../lib/product-facts';
   import type { IngredientReference } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
 
+  // The ingredient dialog: its tags (purposes, group, type), the full EPA name when the
+  // title shows a short one, the classification with its explanation, and its products.
   let { a }: { a: IngredientReference } = $props();
   const app = getApp();
   const ps = $derived(productsWithIngredient(app.catalog.products, a.name));
+  const entry = $derived(findIngredientEntry(app.ingredients, a.name));
+  /** EPA's full name, when the title (the short name) reads differently. */
+  const epaName = $derived.by(() => {
+    const full = entry?.key ?? a.name;
+    return norm(full) === norm(shortIngredientName(a.name)) ? null : full;
+  });
 </script>
 
 <div class="ingredient-tags">
-  <PurposeBadge purpose={a.purpose} /><span class="chip">{a.group}</span>
+  {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<span
+    class="chip"
+  >
+    {a.group}
+  </span>{#if entry}<span class="chip type-chip">
+      {entry.type}
+    </span>{/if}
 </div>
+{#if epaName}<p class="epa-name"><strong>EPA name:</strong> {epaName}</p>{/if}
 <h3>{a.classification}</h3>
 <p>{a.explanation}</p>
+{#if entry}<p class="small">
+    <strong>Type: {entry.type}.</strong>
+    <span class="muted">{typeBasisText(entry.typeBasis)}.</span>
+  </p>{/if}
 <p class="small muted">
   Mode-of-action groups are not efficacy ratings. Ingredient lists may be incomplete where flagged.
 </p>
@@ -95,6 +116,14 @@
   .product-link:hover {
     color: var(--green);
     text-decoration-thickness: 2px;
+  }
+  .epa-name {
+    overflow-wrap: anywhere;
+  }
+  .type-chip {
+    background: #eef2fb;
+    border-color: #dbe4f3;
+    color: #3c567f;
   }
   /* The purpose badge and the group chip differ in size: centre them on one line. */
   .ingredient-tags {

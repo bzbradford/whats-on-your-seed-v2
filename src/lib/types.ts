@@ -119,7 +119,10 @@ export interface Product {
 
 export interface IngredientReference {
   name: string;
+  /** The purposes joined with " / " (kept for older app copies); read `purposes`. */
   purpose: string;
+  /** Reviewed purposes ("Fungicide", "Nematicide"). Absent before 2026-11-30. */
+  purposes?: string[];
   group: string;
   classification: string;
   explanation: string;
