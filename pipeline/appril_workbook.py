@@ -229,6 +229,39 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
     return fields
 
 
+def inherit_base_types(products):
+    """A distributor (DP) record takes the pesticide type of its base registration when
+    that base is a published product too. EPA's typing of distributor records is
+    unreliable (most Bt-corn seed distributor records say "Biochemical" while their
+    base registration is a plant-incorporated protectant). EPA's own value is kept in
+    `pesticide_type_raw` (only on the records that differ) and the notes say so.
+    Returns how many records inherited a type."""
+    by_id = {p['id']: p for p in products}
+    inherited = 0
+    for p in products:
+        if p['record_type'] != 'DP':
+            continue
+        base = by_id.get('-'.join(p['id'].split('-')[:2]))
+        if not base or base['record_type'] != 'Sec3' or not base['pesticide_type']:
+            continue
+        if base['pesticide_type'] == p['pesticide_type']:
+            continue
+        raw = p['pesticide_type']
+        p['pesticide_type_raw'] = raw
+        p['pesticide_type'] = base['pesticide_type']
+        p['notes'] += (
+            ' Pesticide type: EPA lists this distributor record as '
+            + (raw or 'blank')
+            + '; the type shown is that of its base registration '
+            + base['id']
+            + ' ('
+            + base['pesticide_type']
+            + ').'
+        )
+        inherited += 1
+    return inherited
+
+
 def read_workbook(path, date_end, progress=False, tracked=()):
     valid_date(date_end)
     path = pathlib.Path(path)
@@ -461,6 +494,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
     if not products:
         raise ValueError('No in-scope active products; prior catalog retained')
     clean_products(products)
+    inherited_types = inherit_base_types(products)
     products.sort(key=lambda p: (norm(p['name']), p['id']))
     published_ids = {p['id'] for p in products}
     exclusions = {p['registration_number']: p['reason'] for p in excluded}
@@ -498,6 +532,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         'base_linked_formulations': sum(
             p['ingredient_basis'] == 'Related EPA base registration' for p in products
         ),
+        'inherited_pesticide_types': inherited_types,
         'base_status_conflicts': sum(
             bool(p['base_registration']) and p['base_status_group'] != 'Active' for p in products
         ),

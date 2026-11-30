@@ -65,7 +65,6 @@ def changes_between(old, new):
     return changes
 
 
-# Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
 # Per-record changes kept in an update-history entry. The UI shows only the counts, and
 # the file is polled and embedded in the standalone build; git history of public/data/
 # has the full diff.
@@ -80,7 +79,12 @@ def history_records(changes):
     return kept
 
 
+# Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
 DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
+# Fields the pipeline derives from EPA's values (name cleaning, a distributor record's
+# pesticide type inherited from its base registration, the notes describing both).
+# EPA's own values are kept in the *_raw fields and compared by `epa_values()`.
+DERIVED_FIELDS = DISPLAY_FIELDS | {'pesticide_type', 'pesticide_type_raw', 'notes'}
 
 
 def epa_name_values(p):
@@ -92,17 +96,29 @@ def epa_name_values(p):
     )
 
 
-def display_only(old, new, changes):
-    """True when every product change is name cleaning: EPA's own values are unchanged."""
+def epa_values(p):
+    """A product's EPA values: derived fields replaced by what EPA published."""
+    q = {k: v for k, v in product_facts(p).items() if k not in DERIVED_FIELDS}
+    q['name'], q['registrant'] = epa_name_values(p)
+    q['pesticide_type'] = p.get('pesticide_type_raw', p.get('pesticide_type'))
+    return q
+
+
+def derived_only(old, new, changes):
+    """True when every product change is in derived fields: EPA's own values are unchanged."""
     before = {p['id']: p for p in old['products']}
     after = {p['id']: p for p in new['products']}
     return all(
         c['action'] == 'changed'
-        and set(c['fields']) <= DISPLAY_FIELDS
-        and epa_name_values(before[c['registration_number']])
-        == epa_name_values(after[c['registration_number']])
+        and set(c['fields']) <= DERIVED_FIELDS
+        and epa_values(before[c['registration_number']])
+        == epa_values(after[c['registration_number']])
         for c in changes
     )
+
+
+# Top-level catalog keys built from reviewed reference files (and rules), not EPA data.
+REFERENCE_KEYS = ('scope', 'ingredient_reference', 'ingredient_types', 'education', 'label_specs')
 
 
 def publication_reasons(old, new):
@@ -116,9 +132,14 @@ def publication_reasons(old, new):
         reasons.append('epa_workbook')
     changes = changes_between(old, new)
     if changes:
-        reasons.append('name_cleaning' if display_only(old, new, changes) else 'product_records')
+        if not derived_only(old, new, changes):
+            reasons.append('product_records')
+        elif all(set(c['fields']) <= DISPLAY_FIELDS for c in changes):
+            reasons.append('name_cleaning')
+        else:
+            reasons.append('derived_fields')
     # Reviewed references and scope can change independently of source data.
-    for key in ('scope', 'ingredient_reference', 'education', 'label_specs'):
+    for key in REFERENCE_KEYS:
         if old.get(key) != new.get(key):
             reasons.append(key)
     for key in ('greenbook', 'cdms'):
@@ -141,10 +162,7 @@ def publication_report(reasons):
         return 'updated', 'Source data published.'
     if reasons == ['name_cleaning']:
         return 'reference_updated', 'Name display cleaning published; source data unchanged.'
-    if any(
-        k in reasons
-        for k in ('scope', 'ingredient_reference', 'education', 'label_specs', 'name_cleaning')
-    ):
+    if any(k in reasons for k in (*REFERENCE_KEYS, 'name_cleaning', 'derived_fields')):
         return 'reference_updated', 'Reference or scope changes published; source data unchanged.'
     if reasons:
         return 'metadata_updated', 'Catalog metadata published; source data unchanged.'

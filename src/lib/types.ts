@@ -72,7 +72,14 @@ export interface Product {
   ingredients: Ingredient[];
   purposes: string[];
   pest_categories: string[];
+  /** EPA pesticide type (Explore's Technology). A distributor record takes its base's. */
   pesticide_type: string;
+  /**
+   * EPA's own pesticide type, only where the pipeline replaced it: a distributor (DP)
+   * record whose published base registration has another type (pipeline/appril_workbook.py
+   * `inherit_base_types`). Absent: `pesticide_type` is EPA's value.
+   */
+  pesticide_type_raw?: string;
   use_type: string;
   purpose_basis: string;
   ingredient_basis: string;

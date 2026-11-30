@@ -21,6 +21,7 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   purposes: Array.isArray,
   pest_categories: Array.isArray,
   pesticide_type: (v) => typeof v === 'string',
+  pesticide_type_raw: (v) => v === undefined || typeof v === 'string',
   use_type: (v) => typeof v === 'string',
   purpose_basis: (v) => typeof v === 'string',
   ingredient_basis: (v) => typeof v === 'string',
@@ -66,6 +67,7 @@ const OPTIONAL = new Set([
   'ingredient_source',
   'name_raw',
   'registrant_raw',
+  'pesticide_type_raw',
 ]);
 
 describe.each([
