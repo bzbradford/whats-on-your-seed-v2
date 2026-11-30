@@ -1009,6 +1009,44 @@ test('the full page shows the CPN review banner above the header', async ({ page
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
+test.describe('detail dialog', () => {
+  test('a click on the backdrop closes it; a click inside does not', async ({ page }) => {
+    await open(page);
+    await page.locator('.product .ingredient-pill').first().click();
+    const dialog = page.locator('#dialog');
+    await expect(dialog).toBeVisible();
+    // Clicking the title: no focus ring (mouse), dialog stays open.
+    await page.locator('#dialog-title').click();
+    await expect(dialog).toBeVisible();
+    expect(
+      await page.locator('#dialog-title').evaluate((el) => getComputedStyle(el).outlineStyle),
+    ).toBe('none');
+    // Drag from inside to outside: stays open.
+    const box = (await dialog.boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    // Backdrop click: closes.
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+  });
+
+  test('ingredient pills and the dialog tags show purpose icons, aligned', async ({ page }) => {
+    await open(page);
+    const pill = page.locator('.product .ingredient-pill').first();
+    await expect(pill.locator('svg.icon use')).toHaveAttribute(
+      'href',
+      /#icon-(fungus|bug|worm|seed|flask)/,
+    );
+    await pill.click();
+    const tags = page.locator('#dialog-body .ingredient-tags > *');
+    const [a, b] = [(await tags.nth(0).boundingBox())!, (await tags.nth(1).boundingBox())!];
+    expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(1.5);
+  });
+});
+
 test.describe('filter counts and ingredient links', () => {
   test('options show product counts that follow the other filters', async ({ page }) => {
     await open(page);

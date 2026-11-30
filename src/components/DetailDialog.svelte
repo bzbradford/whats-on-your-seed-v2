@@ -22,6 +22,16 @@
       : undefined,
   );
 
+  // A click on the backdrop (outside the dialog box) closes it. Both press and release must
+  // be outside, so a text selection dragged out of the dialog doesn't close it.
+  let pressedOutside = false;
+  const outside = (event: MouseEvent) => {
+    if (event.target !== dialog || !dialog) return false;
+    const r = dialog.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    return x < r.left || x > r.right || y < r.top || y > r.bottom;
+  };
+
   // Keep the last content while closed, as legacy did (the closed dialog isn't shown).
   let shown = $state<{ title: string; note: string }>({ title: '', note: DEFAULT_NOTE });
 
@@ -54,6 +64,11 @@
   id="dialog"
   aria-labelledby="dialog-title"
   bind:this={dialog}
+  onmousedown={(event) => (pressedOutside = outside(event))}
+  onclick={(event) => {
+    if (pressedOutside && outside(event)) app.closeDialog();
+    pressedOutside = false;
+  }}
   oncancel={(event) => {
     event.preventDefault();
     app.closeDialog();
@@ -76,3 +91,11 @@
     </button>
   </div>
 </dialog>
+
+<style>
+  /* The title takes focus when the dialog opens (for screen readers); show the legacy focus
+     ring only for keyboard focus, not when the title is clicked. */
+  #dialog-title:focus:not(:focus-visible) {
+    outline: none;
+  }
+</style>

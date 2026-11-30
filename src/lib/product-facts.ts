@@ -124,3 +124,23 @@ export function detailWarning(p: Product): string {
 export function shownIngredientCount(total: number): number {
   return total > 4 ? 3 : total;
 }
+
+/** Icons of the inline sprite used for purposes (a subset of `IconName`). */
+export type PurposeIcon = 'fungus' | 'bug' | 'worm' | 'seed' | 'flask';
+
+/**
+ * The icon for an EPA product purpose or a reviewed ingredient purpose (legacy
+ * `purposeBadge`): by the first purpose named, so "Fungicide / nematicide" and
+ * "Fungicide/Fungistat" read as fungicides. Anything else gets the flask.
+ */
+export function purposeIcon(purpose: string): PurposeIcon {
+  const first = purpose
+    .split(/\s*(?:\/|\band\b)\s*/i)[0]
+    .trim()
+    .toLowerCase();
+  if (first === 'fungicide') return 'fungus';
+  if (first === 'insecticide') return 'bug';
+  if (first === 'nematicide') return 'worm';
+  if (first === 'biological') return 'seed';
+  return 'flask';
+}

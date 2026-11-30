@@ -11,7 +11,9 @@
   const ps = $derived(productsWithIngredient(app.catalog.products, a.name));
 </script>
 
-<div><PurposeBadge purpose={a.purpose} /> <span class="chip">{a.group}</span></div>
+<div class="ingredient-tags">
+  <PurposeBadge purpose={a.purpose} /><span class="chip">{a.group}</span>
+</div>
 <h3>{a.classification}</h3>
 <p>{a.explanation}</p>
 <p class="small muted">
@@ -45,3 +47,13 @@
   <p class="small muted">{a.source_version} · reviewed {fmt(a.reviewed_on)}</p>
 {/if}
 {#if a.source_url}<ExtLink url={a.source_url} text="Classification source" />{/if}
+
+<style>
+  /* The purpose badge and the group chip differ in size: centre them on one line. */
+  .ingredient-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+</style>

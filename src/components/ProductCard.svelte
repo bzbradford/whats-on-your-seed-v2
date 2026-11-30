@@ -5,11 +5,14 @@
   import {
     ingredientsEyebrow,
     moaGroups,
+    purposeIcon,
     quality,
+    ref,
     shownIngredientCount,
   } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
+  import Icon from './Icon.svelte';
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
@@ -70,7 +73,9 @@
             data-ingredient={a.name}
             onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
           >
-            {a.name}{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
+            <Icon
+              name={purposeIcon(ref(reference, a).purpose)}
+            />{a.name}{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
           </button>
         {:else}
           <span class="small muted">Not available in source entry</span>
@@ -120,6 +125,17 @@
 </article>
 
 <style>
+  /* Ingredient pills carry the icon of the ingredient's reviewed purpose. */
+  .ingredient-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .ingredient-pill :global(.icon) {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
   /*
    * Slimmed card (4a.2): tighter spacing, no repeated label explanation (it is once above
    * the results), FRAC/IRAC only when assigned, coverage detail in the dialog.

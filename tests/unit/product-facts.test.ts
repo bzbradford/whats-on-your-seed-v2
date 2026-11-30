@@ -10,6 +10,7 @@ import {
   signalClass,
   signalKey,
   signalText,
+  purposeIcon,
 } from '../../src/lib/product-facts';
 import type { Product } from '../../src/lib/types';
 import { fixtureCatalog } from './fixtures';
@@ -92,5 +93,18 @@ describe('ingredient-data quality', () => {
 describe('shownIngredientCount', () => {
   it('shows up to four, otherwise three and counts the rest', () => {
     expect([0, 1, 4, 5, 9].map(shownIngredientCount)).toEqual([0, 1, 4, 3, 3]);
+  });
+});
+
+describe('purpose icons', () => {
+  it('picks the icon of the first purpose named', () => {
+    expect(purposeIcon('Fungicide')).toBe('fungus');
+    expect(purposeIcon('Fungicide / nematicide')).toBe('fungus');
+    expect(purposeIcon('Fungicide And Nematicide')).toBe('fungus');
+    expect(purposeIcon('Insecticide / nematicide')).toBe('bug');
+    expect(purposeIcon('Nematicide')).toBe('worm');
+    expect(purposeIcon('Biological')).toBe('seed');
+    expect(purposeIcon('Unclassified')).toBe('flask');
+    expect(purposeIcon('Microbial Pesticide')).toBe('flask');
   });
 });
