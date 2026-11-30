@@ -4,7 +4,8 @@ A port of v1's fuzzy analysis (scripts/build-data.js): alias audit, loose
 duplicates and edit-distance near-misses, extended to registrants and product
 names. It only reports: nothing here changes the catalog, and findings never
 fail a job. Decide each candidate by hand; record reviewed registrant merges in
-reference/registrant-aliases.json and casing fixes in reference/name-casing.json.
+reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
+typo fixes (or words checked and found correct) in reference/name-corrections.json.
 
     uv run python name_audit.py                 # the committed public/data/catalog.json
     uv run python name_audit.py --catalog FILE
@@ -21,7 +22,7 @@ import re
 import sys
 
 from catalog import ROOT, norm
-from names import ALIASES, alias_index, loose_key
+from names import ALIASES, CORRECTIONS, alias_index, correction_rules, display_names, loose_key
 
 # Dropped for the "same name apart from the legal form" comparison.
 LEGAL_WORDS = {
@@ -81,6 +82,132 @@ def edit_distance(a, b, limit=None):
             return limit + 1
         previous = current
     return previous[-1]
+
+
+def typo_distance(a, b):
+    """Optimal string alignment distance: Levenshtein, plus swapping two adjacent letters
+    counts as one edit ("Hyrbid" / "Hybrid")."""
+    d = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            cost = a[i - 1] != b[j - 1]
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    return d[-1][-1]
+
+
+# Typo check: a word used in at most RARE products that is one edit (two for long words)
+# from a word used in at least COMMON products and RATIO times as many. Tuned on the
+# 2026-11 catalog, where it found "Hybrios", "Hydrids", "Monsant", "Yielgard" and similar.
+TYPO_RARE = 5
+TYPO_COMMON = 10
+TYPO_RATIO = 5
+TYPO_MIN_LENGTH = 5
+
+
+def words(text):
+    return {w.casefold() for w in re.findall(r'[A-Za-z]+', text)}
+
+
+def plural_pair(a, b):
+    """'chemical' / 'chemicals': the same word, not a typo."""
+    short, long_ = sorted((a, b), key=len)
+    return long_ in (short + 's', short + 'es')
+
+
+def typo_candidates(products, not_typos=()):
+    """Rare words that look like misspellings of common ones, with example names."""
+    uses = collections.defaultdict(set)
+    examples = collections.defaultdict(set)
+    for i, p in enumerate(products):
+        for field in ('name', 'registrant'):
+            for w in words(p[field]):
+                uses[w].add(i)
+                examples[w].add(p[field])
+    count = {w: len(ids) for w, ids in uses.items()}
+    common = [w for w, n in count.items() if n >= TYPO_COMMON]
+    found = []
+    for w, n in sorted(count.items()):
+        if n > TYPO_RARE or len(w) < TYPO_MIN_LENGTH or w in not_typos:
+            continue
+        limit = 1 if len(w) <= 7 else 2
+        like = [
+            c
+            for c in common
+            if count[c] >= TYPO_RATIO * n
+            and abs(len(c) - len(w)) <= limit
+            and not plural_pair(w, c)
+            and typo_distance(w, c) <= limit
+        ]
+        if like:
+            found.append(
+                {
+                    'word': w,
+                    'uses': n,
+                    'like': sorted(like, key=lambda c: -count[c]),
+                    'examples': sorted(examples[w])[:3],
+                }
+            )
+    return found
+
+
+def registrant_mismatches(products, not_typos=()):
+    """Product names whose leading word misspells a word of their registrant's name
+    ("Kinsely Hybrids …" by "Knisely Hybrids Company"). Distributor records often lead
+    with the company name."""
+    found = set()
+    for p in products:
+        first = re.match(r'[A-Za-z]+', p['name'])
+        if not first or len(first.group(0)) < TYPO_MIN_LENGTH:
+            continue
+        w = first.group(0).casefold()
+        company = words(p['registrant'])
+        if w in company or w in not_typos:
+            continue
+        if any(len(c) >= TYPO_MIN_LENGTH and typo_distance(w, c) <= 1 for c in company):
+            found.add((p['name'], p['registrant']))
+    return [{'name': n, 'registrant': r} for n, r in sorted(found)]
+
+
+ODD_PUNCTUATION = [
+    ('unbalanced parenthesis', lambda s: s.count('(') != s.count(')')),
+    ('stray underscore', lambda s: '_' in s),
+    ('digit 0 inside a word', lambda s: bool(re.search(r'[A-Za-z]{2}0(?![A-Za-z0-9])', s))),
+    ('doubled possessive', lambda s: bool(re.search(r"s's\b", s))),
+    ('comma glued to a letter', lambda s: bool(re.search(r',[A-Za-z]\b', s))),
+    ('legal form misspelled', lambda s: bool(re.search(r',\s*(?:In|LCC|Ic|Inv|Lc)\b', s))),
+]
+
+
+def punctuation_oddities(products):
+    found = set()
+    for p in products:
+        for field in ('name', 'registrant'):
+            for label, test in ODD_PUNCTUATION:
+                if test(p[field]):
+                    found.add((label, p[field]))
+    return [{'issue': i, 'text': t} for i, t in sorted(found)]
+
+
+def correction_status(products, aliases, corrections):
+    """Products each reviewed correction changes, recomputed from the EPA spellings, and
+    the number of products with any corrected name."""
+    raw = [
+        {
+            'name_raw': p.get('name_raw', p['name']),
+            'registrant_raw': p.get('registrant_raw', p['registrant']),
+        }
+        for p in products
+    ]
+    shown, hits = display_names(raw, aliases, corrections)
+    uncorrected, _ = display_names(raw, aliases, {'corrections': []})
+    rules = correction_rules(corrections)
+    entries = [
+        {'field': e['field'], 'match': e['match'], 'replace': e['replace'], 'products': hits[i]}
+        for i, (e, _) in enumerate(rules)
+    ]
+    return entries, sum(a != b for a, b in zip(shown, uncorrected, strict=True))
 
 
 def near_limit(a, b):
@@ -171,9 +298,12 @@ def loose_groups(values):
     return sorted((sorted(g) for g in groups.values() if len(g) > 1), key=lambda g: g[0])
 
 
-def audit(catalog, aliases=None):
+def audit(catalog, aliases=None, corrections=None):
     aliases = ALIASES if aliases is None else aliases
+    corrections = CORRECTIONS if corrections is None else corrections
+    not_typos = set(corrections.get('not_typos', ()))
     products = catalog['products']
+    applied, corrected = correction_status(products, aliases, corrections)
     rows = registrant_rows(products)
     raw_names = {p.get('registrant_raw', p['registrant']) for p in products}
     raw_keys = {loose_key(n) for n in raw_names}
@@ -252,6 +382,14 @@ def audit(catalog, aliases=None):
         },
         'ingredients_without_reference': len(unmatched),
         'ingredient_near_misses': sorted(ingredient_near, key=lambda x: (x['distance'], x['name'])),
+        'corrections': {
+            'entries': len(applied),
+            'products': corrected,
+            'stale': [c for c in applied if not c['products']],
+        },
+        'typo_candidates': typo_candidates(products, not_typos),
+        'registrant_mismatches': registrant_mismatches(products, not_typos),
+        'punctuation_oddities': punctuation_oddities(products),
     }
 
 
@@ -318,6 +456,35 @@ def report(result):
         'Ingredient near-misses against the reference (check for a spelling variant)',
         result['ingredient_near_misses'],
         lambda x: f'[{x["distance"]}] "{x["name"]}"  ->  reference "{x["reference"]}"',
+    )
+    c = result['corrections']
+    out.append('')
+    out.append(
+        f'Typo corrections (reference/name-corrections.json): {c["entries"]} entries, '
+        f'{c["products"]} products shown with a corrected name or registrant'
+    )
+    section(
+        'Correction entries that match nothing (stale: EPA fixed it, or the name is gone)',
+        c['stale'],
+        lambda x: f'{x["field"]}: "{x["match"]}" -> "{x["replace"]}"',
+    )
+    section(
+        'Possible typos: rare words close to common ones (fix, or list in not_typos)',
+        result['typo_candidates'],
+        lambda x: (
+            f'"{x["word"]}" ({x["uses"]}) like "{", ".join(x["like"])}": '
+            + '  |  '.join(x['examples'])
+        ),
+    )
+    section(
+        "Product names that misspell their registrant's name",
+        result['registrant_mismatches'],
+        lambda x: f'"{x["name"]}"  by  "{x["registrant"]}"',
+    )
+    section(
+        'Odd punctuation in names',
+        result['punctuation_oddities'],
+        lambda x: f'{x["issue"]}: "{x["text"]}"',
     )
     return '\n'.join(out)
 
