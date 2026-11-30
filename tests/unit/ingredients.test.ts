@@ -22,6 +22,7 @@ import {
   ingredientGuide,
   ingredientNames,
   ingredientOptionLabel,
+  ingredientFilterCount,
   ingredientValueLabel,
   ingredientType,
   keepValidIngredientFilters,
@@ -304,6 +305,15 @@ describe('ingredient purposes and types', () => {
     expect(typeBasisText('Reviewed: a reason')).toBe('A reason');
     expect(ingredientFilterOptions(catalog).type).toEqual(INGREDIENT_TYPES);
     expect(run({ type: ['Microbial'] }).every((e) => e.type === 'Microbial')).toBe(true);
+  });
+
+  it('counts the filters in use (not values, not the search) for the Filters button', () => {
+    const f = emptyIngredientFilters();
+    expect(ingredientFilterCount(f)).toBe(0);
+    expect(ingredientFilterCount({ ...f, query: 'x', frac: ['3', '11'] })).toBe(1);
+    expect(ingredientFilterCount({ ...f, frac: ['3'], sites: [SOY], review: ['awaiting'] })).toBe(
+      3,
+    );
   });
 
   it('MOA tag names drop a trailing "fungicides" / "insecticides"', () => {

@@ -157,6 +157,12 @@ test.describe('axe: Ingredient guide states', () => {
     await page.locator('#ingredient-search').fill('a');
     await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
     await expectNoViolations(page);
+    await page.locator('#ingredient-filters-toggle').click();
+    await expect(page.locator('#ingredient-filters-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expectNoViolations(page);
     await page.locator('#ig-frac').click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await expectNoViolations(page);

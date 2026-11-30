@@ -237,6 +237,14 @@ export function emptyIngredientFilters(): IngredientFilters {
   };
 }
 
+/**
+ * How many of the guide's filters have a choice (the Filters button's badge). The search
+ * isn't counted: it has its own box in view.
+ */
+export function ingredientFilterCount(f: IngredientFilters): number {
+  return INGREDIENT_FILTERS.filter((field) => f[field].length > 0).length;
+}
+
 /** Filters after Reset: everything cleared; the order and grouping are kept (as on Explore). */
 export function resetIngredientFilters(
   f: Pick<IngredientFilters, 'sort' | 'group'>,

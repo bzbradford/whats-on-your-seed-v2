@@ -15,6 +15,7 @@
     ingredientCsv,
     ingredientExportFileName,
     ingredientExportToast,
+    ingredientFilterCount,
     ingredientOptionLabel,
     type IngredientChip,
     type IngredientFilter,
@@ -30,10 +31,12 @@
   import IngredientList from './IngredientList.svelte';
   import ViewToggle from './ViewToggle.svelte';
 
-  // Ingredient guide (PLAN 4e): a compact filter bar instead of Explore's sidebar (seven
-  // filters over ~190 ingredients; the cards keep the full width). The search, filters,
-  // count and view controls form one head that pins under the tab bar on desktop, as
-  // Explore's search row does; phones pin only the tab bar and fold the filters away.
+  // Ingredient guide (PLAN 4e, 4i): a compact filter bar instead of Explore's sidebar
+  // (seven filters over ~190 ingredients; the cards keep the full width), folded away
+  // behind a Filters button (with the number of filters in use) at every width; the
+  // applied-filter chips stay in view. The search, count, view controls and filters form
+  // one head that pins under the tab bar on desktop, as Explore's search row does; phones
+  // pin only the tab bar.
   const app = getApp();
   const ready = $derived(app.loadState === 'ready');
   const rows = $derived(ready ? app.ingredientResult.entries : []);
@@ -134,12 +137,10 @@
       focusById('ingredient-count', { preventScroll: true });
   });
 
-  /** Phones: the filters fold away behind a button (desktop always shows them). */
+  /** The filter row, folded away by default; open or closed for the rest of the visit. */
   let filtersShown = $state(false);
   const chips = $derived(appliedIngredientFilters(app.ingredientFilters));
-  const chosenFilters = $derived(
-    FILTERS.reduce((total, spec) => total + app.ingredientFilters[spec.field].length, 0),
-  );
+  const filterCount = $derived(ingredientFilterCount(app.ingredientFilters));
 
   /** Clear one applied filter; keep keyboard focus in the chip row (or on the count). */
   async function removeChip(chip: IngredientChip, index: number) {
@@ -214,6 +215,21 @@
             options={GROUP_OPTIONS}
             bind:value={app.ingredientFilters.group as string}
           />
+          <button
+            type="button"
+            id="ingredient-filters-toggle"
+            class="filters-toggle"
+            class:open={filtersShown}
+            aria-expanded={filtersShown}
+            aria-controls="ingredient-filters"
+            onclick={() => (filtersShown = !filtersShown)}
+          >
+            <svg class="funnel" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M1.5 2.5h13l-5 6v5l-3-1.5v-3.5z" />
+            </svg>Filters{#if filterCount}<span class="filter-badge" aria-hidden="true">
+                {filterCount}
+              </span><span class="sr-only">({filterCount} in use)</span>{/if}
+          </button>
           <DownloadMenu
             triggerId="ingredient-download"
             printId="ingredient-print"
@@ -231,22 +247,10 @@
         </div>
       </div>
     </div>
-    <button
-      type="button"
-      id="ingredient-filters-toggle"
-      class="filters-toggle"
-      aria-expanded={filtersShown}
-      aria-controls="ingredient-filters"
-      onclick={() => (filtersShown = !filtersShown)}
-    >
-      {filtersShown ? 'Hide filters' : 'Show filters'}{#if chosenFilters}<span class="toggle-count">
-          ({chosenFilters} on)
-        </span>{/if}
-    </button>
     <div
       id="ingredient-filters"
       class="ingredient-filters"
-      class:shown={filtersShown}
+      hidden={!filtersShown}
       role="group"
       aria-label="Ingredient filters"
     >
@@ -355,7 +359,7 @@
     gap: 12px 20px;
   }
   .ingredient-toolbar .search {
-    flex: 1 1 18rem;
+    flex: 1 1 14rem;
   }
   .ingredient-heading {
     display: flex;
@@ -383,6 +387,9 @@
     .ingredient-controls :global(#ingredient-group) {
       min-width: 9.5rem;
     }
+    .ingredient-controls :global(#ingredient-sort) {
+      min-width: 11rem;
+    }
   }
   /* The filter bar: one row of compact multi-selects on wide screens. */
   .ingredient-filters {
@@ -403,12 +410,58 @@
     padding-block: 7px;
     font-size: 0.875rem;
   }
+  /* The Filters button: the Download button's look; pressed (green) while the row is open.
+     The badge counts the filters in use. */
   .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid #87967f;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--green-dark);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .filters-toggle:hover {
+    background: #edf1e8;
+  }
+  .filters-toggle.open {
+    border-color: var(--green-dark);
+    background: #e2eadb;
+    box-shadow: inset 0 0 0 1px var(--green-dark);
+  }
+  .funnel {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .filters-toggle.open .funnel {
+    fill: currentColor;
+  }
+  .filter-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--green);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .ingredient-filters[hidden] {
     display: none;
   }
-  .toggle-count {
-    margin-left: 0.3em;
-    font-weight: 400;
+  .ingredient-filters[hidden] + .applied.has-chips {
+    margin-top: 14px;
   }
   /* Applied-filter chips (Explore's look), with Reset at the end; hidden when none. */
   .ingredient-head .applied {
@@ -524,38 +577,24 @@
     .ingredient-controls > :global(:first-child) {
       flex: 1 0 100%;
     }
-    /* Sort and Group by share a row; Download goes on the next. */
+    /* Sort and Group by share a row; Filters and Download the next. */
     .ingredient-controls > :global(:nth-child(2)),
     .ingredient-controls > :global(:nth-child(3)) {
       flex: 1 1 40%;
       min-width: 0;
     }
-    .ingredient-controls > :global(:nth-child(4)) {
-      flex: 0 0 auto;
+    .ingredient-controls > .filters-toggle {
+      flex: 1 1 auto;
+      justify-content: center;
     }
     /* The Sort and Group by fields share a row: let their buttons shrink. */
     .ingredient-controls :global(.select-field.compact .select-trigger) {
       min-width: 0;
       flex: 1 1 auto;
     }
-    /* The filters fold away behind a button; two columns when shown. */
-    .filters-toggle {
-      display: block;
-      width: 100%;
-      margin: 14px 0 0;
-      padding: 10px 12px;
-      border: 1px solid var(--green);
-      border-radius: 7px;
-      background: #eef3e6;
-      color: var(--green-dark);
-      font-weight: 700;
-    }
+    /* Two columns of filters when shown. */
     .ingredient-filters {
-      display: none;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .ingredient-filters.shown {
-      display: grid;
     }
     .ingredient-head .applied.has-chips {
       margin-top: 12px;
@@ -565,7 +604,6 @@
   @media print {
     .ingredient-toolbar .search,
     .ingredient-controls,
-    .filters-toggle,
     .ingredient-filters,
     .applied .reset {
       display: none !important;
