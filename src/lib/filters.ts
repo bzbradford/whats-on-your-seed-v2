@@ -2,7 +2,7 @@
 // Ported from legacy `render()`; semantics (token search over a haystack, exact
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
-import { fmt, localDate, norm, s, shortSite } from './format';
+import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
 import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
 import type { Catalog, Product } from './types';
 
@@ -378,20 +378,32 @@ export function clearChip(f: Filters, key: ChipKey, defaultEndDate: string): Fil
 }
 
 /**
- * Filters with one value added to or removed from a list filter (a clicked tag). The
- * list keeps the option order (`order`) when the value is one of the options.
+ * Filters with a clicked tag's value(s) added to a list filter (when not all are chosen
+ * yet) or removed (when they all are); a crop-family tag stands for all of its sites.
+ * The list keeps the option order (`order`) for values that are options.
  */
-export function toggleFilterValue(
+export function toggleFilterValues(
   f: Filters,
   field: ListFilter,
-  value: string,
+  values: readonly string[],
   order: readonly string[] = [],
 ): Filters {
   const current: readonly string[] = f[field];
-  const next = current.includes(value)
-    ? current.filter((x) => x !== value)
-    : inOrder([...current, value], order);
+  if (!values.length) return f;
+  const next = allChosen(current, values)
+    ? current.filter((x) => !values.includes(x))
+    : inOrder([...new Set([...current, ...values])], order);
   return { ...f, [field]: next };
+}
+
+/** Every one of `values` is chosen (none given: false). */
+export function allChosen(chosen: readonly string[], values: readonly string[]): boolean {
+  return values.length > 0 && values.every((v) => chosen.includes(v));
+}
+
+/** The catalog's sites in a crop family ("Corn": Corn, Corn (field), Corn (pop) …). */
+export function familySites(sites: readonly string[], family: string): string[] {
+  return sites.filter((site) => cropFamily(site) === family);
 }
 
 /** Values in option order (values that aren't options keep their place at the end). */

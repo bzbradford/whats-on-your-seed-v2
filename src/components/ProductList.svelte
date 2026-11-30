@@ -1,12 +1,20 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
   import { ariaSort, columnSort, type SortColumn } from '../lib/filters';
+  import { familySites } from '../lib/filters';
   import { cropFamilies, fmt, shortSite } from '../lib/format';
   import { labelAccess } from '../lib/labels';
-  import { moaGroups, shownIngredientCount, signalClass, signalText } from '../lib/product-facts';
+  import {
+    moaGroups,
+    shownIngredientCount,
+    signalClass,
+    signalKey,
+    signalText,
+  } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import { Tooltip } from 'bits-ui';
   import ExtLink from './ExtLink.svelte';
+  import FilterTag from './FilterTag.svelte';
   import HeaderTip from './HeaderTip.svelte';
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
@@ -39,15 +47,15 @@
     { key: null, label: 'Compare', className: 'col-compare' },
   ];
 
-  function groups(p: Product): string {
-    const frac = moaGroups(reference, p, 'frac');
-    const irac = moaGroups(reference, p, 'irac');
-    return [
-      frac.length ? 'FRAC ' + frac.join(', ') : '',
-      irac.length ? 'IRAC ' + irac.join(', ') : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+  /** FRAC / IRAC codes, only for schemes with reviewed assignments. */
+  function groups(p: Product) {
+    return (['frac', 'irac'] as const)
+      .map((field) => ({
+        field,
+        scheme: field.toUpperCase(),
+        codes: moaGroups(reference, p, field),
+      }))
+      .filter((g) => g.codes.length);
   }
 
   function sortMark(key: SortColumn): string {
@@ -130,7 +138,16 @@
             >
               {p.name}
             </button>
-            <span class="row-sub">{p.registrant} · EPA {p.registration_number}</span>
+            <span class="row-sub">
+              <FilterTag
+                field="manufacturer"
+                values={[p.registrant]}
+                label={p.registrant}
+                variant="text"
+              >
+                {p.registrant}
+              </FilterTag> · EPA {p.registration_number}
+            </span>
             <RecordFlag product={p} />
           </th>
           <td class="col-ingredients">
@@ -149,18 +166,60 @@
           </td>
           <td class="col-purpose">
             {#each p.purposes as purpose (purpose)}<span class="row-purpose">
-                {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
+                <FilterTag field="purpose" values={[purpose]} label={purpose} variant="text">
+                  {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
+                </FilterTag>
               </span>{/each}
           </td>
           <td class="col-signal">
-            <span class="row-signal {signalClass(p)}">{signalText(p)}</span>
-            {#if p.safety?.restricted_use === true}<span class="row-rup">Restricted use</span>{/if}
+            <span class="row-signal {signalClass(p)}">
+              <FilterTag
+                field="signal"
+                values={[signalKey(p)]}
+                label={signalText(p)}
+                variant="text"
+              >
+                {signalText(p)}
+              </FilterTag>
+            </span>
+            {#if p.safety?.restricted_use === true}<FilterTag
+                field="rup"
+                values={['yes']}
+                label="Restricted use"
+                class="row-rup warning"
+              >
+                Restricted use
+              </FilterTag>{/if}
           </td>
           <td class="col-groups" data-label="FRAC/IRAC">
-            {#if g}{g}{:else}<span class="none" aria-label="None assigned">—</span>{/if}
+            {#each g as group, gi (group.field)}{gi ? ' · ' : ''}{group.scheme}
+              {#each group.codes as code, ci (code)}<span class="tag-item">
+                  <FilterTag
+                    field={group.field}
+                    values={[code]}
+                    label="{group.scheme} {code}"
+                    variant="text"
+                  >
+                    {code}
+                  </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
+                </span>{ci < group.codes.length - 1 ? ' ' : ''}{/each}{:else}<span
+                class="none"
+                aria-label="None assigned"
+              >
+                —
+              </span>{/each}
           </td>
           <td class="col-crops" data-label="Crops" title={p.sites.map(shortSite).join('; ')}>
-            {cropFamilies(p.sites).join(', ')}
+            {#each cropFamilies(p.sites) as family, fi (family)}<span class="tag-item">
+                <FilterTag
+                  field="sites"
+                  values={familySites(app.catalog.scope.sites, family)}
+                  label={family}
+                  variant="text"
+                >
+                  {family}
+                </FilterTag>{fi < cropFamilies(p.sites).length - 1 ? ',' : ''}
+              </span>{fi < cropFamilies(p.sites).length - 1 ? ' ' : ''}{/each}
           </td>
           <td class="col-label">
             <LabelAction product={p} compact />
@@ -347,7 +406,7 @@
   .row-signal.warning {
     color: #764100;
   }
-  .row-rup {
+  .product-list :global(.filter-tag.row-rup) {
     display: inline-block;
     margin-top: 4px;
     padding: 1px 6px;
@@ -357,6 +416,10 @@
     color: #764100;
     font-size: 0.75rem;
     font-weight: 600;
+  }
+  /* A tag keeps its comma: lines break between tags, never before a comma. */
+  .tag-item {
+    white-space: nowrap;
   }
   .col-crops,
   .col-groups {
@@ -449,7 +512,7 @@
     .row-signal {
       display: inline;
     }
-    .row-rup {
+    .product-list :global(.filter-tag.row-rup) {
       margin-top: 0;
     }
     .row-purpose {

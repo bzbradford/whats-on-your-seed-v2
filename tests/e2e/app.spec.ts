@@ -1152,6 +1152,107 @@ test('the full page shows the CPN review banner above the header', async ({ page
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
+test.describe('clickable tags filter the products', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('cards: a purpose tag toggles its filter, looks pressed, and is announced', async ({
+    page,
+  }) => {
+    // First card with a Fungicide badge.
+    const first = page
+      .locator('.product', {
+        has: page.getByRole('button', { name: 'Filter by Fungicide', exact: true }),
+      })
+      .first();
+    const fungicide = first.getByRole('button', { name: 'Filter by Fungicide', exact: true });
+    await expect(fungicide).toHaveAttribute('aria-pressed', 'false');
+    await fungicide.click();
+    await expect(page.locator('#count')).toHaveText('386 products');
+    await expect(page.locator('#applied .chip')).toHaveText(['Fungicide×']);
+    await expect(page.locator('#purpose')).toHaveText('Fungicide');
+    await expect(page.locator('#a11y-status')).toContainText('386 products');
+    // Every Fungicide tag now looks pressed; clicking one again removes the filter.
+    const pressed = page.getByRole('button', { name: 'Filter by Fungicide', exact: true });
+    await expect(pressed.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(pressed.first()).toHaveAttribute('title', 'Remove the Fungicide filter');
+    await pressed.first().click();
+    await expect(page.locator('#count')).toHaveText('880 products');
+    await expect(page.locator('#applied .chip')).toHaveCount(0);
+  });
+
+  test('cards: signal word, restricted use, registrant, FRAC code and crop site tags', async ({
+    page,
+  }) => {
+    await page.locator('#query').fill('100-1508');
+    const card = page.locator('.product').first();
+    await card.getByRole('button', { name: 'Filter by EPA signal: CAUTION' }).click();
+    await page.locator('#query').fill('');
+    await expect(page.locator('#applied .chip')).toHaveText(['Signal: CAUTION×']);
+    await expect(page.locator('#signal')).toHaveText('CAUTION');
+    await page.locator('#reset').click();
+    await page.locator('#query').fill('100-1508');
+    // From the keyboard too (Enter on a focused tag).
+    for (const name of ['Syngenta Crop Protection, Llc', 'FRAC 4', 'Soybeans']) {
+      await card.getByRole('button', { name: 'Filter by ' + name }).focus();
+      await page.keyboard.press('Enter');
+      await expect(card.getByRole('button', { name: 'Filter by ' + name })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    await page.locator('#query').fill('');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Soybeans×',
+      'Syngenta Crop Protection, Llc×',
+      'FRAC 4×',
+    ]);
+    await page.locator('#reset').click();
+    // Restricted use: only shown (and clickable) when the flag is Yes.
+    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
+    await pick(page, 'rup', 'Yes');
+    const rup = page
+      .locator('.product')
+      .first()
+      .getByRole('button', { name: 'Filter by Restricted-use flag: Yes' });
+    await expect(rup).toHaveAttribute('aria-pressed', 'true');
+    await rup.click();
+    await expect(page.locator('#count')).toHaveText('880 products');
+  });
+
+  test('list: tags filter without opening the dialog; a crop family is all its sites', async ({
+    page,
+  }) => {
+    await page.getByRole('radio', { name: 'List' }).click();
+    await page.locator('#query').fill('100-1508');
+    const row = page.locator('.product-row').first();
+    await row.getByRole('button', { name: 'Filter by Corn', exact: true }).click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await page.locator('#query').fill('');
+    // "Corn" in the List is the crop family: every corn site.
+    await expect(page.locator('#applied .chip')).toHaveText(['Corn×', 'Corn (field)×']);
+    await expect(page.locator('#crop')).toHaveText('Corn, Corn (field)');
+    // Pressed on every row with corn; another click removes the whole family.
+    const corn = page
+      .locator('.product-row')
+      .first()
+      .getByRole('button', { name: 'Filter by Corn', exact: true });
+    await expect(corn).toHaveAttribute('aria-pressed', 'true');
+    await corn.click();
+    await expect(page.locator('#applied .chip')).toHaveCount(0);
+    await expect(page.locator('#dialog')).toBeHidden();
+    // Purpose and signal word cells.
+    await page.locator('.product-row').first().locator('.col-signal button').first().click();
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(page.locator('#applied .chip')).toContainText(/^Signal: /);
+    await page.locator('.product-row').first().locator('.col-purpose button').first().click();
+    await expect(page.locator('#applied .chip')).toHaveCount(2);
+    await expect(page.locator('#dialog')).toBeHidden();
+    // The row still opens the dialog elsewhere.
+    await page.locator('.product-row').first().locator('.col-ingredients').click();
+    await expect(page.locator('#dialog')).toBeVisible();
+  });
+});
+
 test.describe('filter counts and ingredient links', () => {
   test('options show product counts that follow the other filters', async ({ page }) => {
     await open(page);

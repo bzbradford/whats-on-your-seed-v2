@@ -10,6 +10,7 @@
   } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
+  import FilterTag from './FilterTag.svelte';
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
@@ -22,13 +23,13 @@
   const shown = $derived(shownIngredientCount(p.ingredients.length));
   /** FRAC / IRAC codes, only when the ingredients have reviewed assignments. */
   const groups = $derived(
-    [
-      ['FRAC', moaGroups(reference, p, 'frac')],
-      ['IRAC', moaGroups(reference, p, 'irac')],
-    ]
-      .filter(([, codes]) => codes.length)
-      .map(([scheme, codes]) => `${scheme} ${(codes as string[]).join(', ')}`)
-      .join(' · '),
+    (['frac', 'irac'] as const)
+      .map((field) => ({
+        field,
+        scheme: field.toUpperCase(),
+        codes: moaGroups(reference, p, field),
+      }))
+      .filter((g) => g.codes.length),
   );
 
   function onCompareChange(event: Event) {
@@ -51,12 +52,15 @@
         </button>
       </h3>
       <div class="product-sub">
-        {p.registrant} <span aria-hidden="true">·</span> EPA {p.registration_number}
+        <FilterTag field="manufacturer" values={[p.registrant]} label={p.registrant} variant="text">
+          {p.registrant}
+        </FilterTag>
+        <span aria-hidden="true">·</span> EPA {p.registration_number}
       </div>
       <RecordFlag product={p} />
     </div>
     <div class="chips">
-      {#each p.purposes as purpose, i (i)}{i ? ' ' : ''}<PurposeBadge {purpose} />{/each}
+      {#each p.purposes as purpose, i (i)}{i ? ' ' : ''}<PurposeBadge {purpose} filter />{/each}
     </div>
   </div>
   <div class="product-main">
@@ -90,12 +94,23 @@
     <div>
       <div class="eyebrow">Matching crop sites</div>
       <div class="crop-text">
-        {#each p.sites as site (site)}<span class="crop-site">{shortSite(site)}</span>{/each}
+        {#each p.sites as site (site)}<span class="crop-site">
+            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="text">
+              {shortSite(site)}
+            </FilterTag>
+          </span>{/each}
       </div>
     </div>
   </div>
   <div class="safety-strip">
-    <SafetyBadges product={p} />{#if groups}<span class="groups">{groups}</span>{/if}
+    <SafetyBadges product={p} filter />{#if groups.length}<span class="groups">
+        {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
+          {#each g.codes as code, ci (code)}<span class="tag-item">
+              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="text">
+                {code}
+              </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
+            </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
+      </span>{/if}
   </div>
   <div class="product-labels">
     <LabelAction product={p} />{#each labelAccess(p).supplemental as s (s.url)}<span
@@ -151,6 +166,10 @@
   }
   .product .product-bottom {
     padding: 6px 20px;
+  }
+  /* A tag keeps its comma: lines break between tags, never before a comma. */
+  .tag-item {
+    white-space: nowrap;
   }
   .groups {
     font-weight: 600;
