@@ -5,7 +5,9 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from names import (
+    ALIASES,
     CASING,
+    alias_index,
     clean_products,
     clean_space,
     company_display,
@@ -203,6 +205,35 @@ class GroupingTests(unittest.TestCase):
         )
         self.assertEqual(products[0]['registrant_raw'], 'Albaugh, Llc.')
         self.assertEqual(products[0]['name_raw'], 'Maxim 4fs ')
+
+
+class AliasFileTests(unittest.TestCase):
+    """reference/registrant-aliases.json: hand-reviewed, so check its shape strictly."""
+
+    def test_entries_are_reviewed_and_unambiguous(self):
+        index = alias_index()  # raises on a spelling listed twice or a missing reason
+        self.assertTrue(ALIASES['registrants'])
+        displays = [e['display'] for e in ALIASES['registrants']]
+        self.assertEqual(len(displays), len(set(displays)))
+        for entry in ALIASES['registrants']:
+            self.assertEqual(set(entry), {'match', 'display', 'reason'})
+            self.assertGreaterEqual(len(entry['match']), 2, entry['display'])
+            self.assertIn('Reviewed', entry['reason'])
+            # The display name is a cleaned spelling, not a new name.
+            self.assertEqual(company_display(entry['display']), entry['display'])
+            for raw in entry['match']:
+                self.assertIs(index[loose_key(raw)], entry)
+
+    def test_reviewed_groups_apply(self):
+        names = registrant_groups(
+            ['Albaugh, Llc', 'Albaugh, Llc.', 'Basf Agricultural Solutions Us Llc']
+        )
+        self.assertEqual(names['Albaugh, Llc'], 'Albaugh, LLC')
+        self.assertEqual(names['Albaugh, Llc.'], 'Albaugh, LLC')
+        # Pinned even when the no-comma spelling is the only one seen.
+        self.assertEqual(
+            names['Basf Agricultural Solutions Us Llc'], 'BASF Agricultural Solutions US, LLC'
+        )
 
 
 if __name__ == '__main__':

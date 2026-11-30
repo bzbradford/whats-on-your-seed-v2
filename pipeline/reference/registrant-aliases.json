@@ -1,4 +1,15 @@
 {
   "_about": "Hand-reviewed registrant groups (pipeline/names.py). Each entry lists raw EPA COMPANY_NAME spellings (matched case- and punctuation-insensitively) that are shown under one display name, with the reason. Only add a merge when the spellings are the same company; different legal entities (a subsidiary, a d/b/a trade name, a seeds vs. crop-protection arm) stay separate unless reviewed. Run `uv run python name_audit.py` for candidates. A forced data run is needed to republish (see CLAUDE.md).",
-  "registrants": []
+  "registrants": [
+    {
+      "match": ["Albaugh, Llc", "Albaugh, Llc."],
+      "display": "Albaugh, LLC",
+      "reason": "One company under EPA company numbers 42750, 83100, 89442 (\"Albaugh, Llc\") and 45002 (\"Albaugh, Llc.\"); the spellings differ only by a period. Reviewed 2026-11-30."
+    },
+    {
+      "match": ["Basf Agricultural Solutions Us, Llc", "Basf Agricultural Solutions Us Llc"],
+      "display": "BASF Agricultural Solutions US, LLC",
+      "reason": "One company under EPA company numbers 7969 (with the comma) and 71840, 51036 (without); the spellings differ only by a comma. Pinned so the display name does not follow product counts. Reviewed 2026-11-30."
+    }
+  ]
 }
