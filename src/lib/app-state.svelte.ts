@@ -19,6 +19,7 @@ import {
   countText,
   defaultEnd,
   emptyFilters,
+  facetCounts,
   filterProducts,
   pageInfo,
   resetFilters,
@@ -154,6 +155,8 @@ export class AppState {
   #compareFromUrl = false;
 
   options = $derived(categoryOptions(this.catalog));
+  /** Products per filter option, given the other filters (shown beside each option). */
+  facets = $derived(facetCounts(this.catalog, this.filters));
   result = $derived(filterProducts(this.catalog, this.filters));
   count = $derived(countText(this.result));
   /** Any filter or catalog change returns to page 1 (legacy `render()`). */
@@ -395,6 +398,23 @@ export class AppState {
   }
 
   #dialogTrigger: Element | null = null;
+  #leaveDialogEntry = false;
+
+  /**
+   * "Show these products": the products tab filtered to one ingredient, every other filter
+   * cleared (so the count matches the ingredient's product count). From a dialog, the
+   * dialog's history entry is replaced rather than stepped back over.
+   */
+  async showIngredientProducts(name: string): Promise<void> {
+    this.filters = { ...resetFilters(this.filters, this.catalog), ingredient: name };
+    this.page = 1;
+    if (this.dialog) {
+      this.#leaveDialogEntry = true;
+      this.closeDialog(false);
+    }
+    await this.goTo('products');
+    focusById('count', { preventScroll: true });
+  }
 
   openDialog(content: Exclude<DialogContent, null>): void {
     if (!this.dialog) this.#dialogTrigger = globalThis.document?.activeElement ?? null;
@@ -455,6 +475,14 @@ export class AppState {
     }
     const navigable = !this.embed;
     const inDialogEntry = before.dialog && host.dialogEntry();
+    if (this.#leaveDialogEntry) {
+      // The dialog led somewhere new (showIngredientProducts): its entry becomes that view,
+      // so Back returns to where the dialog was opened.
+      this.#leaveDialogEntry = false;
+      this.#cancelPendingSearch();
+      this.#replace(host, query);
+      return;
+    }
     if (navigable && inDialogEntry && !now.dialog && before.tab === now.tab) {
       // Closed from the page: go back over the dialog's entry (the previous entry is this
       // same view without the dialog), so Back doesn't reopen it. popstate re-applies it.

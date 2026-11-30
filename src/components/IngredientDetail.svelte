@@ -18,6 +18,17 @@
   Mode-of-action groups are not efficacy ratings. Ingredient lists may be incomplete where flagged.
 </p>
 <h3>Listed in {ps.length} catalog product{s(ps.length)}</h3>
+{#if ps.length}
+  <p>
+    <button
+      class="secondary small"
+      id="show-ingredient-products"
+      onclick={() => app.showIngredientProducts(a.name)}
+    >
+      Show {ps.length === 1 ? 'it' : `these ${ps.length}`} in Explore products
+    </button>
+  </p>
+{/if}
 {#each ps as p (p.id)}
   <p>
     <button

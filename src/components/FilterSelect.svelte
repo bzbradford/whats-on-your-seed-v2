@@ -2,6 +2,8 @@
   export interface SelectOption {
     value: string;
     label: string;
+    /** Products this option would show (given the other filters); shown in the list only. */
+    count?: number;
   }
 </script>
 
@@ -58,7 +60,11 @@
               {#snippet children({ selected })}
                 <span class="select-check" aria-hidden="true">
                   {selected ? '✓' : ''}
-                </span>{item.label}
+                </span>{item.label}{#if 'count' in item && item.count !== undefined}<span
+                    class="select-count"
+                  >
+                    ({item.count.toLocaleString()})
+                  </span>{/if}
               {/snippet}
             </Select.Item>
           {/each}
@@ -161,6 +167,16 @@
   }
   :global(.select-item[data-selected]) {
     font-weight: 700;
+  }
+  .select-count {
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(.select-item[data-highlighted]) .select-count {
+    color: inherit;
   }
   .select-check {
     flex: none;

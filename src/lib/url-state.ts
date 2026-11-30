@@ -10,6 +10,7 @@
 //
 //   Products tab only (other tabs don't carry them, so their links stay short):
 //   q=thiram+metalaxyl      search
+//   ai=thiamethoxam         products with this active ingredient (name, slugged)
 //   crop=soybeans,corn      seed-treatment sites (short site name, slugged; comma list,
 //                           a repeated `crop=` is accepted too)
 //   purpose=fungicide       purpose
@@ -89,6 +90,7 @@ export interface ParsedUrl {
 /** Parameters that describe the products tab. */
 const PRODUCTS_PARAMS = [
   'q',
+  'ai',
   'crop',
   'purpose',
   'technology',
@@ -194,6 +196,11 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
     const options = categoryOptions(catalog);
     const sites = catalog.scope?.sites ?? [];
     add('q', f.query.trim());
+    if (f.ingredient) {
+      const ingredients = ingredientOptions(catalog);
+      const name = ingredients.get(norm(f.ingredient));
+      if (name) add('ai', writeOption(name, [...ingredients.values()]));
+    }
     add(
       'crop',
       f.sites
@@ -259,6 +266,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
     const to = get('to');
     const filters: Filters = {
       query: params.get('q')?.slice(0, 200) ?? '',
+      ingredient: readOption(get('ai'), [...ingredientOptions(catalog).values()]) ?? '',
       // Catalog order, as the checkbox list builds it.
       sites: sites.filter((s) => wantedSites.has(s)),
       purpose: pick('purpose', options.purpose),

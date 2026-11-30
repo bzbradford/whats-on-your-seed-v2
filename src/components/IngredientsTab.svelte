@@ -58,7 +58,15 @@
         <p class="classification">{a.classification}</p>
         <p>{a.explanation}</p>
         <footer>
-          <span>{count} product{s(count)}</span><button
+          <button
+            class="quiet small ingredient-products"
+            data-show-products={a.name}
+            onclick={() => app.showIngredientProducts(a.name)}
+          >
+            {count} product{s(count)}<span class="sr-only">
+              with {a.name}: show in Explore products
+            </span>
+          </button><button
             class="quiet small"
             data-ingredient={a.name}
             aria-haspopup="dialog"

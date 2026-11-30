@@ -19,6 +19,7 @@
     defaultEnd,
     siteSummary,
     type AppliedChip,
+    type Facet,
   } from '../lib/filters';
   import { epaDataAsOf } from '../lib/currency';
   import { fmt, localDate } from '../lib/format';
@@ -68,7 +69,14 @@
     queueMicrotask(() => headHeight?.update());
   });
 
-  const opts = (values: string[]): SelectOption[] => values.map((v) => ({ value: v, label: v }));
+  /** Options with their product counts (given the other filters) once the catalog is in. */
+  const counted = (options: SelectOption[], facet: Facet): SelectOption[] =>
+    ready ? options.map((o) => ({ ...o, count: app.facets[facet].get(o.value) ?? 0 })) : options;
+  const opts = (values: string[], facet: Facet): SelectOption[] =>
+    counted(
+      values.map((v) => ({ value: v, label: v })),
+      facet,
+    );
   const SIGNAL_OPTIONS: SelectOption[] = [
     { value: 'DANGER', label: 'DANGER' },
     { value: 'WARNING', label: 'WARNING' },
@@ -262,7 +270,9 @@
                     value={site}
                     checked={app.filters.sites.includes(site)}
                     onchange={onSiteChange}
-                  /><span>{site}</span>
+                  /><span>{site}</span>{#if ready}<span class="site-count">
+                      ({(app.facets.sites.get(site) ?? 0).toLocaleString()})
+                    </span>{/if}
                 </label>
               {/each}
             </div>
@@ -275,14 +285,14 @@
           id="purpose"
           label="EPA product purpose"
           allLabel="All purposes"
-          options={opts(ready ? app.options.purpose : [])}
+          options={opts(ready ? app.options.purpose : [], 'purpose')}
           bind:value={app.filters.purpose}
         />
         <FilterSelect
           id="technology"
           label="Technology type"
           allLabel="All technologies"
-          options={opts(app.options.technology)}
+          options={opts(app.options.technology, 'technology')}
           bind:value={app.filters.technology}
         />
       </fieldset>
@@ -298,28 +308,28 @@
               id="frac"
               label="FRAC fungicide group"
               allLabel="All FRAC groups"
-              options={opts(app.options.frac)}
+              options={opts(app.options.frac, 'frac')}
               bind:value={app.filters.frac}
             />
             <FilterSelect
               id="irac"
               label="IRAC insecticide group"
               allLabel="All IRAC groups"
-              options={opts(app.options.irac)}
+              options={opts(app.options.irac, 'irac')}
               bind:value={app.filters.irac}
             />
             <FilterSelect
               id="signal"
               label="EPA signal word"
               allLabel="All signal words"
-              options={SIGNAL_OPTIONS}
+              options={counted(SIGNAL_OPTIONS, 'signal')}
               bind:value={app.filters.signal}
             />
             <FilterSelect
               id="rup"
               label="EPA restricted-use flag"
               allLabel="All flags"
-              options={RUP_OPTIONS}
+              options={counted(RUP_OPTIONS, 'rup')}
               bind:value={app.filters.rup}
             />
           </Accordion.Content>
@@ -335,14 +345,14 @@
               id="manufacturer"
               label="Registrant / manufacturer"
               allLabel="All companies"
-              options={opts(app.options.manufacturer)}
+              options={opts(app.options.manufacturer, 'manufacturer')}
               bind:value={app.filters.manufacturer}
             />
             <FilterSelect
               id="quality"
               label="Ingredient data"
               allLabel="All records"
-              options={QUALITY_OPTIONS}
+              options={counted(QUALITY_OPTIONS, 'quality')}
               bind:value={app.filters.quality}
             />
           </Accordion.Content>
@@ -520,6 +530,12 @@
 </section>
 
 <style>
+  /* Product counts beside the crop sites, right-aligned like the select lists'. */
+  .site-options .site-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   /* Print this view: the Oct 19 print CSS hides the whole workspace; print the results. */
   @media print {
     .workspace {

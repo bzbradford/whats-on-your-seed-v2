@@ -5,6 +5,7 @@ import {
   clearChip,
   categoryOptions,
   countText,
+  facetCounts,
   filterProducts,
   invalidDateRange,
   keepValidSelections,
@@ -99,6 +100,42 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     expect(run({ quality: 'base-linked' })).toHaveLength(185);
   });
 
+  it('filters to one active ingredient, by name in any case', () => {
+    const withThiram = (p: Product) => p.ingredients.some((a) => a.name.toLowerCase() === 'thiram');
+    expect(run({ ingredient: 'THIRAM' })).toHaveLength(count(withThiram));
+    expect(count(withThiram)).toBeGreaterThan(0);
+    expect(run({ ingredient: 'not an ingredient' })).toHaveLength(0);
+  });
+
+  it('counts each option with the other filters applied and its own choice ignored', () => {
+    const f = { ...base(), purpose: 'Fungicide', technology: '' };
+    const counts = facetCounts(catalog, f);
+    // A purpose's count ignores the chosen purpose...
+    for (const purpose of ['Fungicide', 'Insecticide'])
+      expect(counts.purpose.get(purpose)).toBe(run({ purpose }).length);
+    // ...while other facets count within it.
+    const tech = [...counts.technology.keys()][0];
+    expect(counts.technology.get(tech)).toBe(
+      run({ purpose: 'Fungicide', technology: tech }).length,
+    );
+    // Sites: adding that site alone (any-of list).
+    const site = catalog.scope.sites[0];
+    expect(
+      facetCounts(catalog, { ...base(), sites: [catalog.scope.sites[1]] }).sites.get(site),
+    ).toBe(run({ sites: [site] }).length);
+    // Quality and restricted use count by option value.
+    const all = facetCounts(catalog, base());
+    expect(all.quality.get('needs-review') ?? 0).toBe(run({ quality: 'needs-review' }).length);
+    expect(all.quality.get('base-linked')).toBe(185);
+    expect(all.rup.get('unknown') ?? 0).toBe(run({ rup: 'unknown' }).length);
+    expect(all.signal.get('NOT_SUPPLIED') ?? 0).toBe(run({ signal: 'NOT_SUPPLIED' }).length);
+  });
+
+  it('counts nothing when the date range is invalid', () => {
+    const counts = facetCounts(catalog, { ...base(), start: '2026-01-02', end: '2026-01-01' });
+    expect(counts.purpose.size).toBe(0);
+  });
+
   it('does not count base-linked distributor records as missing data', () => {
     const gaps = run({ quality: 'needs-review' });
     expect(gaps.length).toBeGreaterThan(0);
@@ -176,6 +213,7 @@ describe('result summary', () => {
       {
         ...base(),
         query: '  fludioxonil ',
+        ingredient: 'Thiram',
         sites: ['Corn (seed treatment)'],
         purpose: 'Fungicide',
         technology: 'Conventional Chemical',
@@ -192,6 +230,7 @@ describe('result summary', () => {
     );
     expect(chips.map((c) => c.label)).toEqual([
       'Search: “fludioxonil”',
+      'Ingredient: Thiram',
       'Corn',
       'Fungicide',
       'Conventional Chemical',

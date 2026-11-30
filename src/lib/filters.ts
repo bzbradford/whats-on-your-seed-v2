@@ -66,6 +66,8 @@ export type QualityFilter = '' | 'verified' | 'base-linked' | 'needs-review';
 
 export interface Filters {
   query: string;
+  /** An active ingredient (as named in the records or the reference; matched by `norm`). */
+  ingredient: string;
   sites: string[];
   purpose: string;
   technology: string;
@@ -95,6 +97,7 @@ export function resetFilters(
 ): Filters {
   return {
     query: '',
+    ingredient: '',
     sites: [],
     purpose: '',
     technology: '',
@@ -153,7 +156,9 @@ export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolea
   const reference = catalog.ingredient_reference || {};
   const { frac, irac, signal, rup, sites, purpose, technology, manufacturer, start, end } = f;
   const q = f.quality;
+  const ingredient = f.ingredient ? norm(f.ingredient) : '';
   return (
+    (!ingredient || p.ingredients.some((a) => norm(a.name) === ingredient)) &&
     (!frac || moaGroups(reference, p, 'frac').includes(frac)) &&
     (!irac || moaGroups(reference, p, 'irac').includes(irac)) &&
     (!signal || signalKey(p) === signal) &&
@@ -253,6 +258,7 @@ export type ChipKey =
   | {
       field:
         | 'query'
+        | 'ingredient'
         | 'purpose'
         | 'technology'
         | 'manufacturer'
@@ -280,6 +286,7 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const add = (label: string, key: ChipKey) => label && chips.push({ label, key });
   const q = f.query.trim();
   if (q) add(`Search: “${q}”`, { field: 'query' });
+  if (f.ingredient) add('Ingredient: ' + f.ingredient, { field: 'ingredient' });
   for (const site of f.sites) add(shortSite(site), { site });
   add(f.purpose, { field: 'purpose' });
   add(f.technology, { field: 'technology' });
@@ -378,4 +385,86 @@ export function keepValidSelections(f: Filters, options: CategoryOptions): Filte
     irac: keep(f.irac, options.irac),
     manufacturer: keep(f.manufacturer, options.manufacturer),
   };
+}
+
+/** The filters that offer a choice list, and so get a count per option. */
+export type Facet =
+  | 'sites'
+  | 'purpose'
+  | 'technology'
+  | 'manufacturer'
+  | 'quality'
+  | 'frac'
+  | 'irac'
+  | 'signal'
+  | 'rup';
+
+export type FacetCounts = Record<Facet, Map<string, number>>;
+
+/** Each product's values for a facet (the option values it would match). */
+function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[] {
+  switch (facet) {
+    case 'sites':
+      return p.sites;
+    case 'purpose':
+      return p.purposes;
+    case 'technology':
+      return p.pesticide_type ? [p.pesticide_type] : [];
+    case 'manufacturer':
+      return [p.registrant];
+    case 'frac':
+    case 'irac':
+      return moaGroups(reference, p, facet);
+    case 'signal':
+      return [signalKey(p)];
+    case 'rup': {
+      const r = p.safety?.restricted_use;
+      return [r === true ? 'yes' : r === false ? 'no' : 'unknown'];
+    }
+    case 'quality': {
+      const iq = p.ingredient_quality;
+      return iq === 'verified' || iq === 'base-linked'
+        ? [iq]
+        : iq === 'missing' || iq === 'partial'
+          ? ['needs-review']
+          : [];
+    }
+  }
+}
+
+const FACETS: Facet[] = [
+  'sites',
+  'purpose',
+  'technology',
+  'manufacturer',
+  'quality',
+  'frac',
+  'irac',
+  'signal',
+  'rup',
+];
+
+/**
+ * How many products each option would show: every other filter applied, this facet's
+ * own choice ignored (so picking a different option, or adding a site, is predictable).
+ * Sites are an any-of list, so a site's count is what adding it alone would match.
+ */
+export function facetCounts(catalog: Catalog, f: Filters): FacetCounts {
+  const reference = catalog.ingredient_reference || {};
+  const counts = {} as FacetCounts;
+  if (invalidDateRange(f)) {
+    for (const facet of FACETS) counts[facet] = new Map();
+    return counts;
+  }
+  for (const facet of FACETS) {
+    const others: Filters = { ...f, [facet]: facet === 'sites' ? [] : '' };
+    const tally = new Map<string, number>();
+    for (const p of catalog.products) {
+      if (!matchesFilters(catalog, p, others)) continue;
+      for (const v of new Set(facetValues(reference, p, facet)))
+        tally.set(v, (tally.get(v) ?? 0) + 1);
+    }
+    counts[facet] = tally;
+  }
+  return counts;
 }

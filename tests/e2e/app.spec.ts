@@ -16,10 +16,14 @@ async function open(page: Page, url = './') {
   await page.locator('.product, .product-row').first().waitFor();
 }
 
+/** An option's accessible name: its label, then its product count if it has one. */
+const counted = (label: string) =>
+  new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\([\\d,]+\\))?$');
+
 /** Pick an option in a Bits UI Select (a combobox button and a listbox). */
 async function choose(page: Page, id: string, option: string) {
   await page.locator('#' + id).click();
-  await page.getByRole('option', { name: option, exact: true }).click();
+  await page.getByRole('option', { name: counted(option) }).click();
   await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
@@ -83,7 +87,7 @@ test.describe('products', () => {
     await expect(page.locator('#filters')).toBeVisible();
     await expect(page.locator('#filters details[open]')).toHaveCount(0);
     await page.locator('.site-picker summary').click();
-    await page.getByRole('checkbox', { name: 'Barley (seed treatment)', exact: true }).check();
+    await page.getByRole('checkbox', { name: counted('Barley (seed treatment)') }).check();
     await expect(page.locator('#count')).toHaveText('299 products');
     await expect(page.locator('#site-summary')).toHaveText('1 site selected');
     await expect(page.locator('#applied .chip')).toHaveText(['Barley×']);
@@ -1005,6 +1009,59 @@ test('the full page shows the CPN review banner above the header', async ({ page
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
+test.describe('filter counts and ingredient links', () => {
+  test('options show product counts that follow the other filters', async ({ page }) => {
+    await open(page);
+    await page.locator('#site-summary').click();
+    const corn = page.locator('#site-options label', { hasText: 'Corn (seed treatment)' });
+    const cornBefore = Number((await corn.locator('.site-count').innerText()).replace(/\D/g, ''));
+    expect(cornBefore).toBeGreaterThan(0);
+    await page.locator('#purpose').click();
+    const fungicide = page.getByRole('option', { name: /^Fungicide \(\d+\)$/ });
+    const n = Number((await fungicide.locator('.select-count').innerText()).replace(/\D/g, ''));
+    await fungicide.click();
+    await expect(page.locator('#count')).toHaveText(`${n} products`);
+    // The crop counts now count within fungicides.
+    const cornAfter = Number((await corn.locator('.site-count').innerText()).replace(/\D/g, ''));
+    expect(cornAfter).toBeLessThan(cornBefore);
+    await corn.locator('input').check();
+    await expect(page.locator('#count')).toHaveText(`${cornAfter} products`);
+  });
+
+  test('an ingredient dialog shows its products in Explore products; Back returns', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.locator('.product .ingredient-pill').first().click();
+    const heading = page.locator('#dialog-body h3', { hasText: /^Listed in \d+ catalog product/ });
+    const n = Number((await heading.innerText()).match(/\d+/)![0]);
+    const name = (await page.locator('#dialog-title').innerText()).trim();
+    await page.locator('#show-ingredient-products').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(page.locator('#count')).toHaveText(`${n} product${n === 1 ? '' : 's'}`);
+    await expect(page.locator('#count')).toBeFocused();
+    await expect(page.locator('#applied .chip').first()).toContainText('Ingredient: ');
+    expect(new URL(page.url()).searchParams.get('ai')).toBeTruthy();
+    expect(name.length).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(page.locator('#count')).toHaveText('880 products');
+    expect(new URL(page.url()).searchParams.get('ai')).toBeNull();
+  });
+
+  test('the ingredient guide links each ingredient to its products', async ({ page }) => {
+    await freezeClock(page);
+    await serveFixture(page);
+    await page.goto('./?tab=ingredients');
+    const button = page.locator('.ingredient-products').first();
+    const n = Number((await button.innerText()).match(/\d+/)![0]);
+    await button.click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#count')).toHaveText(`${n} product${n === 1 ? '' : 's'}`);
+    await page.goBack();
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
 test.describe('embedding', () => {
   test('?embed hides the page header and the preview banner', async ({ page }) => {
     await open(page, './?embed');
@@ -1117,10 +1174,10 @@ test.describe('shareable links (4b)', () => {
     await expect(page.locator('#query')).toHaveValue('fludioxonil');
     await page.locator('.site-picker summary').click();
     await expect(
-      page.getByRole('checkbox', { name: 'Soybeans (seed treatment)', exact: true }),
+      page.getByRole('checkbox', { name: counted('Soybeans (seed treatment)') }),
     ).toBeChecked();
     await expect(
-      page.getByRole('checkbox', { name: 'Corn (seed treatment)', exact: true }),
+      page.getByRole('checkbox', { name: counted('Corn (seed treatment)') }),
     ).toBeChecked();
     await expect(page.locator('#site-summary')).toHaveText('2 sites selected');
     await expect(page.locator('#purpose')).toContainText('Fungicide');
@@ -1158,7 +1215,7 @@ test.describe('shareable links (4b)', () => {
     expect(new URL(page.url()).search).toBe('');
     const length = await page.evaluate(() => history.length);
     await page.locator('.site-picker summary').click();
-    await page.getByRole('checkbox', { name: 'Barley (seed treatment)', exact: true }).check();
+    await page.getByRole('checkbox', { name: counted('Barley (seed treatment)') }).check();
     await expect.poll(() => search(page)).toBe('?crop=barley');
     await choose(page, 'technology', 'Plant-Incorp. Protectant');
     await expect.poll(() => search(page)).toBe('?crop=barley&technology=plant-incorp-protectant');

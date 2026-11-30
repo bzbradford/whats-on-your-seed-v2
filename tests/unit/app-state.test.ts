@@ -401,6 +401,40 @@ describe('AppState URL state', () => {
     expect(app.filters.sites).toEqual(['Wheat (seed treatment)']);
   });
 
+  it('"show these products" from an ingredient dialog filters to it and replaces the dialog entry', async () => {
+    const { app, history } = await startedAt('?crop=wheat');
+    app.openDialog({ kind: 'ingredient', name: 'Thiram' });
+    flushSync();
+    expect(history.entries).toHaveLength(2);
+    await app.showIngredientProducts('Thiram');
+    flushSync();
+    await Promise.resolve();
+    flushSync();
+    expect(app.dialog).toBeNull();
+    expect(app.filters.sites).toEqual([]);
+    expect(app.filters.ingredient).toBe('Thiram');
+    expect(app.result.products.length).toBeGreaterThan(0);
+    expect(
+      app.result.products.every((p) =>
+        p.ingredients.some((a) => a.name.toLowerCase() === 'thiram'),
+      ),
+    ).toBe(true);
+    expect(history.entries).toHaveLength(2);
+    expect(history.search).toBe('?ai=thiram');
+    // Back returns to where the dialog was opened.
+    await history.back();
+    expect(app.filters.ingredient).toBe('');
+    expect(app.filters.sites).toEqual(['Wheat (seed treatment)']);
+  });
+
+  it('"show these products" from another tab pushes a products entry', async () => {
+    const { app, history } = await startedAt('?tab=ingredients');
+    await app.showIngredientProducts('Thiram');
+    flushSync();
+    expect(app.view).toBe('products');
+    expect(history.entries.map((e) => e.search)).toEqual(['?tab=ingredients', '?ai=thiram']);
+  });
+
   it('closing a dialog from the page steps back over its entry', async () => {
     const { app, history } = await startedAt('?crop=wheat');
     app.openDialog({ kind: 'product', id: '100-1508' });

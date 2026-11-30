@@ -158,8 +158,8 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 
   Done: `src/lib/url-state.ts` (parameter list in its header comment: `tab`, `q`, `crop`, `purpose`, `technology`, `manufacturer`, `quality`, `frac`, `irac`, `signal`, `rup`, `from`, `to`, `sort`, `view`, `page`, `product`, `ingredient`, `compare`), also the page, the open dialog and the matrix comparison. Only non-default values are written; products values only on the products tab, `compare` only on the matrix tab; unknown values are dropped and the link tidied; foreign params (`embed`) kept verbatim. Tab switches and opening a dialog push a history entry, everything else replaces (search after a 400 ms pause); closing a dialog from the page steps back over its entry; `?embed` never pushes. A link's view and comparison win over the saved ones without overwriting them (the comparison is saved once the viewer changes it).
 
-- [ ] Counts next to filter options (e.g. "Soybeans (412)")
-- [ ] Clicking an ingredient filters products to it
+- [x] Counts next to filter options (e.g. "Soybeans (412)"): `facetCounts()` in `filters.ts`; each option counts with the other filters applied and its own choice ignored (sites: adding that site). Shown in the select lists (not the trigger) and beside the crop checkboxes; part of each option's accessible name.
+- [x] Clicking an ingredient filters products to it: an `ingredient` filter (chip "Ingredient: …", URL `ai=`). The ingredient dialog's "Show these N in Explore products" and the Ingredient guide's "N products" buttons clear the other filters and apply it (`showIngredientProducts`); from a dialog it replaces the dialog's history entry, so Back returns to where the dialog was opened. Ingredient pills still open the ingredient dialog.
 
 ### 4. Embed and polish
 
