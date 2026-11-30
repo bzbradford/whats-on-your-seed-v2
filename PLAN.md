@@ -182,6 +182,20 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 - [x] Applied-filter chips live in the search/toolbar head, so they stay in view while it is pinned (hidden when there are none).
 - [x] Changed filters stand out: a multi-select with choices, and the distributor checkbox when on, get a light green fill, green border and a green left edge.
 
+### 4e. Ingredient guide (2026-11-30, branch `tab-ingredients`)
+
+User: "The Ingredients tab doesn't let you click on or filter by MOA group or ingredient type." The guide now has Explore's controls.
+
+- [x] **Layout: a compact filter bar, not a sidebar.** Seven filters over ~190 ingredients don't need a sidebar's height, and the 3-column card grid keeps the full width. One head: search · count · Cards/List · Sort · Download, then the filter bar (one row at 1280+, wrapping narrower), then the chips with Reset. Desktop: the head pins under the tab bar (labels read out only, ~106 px). Phones: only the tab bar pins; the filters fold behind a "Show filters (N on)" button (two columns when shown).
+- [x] **Filters** (`FilterMultiSelect`, ingredient counts with the other filters applied): Purpose, FRAC group and IRAC group (options name their chemical group, "3 · DMI fungicides"), Chemical group (the reviewed classification, summarised by its part before ";"), Crop and Technology (from the EPA products listing the ingredient; both together need one product matching both), Classification (reviewed / awaiting review). Active look, ×, chips, Reset as on Explore.
+- [x] **Clickable tags**: the card's group chip (FRAC/IRAC code; "Not classified" filters to awaiting review), purpose badge and classification; the same in List cells (`FilterTag` with `pressed`/`ontoggle`).
+- [x] **Sorting** (name, product count, purpose, FRAC/IRAC group order, chemical group; each both ways; unclassified last) and a **List view** (ingredient, purpose, FRAC/IRAC, chemical group / mode of action, products; sortable headers with `aria-sort`; sticky headers under the pinned head; phones stack rows). The view is remembered separately (`cpn-seed-ingredient-view`).
+- [x] **Product counts** stay the way to Explore; with a crop or technology filter they count (and pass on) just those products ("Product counts are for the chosen crops and technologies.").
+- [x] **Download**: ingredient list CSV (`ingredientCsv`, injection-safe via `toCsv`) and Print this view.
+- [x] **URL**: `ing-q`, `ing-purpose`, `ing-frac`, `ing-irac`, `ing-chem`, `ing-crop`, `ing-tech`, `ing-review`, `ing-sort`, `ing-view`, on the ingredients tab only (`url-state.ts` header). `ingredient=` and Explore's parameters are unchanged.
+- [x] **`--head-h` ownership** (`sticky.ts`): the head that last published it owns it; a hidden head can't reset the visible tab's value. e2e switches tabs while scrolled and resizes.
+- Logic: `src/lib/ingredients.ts`; components `IngredientsTab`, `IngredientCard`, `IngredientList`. Tests: `tests/unit/ingredients.test.ts`, `tests/e2e/ingredients.spec.ts`, a11y states in `a11y.spec.ts`.
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin
