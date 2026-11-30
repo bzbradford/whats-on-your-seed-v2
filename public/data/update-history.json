@@ -2,6 +2,957 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-11-30T17:43:21.681138+00:00",
+      "published_at": "2026-11-30T17:45:23.736103+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "name_cleaning"
+      ],
+      "message": "Name display cleaning published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 880,
+        "removed": 0
+      },
+      "records": [
+        {
+          "registration_number": "100-1087",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1097",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1141",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1146",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1146-1381",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1159",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1195",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1204",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1211",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1247",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1283",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1285",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1286",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1321",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1352",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1353",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1363",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1374",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1382",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1383",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1384",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1405",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1418",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1420",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1427",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1428",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1457",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1459",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1460",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1508",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1515",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1517",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1519",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1522",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1523",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1524",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1526",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1527",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1538",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1559",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1561",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1564",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1565",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1587",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1588",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1589",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1620",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1629",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1630",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1634",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1635",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1637",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1638",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1647",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1648",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1657",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1688",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1689",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1690",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1720",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1726",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1731",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1732",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-740",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-758",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-799",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-826",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-889",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-916",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-941",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-945",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "100-946",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1015-81",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "101627-1",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "10163-371",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "10163-395",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1021-2575",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "103549-3",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "103591-31",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "103591-7",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-207",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-231",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-252",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-253",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-266",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-273",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "1381-276",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-161",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-260",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-261",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-301",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-400",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-408",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-513",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-645",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-648",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "228-522",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "228-527",
+          "action": "changed",
+          "fields": [
+            "name",
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "228-731",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        },
+        {
+          "registration_number": "2375-2",
+          "action": "changed",
+          "fields": [
+            "name_raw",
+            "registrant_raw"
+          ]
+        }
+      ],
+      "records_omitted": 780
+    },
+    {
       "checked_at": "2026-11-25T22:58:23.586191+00:00",
       "published_at": "2026-11-25T22:59:13.636065+00:00",
       "outcome": "updated",
