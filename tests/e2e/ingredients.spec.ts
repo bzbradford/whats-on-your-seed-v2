@@ -144,7 +144,7 @@ test.describe('ingredient guide controls', () => {
       .slice(0, 10)
       .map((t) => Number(t.match(/\d+/)![0]));
     expect(counts).toEqual([...counts].sort((a, b) => b - a));
-    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-sort=products');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&sort=products');
     // List view.
     const pill = page.getByRole('group', { name: 'Ingredient guide view' });
     await pill.getByRole('radio', { name: 'List' }).click();
@@ -268,15 +268,13 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
     await page.locator('#ig-type-clear').click();
     await pick(page, 'ig-type', 'Microbial');
     await expect(page.locator('.ingredient-card')).toHaveCount(1);
-    await expect
-      .poll(() => search(page))
-      .toBe('?tab=ingredients&ing-q=bacillus+firmus&ing-type=microbial');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&q=bacillus+firmus&type=microbial');
   });
 
   test('Group by: headed sections with counts, in cards and in the List', async ({ page }) => {
     await page.locator('#ingredient-group').click();
     await page.getByRole('option', { name: 'Type' }).click();
-    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-group=type');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&group=type');
     const headings = page.locator('#ingredient-results h3.group-heading');
     await expect(headings).toHaveText([
       /^Conventional chemical\d+ ingredients$/,
@@ -323,23 +321,21 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
   test('old ing-tech links read as the ingredient type', async ({ page }) => {
     await page.goto('./?tab=ingredients&ing-tech=microbial');
     await expect(page.locator('#ig-type')).toHaveText(/Microbial/);
-    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-type=microbial');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&type=microbial');
   });
 });
 
 test.describe('ingredient guide URL', () => {
   test('a link sets the guide; Explore and the dialog parameter keep working', async ({ page }) => {
-    await open(page, './?tab=ingredients&ing-frac=3&ing-view=list&ingredient=tebuconazole');
+    await open(page, './?tab=ingredients&frac=3&view=list&ingredient=tebuconazole');
     await expect(page.locator('#dialog-title')).toHaveText('Tebuconazole');
     await page.keyboard.press('Escape');
     await expect(page.locator('#ig-frac')).toHaveText(/^3/);
     await expect(page.locator('.ingredient-row')).not.toHaveCount(0);
-    expect(await search(page)).toBe('?tab=ingredients&ing-frac=3&ing-view=list');
+    expect(await search(page)).toBe('?tab=ingredients&frac=3&view=list');
     // Typing is written after a pause; Explore's parameters aren't touched.
     await page.locator('#ingredient-search').fill('tebu');
-    await expect
-      .poll(() => search(page))
-      .toBe('?tab=ingredients&ing-q=tebu&ing-frac=3&ing-view=list');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&q=tebu&frac=3&view=list');
     await page.locator('#tab-products').click();
     expect(await search(page)).toBe('');
     await expect(page.locator('#count')).toHaveText('880 products');
@@ -407,7 +403,7 @@ test.describe('ingredient guide layout', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, './?tab=ingredients&ing-irac=4a');
+    await open(page, './?tab=ingredients&irac=4a');
     const state = () =>
       page.evaluate(() => ({
         pinned: document.querySelector('.ingredient-head')!.classList.contains('pinned'),

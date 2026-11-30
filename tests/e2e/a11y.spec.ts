@@ -175,7 +175,7 @@ test.describe('axe: Ingredient guide states', () => {
 
   test('grouped by type: cards, then the List', async ({ page }) => {
     test.slow();
-    await page.goto('./?tab=ingredients&ing-group=type');
+    await page.goto('./?tab=ingredients&group=type');
     await expect(page.locator('h3.group-heading')).toHaveCount(4);
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();

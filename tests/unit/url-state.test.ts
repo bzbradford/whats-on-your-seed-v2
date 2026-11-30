@@ -427,7 +427,7 @@ describe('Ingredient guide parameters', () => {
   });
   const sdhi = 'SDHI fungicides; respiration complex II';
 
-  it('are written on the ingredients tab only, with an ing- prefix', () => {
+  it("are written on the ingredients tab only, with Explore's names where they match", () => {
     const ingredients = ing(
       {
         query: 'bacillus ',
@@ -443,9 +443,9 @@ describe('Ingredient guide parameters', () => {
       'list',
     );
     expect(ser({ tab: 'ingredients', ingredients })).toBe(
-      'tab=ingredients&ing-q=bacillus&ing-purpose=fungicide&ing-frac=3,11' +
-        '&ing-chem=sdhi-fungicides&ing-type=microbial&ing-crop=soybeans' +
-        '&ing-review=awaiting&ing-sort=products&ing-group=type&ing-view=list',
+      'tab=ingredients&q=bacillus&purpose=fungicide&frac=3,11' +
+        '&chem=sdhi-fungicides&type=microbial&crop=soybeans' +
+        '&review=awaiting&sort=products&group=type&view=list',
     );
     expect(ser({ tab: 'products', ingredients })).toBe('');
     expect(ser({ tab: 'ingredients', ingredients: ing() })).toBe('tab=ingredients');
@@ -453,9 +453,9 @@ describe('Ingredient guide parameters', () => {
 
   it('are read back (any case, slugs, verbatim); unknown values dropped', () => {
     const parsed = parse(
-      '?tab=ingredients&ing-q=thiram&ing-purpose=FUNGICIDE,nope&ing-frac=3&ing-frac=m01' +
-        '&ing-chem=sdhi-fungicides&ing-crop=soybeans&ing-review=reviewed&ing-sort=group-desc' +
-        '&ing-view=list',
+      '?tab=ingredients&q=thiram&purpose=FUNGICIDE,nope&frac=3&frac=m01' +
+        '&chem=sdhi-fungicides&crop=soybeans&review=reviewed&sort=group-desc' +
+        '&view=list',
     );
     expect(parsed.ingredients).toEqual({
       filters: {
@@ -471,10 +471,42 @@ describe('Ingredient guide parameters', () => {
       view: 'list',
     });
     expect(parsed.products).toBeUndefined();
-    expect(parse('?tab=ingredients&ing-sort=zzz&ing-group=zzz').ingredients).toEqual({
+    expect(parse('?tab=ingredients&sort=zzz&group=zzz').ingredients).toEqual({
       filters: emptyIngredientFilters(),
     });
-    expect(parse('?tab=ingredients&ing-group=MOA').ingredients?.filters.group).toBe('moa');
+    expect(parse('?tab=ingredients&group=MOA').ingredients?.filters.group).toBe('moa');
+  });
+
+  it('old ing- links are read, then written with the new names', () => {
+    const old =
+      '?tab=ingredients&ing-q=thiram&ing-purpose=FUNGICIDE&ing-frac=3&ing-frac=m01' +
+      '&ing-chem=sdhi-fungicides&ing-crop=soybeans&ing-review=reviewed&ing-sort=group-desc' +
+      '&ing-group=type&ing-view=list';
+    const parsed = parse(old);
+    expect(parsed.ingredients).toEqual({
+      filters: {
+        ...emptyIngredientFilters(),
+        query: 'thiram',
+        purpose: ['Fungicide'],
+        frac: ['3', 'M01'],
+        chemistry: [sdhi],
+        sites: [SOY],
+        review: ['reviewed'],
+        sort: 'group-desc',
+        group: 'type',
+      },
+      view: 'list',
+    });
+    expect(parsed.products).toBeUndefined();
+    expect(ser({ tab: 'ingredients', ingredients: parsed.ingredients as never })).toBe(
+      'tab=ingredients&q=thiram&purpose=fungicide&frac=3,m01&chem=sdhi-fungicides' +
+        '&crop=soybeans&review=reviewed&sort=group-desc&group=type&view=list',
+    );
+    // A new name wins over its old one.
+    expect(parse('?tab=ingredients&frac=3&ing-frac=11').ingredients?.filters.frac).toEqual(['3']);
+    // Old names describe the guide whatever the tab (they were never Explore's).
+    expect(parse('?ing-frac=11').ingredients?.filters.frac).toEqual(['11']);
+    expect(parse('?ing-frac=11').products?.filters.frac).toEqual([]);
   });
 
   it('old ing-tech links read as ingredient types', () => {
@@ -485,20 +517,30 @@ describe('Ingredient guide parameters', () => {
       'Plant-incorporated protectant',
     ]);
     expect(read('ing-tech=antimicrobial')).toEqual(['Conventional chemical']);
-    // ing-type wins; the old parameter isn't written back.
+    // A type wins; the old parameter isn't written back.
+    expect(read('type=biochemical&ing-tech=microbial')).toEqual(['Biochemical']);
     expect(read('ing-type=biochemical&ing-tech=microbial')).toEqual(['Biochemical']);
     const parsed = parse('?tab=ingredients&ing-tech=microbial').ingredients!;
     expect(ser({ tab: 'ingredients', ingredients: parsed as never })).toBe(
-      'tab=ingredients&ing-type=microbial',
+      'tab=ingredients&type=microbial',
     );
   });
 
-  it("other tabs' links leave the guide alone; Explore's params stay Explore's", () => {
+  it('parsing is tab-scoped: a guide link never sets Explore, nor the reverse', () => {
     expect(parse('?tab=data').ingredients).toBeUndefined();
     expect(parse('?crop=soybeans').ingredients).toBeUndefined();
-    const both = parse('?tab=ingredients&frac=3&ing-frac=11');
-    expect(both.products?.filters.frac).toEqual(['3']);
-    expect(both.ingredients?.filters.frac).toEqual(['11']);
+    expect(parse('?crop=soybeans').products?.filters.sites).toEqual([SOY]);
+    const guide = parse('?tab=ingredients&frac=3&crop=soybeans&q=thiram&sort=products');
+    expect(guide.products).toBeUndefined();
+    expect(guide.ingredients?.filters).toMatchObject({
+      frac: ['3'],
+      sites: [SOY],
+      query: 'thiram',
+      sort: 'products',
+    });
+    const explore = parse('?frac=3&q=thiram&type=microbial&review=awaiting');
+    expect(explore.ingredients).toBeUndefined();
+    expect(explore.products?.filters).toMatchObject({ frac: ['3'], query: 'thiram' });
     // The ingredient dialog parameter is unchanged.
     expect(parse('?tab=ingredients&ingredient=sedaxane').dialog).toEqual({
       kind: 'ingredient',
@@ -510,8 +552,8 @@ describe('Ingredient guide parameters', () => {
     const ingredients = ing({ irac: ['4A'], sort: 'name-desc' });
     const query = ser({ tab: 'ingredients', ingredients });
     expect(parse('?' + query).ingredients).toEqual({ filters: ingredients.filters });
-    expect(withState('?embed&ing-frac=3', query)).toBe('?embed&' + query);
-    expect(onlySearchDiffers('tab=ingredients&ing-q=a', 'tab=ingredients&ing-q=ab')).toBe(true);
-    expect(onlySearchDiffers('tab=ingredients&ing-q=a', 'tab=ingredients&ing-frac=3')).toBe(false);
+    expect(withState('?embed&ing-frac=3&chem=x', query)).toBe('?embed&' + query);
+    expect(onlySearchDiffers('tab=ingredients&q=a', 'tab=ingredients&q=ab')).toBe(true);
+    expect(onlySearchDiffers('tab=ingredients&q=a', 'tab=ingredients&frac=3')).toBe(false);
   });
 });
