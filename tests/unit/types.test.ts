@@ -110,6 +110,15 @@ describe.each([
   });
 });
 
+describe('public/data/catalog.json has the EPA name spellings', () => {
+  it('every product keeps name_raw and registrant_raw', () => {
+    for (const p of publishedCatalog().products) {
+      expect(typeof p.name_raw, p.id).toBe('string');
+      expect(typeof p.registrant_raw, p.id).toBe('string');
+    }
+  });
+});
+
 describe('sync-status.json and update-history.json match their types', () => {
   it('status', () => {
     const s = publishedStatus();
