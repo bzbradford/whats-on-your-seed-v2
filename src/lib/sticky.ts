@@ -2,8 +2,16 @@
 // desktop the products search + toolbar row pins under it. Their pinned heights are
 // published as CSS custom properties on <html> so other parts can sit below them:
 //   --tabs-h  height of the stuck tab bar (CSS fallbacks until it first sticks)
-//   --head-h  height of the pinned products head (0 on phones and other tabs)
+//   --head-h  height of the pinned head of the visible tab (Explore's search + toolbar
+//             row, or the Ingredient guide's controls; 0 on phones and other tabs)
 // `scroll-padding-top` uses both, so focus(), anchors and scrollIntoView land below.
+
+/**
+ * Which element last published each variable. Several tabs have a pinned head that
+ * publishes `--head-h`; a hidden tab's head must not reset the visible one's value
+ * (it would, on any resize), so only the current owner may clear it.
+ */
+const owners = new Map<string, HTMLElement>();
 
 /**
  * Publish an element's *pinned* height as a CSS variable on <html>, so offsets that
@@ -20,10 +28,16 @@ export function publishPinnedHeight(
   active: () => boolean = () => true,
 ) {
   const update = () => {
-    if (!active() || el.offsetParent === null)
+    const owner = owners.get(variable);
+    if (!active() || el.offsetParent === null) {
+      // Hidden or not pinnable: clear the value, unless another element publishes it.
+      if (owner && owner !== el) return;
+      owners.delete(variable);
       document.documentElement.style.setProperty(variable, '0px');
-    else if (el.classList.contains(pinnedClass))
+    } else if (el.classList.contains(pinnedClass)) {
+      owners.set(variable, el);
       document.documentElement.style.setProperty(variable, el.offsetHeight + 'px');
+    }
   };
   const sizes = new ResizeObserver(update);
   sizes.observe(el, { box: 'border-box' });
@@ -37,6 +51,9 @@ export function publishPinnedHeight(
       sizes.disconnect();
       classes.disconnect();
       window.removeEventListener('resize', update);
+      const owner = owners.get(variable);
+      if (owner && owner !== el) return;
+      owners.delete(variable);
       document.documentElement.style.removeProperty(variable);
     },
   };

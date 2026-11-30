@@ -3,8 +3,15 @@
   import { getApp } from '../lib/context';
   import type { ProductView } from '../lib/preferences';
 
-  // Card / List pill (Bits UI ToggleGroup, single choice: items are radios).
+  // Card / List pill (Bits UI ToggleGroup, single choice: items are radios). Explore's by
+  // default; the Ingredient guide passes its own `value` and `onchange`.
+  let {
+    value,
+    onchange,
+    label = 'Results view',
+  }: { value?: ProductView; onchange?: (view: ProductView) => void; label?: string } = $props();
   const app = getApp();
+  const current = $derived(value ?? app.productView);
   const VIEWS: { value: ProductView; label: string }[] = [
     { value: 'cards', label: 'Cards' },
     { value: 'list', label: 'List' },
@@ -15,11 +22,13 @@
   <ToggleGroup.Root
     type="single"
     class="view-toggle"
-    aria-label="Results view"
-    value={app.productView}
-    onValueChange={(value) => {
+    aria-label={label}
+    value={current}
+    onValueChange={(next) => {
       // Clicking the active item would clear the choice; keep one view selected.
-      if (value === 'cards' || value === 'list') app.setProductView(value);
+      if (next !== 'cards' && next !== 'list') return;
+      if (onchange) onchange(next);
+      else app.setProductView(next);
     }}
   >
     {#each VIEWS as v (v.value)}

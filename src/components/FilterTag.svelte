@@ -7,17 +7,25 @@
   // its value(s) as a filter: a toggle button, pressed while its filter is on. The name
   // stays "Filter by …" in both states (aria-pressed carries the state); the tooltip says
   // what a click does. In the List view it is a button, so it doesn't open the dialog.
+  // Other filter sets (the Ingredient guide) pass `pressed` and `ontoggle` instead of `field`.
   let {
     field,
-    values,
+    values = [],
+    pressed: pressedProp,
+    ontoggle,
     label,
     variant = 'badge',
     class: className = '',
     children,
   }: {
-    field: ListFilter;
+    /** An Explore filter (`app.filters`); omit when giving `pressed` and `ontoggle`. */
+    field?: ListFilter;
     /** The filter value(s) this tag stands for (a crop family: all of its sites). */
-    values: readonly string[];
+    values?: readonly string[];
+    /** Whether the tag's filter is on (instead of reading `app.filters[field]`). */
+    pressed?: boolean;
+    /** What a click does (instead of toggling `app.filters[field]`). */
+    ontoggle?: () => void;
     /** What the tag says, as read out ("Fungicide", "EPA signal: DANGER", "FRAC 4"). */
     label: string;
     /** `badge` keeps the look of the class it is given; `text` looks like plain text. */
@@ -27,7 +35,7 @@
   } = $props();
 
   const app = getApp();
-  const pressed = $derived(allChosen(app.filters[field], values));
+  const pressed = $derived(pressedProp ?? (field ? allChosen(app.filters[field], values) : false));
 </script>
 
 <button
@@ -36,7 +44,7 @@
   aria-pressed={pressed}
   aria-label="Filter by {label}"
   title={pressed ? `Remove the ${label} filter` : `Filter by ${label}`}
-  onclick={() => app.toggleFilter(field, values)}
+  onclick={() => (ontoggle ? ontoggle() : field && app.toggleFilter(field, values))}
 >
   {@render children()}
 </button>

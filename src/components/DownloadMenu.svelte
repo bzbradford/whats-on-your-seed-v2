@@ -4,51 +4,73 @@
 
   // "Download ▾" (Bits UI DropdownMenu): the results CSV, the label-links CSV and printing,
   // in one compact control on the results toolbar row. The items keep the ids the old
-  // buttons had (#export, #export-labels, #print-results).
+  // buttons had (#export, #export-labels, #print-results). Another tab (the Ingredient
+  // guide) passes its own `items` and ids instead.
+  interface CsvItem {
+    id: string;
+    label: string;
+    hint: string;
+    onSelect: () => void;
+    describedby?: string;
+  }
   let {
     canExport,
     onResults,
     onLabels,
     onPrint,
+    items,
+    triggerId = 'download-menu',
+    printId = 'print-results',
   }: {
     /** False before the catalog loads and when nothing matches. */
     canExport: boolean;
-    onResults: () => void;
-    onLabels: () => void;
+    onResults?: () => void;
+    onLabels?: () => void;
     onPrint: () => void;
+    /** CSV items in place of Explore's results and label-links files. */
+    items?: CsvItem[];
+    triggerId?: string;
+    printId?: string;
   } = $props();
+  const csvItems = $derived<CsvItem[]>(
+    items ?? [
+      {
+        id: 'export',
+        label: 'Results (CSV)',
+        hint: 'All matching products, with sources',
+        onSelect: () => onResults?.(),
+      },
+      {
+        id: 'export-labels',
+        label: 'Label links (CSV)',
+        hint: 'EPA label PDF or lookup for every match',
+        onSelect: () => onLabels?.(),
+        describedby: 'label-help',
+      },
+    ],
+  );
 </script>
 
 <span class="download">
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger id="download-menu" class="download-trigger">
+    <DropdownMenu.Trigger id={triggerId} class="download-trigger">
       <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content class="download-content" align="end" sideOffset={4} preventScroll>
-        <DropdownMenu.Item
-          id="export"
-          class="download-item"
-          disabled={!canExport}
-          onSelect={onResults}
-        >
-          <Icon name="download" /><span>
-            Results (CSV)<small>All matching products, with sources</small>
-          </span>
-        </DropdownMenu.Item>
-        <DropdownMenu.Item
-          id="export-labels"
-          class="download-item"
-          disabled={!canExport}
-          aria-describedby="label-help"
-          onSelect={onLabels}
-        >
-          <Icon name="download" /><span>
-            Label links (CSV)<small>EPA label PDF or lookup for every match</small>
-          </span>
-        </DropdownMenu.Item>
+        {#each csvItems as item (item.id)}
+          <DropdownMenu.Item
+            id={item.id}
+            class="download-item"
+            disabled={!canExport}
+            aria-describedby={item.describedby}
+            onSelect={item.onSelect}
+          >
+            <Icon name="download" /><span>{item.label}<small>{item.hint}</small></span>
+          </DropdownMenu.Item>
+        {/each}
         <DropdownMenu.Separator class="download-separator" />
-        <DropdownMenu.Item id="print-results" class="download-item" onSelect={onPrint}>
+        <DropdownMenu.Item id={printId} class="download-item" onSelect={onPrint}>
           <Icon name="print" /><span>Print this view</span>
         </DropdownMenu.Item>
       </DropdownMenu.Content>
