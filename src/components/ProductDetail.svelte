@@ -24,6 +24,13 @@
   const workbookLabel = $derived(workbookLabelFile(p));
   const epaName = $derived(epaSpelling(p.name, p.name_raw));
   const epaRegistrant = $derived(epaSpelling(p.registrant, p.registrant_raw));
+  /** EPA's own type of a distributor record that took its base registration's type. */
+  const epaType = $derived(
+    p.pesticide_type_raw !== undefined && p.pesticide_type_raw !== p.pesticide_type
+      ? p.pesticide_type_raw || 'Blank'
+      : null,
+  );
+  const baseId = $derived(p.id.split('-').slice(0, 2).join('-'));
   const docLabel = (type: string) =>
     type === 'sds'
       ? 'Safety data sheet'
@@ -176,6 +183,14 @@
         <dd class="epa-spelling">{epaRegistrant}</dd>{/if}
       <dt>Record type</dt>
       <dd>{recordTypeText(p.record_type)}</dd>
+      {#if p.pesticide_type}<dt>Technology (EPA pesticide type)</dt>
+        <dd>{p.pesticide_type}</dd>{/if}
+      {#if epaType}<dt>EPA lists the type as</dt>
+        <dd class="epa-type">
+          {epaType}<br /><span class="small muted">
+            The type shown is its base registration’s (EPA {baseId}).
+          </span>
+        </dd>{/if}
       <dt>Ingredient basis</dt>
       <dd>
         {p.ingredient_basis || 'Source record'}{p.base_registration

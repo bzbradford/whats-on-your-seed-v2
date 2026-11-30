@@ -1,9 +1,9 @@
 // Browser behaviour of the Pages build, ported from the legacy ui_test.cjs (the Oct 19
 // version, upstream 435c0bf, and the later one in legacy/tests/).
 // Uses the frozen 2026-10-19 fixture and clock so counts stay stable.
-
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import type { Catalog } from '../../src/lib/types';
 import { fixtureCatalog, freezeClock, serveFixture } from './fixture';
 
 const fixture = fixtureCatalog();
@@ -339,6 +339,36 @@ test.describe('products', () => {
       }
       await page.keyboard.press('Escape');
     }
+  });
+
+  test("product dialog: EPA's type of a distributor record that took its base's", async ({
+    page,
+  }) => {
+    const c = fixtureCatalog() as unknown as Catalog;
+    const dp = c.products.find((p) => p.record_type === 'DP' && p.base_registration)!;
+    dp.pesticide_type_raw = 'Biochemical';
+    dp.pesticide_type = 'Plant-Incorp. Protectant';
+    const plain = c.products.find((p) => p.id === '264-968')!;
+    await freezeClock(page);
+    await serveFixture(page, c);
+    await page.goto('./');
+    await page.locator('#query').fill(dp.id);
+    await page.locator('.product-name').first().click();
+    const body = page.locator('#dialog-body');
+    await expect(body).toContainText(
+      /Technology \(EPA pesticide type\)\s*Plant-Incorp\. Protectant/,
+    );
+    await expect(body.locator('.epa-type')).toContainText('Biochemical');
+    await expect(body.locator('.epa-type')).toContainText(
+      `its base registration’s (EPA ${dp.base_registration})`,
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('#query').fill(plain.id);
+    await page.locator('.product-name').first().click();
+    await expect(body).toContainText(
+      new RegExp('Technology \\(EPA pesticide type\\)\\s*' + plain.pesticide_type),
+    );
+    await expect(body.locator('.epa-type')).toHaveCount(0);
   });
 
   test('ingredient dialog links to products', async ({ page }) => {

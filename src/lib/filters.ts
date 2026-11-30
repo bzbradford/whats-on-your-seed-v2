@@ -3,6 +3,7 @@
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
 import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
+import { shortIngredientName } from './ingredient-names';
 import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
 import type { Catalog, Product } from './types';
 
@@ -180,7 +181,11 @@ export function haystack(reference: ReferenceMap, p: Product): string {
       p.registrant_raw || '',
       p.alternate_names_raw || '',
       ...(p.aliases || []),
-      ...p.ingredients.flatMap((a) => [a.name, ...(ref(reference, a).synonyms || [])]),
+      ...p.ingredients.flatMap((a) => [
+        a.name,
+        shortIngredientName(a.name),
+        ...(ref(reference, a).synonyms || []),
+      ]),
       ...p.ingredients.map((a) => ref(reference, a).group),
     ]
       .join(' ')
@@ -301,6 +306,7 @@ export function optionLabel(field: ListFilter, value: string): string {
   if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
   if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
   if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
+  if (field === 'ingredient') return shortIngredientName(value);
   return value;
 }
 
@@ -314,7 +320,7 @@ export function valueLabel(field: ListFilter, value: string): string {
     case 'irac':
       return 'IRAC ' + value;
     case 'ingredient':
-      return 'Ingredient: ' + value;
+      return 'Ingredient: ' + shortIngredientName(value);
     case 'signal':
       return (
         'Signal: ' +
@@ -472,11 +478,21 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
   const uniq = (values: string[]) =>
     [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
   return {
-    ingredient: uniq(
-      catalog.products.flatMap((p) =>
-        p.ingredients.map((a) => ingredientDisplay(reference, a.name)),
+    // By the short name the list shows ("Bt Cry1F (PHI8999)"), then the full name.
+    ingredient: [
+      ...new Set(
+        catalog.products.flatMap((p) =>
+          p.ingredients.map((a) => ingredientDisplay(reference, a.name)),
+        ),
       ),
-    ),
+    ]
+      .map((name) => ({ name, short: shortIngredientName(name) }))
+      .sort(
+        (a, b) =>
+          a.short.localeCompare(b.short, 'en', { sensitivity: 'base' }) ||
+          a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+      )
+      .map((x) => x.name),
     sites: [...(catalog.scope?.sites ?? [])],
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),

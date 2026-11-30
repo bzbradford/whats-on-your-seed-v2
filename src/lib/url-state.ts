@@ -39,11 +39,16 @@
 //   ing-frac=3,11  ing-irac=4a  FRAC / IRAC group codes
 //   ing-chem=sdhi-fungicides    chemical groups (the reviewed classification, slugged by
 //                               its part before ";")
+//   ing-type=microbial          ingredient types (INGREDIENT_TYPES)
 //   ing-crop=soybeans           crops of the products listing the ingredient
-//   ing-tech=microbial          EPA technology of the products listing it
 //   ing-review=awaiting         reviewed | awaiting (classification status)
 //   ing-sort=products           any key of INGREDIENT_SORTS except the default `name`
+//   ing-group=type              sections (INGREDIENT_GROUPS) other than the default `none`
 //   ing-view=list               List view (Cards is the default)
+//   ing-tech=microbial          read only (old links): EPA pesticide types, read as the
+//                               matching ingredient types (EPA_TYPE_TO_INGREDIENT_TYPE;
+//                               Antimicrobial -> Conventional chemical) when there is
+//                               no ing-type
 //
 // Category values are written as slugs ("Fungicide And Nematicide" ->
 // fungicide-and-nematicide) when the slug is unique among the options, else verbatim.
@@ -67,17 +72,20 @@ import { norm, shortSite } from './format';
 import {
   chemicalGroup,
   emptyIngredientFilters,
+  EPA_TYPE_TO_INGREDIENT_TYPE,
   INGREDIENT_FILTERS,
+  INGREDIENT_GROUPS,
   INGREDIENT_SORTS,
   ingredientFilterOptions,
   ingredientNames,
   type IngredientFilter,
   type IngredientFilters,
+  type IngredientGroupBy,
   type IngredientSortKey,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
 import type { ProductView } from './preferences';
-import type { Catalog } from './types';
+import type { Catalog, IngredientTypeName } from './types';
 
 /** The five tabs of the Oct 19 reference. */
 export const VIEWS = ['products', 'matrix', 'ingredients', 'guide', 'data'] as const;
@@ -162,11 +170,13 @@ const INGREDIENT_PARAMS = [
   'ing-frac',
   'ing-irac',
   'ing-chem',
+  'ing-type',
   'ing-crop',
-  'ing-tech',
   'ing-review',
   'ing-sort',
+  'ing-group',
   'ing-view',
+  'ing-tech',
 ] as const;
 
 /** The URL parameter of each Ingredient guide filter. */
@@ -175,8 +185,8 @@ const INGREDIENT_PARAM: Record<IngredientFilter, string> = {
   frac: 'ing-frac',
   irac: 'ing-irac',
   chemistry: 'ing-chem',
+  type: 'ing-type',
   sites: 'ing-crop',
-  technology: 'ing-tech',
   review: 'ing-review',
 };
 
@@ -357,6 +367,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
       );
     }
     if (f.sort !== 'name') add('ing-sort', f.sort);
+    if (f.group !== 'none') add('ing-group', f.group);
     if (view !== 'cards') add('ing-view', view);
   }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
@@ -428,9 +439,17 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
         options[field],
         ingredientLabel(field),
       );
+    if (!filters.type.length && params.has('ing-tech')) {
+      const old = readList(pieces(params, 'ing-tech'), Object.keys(EPA_TYPE_TO_INGREDIENT_TYPE));
+      const types = new Set(old.map((t) => EPA_TYPE_TO_INGREDIENT_TYPE[t]));
+      filters.type = options.type.filter((t) => types.has(t as IngredientTypeName));
+    }
     filters.sort =
       (readOption(get('ing-sort'), Object.keys(INGREDIENT_SORTS)) as
         IngredientSortKey | undefined) ?? 'name';
+    filters.group =
+      (readOption(get('ing-group'), Object.keys(INGREDIENT_GROUPS)) as
+        IngredientGroupBy | undefined) ?? 'none';
     const view = readOption(get('ing-view'), ['cards', 'list']) as ProductView | undefined;
     parsed.ingredients = { filters, ...(view ? { view } : {}) };
   }

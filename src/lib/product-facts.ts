@@ -20,6 +20,20 @@ export function ref(reference: ReferenceMap, ai: { name: string }): IngredientRe
   );
 }
 
+/**
+ * An ingredient's reviewed purposes, one or more ("Fungicide", "Nematicide"). Catalogs
+ * before 2026-11-30 have only `purpose`, a string joined with "/" ("Fungicide /
+ * nematicide"); each part is capitalised.
+ */
+export function ingredientPurposes(r: Pick<IngredientReference, 'purpose' | 'purposes'>): string[] {
+  if (r.purposes?.length) return r.purposes;
+  const parts = (r.purpose || 'Unclassified')
+    .split('/')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+}
+
 export type Scheme = 'frac' | 'irac';
 
 /** Distinct FRAC or IRAC codes across a product's ingredients, in numeric-aware order. */

@@ -257,6 +257,35 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(r['ingredient_quality'], 'base-linked')
         self.assertEqual(r['base_source_row'], 2)
 
+    def test_distributor_takes_its_published_base_type(self):
+        trait = record(
+            REG_NUM='524-489', PESTICIDE_TYPE='Plant-Incorp. Protectant', PEST_CAT='Insecticide'
+        )
+        p, a = self.parse(
+            [
+                trait,
+                record(REG_NUM='524-489-1', REG_TYPE='DP', AIS='', PESTICIDE_TYPE='Biochemical'),
+                # Same type as its base: unchanged, no raw field.
+                record(
+                    REG_NUM='524-489-2', REG_TYPE='DP', PESTICIDE_TYPE='Plant-Incorp. Protectant'
+                ),
+                # Base not published (no seed-treatment site): EPA's value stays.
+                record(REG_NUM='100-5', PESTICIDE_TYPE='Microbial', SITES='Apples'),
+                record(REG_NUM='100-5-3', REG_TYPE='DP', PESTICIDE_TYPE='Biochemical'),
+            ]
+        )
+        by = {x['id']: x for x in p}
+        r = by['524-489-1']
+        self.assertEqual(r['pesticide_type'], 'Plant-Incorp. Protectant')
+        self.assertEqual(r['pesticide_type_raw'], 'Biochemical')
+        self.assertIn('EPA lists this distributor record as Biochemical', r['notes'])
+        self.assertIn('base registration 524-489', r['notes'])
+        self.assertNotIn('pesticide_type_raw', by['524-489-2'])
+        self.assertNotIn('pesticide_type_raw', by['524-489'])
+        self.assertEqual(by['100-5-3']['pesticide_type'], 'Biochemical')
+        self.assertNotIn('pesticide_type_raw', by['100-5-3'])
+        self.assertEqual(a['inherited_pesticide_types'], 1)
+
     def test_unavailable_formulation_retained_with_visible_uncertainty(self):
         p, a = self.parse([record(REG_NUM='100-8-99', REG_TYPE='DP', AIS='')])
         self.assertEqual(len(p), 1)

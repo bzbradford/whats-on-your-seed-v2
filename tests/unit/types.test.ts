@@ -2,6 +2,8 @@
 // files and the pipeline's frozen fixture. TypeScript can't check JSON at runtime,
 // so this asserts the field types the UI relies on.
 import { describe, expect, it } from 'vitest';
+import { norm } from '../../src/lib/format';
+import { INGREDIENT_TYPES } from '../../src/lib/ingredients';
 import type { Catalog, Product } from '../../src/lib/types';
 import { fixtureCatalog, publishedCatalog, publishedHistory, publishedStatus } from './fixtures';
 
@@ -21,6 +23,7 @@ const PRODUCT_FIELDS: Record<keyof Product, (v: unknown) => boolean> = {
   purposes: Array.isArray,
   pest_categories: Array.isArray,
   pesticide_type: (v) => typeof v === 'string',
+  pesticide_type_raw: (v) => v === undefined || typeof v === 'string',
   use_type: (v) => typeof v === 'string',
   purpose_basis: (v) => typeof v === 'string',
   ingredient_basis: (v) => typeof v === 'string',
@@ -66,6 +69,7 @@ const OPTIONAL = new Set([
   'ingredient_source',
   'name_raw',
   'registrant_raw',
+  'pesticide_type_raw',
 ]);
 
 describe.each([
@@ -116,6 +120,31 @@ describe('public/data/catalog.json has the EPA name spellings', () => {
       expect(typeof p.name_raw, p.id).toBe('string');
       expect(typeof p.registrant_raw, p.id).toBe('string');
     }
+  });
+});
+
+describe('public/data/catalog.json has ingredient types and purpose lists', () => {
+  const catalog = publishedCatalog();
+  it('a type for every ingredient a product names', () => {
+    const types = catalog.ingredient_types!;
+    for (const p of catalog.products)
+      for (const a of p.ingredients) {
+        const t = types[norm(a.name)];
+        expect(t, a.name).toBeTruthy();
+        expect(INGREDIENT_TYPES).toContain(t.type);
+        expect(t.basis).toMatch(/^(Rule|Reviewed): /);
+      }
+  });
+  it('each reviewed ingredient lists its purposes, and the joined string', () => {
+    for (const r of Object.values(catalog.ingredient_reference)) {
+      expect(r.purposes?.length, r.name).toBeGreaterThan(0);
+      expect(r.purpose).toBe(r.purposes!.join(' / '));
+    }
+  });
+  it('distributor records that took their base type keep EPA’s', () => {
+    const raw = catalog.products.filter((p) => p.pesticide_type_raw !== undefined);
+    expect(raw.length).toBeGreaterThan(100);
+    expect(raw.every((p) => p.record_type === 'DP')).toBe(true);
   });
 });
 

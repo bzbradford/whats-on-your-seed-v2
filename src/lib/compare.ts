@@ -1,6 +1,7 @@
 // Comparison selection (max four, insertion order) and the matrix picker search.
 
 import { count as countOf, norm } from './format';
+import { shortIngredientName } from './ingredient-names';
 import { ref } from './product-facts';
 import type { Catalog, Product } from './types';
 
@@ -87,7 +88,11 @@ export function matrixMatches(
         p.registrant_raw || '',
         p.alternate_names_raw,
         ...(p.aliases || []),
-        ...p.ingredients.flatMap((a) => [a.name, ...(ref(reference, a).synonyms || [])]),
+        ...p.ingredients.flatMap((a) => [
+          a.name,
+          shortIngredientName(a.name),
+          ...(ref(reference, a).synonyms || []),
+        ]),
       ].join(' '),
     );
     return terms.every((t) => hay.includes(t));

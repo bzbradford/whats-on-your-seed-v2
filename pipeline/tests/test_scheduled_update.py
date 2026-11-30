@@ -16,7 +16,13 @@ from test_workbook import fixture, record
 from appril_workbook import read_workbook
 from catalog import ROOT, enrich, today
 from refresh_epa import publish_workbook
-from scheduled_update import changes_between, needs_publication, publication_reasons, run
+from scheduled_update import (
+    changes_between,
+    needs_publication,
+    publication_reasons,
+    publication_report,
+    run,
+)
 
 
 class ScheduledTests(unittest.TestCase):
@@ -244,6 +250,38 @@ class ScheduledTests(unittest.TestCase):
         recased = copy.deepcopy(published)
         recased['products'][0]['registrant'] = 'Reviewed display name'
         self.assertEqual(publication_reasons(published, recased), ['name_cleaning'])
+
+    def test_inherited_pesticide_type_is_not_new_source_data(self):
+        self.candidate = copy.deepcopy(self.catalog)
+        p = next(x for x in self.candidate['products'] if x['record_type'] == 'DP')
+        p['pesticide_type_raw'] = p['pesticide_type']
+        p['pesticide_type'] = 'Plant-Incorp. Protectant'
+        p['notes'] += ' Pesticide type: inherited.'
+        first = self.candidate['products'][0]
+        first['name_raw'], first['name'] = first['name'], first['name'] + ' (display)'
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['derived_fields'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'reference_updated')
+        self.assertEqual(status['publication_reasons'], ['derived_fields'])
+        # EPA changing its own value is a source change, inherited or not.
+        published = json.loads(self.out.read_text())
+        retyped = copy.deepcopy(published)
+        q = next(x for x in retyped['products'] if x.get('pesticide_type_raw'))
+        q['pesticide_type_raw'] = 'Microbial'
+        self.assertEqual(publication_reasons(published, retyped), ['product_records'])
+        plain = copy.deepcopy(published)
+        q = next(x for x in plain['products'] if 'pesticide_type_raw' not in x)
+        q['pesticide_type'] = 'Microbial'
+        self.assertEqual(publication_reasons(published, plain), ['product_records'])
+
+    def test_ingredient_types_are_reference_data(self):
+        self.candidate = copy.deepcopy(self.catalog)
+        self.candidate['ingredient_types'] = {'x': {'type': 'Microbial', 'basis': 'test'}}
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['ingredient_types'])
+        self.assertEqual(
+            publication_report(['ingredient_types'])[0],
+            'reference_updated',
+        )
 
     def test_mode_and_provider_bookkeeping_are_metadata_publications(self):
         for key in ('mode', 'greenbook', 'cdms'):

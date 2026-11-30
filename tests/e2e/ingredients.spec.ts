@@ -78,8 +78,8 @@ test.describe('ingredient guide controls', () => {
     await page.getByRole('button', { name: 'Remove filter: FRAC 11' }).click();
     await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'Remove filter: FRAC 3' })).toBeFocused();
-    for (const card of await page.locator('.ingredient-card .chip').allInnerTexts())
-      expect(card).toMatch(/FRAC 3/);
+    for (const card of await page.locator('.ingredient-card .moa-tag').allInnerTexts())
+      expect(card).toMatch(/^FRAC 3 · DMI$/);
     await page.locator('#ingredient-reset').click();
     expect(await total(page)).toBe(all);
     await expect(page.locator('#ingredient-search')).toBeFocused();
@@ -186,7 +186,9 @@ test.describe('ingredient guide controls', () => {
     const text = readFileSync((await file.path())!, 'utf8').replace(/^\uFEFF/, '');
     const lines = text.split('\r\n');
     expect(lines).toHaveLength(n + 1);
-    expect(lines[0]).toMatch(/^"Ingredient","Name in EPA product records","Purpose"/);
+    expect(lines[0]).toMatch(
+      /^"Ingredient","Short name","Name in EPA product records","Purpose","Ingredient type"/,
+    );
     expect(lines.slice(1).every((l) => l.includes('"4A"'))).toBe(true);
     await expect(page.locator('#toast')).toContainText(`${n} ingredient`);
   });
@@ -206,6 +208,124 @@ test.describe('ingredient guide controls', () => {
     await expect(page.locator('#ig-review')).toBeFocused();
     await expect(page.locator('#ig-review')).toHaveText(/Awaiting review/);
     await expect(page.locator('#a11y-status')).toContainText('ingredients found.');
+  });
+});
+
+test.describe('ingredient guide: names, purposes, types and sections', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('cards show short names; the dialog and search keep the full EPA name', async ({ page }) => {
+    const full =
+      'Bacillus thuringiensis Cry1F protein and the genetic material necessary for its production (plasmid insert PHI8999) in corn';
+    // Search by words of the full EPA name, and by the short name.
+    await page.locator('#ingredient-search').fill('plasmid insert PHI8999');
+    const card = page.locator('.ingredient-card');
+    await expect(card).toHaveCount(1);
+    await expect(card.locator('.card-name')).toHaveText('Bt Cry1F (PHI8999)');
+    await page.locator('#ingredient-search').fill('bt cry1f');
+    await expect(card.filter({ hasText: 'Bt Cry1F (PHI8999)' })).toHaveCount(1);
+    await card.filter({ hasText: 'Bt Cry1F (PHI8999)' }).locator('.card-name-button').click();
+    await expect(page.locator('#dialog-title')).toHaveText('Bt Cry1F (PHI8999)');
+    await expect(page.locator('#dialog-body .epa-name')).toHaveText('EPA name: ' + full);
+    await expect(page.locator('#dialog-body')).toContainText(
+      'Type: Plant-incorporated protectant.',
+    );
+    await page.keyboard.press('Escape');
+    await expect(
+      card.filter({ hasText: 'Bt Cry1F (PHI8999)' }).locator('.card-name-button'),
+    ).toBeFocused();
+  });
+
+  test('a card: purpose tags, MOA and type tags, the classification and Explore', async ({
+    page,
+  }) => {
+    await page.locator('#ingredient-search').fill('fluopyram');
+    const card = page.locator('.ingredient-card').first();
+    // Two purposes, one tag each; the purpose filter finds it under either.
+    await expect(card.locator('.purpose-badge')).toHaveText(['Fungicide', 'Nematicide']);
+    await expect(card.locator('.moa-tag')).toHaveText('FRAC 7 · SDHI');
+    await expect(card.locator('.type-tag')).toHaveText('Conventional chemical');
+    await expect(card.locator('dt')).toHaveText(['Purpose:', 'MOA:', 'Type:']);
+    await expect(card).not.toContainText('group membership is not an efficacy rating');
+    await card.getByRole('button', { name: 'Filter by Nematicide' }).click();
+    await expect(page.locator('#ig-purpose')).toHaveText(/Nematicide/);
+    await card.getByRole('button', { name: 'Filter by Conventional chemical' }).click();
+    await expect(page.locator('#ig-type')).toHaveText(/Conventional chemical/);
+    await expect(page.locator('#ingredient-applied .chip')).toContainText([
+      'Search: “fluopyram”',
+      'Nematicide',
+      'Type: Conventional chemical',
+    ]);
+    await expect(card.locator('.product-count')).toHaveText(/^In \d+ products?$/);
+    await card.locator('.ingredient-products').click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    expect(await search(page)).toBe('?ai=fluopyram');
+  });
+
+  test('the Type filter uses the ingredient, not its products', async ({ page }) => {
+    // Bacillus firmus is in combination products typed Conventional Chemical by EPA.
+    await pick(page, 'ig-type', 'Conventional chemical');
+    await page.locator('#ingredient-search').fill('bacillus firmus');
+    await expect(page.locator('.ingredient-card')).toHaveCount(0);
+    await page.locator('#ig-type-clear').click();
+    await pick(page, 'ig-type', 'Microbial');
+    await expect(page.locator('.ingredient-card')).toHaveCount(1);
+    await expect
+      .poll(() => search(page))
+      .toBe('?tab=ingredients&ing-q=bacillus+firmus&ing-type=microbial');
+  });
+
+  test('Group by: headed sections with counts, in cards and in the List', async ({ page }) => {
+    await page.locator('#ingredient-group').click();
+    await page.getByRole('option', { name: 'Type' }).click();
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-group=type');
+    const headings = page.locator('#ingredient-results h3.group-heading');
+    await expect(headings).toHaveText([
+      /^Conventional chemical\d+ ingredients$/,
+      /^Biochemical\d+ ingredients$/,
+      /^Microbial\d+ ingredients$/,
+      /^Plant-incorporated protectant\d+ ingredients$/,
+    ]);
+    // Sections are labelled regions; the card names sit one level below their heading.
+    await expect(page.getByRole('region', { name: /^Microbial/ })).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: /^Microbial/ })
+        .getByRole('heading', { level: 4 })
+        .first(),
+    ).toBeVisible();
+    // Traits are sub-grouped by protein.
+    await expect(page.locator('h4.group-heading', { hasText: /^Cry1F/ })).toBeVisible();
+    const cards = await page.locator('.ingredient-card').count();
+    expect(cards).toBe(187);
+    // The List view: a heading row per section.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.ingredient-list h3.group-title')).toHaveCount(4);
+    await expect(page.locator('.ingredient-list h4.group-title').first()).toBeVisible();
+    await expect(page.locator('.ingredient-row')).toHaveCount(187);
+    // Purpose grouping lists a two-purpose ingredient under each of its purposes.
+    await page.locator('#ingredient-group').click();
+    await page.getByRole('option', { name: 'Purpose' }).click();
+    await expect(page.locator('.ingredient-row')).toHaveCount(189);
+    await expect(page.locator('.ingredient-list h3.group-title').last()).toHaveText(
+      /^Unclassified/,
+    );
+    // MOA groups: FRAC in code order first.
+    await page.locator('#ingredient-group').click();
+    await page.getByRole('option', { name: 'MOA group' }).click();
+    await expect(page.locator('.ingredient-list h3.group-title').first()).toHaveText(
+      /^FRAC 1 · MBC/,
+    );
+    // Reset keeps the grouping, as it keeps the order.
+    await page.locator('#ingredient-search').fill('azole');
+    await page.locator('#ingredient-reset').click();
+    await expect(page.locator('#ingredient-group')).toHaveText(/MOA group/);
+  });
+
+  test('old ing-tech links read as the ingredient type', async ({ page }) => {
+    await page.goto('./?tab=ingredients&ing-tech=microbial');
+    await expect(page.locator('#ig-type')).toHaveText(/Microbial/);
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&ing-type=microbial');
   });
 });
 
@@ -326,9 +446,21 @@ test.describe('ingredient guide layout', () => {
       expect(overflow).toBeLessThanOrEqual(0);
       await page.getByRole('radio', { name: 'Cards' }).click();
     }
-    const sort = (await page.locator('#ingredient-sort').boundingBox())!;
-    const download = (await page.locator('#ingredient-download').boundingBox())!;
-    expect(sort.x + sort.width).toBeLessThanOrEqual(download.x);
+    // Sort and Group by share a row; nothing overlaps Download.
+    const box = async (id: string) => (await page.locator('#' + id).boundingBox())!;
+    const [sort, group, download] = [
+      await box('ingredient-sort'),
+      await box('ingredient-group'),
+      await box('ingredient-download'),
+    ];
+    expect(sort.y).toBeCloseTo(group.y, 0);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
+    for (const b of [sort, group])
+      expect(
+        b.x + b.width <= download.x ||
+          download.y >= b.y + b.height ||
+          b.y >= download.y + download.height,
+      ).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(page.locator('.tabs')).toHaveClass(/stuck/);
     await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);

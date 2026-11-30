@@ -9,6 +9,9 @@ import {
   clearIngredientChip,
   emptyIngredientFilters,
   filterIngredients,
+  findIngredientEntry,
+  groupIngredients,
+  INGREDIENT_TYPES,
   ingredientAriaSort,
   ingredientColumnSort,
   ingredientCountText,
@@ -20,14 +23,18 @@ import {
   ingredientNames,
   ingredientOptionLabel,
   ingredientValueLabel,
+  ingredientType,
   keepValidIngredientFilters,
+  moaGroupName,
   resetIngredientFilters,
+  typeBasisText,
   shownProducts,
   toggleIngredientValues,
   type IngredientFilters,
 } from '../../src/lib/ingredients';
 import { loadIngredientView, saveIngredientView } from '../../src/lib/preferences';
-import { compareMoaCodes } from '../../src/lib/product-facts';
+import { compareMoaCodes, ingredientPurposes } from '../../src/lib/product-facts';
+import type { Catalog } from '../../src/lib/types';
 import { fixtureCatalog } from './fixtures';
 
 const catalog = fixtureCatalog();
@@ -85,7 +92,7 @@ describe('ingredient filters', () => {
   it('filter by purpose, FRAC and IRAC groups (any of a filter, all filters)', () => {
     const fungicides = run({ purpose: ['Fungicide'] });
     expect(fungicides.length).toBeGreaterThan(0);
-    expect(fungicides.every((e) => e.info.purpose === 'Fungicide')).toBe(true);
+    expect(fungicides.every((e) => e.purposes.includes('Fungicide'))).toBe(true);
     const frac = run({ frac: ['3', '11'] });
     expect(new Set(frac.map((e) => e.info.frac_code))).toEqual(new Set(['3', '11']));
     expect(run({ frac: ['3'], irac: ['4A'] })).toHaveLength(0);
@@ -108,7 +115,7 @@ describe('ingredient filters', () => {
     expect(run({ review: ['awaiting'], purpose: ['Fungicide'] })).toHaveLength(0);
   });
 
-  it('crop and technology come from the products, and narrow the product counts', () => {
+  it('crops come from the products, and narrow the product counts', () => {
     const soy = run({ sites: [SOY] });
     expect(soy.length).toBeGreaterThan(0);
     for (const e of soy) {
@@ -118,16 +125,10 @@ describe('ingredient filters', () => {
     }
     expect(filterIngredients(entries, f({ sites: [SOY] })).narrowed).toBe(true);
     expect(filterIngredients(entries, f({ frac: ['3'] })).narrowed).toBe(false);
-    // Both together need one product with that crop and that technology.
-    const both = run({ sites: [SOY], technology: ['Microbial'] });
-    for (const e of both) {
-      expect(e.shown).toBeGreaterThan(0);
-      expect(
-        shownProducts(e, { sites: [SOY], technology: ['Microbial'] }).every(
-          (p) => p.sites.includes(SOY) && p.pesticide_type === 'Microbial',
-        ),
-      ).toBe(true);
-    }
+    // The type is the ingredient's: it filters ingredients, not their products.
+    expect(filterIngredients(entries, f({ type: ['Microbial'] })).narrowed).toBe(false);
+    for (const e of run({ sites: [SOY], type: ['Microbial'] }))
+      expect(shownProducts(e, { sites: [SOY] }).every((p) => p.sites.includes(SOY))).toBe(true);
   });
 
   it('counts ingredients per option with the other filters applied', () => {
@@ -141,8 +142,8 @@ describe('ingredient filters', () => {
     const all = ingredientFacetCounts(entries, f());
     for (const field of INGREDIENT_FILTERS)
       for (const [value, n] of all[field]) expect(run({ [field]: [value] }).length).toBe(n);
-    const withTech = ingredientFacetCounts(entries, f({ technology: ['Microbial'] }));
-    expect(withTech.sites.get(SOY)).toBe(run({ technology: ['Microbial'], sites: [SOY] }).length);
+    const withType = ingredientFacetCounts(entries, f({ type: ['Microbial'] }));
+    expect(withType.sites.get(SOY)).toBe(run({ type: ['Microbial'], sites: [SOY] }).length);
   });
 
   it('offers options in display order', () => {
@@ -176,8 +177,8 @@ describe('ingredient filters', () => {
     expect(t.frac).toEqual(['3', '11']);
     t = toggleIngredientValues(t, 'frac', ['3'], order);
     expect(t.frac).toEqual(['11']);
-    expect(resetIngredientFilters(f({ frac: ['3'], sort: 'products' }))).toEqual(
-      f({ sort: 'products' }),
+    expect(resetIngredientFilters(f({ frac: ['3'], sort: 'products', group: 'type' }))).toEqual(
+      f({ sort: 'products', group: 'type' }),
     );
     expect(
       keepValidIngredientFilters(f({ frac: ['3', 'ZZ'] }), ingredientFilterOptions(catalog)).frac,
@@ -186,9 +187,9 @@ describe('ingredient filters', () => {
 });
 
 describe('ingredient sorting', () => {
-  const names = (rows: { info: { name: string } }[]) => rows.map((e) => e.info.name);
+  const names = (rows: { short: string }[]) => rows.map((e) => e.short);
 
-  it('by name either way, ignoring case', () => {
+  it('by the name shown either way, ignoring case', () => {
     const az = names(run());
     expect(az).toEqual([...az].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
     expect(names(run({ sort: 'name-desc' }))).toEqual([...az].reverse());
@@ -246,6 +247,130 @@ describe('ingredient CSV', () => {
     expect(ingredientCsv([evil])).toContain(`"'=HYPERLINK(""x"")"`);
     const awaiting = run({ review: ['awaiting'] }).slice(0, 1);
     expect(ingredientCsv(awaiting)).toContain('"Not reviewed"');
+    // Short and full names, purposes and the ingredient type.
+    const trait = run({ query: 'PV-ZMBK07' });
+    const csv = ingredientCsv(trait);
+    expect(csv).toContain('"Bt Cry1Ab (PV-ZMBK07)"');
+    expect(csv).toContain(csvCell(trait[0].key));
+    expect(csv).toContain('"Plant-incorporated protectant"');
+    expect(ingredientCsv(run({ query: 'fluopyram' }))).toContain('"Fungicide; Nematicide"');
+  });
+});
+
+describe('ingredient purposes and types', () => {
+  it('purposes: a list, or the old joined string split and capitalised', () => {
+    expect(ingredientPurposes({ purpose: 'Fungicide / nematicide' })).toEqual([
+      'Fungicide',
+      'Nematicide',
+    ]);
+    expect(
+      ingredientPurposes({
+        purpose: 'Fungicide / Nematicide',
+        purposes: ['Fungicide', 'Nematicide'],
+      }),
+    ).toEqual(['Fungicide', 'Nematicide']);
+    expect(ingredientPurposes({ purpose: 'Unclassified' })).toEqual(['Unclassified']);
+    // The fixture's fluopyram is a fungicide and a nematicide: both filters find it.
+    const fluopyram = findIngredientEntry(entries, 'fluopyram')!;
+    expect(fluopyram.purposes).toEqual(['Fungicide', 'Nematicide']);
+    expect(run({ purpose: ['Nematicide'] }).map((e) => e.key)).toContain(fluopyram.key);
+    expect(run({ purpose: ['Fungicide'] }).map((e) => e.key)).toContain(fluopyram.key);
+    expect(ingredientFilterOptions(catalog).purpose).not.toContain('Fungicide / nematicide');
+  });
+
+  it('types: the published entry, else inferred from Section 3 products', () => {
+    const cry1ab = entries.find((e) =>
+      /Cry1Ab protein and the genetic material \(PV-ZMBK07/.test(e.key),
+    )!;
+    // Its distributor records say Biochemical; its Section 3 records say PIP.
+    expect(cry1ab.type).toBe('Plant-incorporated protectant');
+    expect(cry1ab.typeBasis).toMatch(/Inferred/);
+    expect(cry1ab.traits).toEqual(['Cry1Ab']);
+    expect(findIngredientEntry(entries, 'Bacillus firmus strain I-1582')!.type).toBe('Microbial');
+    const published: Catalog = {
+      ...catalog,
+      ingredient_types: {
+        [norm('Fludioxonil')]: { type: 'Biochemical', basis: 'Reviewed: test' },
+      },
+    };
+    const products = catalog.products.filter((p) =>
+      p.ingredients.some((a) => a.name === 'Fludioxonil'),
+    );
+    expect(ingredientType(published, 'FLUDIOXONIL', products)).toEqual({
+      type: 'Biochemical',
+      basis: 'Reviewed: test',
+    });
+    expect(ingredientType(catalog, 'Fludioxonil', products).type).toBe('Conventional chemical');
+    expect(typeBasisText('Reviewed: a reason')).toBe('A reason');
+    expect(ingredientFilterOptions(catalog).type).toEqual(INGREDIENT_TYPES);
+    expect(run({ type: ['Microbial'] }).every((e) => e.type === 'Microbial')).toBe(true);
+  });
+
+  it('MOA tag names drop a trailing "fungicides" / "insecticides"', () => {
+    expect(moaGroupName('SDHI fungicides; respiration complex II')).toBe('SDHI');
+    expect(moaGroupName('Neonicotinoids; nicotinic acetylcholine receptors')).toBe(
+      'Neonicotinoids',
+    );
+    expect(moaGroupName('Phosphonates')).toBe('Phosphonates');
+  });
+});
+
+describe('ingredient grouping', () => {
+  const rows = run({ sort: 'products' });
+  const total = (groups: { rows: unknown[] }[]) => groups.reduce((n, g) => n + g.rows.length, 0);
+
+  it('none: one unlabelled section in the sorted order', () => {
+    const [only, ...rest] = groupIngredients(rows, 'none');
+    expect(rest).toHaveLength(0);
+    expect(only.label).toBe('');
+    expect(only.rows).toEqual(rows);
+  });
+
+  it('purpose: A–Z, Unclassified last; several purposes list an ingredient in each', () => {
+    const groups = groupIngredients(rows, 'purpose');
+    const labels = groups.map((g) => g.label);
+    expect(labels.at(-1)).toBe('Unclassified');
+    expect(labels).toContain('Nematicide');
+    const multi = rows.filter((r) => r.purposes.length > 1).length;
+    expect(multi).toBeGreaterThan(0);
+    expect(total(groups)).toBe(rows.length + multi);
+    // The sort applies within each section.
+    for (const g of groups)
+      for (let i = 1; i < g.rows.length; i++)
+        expect(g.rows[i - 1].shown).toBeGreaterThanOrEqual(g.rows[i].shown);
+  });
+
+  it('type: in type order, traits sub-grouped by protein', () => {
+    const groups = groupIngredients(rows, 'type');
+    expect(groups.map((g) => g.label)).toEqual(INGREDIENT_TYPES);
+    expect(total(groups)).toBe(rows.length);
+    const pip = groups.at(-1)!;
+    expect(pip.subgroups!.length).toBeGreaterThan(5);
+    expect(total(pip.subgroups!)).toBe(pip.rows.length);
+    expect(pip.subgroups!.map((g) => g.label)).toContain('Cry1F');
+    expect(pip.subgroups!.find((g) => g.label === 'Cry1F')!.rows.length).toBeGreaterThan(1);
+    expect(groups[0].subgroups).toBeUndefined();
+    expect(new Set(groups.map((g) => g.id)).size).toBe(groups.length);
+  });
+
+  it('MOA group: FRAC then IRAC in code order, then none and awaiting review', () => {
+    const groups = groupIngredients(rows, 'moa');
+    const labels = groups.map((g) => g.label);
+    expect(labels[0]).toBe('FRAC 1 · MBC');
+    expect(labels).toContain('FRAC 7 · SDHI');
+    const firstIrac = labels.findIndex((l) => l.startsWith('IRAC'));
+    expect(labels.slice(firstIrac).some((l) => l.startsWith('FRAC'))).toBe(false);
+    expect(labels.at(-1)).toBe('Not classified (awaiting review)');
+    expect(total(groups)).toBe(rows.length);
+  });
+
+  it('chemical group: A–Z, awaiting review last', () => {
+    const groups = groupIngredients(rows, 'chemistry');
+    const labels = groups.map((g) => g.label);
+    expect(labels.at(-1)).toBe('Awaiting review');
+    const named = labels.slice(0, -1);
+    expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b, 'en')));
+    expect(total(groups)).toBe(rows.length);
   });
 });
 

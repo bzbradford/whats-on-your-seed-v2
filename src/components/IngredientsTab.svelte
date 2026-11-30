@@ -5,10 +5,12 @@
   import { downloadCsv } from '../lib/csv';
   import { shortSite } from '../lib/format';
   import {
+    INGREDIENT_GROUPS,
     INGREDIENT_SORTS,
     appliedIngredientFilters,
     chemicalGroup,
     clearIngredientChip,
+    groupIngredients,
     ingredientCountText,
     ingredientCsv,
     ingredientExportFileName,
@@ -44,14 +46,21 @@
     { field: 'frac', id: 'ig-frac', label: 'FRAC group', all: 'All FRAC groups' },
     { field: 'irac', id: 'ig-irac', label: 'IRAC group', all: 'All IRAC groups' },
     { field: 'chemistry', id: 'ig-chem', label: 'Chemical group', all: 'All chemical groups' },
+    { field: 'type', id: 'ig-type', label: 'Type', all: 'All types' },
     { field: 'sites', id: 'ig-crop', label: 'Crop', all: 'All crops' },
-    { field: 'technology', id: 'ig-tech', label: 'Technology', all: 'All technologies' },
     { field: 'review', id: 'ig-review', label: 'Classification', all: 'All ingredients' },
   ];
   const SORT_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_SORTS).map(([value, sort]) => ({
     value,
     label: sort.label,
   }));
+  const GROUP_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_GROUPS).map(([value, label]) => ({
+    value,
+    label,
+  }));
+  /** Sections of the guide (one unlabelled section when not grouped). */
+  const groups = $derived(groupIngredients(rows, app.ingredientFilters.group));
+  const grouped = $derived(app.ingredientFilters.group !== 'none');
 
   /** A filter's options with their ingredient counts (given the other filters). */
   function choices(field: IngredientFilter): MultiOption[] {
@@ -165,9 +174,9 @@
   <div class="section-intro">
     <h2>Understand each component.</h2>
     <p>
-      Purpose explains what it does. FRAC / IRAC groups describe mode of action. Purpose, groups and
-      chemical group come from the reviewed classification; crop and technology from the EPA product
-      records listing the ingredient.
+      Purpose explains what it does. FRAC / IRAC groups describe mode of action; they are not
+      efficacy ratings. Purpose, groups and chemical group come from the reviewed classification;
+      type from the ingredient itself; crops from the EPA product records listing it.
     </p>
   </div>
   <div class="ingredient-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
@@ -197,6 +206,13 @@
             inline
             options={SORT_OPTIONS}
             bind:value={app.ingredientFilters.sort as string}
+          />
+          <FilterSelect
+            id="ingredient-group"
+            label="Group by"
+            inline
+            options={GROUP_OPTIONS}
+            bind:value={app.ingredientFilters.group as string}
           />
           <DownloadMenu
             triggerId="ingredient-download"
@@ -276,7 +292,7 @@
   </div>
   {#if ready && app.ingredientResult.narrowed && n}
     <p class="small muted narrowed" id="ingredient-narrowed">
-      Product counts are for the chosen crops and technologies.
+      Product counts are for the chosen crops.
     </p>
   {/if}
   <div
@@ -286,7 +302,31 @@
     bind:this={resultsEl}
   >
     {#if ready && n && app.ingredientView === 'list'}
-      <IngredientList {rows} />
+      <IngredientList {groups} />
+    {:else if ready && n && grouped}
+      {#each groups as group (group.id)}
+        <section class="ingredient-section" aria-labelledby="ig-group-{group.id}">
+          <h3 class="group-heading" id="ig-group-{group.id}">
+            {group.label}<span class="group-count">{ingredientCountText(group.rows.length)}</span>
+          </h3>
+          {#if group.subgroups}
+            {#each group.subgroups as sub (sub.id)}
+              <section class="ingredient-subsection" aria-labelledby="ig-group-{sub.id}">
+                <h4 class="group-heading sub" id="ig-group-{sub.id}">
+                  {sub.label}<span class="group-count">{ingredientCountText(sub.rows.length)}</span>
+                </h4>
+                <div class="ingredient-grid">
+                  {#each sub.rows as row (row.key)}<IngredientCard {row} level={5} />{/each}
+                </div>
+              </section>
+            {/each}
+          {:else}
+            <div class="ingredient-grid">
+              {#each group.rows as row (row.key)}<IngredientCard {row} level={4} />{/each}
+            </div>
+          {/if}
+        </section>
+      {/each}
     {:else}
       <div class="ingredient-grid" id="ingredient-grid">
         {#each rows as row (row.key)}
@@ -333,7 +373,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 16px;
+    gap: 10px 12px;
+  }
+  .ingredient-controls :global(.select-field.inline label) {
+    white-space: nowrap;
+  }
+  /* Group by's choices are short: a narrower button keeps the head on one row. */
+  @media screen and (min-width: 701px) {
+    .ingredient-controls :global(#ingredient-group) {
+      min-width: 9.5rem;
+    }
   }
   /* The filter bar: one row of compact multi-selects on wide screens. */
   .ingredient-filters {
@@ -397,6 +446,30 @@
   .narrowed {
     margin: 0 0 12px;
   }
+  /* Group-by sections: a heading with its count over each grid. */
+  .ingredient-section + .ingredient-section {
+    margin-top: 28px;
+  }
+  .group-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    color: var(--green-dark);
+    font: 700 1.375rem/1.3 var(--font-heading);
+  }
+  .group-heading.sub {
+    margin: 18px 0 10px;
+    border-bottom: 0;
+    font-size: 1.125rem;
+  }
+  .group-count {
+    color: var(--muted);
+    font: 400 0.875rem/1.3 var(--font-body);
+  }
 
   @media screen and (min-width: 701px) {
     /* Pinned under the tab bar: the same rows, compact (field labels read out only). */
@@ -448,14 +521,16 @@
     .ingredient-controls > :global(:first-child) {
       flex: 1 0 100%;
     }
-    .ingredient-controls > :global(:nth-child(2)) {
-      flex: 1 1 0;
+    /* Sort and Group by share a row; Download goes on the next. */
+    .ingredient-controls > :global(:nth-child(2)),
+    .ingredient-controls > :global(:nth-child(3)) {
+      flex: 1 1 40%;
       min-width: 0;
     }
-    .ingredient-controls > :global(:nth-child(3)) {
+    .ingredient-controls > :global(:nth-child(4)) {
       flex: 0 0 auto;
     }
-    /* The Sort field shares the row with Download: let its button shrink. */
+    /* The Sort and Group by fields share a row: let their buttons shrink. */
     .ingredient-controls :global(.select-field.inline .select-trigger) {
       min-width: 0;
       flex: 1 1 auto;

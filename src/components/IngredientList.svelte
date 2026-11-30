@@ -5,8 +5,11 @@
     chemicalGroup,
     ingredientAriaSort,
     ingredientColumnSort,
+    ingredientCountText,
     ingredientValuesChosen,
+    moaCode,
     type IngredientFilter,
+    type IngredientGroup,
     type IngredientRow,
     type IngredientSortColumn,
   } from '../lib/ingredients';
@@ -15,12 +18,18 @@
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
   // product count opens those products in Explore. Tags toggle the guide's filters.
-  let { rows }: { rows: IngredientRow[] } = $props();
+  // Grouped (`groups` with labels), each section is a <tbody> led by a row holding its
+  // heading (h3; trait sub-sections h4), so headings navigation reaches them.
+  let { groups }: { groups: IngredientGroup[] } = $props();
   const app = getApp();
+  const shown = $derived(
+    new Set(groups.flatMap((g) => [...g.rows, ...(g.subgroups ?? []).flatMap((x) => x.rows)])).size,
+  );
 
   const COLUMNS: { key: IngredientSortColumn; label: string; className: string }[] = [
     { key: 'name', label: 'Ingredient', className: 'col-name' },
     { key: 'purpose', label: 'Purpose', className: 'col-purpose' },
+    { key: 'type', label: 'Type', className: 'col-type' },
     { key: 'group', label: 'FRAC / IRAC', className: 'col-group' },
     { key: 'chemistry', label: 'Chemical group / mode of action', className: 'col-chemistry' },
     { key: 'products', label: 'Products', className: 'col-products' },
@@ -38,14 +47,6 @@
   const toggle = (field: IngredientFilter, value: string) =>
     app.toggleIngredientFilter(field, [value]);
 
-  function code(
-    row: IngredientRow,
-  ): { field: IngredientFilter; scheme: string; value: string } | null {
-    if (row.info.frac_code) return { field: 'frac', scheme: 'FRAC', value: row.info.frac_code };
-    if (row.info.irac_code) return { field: 'irac', scheme: 'IRAC', value: row.info.irac_code };
-    return null;
-  }
-
   function onRowClick(event: MouseEvent, row: IngredientRow) {
     const target = event.target as HTMLElement;
     if (target.closest('a, button, input, label')) return;
@@ -54,17 +55,96 @@
   }
 
   function showProducts(row: IngredientRow) {
-    const f = app.ingredientFilters;
-    void app.showIngredientProducts(row.info.name, {
-      sites: [...f.sites],
-      technology: [...f.technology],
-    });
+    void app.showIngredientProducts(row.info.name, { sites: [...app.ingredientFilters.sites] });
   }
 </script>
 
+{#snippet rowView(row: IngredientRow)}
+  {@const a = row.info}
+  {@const c = moaCode(row)}
+  <tr class="ingredient-row" onclick={(e) => onRowClick(e, row)}>
+    <th scope="row" class="col-name">
+      <button
+        class="row-name"
+        aria-haspopup="dialog"
+        data-ingredient={a.name}
+        title={a.name}
+        onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
+      >
+        {row.short}
+      </button>
+    </th>
+    <td class="col-purpose">
+      {#each row.purposes as purpose, i (purpose)}{#if i}<span class="sep" aria-hidden="true">
+            ,
+          </span>{/if}<FilterTag
+          variant="text"
+          label={purpose}
+          pressed={on('purpose', purpose)}
+          ontoggle={() => toggle('purpose', purpose)}
+        >
+          {purpose}
+        </FilterTag>{/each}
+    </td>
+    <td class="col-type" data-label="Type">
+      <FilterTag
+        variant="text"
+        label={row.type}
+        pressed={on('type', row.type)}
+        ontoggle={() => toggle('type', row.type)}
+      >
+        {row.type}
+      </FilterTag>
+    </td>
+    <td class="col-group" data-label="Group">
+      {#if c}<FilterTag
+          variant="text"
+          label="{c.scheme} {c.value}"
+          pressed={on(c.field, c.value)}
+          ontoggle={() => toggle(c.field, c.value)}
+        >
+          {c.scheme}
+          {c.value}
+        </FilterTag>{:else}<span class="none" aria-label="None assigned">—</span>{/if}
+    </td>
+    <td class="col-chemistry">
+      {#if row.reviewed}<FilterTag
+          variant="text"
+          label={a.classification}
+          pressed={on('chemistry', a.classification)}
+          ontoggle={() => toggle('chemistry', a.classification)}
+        >
+          <strong>{chemicalGroup(a.classification)}</strong>{a.classification.slice(
+            chemicalGroup(a.classification).length,
+          )}
+        </FilterTag>{:else}<FilterTag
+          variant="text"
+          class="awaiting"
+          label="Awaiting review"
+          pressed={on('review', 'awaiting')}
+          ontoggle={() => toggle('review', 'awaiting')}
+        >
+          Awaiting review
+        </FilterTag>{/if}
+    </td>
+    <td class="col-products">
+      <button
+        type="button"
+        class="row-products ingredient-products"
+        data-show-products={a.name}
+        onclick={() => showProducts(row)}
+      >
+        {row.shown} product{s(row.shown)}<span class="sr-only">
+          with {row.short}: show in Explore products
+        </span>
+      </button>
+    </td>
+  </tr>
+{/snippet}
+
 <table class="ingredient-list">
   <caption class="sr-only">
-    Ingredients, {rows.length} shown. Select an ingredient name for its classification and products.
+    Ingredients, {shown} shown. Select an ingredient name for its classification and products.
   </caption>
   <thead>
     <tr>
@@ -82,78 +162,33 @@
       {/each}
     </tr>
   </thead>
-  <tbody>
-    {#each rows as row (row.key)}
-      {@const a = row.info}
-      {@const c = code(row)}
-      <tr class="ingredient-row" onclick={(e) => onRowClick(e, row)}>
-        <th scope="row" class="col-name">
-          <button
-            class="row-name"
-            aria-haspopup="dialog"
-            data-ingredient={a.name}
-            title={a.name}
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
-          >
-            {a.name}
-          </button>
-        </th>
-        <td class="col-purpose">
-          <FilterTag
-            variant="text"
-            label={a.purpose}
-            pressed={on('purpose', a.purpose)}
-            ontoggle={() => toggle('purpose', a.purpose)}
-          >
-            {#each a.purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
-          </FilterTag>
-        </td>
-        <td class="col-group" data-label="Group">
-          {#if c}<FilterTag
-              variant="text"
-              label="{c.scheme} {c.value}"
-              pressed={on(c.field, c.value)}
-              ontoggle={() => toggle(c.field, c.value)}
-            >
-              {c.scheme}
-              {c.value}
-            </FilterTag>{:else}<span class="none" aria-label="None assigned">—</span>{/if}
-        </td>
-        <td class="col-chemistry">
-          {#if row.reviewed}<FilterTag
-              variant="text"
-              label={a.classification}
-              pressed={on('chemistry', a.classification)}
-              ontoggle={() => toggle('chemistry', a.classification)}
-            >
-              <strong>{chemicalGroup(a.classification)}</strong>{a.classification.slice(
-                chemicalGroup(a.classification).length,
-              )}
-            </FilterTag>{:else}<FilterTag
-              variant="text"
-              class="awaiting"
-              label="Awaiting review"
-              pressed={on('review', 'awaiting')}
-              ontoggle={() => toggle('review', 'awaiting')}
-            >
-              Awaiting review
-            </FilterTag>{/if}
-        </td>
-        <td class="col-products">
-          <button
-            type="button"
-            class="row-products ingredient-products"
-            data-show-products={a.name}
-            onclick={() => showProducts(row)}
-          >
-            {row.shown} product{s(row.shown)}<span class="sr-only">
-              with {a.name}: show in Explore products
-            </span>
-          </button>
-        </td>
-      </tr>
-    {/each}
-  </tbody>
+  {#each groups as group (group.id)}
+    <tbody class="ingredient-group" data-group={group.id}>
+      {#if group.label}
+        <tr class="group-row">
+          <td colspan={COLUMNS.length}>
+            <h3 class="group-title" id="ig-group-{group.id}">
+              {group.label}<span class="group-count">{ingredientCountText(group.rows.length)}</span>
+            </h3>
+          </td>
+        </tr>
+      {/if}
+      {#if group.subgroups}
+        {#each group.subgroups as sub (sub.id)}
+          <tr class="group-row subgroup-row">
+            <td colspan={COLUMNS.length}>
+              <h4 class="group-title" id="ig-group-{sub.id}">
+                {sub.label}<span class="group-count">{ingredientCountText(sub.rows.length)}</span>
+              </h4>
+            </td>
+          </tr>
+          {#each sub.rows as row (row.key)}{@render rowView(row)}{/each}
+        {/each}
+      {:else}
+        {#each group.rows as row (row.key)}{@render rowView(row)}{/each}
+      {/if}
+    </tbody>
+  {/each}
 </table>
 
 <style>
@@ -192,16 +227,19 @@
     border-top-right-radius: 9px;
   }
   .col-name {
-    width: 32%;
+    width: 24%;
   }
   .col-purpose {
-    width: 15%;
+    width: 13%;
+  }
+  .col-type {
+    width: 13%;
   }
   .col-group {
-    width: 12%;
+    width: 10%;
   }
   .col-chemistry {
-    width: 29%;
+    width: 28%;
   }
   .col-products {
     width: 12%;
@@ -227,6 +265,32 @@
     font-size: 0.6875rem;
     opacity: 0.85;
   }
+  /* Section headings: a quiet band across the table. */
+  .group-row td {
+    padding: 14px 10px 8px;
+    background: #f4f6ef;
+    border-bottom-color: #d5ded0;
+  }
+  .subgroup-row td {
+    padding: 8px 10px 6px 22px;
+    background: #fafbf7;
+  }
+  .group-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 0;
+    color: var(--green-dark);
+    font: 700 1.125rem/1.3 var(--font-heading);
+  }
+  .subgroup-row .group-title {
+    font-size: 1rem;
+  }
+  .group-count {
+    color: var(--muted);
+    font: 400 0.8125rem/1.3 var(--font-body);
+  }
   .ingredient-row {
     cursor: pointer;
   }
@@ -237,7 +301,6 @@
     background: #fff;
     font-weight: 400;
   }
-  /* Long plant-incorporated-protectant names: two lines, the full name in the title. */
   .row-name {
     display: -webkit-box;
     min-height: 0;
@@ -259,7 +322,8 @@
     background: none;
     text-decoration-color: currentColor;
   }
-  .ingredient-list .col-purpose {
+  .ingredient-list .col-purpose,
+  .ingredient-list .col-type {
     overflow-wrap: normal;
     word-break: normal;
   }
@@ -304,6 +368,16 @@
     }
     .ingredient-list thead {
       display: none;
+    }
+    .ingredient-list .group-row td {
+      margin: 16px 0 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .ingredient-list .subgroup-row td {
+      margin-top: 8px;
+      padding-left: 0;
     }
     .ingredient-list .ingredient-row {
       display: grid;

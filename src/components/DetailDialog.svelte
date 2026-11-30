@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { getApp } from '../lib/context';
   import { fmt } from '../lib/format';
+  import { shortIngredientName } from '../lib/ingredient-names';
   import { ref } from '../lib/product-facts';
   import IngredientDetail from './IngredientDetail.svelte';
   import ProductDetail from './ProductDetail.svelte';
@@ -49,7 +50,7 @@
           fmt(product.source_snapshot_date) +
           '. Follow the current product label.',
       };
-    else if (ingredient) shown = { title: ingredient.name, note: '' };
+    else if (ingredient) shown = { title: shortIngredientName(ingredient.name), note: '' };
     else return;
     if (!dialog.open) dialog.showModal();
     void tick().then(() => {

@@ -173,6 +173,16 @@ test.describe('axe: Ingredient guide states', () => {
     await expectNoViolations(page);
   });
 
+  test('grouped by type: cards, then the List', async ({ page }) => {
+    test.slow();
+    await page.goto('./?tab=ingredients&ing-group=type');
+    await expect(page.locator('h3.group-heading')).toHaveCount(4);
+    await expectNoViolations(page);
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.ingredient-list h3.group-title')).toHaveCount(4);
+    await expectNoViolations(page);
+  });
+
   test('no matches', async ({ page }) => {
     await page.locator('#ingredient-search').fill('zzzz');
     await expect(page.locator('#ingredients .empty')).toBeVisible();
@@ -205,6 +215,7 @@ test.describe('axe: phone layout', () => {
   });
 
   test('Ingredient guide with its filters shown, List view', async ({ page }) => {
+    test.slow(); // two scans of ~190 ingredients
     await showTab(page, 'ingredients');
     await page.locator('#ingredient-filters-toggle').click();
     await expect(page.locator('#ig-purpose')).toBeVisible();

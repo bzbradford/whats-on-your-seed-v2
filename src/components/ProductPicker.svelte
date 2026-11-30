@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { MAX_COMPARE, pickerMatches, pickerStatus } from '../lib/compare';
   import { getApp } from '../lib/context';
+  import { shortIngredientName } from '../lib/ingredient-names';
   import { moveIndex, type MoveKey } from '../lib/multi-select';
   import type { Product } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -155,7 +156,7 @@
                 : ''}
             </span>
             {#if p.ingredients.length}<span class="picker-ai">
-                {p.ingredients.map((a) => a.name).join(', ')}
+                {p.ingredients.map((a) => shortIngredientName(a.name)).join(', ')}
               </span>{/if}
           </li>
         {/each}

@@ -434,17 +434,18 @@ describe('Ingredient guide parameters', () => {
         purpose: ['Fungicide'],
         frac: ['11', '3'],
         chemistry: [sdhi],
+        type: ['Microbial'],
         sites: [SOY],
-        technology: ['Microbial'],
         review: ['awaiting'],
         sort: 'products',
+        group: 'type',
       },
       'list',
     );
     expect(ser({ tab: 'ingredients', ingredients })).toBe(
       'tab=ingredients&ing-q=bacillus&ing-purpose=fungicide&ing-frac=3,11' +
-        '&ing-chem=sdhi-fungicides&ing-crop=soybeans&ing-tech=microbial' +
-        '&ing-review=awaiting&ing-sort=products&ing-view=list',
+        '&ing-chem=sdhi-fungicides&ing-type=microbial&ing-crop=soybeans' +
+        '&ing-review=awaiting&ing-sort=products&ing-group=type&ing-view=list',
     );
     expect(ser({ tab: 'products', ingredients })).toBe('');
     expect(ser({ tab: 'ingredients', ingredients: ing() })).toBe('tab=ingredients');
@@ -470,9 +471,26 @@ describe('Ingredient guide parameters', () => {
       view: 'list',
     });
     expect(parsed.products).toBeUndefined();
-    expect(parse('?tab=ingredients&ing-sort=zzz').ingredients).toEqual({
+    expect(parse('?tab=ingredients&ing-sort=zzz&ing-group=zzz').ingredients).toEqual({
       filters: emptyIngredientFilters(),
     });
+    expect(parse('?tab=ingredients&ing-group=MOA').ingredients?.filters.group).toBe('moa');
+  });
+
+  it('old ing-tech links read as ingredient types', () => {
+    const read = (q: string) => parse('?tab=ingredients&' + q).ingredients?.filters.type;
+    expect(read('ing-tech=microbial')).toEqual(['Microbial']);
+    expect(read('ing-tech=plant-incorp-protectant,conventional-chemical')).toEqual([
+      'Conventional chemical',
+      'Plant-incorporated protectant',
+    ]);
+    expect(read('ing-tech=antimicrobial')).toEqual(['Conventional chemical']);
+    // ing-type wins; the old parameter isn't written back.
+    expect(read('ing-type=biochemical&ing-tech=microbial')).toEqual(['Biochemical']);
+    const parsed = parse('?tab=ingredients&ing-tech=microbial').ingredients!;
+    expect(ser({ tab: 'ingredients', ingredients: parsed as never })).toBe(
+      'tab=ingredients&ing-type=microbial',
+    );
   });
 
   it("other tabs' links leave the guide alone; Explore's params stay Explore's", () => {

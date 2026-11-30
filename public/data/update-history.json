@@ -2,6 +2,927 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-11-30T22:53:06.968131+00:00",
+      "published_at": "2026-11-30T22:54:30.157674+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "derived_fields",
+        "ingredient_reference",
+        "ingredient_types"
+      ],
+      "message": "Reference or scope changes published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 178,
+        "removed": 0
+      },
+      "records": [
+        {
+          "registration_number": "51517-3-11600",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-11773",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-15826",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-18155",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-18179",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-18182",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-22066",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-22614",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-23698",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-24915",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-29964",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-31215",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-31413",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-46608",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-4904",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-534",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-56900",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-56945",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-57754",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-61209",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-69229",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-69575",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71341",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71431",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71432",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71433",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71434",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71435",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71436",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71448",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71450",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71451",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71452",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71453",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71455",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71456",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71457",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71458",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71459",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71460",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71461",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71463",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71464",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71465",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71466",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71468",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71482",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71485",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71486",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71487",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71488",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71489",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71490",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71507",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71510",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71511",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71515",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71516",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71519",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71529",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71530",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71531",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71540",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71542",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71552",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71574",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71577",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71608",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71659",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71672",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71678",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71690",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71724",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71736",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71738",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71740",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71742",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71767",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-71895",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72133",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72153",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72164",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72180",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72212",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72218",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72249",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72252",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72256",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72258",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72259",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72260",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72266",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72267",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72277",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72280",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72281",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72282",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72286",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72288",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        },
+        {
+          "registration_number": "524-489-72291",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "pesticide_type",
+            "pesticide_type_raw"
+          ]
+        }
+      ],
+      "records_omitted": 78
+    },
+    {
       "checked_at": "2026-11-30T18:15:18.023650+00:00",
       "published_at": "2026-11-30T18:16:54.491814+00:00",
       "outcome": "reference_updated",
