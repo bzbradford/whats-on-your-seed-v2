@@ -363,7 +363,9 @@ export interface CategoryOptions {
 /** Select options derived from the catalog (default string sort, as legacy). */
 export function categoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
-  const uniq = (values: string[]) => [...new Set(values)].sort();
+  // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
+  const uniq = (values: string[]) =>
+    [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
   return {
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),

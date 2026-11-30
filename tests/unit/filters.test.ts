@@ -120,6 +120,17 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     expect(run({ quality: 'base-linked' })).toHaveLength(185);
   });
 
+  it('lists options alphabetically regardless of case', () => {
+    const c = fixtureCatalog();
+    c.products = c.products.slice(0, 2);
+    c.products[0].registrant = 'AMVAC Chemical Corporation';
+    c.products[1].registrant = 'Aceto Life Sciences';
+    expect(categoryOptions(c).manufacturer).toEqual([
+      'Aceto Life Sciences',
+      'AMVAC Chemical Corporation',
+    ]);
+  });
+
   it('filters to one active ingredient, by name in any case', () => {
     const withThiram = (p: Product) => p.ingredients.some((a) => a.name.toLowerCase() === 'thiram');
     expect(run({ ingredient: 'THIRAM' })).toHaveLength(count(withThiram));
