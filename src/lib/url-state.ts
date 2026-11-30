@@ -11,14 +11,16 @@
 //   Products tab only (other tabs don't carry them, so their links stay short):
 //   q=thiram+metalaxyl      search
 //   ai=thiamethoxam         products with this active ingredient (name, slugged)
-//   crop=soybeans,corn      seed-treatment sites (short site name, slugged; comma list,
-//                           a repeated `crop=` is accepted too)
-//   purpose=fungicide       purpose
+//
+//   The list filters take one value or a comma list (any of them matches; a repeated
+//   parameter is accepted too, as are the single-value links written before 4c):
+//   crop=soybeans,corn      seed-treatment sites (short site name, slugged)
+//   purpose=fungicide,insecticide   purposes
 //   technology=microbial    technology (pesticide type)
-//   manufacturer=bayer-cropscience-lp   registrant
+//   manufacturer=bayer-cropscience-lp,syngenta-crop-protection-llc   registrants
 //   quality=verified        verified | base-linked | needs-review
-//   frac=4  irac=4a         FRAC / IRAC group codes
-//   signal=caution          danger | warning | caution | none | not-supplied
+//   frac=3,11  irac=4a      FRAC / IRAC group codes
+//   signal=danger,warning   danger | warning | caution | none | not-supplied
 //   rup=yes                 yes | no | unknown
 //   from=2020-01-01         status date from
 //   to=2025-12-31           status date to; omitted when it is the catalog's default end
@@ -32,17 +34,20 @@
 //
 // Category values are written as slugs ("Fungicide And Nematicide" ->
 // fungicide-and-nematicide) when the slug is unique among the options, else verbatim.
-// Parsing accepts the exact value, any letter case, or the slug. Every value is checked
+// Parsing accepts the exact value, any letter case, or the slug. A verbatim value may
+// contain commas ("Albaugh, Llc."): list items are read as the longest run of
+// comma-separated pieces that names an option. Values come back in option order. Every value is checked
 // against the catalog and the option lists: anything unknown is dropped, never thrown.
 // Parameters this module doesn't own (`embed`, analytics tags, ...) are kept verbatim.
 
 import {
   categoryOptions,
   defaultEnd,
+  filterOptions,
+  LIST_FILTERS,
   SORTS,
   type Filters,
-  type QualityFilter,
-  type RupFilter,
+  type ListFilter,
   type SortKey,
 } from './filters';
 import { norm, shortSite } from './format';
@@ -110,10 +115,47 @@ const PRODUCTS_PARAMS = [
 /** Every parameter this module reads or writes. */
 export const PARAMS = ['tab', 'product', 'ingredient', ...PRODUCTS_PARAMS, 'compare'] as const;
 
-const QUALITY: readonly QualityFilter[] = ['verified', 'base-linked', 'needs-review'];
-const RUP: readonly RupFilter[] = ['yes', 'no', 'unknown'];
-const SIGNALS = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'];
 const NO_END = 'none';
+
+/** The URL parameter of each list filter. */
+const LIST_PARAM: Record<ListFilter, string> = {
+  sites: 'crop',
+  purpose: 'purpose',
+  technology: 'technology',
+  manufacturer: 'manufacturer',
+  quality: 'quality',
+  frac: 'frac',
+  irac: 'irac',
+  signal: 'signal',
+  rup: 'rup',
+};
+
+/** How a list filter's options are slugged (sites by their short name). */
+const listLabel = (field: ListFilter) => (field === 'sites' ? shortSite : (o: string) => o);
+
+/**
+ * The options a comma list names, in option order. Each item is the longest run of
+ * pieces that names an option, so verbatim values with commas survive.
+ */
+function readList(
+  pieces: string[],
+  options: readonly string[],
+  label?: (o: string) => string,
+): string[] {
+  const found = new Set<string>();
+  for (let i = 0; i < pieces.length;) {
+    let matched = 0;
+    for (let j = pieces.length; j > i && !matched; j--) {
+      const option = readOption(pieces.slice(i, j).join(',').trim(), options, label);
+      if (option !== undefined) {
+        found.add(option);
+        matched = j - i;
+      }
+    }
+    i += matched || 1;
+  }
+  return options.filter((o) => found.has(o));
+}
 
 /** Lowercase ASCII words joined by hyphens: "Corn (field)" -> "corn-field". */
 export function slug(value: string): string {
@@ -175,6 +217,11 @@ function list(params: URLSearchParams, key: string): string[] {
     .filter(Boolean);
 }
 
+/** A parameter's comma-separated pieces, untrimmed (a value may hold ", "). */
+function pieces(params: URLSearchParams, key: string): string[] {
+  return params.getAll(key).flatMap((v) => v.split(','));
+}
+
 /** Query-string encoding that keeps commas, slashes, colons and spaces (+) readable. */
 function encode(value: string): string {
   return encodeURIComponent(value)
@@ -193,29 +240,24 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab !== 'products') add('tab', state.tab);
   if (state.tab === 'products') {
     const f = state.filters;
-    const options = categoryOptions(catalog);
-    const sites = catalog.scope?.sites ?? [];
+    const options = filterOptions(categoryOptions(catalog));
     add('q', f.query.trim());
     if (f.ingredient) {
       const ingredients = ingredientOptions(catalog);
       const name = ingredients.get(norm(f.ingredient));
       if (name) add('ai', writeOption(name, [...ingredients.values()]));
     }
-    add(
-      'crop',
-      f.sites
-        .filter((s) => sites.includes(s))
-        .map((s) => writeOption(s, sites, shortSite))
-        .join(','),
-    );
-    add('purpose', f.purpose && writeOption(f.purpose, options.purpose));
-    add('technology', f.technology && writeOption(f.technology, options.technology));
-    add('manufacturer', f.manufacturer && writeOption(f.manufacturer, options.manufacturer));
-    add('quality', f.quality);
-    add('frac', f.frac && writeOption(f.frac, options.frac));
-    add('irac', f.irac && writeOption(f.irac, options.irac));
-    add('signal', f.signal && writeOption(f.signal, SIGNALS));
-    add('rup', f.rup);
+    for (const field of LIST_FILTERS) {
+      const opts = options[field];
+      const chosen: readonly string[] = f[field];
+      add(
+        LIST_PARAM[field],
+        opts
+          .filter((o) => chosen.includes(o))
+          .map((o) => writeOption(o, opts, listLabel(field)))
+          .join(','),
+      );
+    }
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
     if (f.sort !== 'name') add('sort', f.sort);
@@ -254,29 +296,24 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
   const parsed: ParsedUrl = { tab, dialog };
 
   if (tab === 'products' || PRODUCTS_PARAMS.some((k) => params.has(k))) {
-    const options = categoryOptions(catalog);
-    const sites = catalog.scope?.sites ?? [];
-    const pick = (key: string, opts: readonly string[]) => readOption(get(key), opts) ?? '';
-    const wantedSites = new Set(
-      list(params, 'crop')
-        .map((v) => readOption(v, sites, shortSite))
-        .filter((v): v is string => Boolean(v)),
-    );
+    const options = filterOptions(categoryOptions(catalog));
+    const pick = <F extends ListFilter>(field: F) =>
+      readList(pieces(params, LIST_PARAM[field]), options[field], listLabel(field)) as Filters[F];
     const from = get('from');
     const to = get('to');
     const filters: Filters = {
       query: params.get('q')?.slice(0, 200) ?? '',
       ingredient: readOption(get('ai'), [...ingredientOptions(catalog).values()]) ?? '',
-      // Catalog order, as the checkbox list builds it.
-      sites: sites.filter((s) => wantedSites.has(s)),
-      purpose: pick('purpose', options.purpose),
-      technology: pick('technology', options.technology),
-      manufacturer: pick('manufacturer', options.manufacturer),
-      quality: pick('quality', QUALITY) as QualityFilter,
-      frac: pick('frac', options.frac),
-      irac: pick('irac', options.irac),
-      signal: pick('signal', SIGNALS),
-      rup: pick('rup', RUP) as RupFilter,
+      // Option order (sites: catalog order), as the lists show them.
+      sites: pick('sites'),
+      purpose: pick('purpose'),
+      technology: pick('technology'),
+      manufacturer: pick('manufacturer'),
+      quality: pick('quality'),
+      frac: pick('frac'),
+      irac: pick('irac'),
+      signal: pick('signal'),
+      rup: pick('rup'),
       start: isDate(from) ? from : '',
       end: isDate(to) ? to : to.toLowerCase() === NO_END ? '' : defaultEnd(catalog),
       sort: (readOption(get('sort'), Object.keys(SORTS)) as SortKey | undefined) ?? 'name',

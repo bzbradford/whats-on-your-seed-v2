@@ -17,7 +17,6 @@
     appliedFilters,
     clearChip,
     defaultEnd,
-    siteSummary,
     type AppliedChip,
     type Facet,
   } from '../lib/filters';
@@ -260,7 +259,9 @@
           <span id="crop-label">Crop / EPA site</span>
           <details class="site-picker">
             <summary id="site-summary" aria-describedby="crop-label">
-              {siteSummary(app.filters.sites)}
+              {app.filters.sites.length
+                ? `${app.filters.sites.length} site${app.filters.sites.length === 1 ? '' : 's'} selected`
+                : 'All 14 seed-treatment sites'}
             </summary>
             <div class="site-options" id="site-options" role="group" aria-labelledby="crop-label">
               {#each app.catalog.scope.sites as site (site)}
@@ -286,14 +287,18 @@
           label="EPA product purpose"
           allLabel="All purposes"
           options={opts(ready ? app.options.purpose : [], 'purpose')}
-          bind:value={app.filters.purpose}
+          bind:value={
+            () => app.filters.purpose[0] ?? '', (v) => (app.filters.purpose = v ? [v] : [])
+          }
         />
         <FilterSelect
           id="technology"
           label="Technology type"
           allLabel="All technologies"
           options={opts(app.options.technology, 'technology')}
-          bind:value={app.filters.technology}
+          bind:value={
+            () => app.filters.technology[0] ?? '', (v) => (app.filters.technology = v ? [v] : [])
+          }
         />
       </fieldset>
       <Accordion.Root type="multiple" class="filter-accordion">
@@ -309,28 +314,30 @@
               label="FRAC fungicide group"
               allLabel="All FRAC groups"
               options={opts(app.options.frac, 'frac')}
-              bind:value={app.filters.frac}
+              bind:value={() => app.filters.frac[0] ?? '', (v) => (app.filters.frac = v ? [v] : [])}
             />
             <FilterSelect
               id="irac"
               label="IRAC insecticide group"
               allLabel="All IRAC groups"
               options={opts(app.options.irac, 'irac')}
-              bind:value={app.filters.irac}
+              bind:value={() => app.filters.irac[0] ?? '', (v) => (app.filters.irac = v ? [v] : [])}
             />
             <FilterSelect
               id="signal"
               label="EPA signal word"
               allLabel="All signal words"
               options={counted(SIGNAL_OPTIONS, 'signal')}
-              bind:value={app.filters.signal}
+              bind:value={
+                () => app.filters.signal[0] ?? '', (v) => (app.filters.signal = v ? [v] : [])
+              }
             />
             <FilterSelect
               id="rup"
               label="EPA restricted-use flag"
               allLabel="All flags"
               options={counted(RUP_OPTIONS, 'rup')}
-              bind:value={app.filters.rup}
+              bind:value={() => app.filters.rup[0] ?? '', (v) => (app.filters.rup = v ? [v] : [])}
             />
           </Accordion.Content>
         </Accordion.Item>
@@ -346,14 +353,19 @@
               label="Registrant / manufacturer"
               allLabel="All companies"
               options={opts(app.options.manufacturer, 'manufacturer')}
-              bind:value={app.filters.manufacturer}
+              bind:value={
+                () => app.filters.manufacturer[0] ?? '',
+                (v) => (app.filters.manufacturer = v ? [v] : [])
+              }
             />
             <FilterSelect
               id="quality"
               label="Ingredient data"
               allLabel="All records"
               options={counted(QUALITY_OPTIONS, 'quality')}
-              bind:value={app.filters.quality}
+              bind:value={
+                () => app.filters.quality[0] ?? '', (v) => (app.filters.quality = v ? [v] : [])
+              }
             />
           </Accordion.Content>
         </Accordion.Item>
@@ -453,7 +465,7 @@
       </div>
       <div id="applied" class="applied" role="group" aria-label="Applied product filters">
         {#if ready && !app.result.invalidDates}
-          {#each chips as chip, i (chip.label)}<button
+          {#each chips as chip, i (JSON.stringify(chip.key))}<button
               type="button"
               class="chip removable"
               aria-label="Remove filter: {chip.label}"
