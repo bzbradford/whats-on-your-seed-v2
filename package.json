@@ -18,6 +18,7 @@
     "verify": "pnpm lint && pnpm check && pnpm test && pnpm build && pnpm build:standalone"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",

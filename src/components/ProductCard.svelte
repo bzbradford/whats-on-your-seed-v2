@@ -79,10 +79,11 @@
             class="more-ingredients"
             aria-haspopup="dialog"
             data-detail={p.id}
-            aria-label="All {p.ingredients.length} ingredients of {p.name}"
             onclick={() => app.openDialog({ kind: 'product', id: p.id })}
           >
-            +{p.ingredients.length - shown} more
+            +{p.ingredients.length - shown} more<span class="sr-only">
+              ingredients of {p.name} (all {p.ingredients.length})
+            </span>
           </button>{/if}
       </div>
     </div>

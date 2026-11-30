@@ -66,6 +66,17 @@ describe('labelAccess (ported from legacy logic_test)', () => {
   it('names the product in the accessible label', () => {
     expect(labelActionText(labelProduct).ariaLabel).toContain(labelProduct.registration_number);
   });
+
+  it('starts the accessible name with the visible text, also in the compact List form', () => {
+    for (const p of [labelProduct, { ...labelProduct, safety: {} }])
+      for (const compact of [false, true]) {
+        const a = labelActionText(p, labelAccess(p), compact);
+        expect(a.ariaLabel.startsWith(a.title + ' for ')).toBe(true);
+      }
+    expect(labelActionText(labelProduct, labelAccess(labelProduct), true).title).toBe(
+      'EPA label (PDF)',
+    );
+  });
 });
 
 describe('workbookLabelFile (safety panel link)', () => {

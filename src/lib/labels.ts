@@ -90,9 +90,19 @@ export function labelAccess(p: Product): LabelAccess {
   return { pdf, date, supplemental, lookup, distributor, note };
 }
 
-/** Visible text and accessible name for a product's label link. */
-export function labelActionText(p: Product, access: LabelAccess = labelAccess(p)) {
-  const title = access.pdf ? 'EPA-accepted label (PDF)' : 'Find product label';
+/**
+ * Visible text and accessible name for a product's label link. `compact` is the List
+ * view's shorter text. The accessible name starts with the visible text (WCAG 2.5.3, so
+ * speech users can say what they see) and adds the product and registration.
+ */
+export function labelActionText(p: Product, access: LabelAccess = labelAccess(p), compact = false) {
+  const title = access.pdf
+    ? compact
+      ? 'EPA label (PDF)'
+      : 'EPA-accepted label (PDF)'
+    : compact
+      ? 'Find label'
+      : 'Find product label';
   return {
     title,
     href: access.pdf || access.lookup,
