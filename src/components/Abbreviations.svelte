@@ -1,233 +1,112 @@
 <script lang="ts">
-  // Brought forward from the master-era UI (legacy #seed-abbreviations), restyled as an
-  // Oct 19 treatment-guide panel.
+  import { untrack } from 'svelte';
+  import { getApp } from '../lib/context';
+  import { count } from '../lib/format';
+  import {
+    GLOSSARY,
+    GLOSSARY_SIZE,
+    filterGlossary,
+    listSeparator,
+    type GlossaryTerm,
+  } from '../lib/glossary';
+  import { codesForAbbreviation, type ExploreLink, type MoaRow } from '../lib/guide';
+  import ExploreTag from './ExploreTag.svelte';
+
+  // Brought forward from the master-era UI (legacy #seed-abbreviations), as a Treatment
+  // guide section with a filter box. Terms naming a FRAC group (DMI, MBC, QoI, SDHI) and
+  // RUP link to their products in Explore.
+  let { frac, rupCount }: { frac: readonly MoaRow[]; rupCount: number } = $props();
+
+  const app = getApp();
+  let query = $state('');
+  const groups = $derived(filterGlossary(GLOSSARY, query));
+  const shown = $derived(groups.reduce((n, g) => n + g.terms.length, 0));
+  const countText = $derived(
+    query.trim() ? `${shown} of ${count(GLOSSARY_SIZE, 'term')}` : count(GLOSSARY_SIZE, 'term'),
+  );
+
+  $effect(() => {
+    if (!query.trim()) return;
+    const message = shown
+      ? `${countText} shown.`
+      : 'No terms match. Try a shorter search or clear the filter.';
+    untrack(() => app.announcer.announce(message));
+  });
+
+  function links(t: GlossaryTerm): ExploreLink[] {
+    if (t.term === 'RUP')
+      return [{ label: 'Restricted-use flag: Yes', patch: { rup: ['yes'] }, count: rupCount }];
+    return codesForAbbreviation(frac, t.term).map((code) => ({
+      label: `FRAC ${code}`,
+      patch: { frac: [code] },
+      count: frac.find((r) => r.code === code)?.count ?? 0,
+    }));
+  }
 </script>
 
-<article class="panel full abbreviations" id="abbreviations">
-  <h3>Abbreviations &amp; terms</h3>
+<section
+  class="panel doc-section abbreviations"
+  id="guide-terms"
+  aria-labelledby="guide-terms-title"
+>
+  <h3 id="guide-terms-title">Abbreviations &amp; terms</h3>
   <p>
     Full names and plain-language explanations for abbreviations used in product information,
     treatment guidance, and source references.
   </p>
-  <h4>Ingredients &amp; resistance</h4>
-  <dl class="abbreviation-list">
-    <div>
-      <dt>AI / a.i.</dt>
-      <dd>
-        <strong>Active ingredient.</strong> The component responsible for a pesticide’s intended pest-control
-        effect.
-      </dd>
+  <div class="term-search">
+    <label for="term-search">Filter abbreviations and terms</label>
+    <div class="term-search-row">
+      <input
+        id="term-search"
+        type="search"
+        placeholder="e.g. RUP, label, fungicide"
+        autocomplete="off"
+        aria-describedby="term-count"
+        bind:value={query}
+      />
+      <span id="term-count" class="term-count">{countText}</span>
     </div>
-    <div>
-      <dt>DMI</dt>
-      <dd>
-        <strong>Demethylation inhibitor.</strong> A fungicide group that disrupts sterol production in
-        fungi; FRAC group 3.
-      </dd>
-    </div>
-    <div>
-      <dt>FRAC</dt>
-      <dd>
-        <strong>Fungicide Resistance Action Committee.</strong> The organization behind the fungicide
-        resistance-group codes shown in this tool.
-      </dd>
-    </div>
-    <div>
-      <dt>IRAC</dt>
-      <dd>
-        <strong>Insecticide Resistance Action Committee.</strong> The organization behind the insecticide
-        mode-of-action codes shown in this tool.
-      </dd>
-    </div>
-    <div>
-      <dt>MBC</dt>
-      <dd>
-        <strong>Methyl benzimidazole carbamate.</strong> A fungicide group that interferes with fungal
-        cell division; FRAC group 1.
-      </dd>
-    </div>
-    <div>
-      <dt>MOA / MoA</dt>
-      <dd>
-        <strong>Mode of action.</strong> How a pesticide affects a biological process in its target organism.
-      </dd>
-    </div>
-    <div>
-      <dt>QoI</dt>
-      <dd>
-        <strong>Quinone outside inhibitor.</strong> A fungicide group that interrupts fungal respiration.
-        The ingredient guide identifies the applicable FRAC code.
-      </dd>
-    </div>
-    <div>
-      <dt>SDHI</dt>
-      <dd>
-        <strong>Succinate dehydrogenase inhibitor.</strong> A fungicide group that interrupts fungal respiration;
-        FRAC group 7.
-      </dd>
-    </div>
-  </dl>
-  <p class="small">
-    FRAC and IRAC use separate classification systems. Their codes describe resistance groups, not
-    ratings of safety or effectiveness. References: <a
-      href="https://www.frac.info/media/bfjnhtl5/frac-code-list-2026.pdf"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      FRAC code list (PDF, new tab)
-    </a>
-    and
-    <a href="https://irac-online.org/mode-of-action/" target="_blank" rel="noopener noreferrer">
-      IRAC classification (new tab)
-    </a>.
-  </p>
-  <h4>Safety &amp; handling</h4>
-  <dl class="abbreviation-list">
-    <div>
-      <dt>BMP / BMPs</dt>
-      <dd>
-        <strong>Best management practice(s).</strong> Practices intended to improve handling and reduce
-        unintended impacts.
-      </dd>
-    </div>
-    <div>
-      <dt>IPM</dt>
-      <dd>
-        <strong>Integrated pest management.</strong> An approach combining pest identification, monitoring,
-        prevention, and appropriate control methods.
-      </dd>
-    </div>
-    <div>
-      <dt>PPE</dt>
-      <dd>
-        <strong>Personal protective equipment.</strong> Protective clothing and equipment; use the current
-        label to identify what is required.
-      </dd>
-    </div>
-    <div>
-      <dt>RUP</dt>
-      <dd>
-        <strong>Restricted-use pesticide.</strong> Refers to restricted-use classification. The tool displays
-        the EPA export’s reported flag; check the current label for requirements.
-      </dd>
-    </div>
-    <div>
-      <dt>SDS</dt>
-      <dd>
-        <strong>Safety data sheet.</strong> A document describing chemical hazards and protective measures.
-        Read it alongside the pesticide label.
-      </dd>
-    </div>
-  </dl>
-  <p class="small">
-    References: <a
-      href="https://www.epa.gov/safepestcontrol/integrated-pest-management-ipm-principles"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      EPA’s IPM principles (new tab)
-    </a>,
-    <a
-      href="https://www.epa.gov/pesticide-labels/bilingual-labeling-questions-answers"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      EPA labeling terminology (new tab)
-    </a>, and
-    <a
-      href="https://www.osha.gov/Publications/OSHA3514.html"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      OSHA’s safety data sheet guide (new tab)
-    </a>.
-  </p>
-  <h4>Organizations &amp; data sources</h4>
-  <dl class="abbreviation-list">
-    <div>
-      <dt>APPRIL</dt>
-      <dd>
-        <strong>Active Pesticide Product Registration Informational Listing.</strong> The EPA database
-        whose Excel export supplies this catalog’s product records.
-      </dd>
-    </div>
-    <div>
-      <dt>CDMS</dt>
-      <dd>
-        <strong>Crop Data Management Systems.</strong> A provider of agricultural product information;
-        saved references are identified separately from EPA records.
-      </dd>
-    </div>
-    <div>
-      <dt>CPN</dt>
-      <dd>
-        <strong>Crop Protection Network.</strong> The agricultural education network associated with this
-        tool.
-      </dd>
-    </div>
-    <div>
-      <dt>DP</dt>
-      <dd>
-        <strong>Distributor product.</strong> An EPA registration-type code in the source export. Keep
-        the full distributor registration number when identifying a product.
-      </dd>
-    </div>
-    <div>
-      <dt>EPA</dt>
-      <dd>
-        <strong>U.S. Environmental Protection Agency.</strong> The federal agency that supplies the registration
-        data used here.
-      </dd>
-    </div>
-    <div>
-      <dt>PPLS</dt>
-      <dd>
-        <strong>Pesticide Product Label System.</strong> EPA’s searchable collection of pesticide product
-        labels.
-      </dd>
-    </div>
-    <div>
-      <dt>Sec3</dt>
-      <dd>
-        <strong>Section 3 product.</strong> EPA’s registration-type code for a product registered under
-        section 3 of the Federal Insecticide, Fungicide, and Rodenticide Act.
-      </dd>
-    </div>
-  </dl>
-  <p class="small">
-    Reference: <a
-      href="https://www.epa.gov/ingredients-used-pesticide-products/how-search-information-about-pesticide-ingredients-and-labels"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      EPA database names and registration codes (new tab)
-    </a>.
-  </p>
-  <h4>Downloads &amp; citations</h4>
-  <dl class="abbreviation-list">
-    <div>
-      <dt>CSV</dt>
-      <dd>
-        <strong>Comma-separated values.</strong> A data file that can be opened in Excel or other spreadsheet
-        software.
-      </dd>
-    </div>
-    <div>
-      <dt>DOI</dt>
-      <dd>
-        <strong>Digital object identifier.</strong> A persistent identifier used to find and cite a publication,
-        when one has been assigned.
-      </dd>
-    </div>
-    <div>
-      <dt>PDF</dt>
-      <dd>
-        <strong>Portable Document Format.</strong> A document format used for product labels and printable
-        references.
-      </dd>
-    </div>
-  </dl>
-</article>
+  </div>
+  {#each groups as g (g.id)}
+    <h4 id={g.id}>{g.title}</h4>
+    <dl class="abbreviation-list">
+      {#each g.terms as t (t.term)}
+        {@const ls = links(t)}
+        <div>
+          <dt>{t.term}</dt>
+          <dd>
+            <strong>{t.name}</strong>
+            {t.text}
+            {#if ls.length}<span class="term-links">
+                {#each ls as l (l.label)}<ExploreTag
+                    label={l.label}
+                    patch={l.patch}
+                    count={l.count}
+                    class={t.term === 'RUP' ? 'safety-badge warning' : ''}
+                  />{/each}
+              </span>{/if}
+          </dd>
+        </div>
+      {/each}
+    </dl>
+    {#if g.note || g.references.length}
+      <p class="small">
+        {#if g.note}{`${g.note} `}{/if}{#if g.references.length}{g.references.length > 1
+            ? 'References'
+            : 'Reference'}: {#each g.references as r, i (r.url)}{listSeparator(
+              i,
+              g.references.length,
+            )}<a href={r.url} target="_blank" rel="noopener noreferrer">{r.text}</a>{/each}.{/if}
+      </p>
+    {/if}
+  {:else}
+    <p class="empty-terms">
+      No terms match “{query.trim()}”.
+      <button type="button" class="quiet small" onclick={() => (query = '')}>Clear filter</button>
+    </p>
+  {/each}
+</section>
 
 <style>
   /* Term list: the abbreviation in the brand green, its meaning beside it. */
@@ -237,6 +116,37 @@
       700 1.125rem/1.3 var(--font-heading),
       sans-serif;
     color: var(--green-dark);
+  }
+  .term-search {
+    max-width: 34rem;
+    margin: 14px 0 4px;
+  }
+  .term-search label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .term-search-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .term-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid #cad6c9;
+    border-radius: 7px;
+    background: white;
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+  .term-count {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
   }
   .abbreviations .abbreviation-list {
     display: block;
@@ -261,10 +171,31 @@
     color: var(--ink);
     overflow-wrap: anywhere;
   }
+  .term-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .empty-terms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
   @media (max-width: 420px) {
     .abbreviation-list > div {
       grid-template-columns: minmax(0, 1fr);
       gap: 2px;
+    }
+    .term-search-row {
+      flex-wrap: wrap;
+    }
+  }
+  @media print {
+    .term-search {
+      display: none;
     }
   }
 </style>

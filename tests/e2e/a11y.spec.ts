@@ -207,3 +207,40 @@ test.describe('keyboard', () => {
     await expect(opener).toBeFocused();
   });
 });
+
+test.describe('axe: reading tabs', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('treatment guide with the glossary filtered, then empty', async ({ page }) => {
+    await showTab(page, 'guide');
+    await page.getByLabel('Filter abbreviations and terms').fill('label');
+    await expectNoViolations(page);
+    await page.getByLabel('Filter abbreviations and terms').fill('zzz');
+    await expect(page.locator('#guide-terms dt')).toHaveCount(0);
+    await expectNoViolations(page);
+  });
+
+  test('sources at phone width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await showTab(page, 'data');
+    await expectNoViolations(page);
+  });
+
+  test('the contents links and Explore tags are reachable by keyboard', async ({ page }) => {
+    await showTab(page, 'guide');
+    const first = page
+      .getByRole('navigation', { name: 'Treatment guide sections' })
+      .getByRole('link')
+      .first();
+    await first.focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'FRAC & IRAC groups' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#guide-frac')).toBeInViewport();
+    const tag = page.locator('#guide-frac .explore-tag').first();
+    await tag.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#count')).toBeFocused();
+  });
+});
