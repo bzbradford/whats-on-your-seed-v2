@@ -220,9 +220,14 @@ class ScheduledTests(unittest.TestCase):
 
     def test_name_cleaning_is_not_new_source_data(self):
         self.candidate = copy.deepcopy(self.catalog)
+        self.catalog['products'][0]['registrant'] = 'Not supplied'
+        self.out.write_text(json.dumps(self.catalog))
+        self.candidate = copy.deepcopy(self.catalog)
         for p in self.candidate['products']:
             p['name_raw'], p['registrant_raw'] = p['name'], p['registrant']
             p['name'], p['registrant'] = p['name'].upper(), p['registrant'].upper()
+        # A blank EPA registrant: published as "Not supplied" before cleaning, '' raw now.
+        self.candidate['products'][0]['registrant_raw'] = ''
         self.assertEqual(publication_reasons(self.catalog, self.candidate), ['name_cleaning'])
         status = self.run_candidate()
         self.assertEqual(status['outcome'], 'reference_updated')

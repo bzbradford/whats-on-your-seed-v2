@@ -23,6 +23,7 @@ import tempfile
 from types import SimpleNamespace
 
 from catalog import ROOT, atomic_write, now, product_facts, source_url
+from names import NOT_SUPPLIED
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 
@@ -69,8 +70,12 @@ DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
 
 
 def epa_name_values(p):
-    """The EPA spellings of a product's names (catalogs before cleaning stored them as is)."""
-    return (p.get('name_raw', p.get('name')), p.get('registrant_raw', p.get('registrant')))
+    """The EPA spellings of a product's names (catalogs before cleaning stored them as is,
+    with a blank registrant published as "Not supplied")."""
+    return (
+        p.get('name_raw', p.get('name')),
+        p.get('registrant_raw', p.get('registrant')) or NOT_SUPPLIED,
+    )
 
 
 def display_only(old, new, changes):
