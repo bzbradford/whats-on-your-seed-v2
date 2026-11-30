@@ -12,77 +12,123 @@
   );
 </script>
 
-<footer class="disclaimer">
-  {#if details}<p class="catalog-details" id="catalog-details">
-      <strong>{details.title}.</strong>
-      {details.message}
-    </p>{/if}
-  <p>
-    <strong>Educational reference only.</strong> Data may be incomplete, inaccurate, or out of date. Verify
-    the exact product, current label, federal and state registration, and applicable restrictions before
-    use. EPA ingredient percentages are not application rates; check the source concentration basis. Inclusion
-    is not an endorsement or an efficacy rating.
-  </p>
-  <section class="footer-section" aria-labelledby="label-links-title">
-    <h3 id="label-links-title">About label links</h3>
-    <p id="label-help" class="label-help">
-      <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration: EPA’s
-      acceptance letter first, then the EPA-accepted master label, which can differ from the label
-      on the container. <strong>Find product label</strong> opens EPA’s label search where there is
-      no direct file (distributor products: search the full EPA number, or ask the registrant for
-      the marketed label). Newer supplemental labeling is linked separately. Each product’s details
-      give its file date. PDFs need an internet connection. <strong>Label links (CSV)</strong> (in the
-      Download menu) saves the links for all matching products across every page.
-    </p>
-  </section>
-  <section id="tool-disclaimer" class="footer-section" aria-labelledby="tool-disclaimer-title">
-    <h3 id="tool-disclaimer-title">Draft disclaimer &amp; limitation of liability</h3>
-    <div class="guide-copy">
-      <p><strong>Proposed language — pending CPN legal review.</strong></p>
-      <p>
-        “What’s on Your Seed?” is an educational reference for identifying and comparing seed
-        treatment products. It is not legal advice, a product recommendation, or authorization to
-        purchase, sell, apply, plant, or otherwise use a pesticide or treated seed.
-      </p>
-      <p>
-        Information is compiled from external sources and may contain errors, omissions, or outdated
-        material. Registration status, labels, restrictions, product formulations, and availability
-        can change after a source is published or retrieved. Displayed dates describe the identified
-        records; they do not guarantee that every field is current. A missing record does not
-        establish that a product is prohibited, and a listed product does not establish that a
-        particular use is permitted. Third-party information and linked websites are outside CPN’s
-        control.
-      </p>
-      <p>
-        Before acting, users are responsible for independently confirming the exact product and full
-        EPA registration number, current labeling and seed-tag instructions, federal and state
-        registration status, and all applicable use restrictions and requirements with the
-        appropriate regulatory authority and product manufacturer. Always read and follow current
-        labeling. This tool does not replace those requirements or professional advice appropriate
-        to the situation.
-      </p>
-      <p>
-        To the fullest extent permitted by applicable law, the Crop Protection Network (CPN), its
-        participating institutions, contributors, and data managers provide this tool and its
-        information “as is” and “as available,” without express or implied warranties, including
-        warranties of accuracy, completeness, timeliness, merchantability, or fitness for a
-        particular purpose. To that same extent, they disclaim liability for losses, damages,
-        claims, or expenses arising from use of, inability to use, or reliance on the tool,
-        including errors, omissions, delayed updates, or inaccurate third-party information, and
-        resulting crop injury, reduced yield, or economic loss. Nothing in this notice excludes or
-        limits liability that cannot lawfully be excluded or limited.
-      </p>
-      <p>
-        Reference to a product, manufacturer, or service does not constitute endorsement. Inclusion
-        or omission is not a finding of safety, efficacy, suitability, or legal authorization.
-      </p>
+<!-- Full-width band below the page (like the hero above it); the text keeps a readable
+     measure in a grid: the notices side by side, the draft disclaimer in two columns. -->
+<footer class="disclaimer site-footer">
+  <div class="shell">
+    <div class="footer-top">
+      <section class="footer-section" aria-labelledby="about-data-title">
+        <h3 id="about-data-title">About this data</h3>
+        {#if details}<p class="catalog-details" id="catalog-details">
+            <strong>{details.title}.</strong>
+            {details.message}
+          </p>{/if}
+        <p>
+          <strong>Educational reference only.</strong> Data may be incomplete, inaccurate, or out of date.
+          Verify the exact product, current label, federal and state registration, and applicable restrictions
+          before use. EPA ingredient percentages are not application rates; check the source concentration
+          basis. Inclusion is not an endorsement or an efficacy rating.
+        </p>
+      </section>
+      <section class="footer-section" aria-labelledby="label-links-title">
+        <h3 id="label-links-title">About label links</h3>
+        <p id="label-help" class="label-help">
+          <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration:
+          EPA’s acceptance letter first, then the EPA-accepted master label, which can differ from
+          the label on the container. <strong>Find product label</strong> opens EPA’s label search
+          where there is no direct file (distributor products: search the full EPA number, or ask
+          the registrant for the marketed label). Newer supplemental labeling is linked separately.
+          Each product’s details give its file date. PDFs need an internet connection.
+          <strong>Label links (CSV)</strong> (in the Download menu) saves the links for all matching products
+          across every page.
+        </p>
+      </section>
     </div>
-  </section>
+    <section id="tool-disclaimer" class="footer-section" aria-labelledby="tool-disclaimer-title">
+      <h3 id="tool-disclaimer-title">Draft disclaimer &amp; limitation of liability</h3>
+      <div class="guide-copy">
+        <p><strong>Proposed language — pending CPN legal review.</strong></p>
+        <p>
+          “What’s on Your Seed?” is an educational reference for identifying and comparing seed
+          treatment products. It is not legal advice, a product recommendation, or authorization to
+          purchase, sell, apply, plant, or otherwise use a pesticide or treated seed.
+        </p>
+        <p>
+          Information is compiled from external sources and may contain errors, omissions, or
+          outdated material. Registration status, labels, restrictions, product formulations, and
+          availability can change after a source is published or retrieved. Displayed dates describe
+          the identified records; they do not guarantee that every field is current. A missing
+          record does not establish that a product is prohibited, and a listed product does not
+          establish that a particular use is permitted. Third-party information and linked websites
+          are outside CPN’s control.
+        </p>
+        <p>
+          Before acting, users are responsible for independently confirming the exact product and
+          full EPA registration number, current labeling and seed-tag instructions, federal and
+          state registration status, and all applicable use restrictions and requirements with the
+          appropriate regulatory authority and product manufacturer. Always read and follow current
+          labeling. This tool does not replace those requirements or professional advice appropriate
+          to the situation.
+        </p>
+        <p>
+          To the fullest extent permitted by applicable law, the Crop Protection Network (CPN), its
+          participating institutions, contributors, and data managers provide this tool and its
+          information “as is” and “as available,” without express or implied warranties, including
+          warranties of accuracy, completeness, timeliness, merchantability, or fitness for a
+          particular purpose. To that same extent, they disclaim liability for losses, damages,
+          claims, or expenses arising from use of, inability to use, or reliance on the tool,
+          including errors, omissions, delayed updates, or inaccurate third-party information, and
+          resulting crop injury, reduced yield, or economic loss. Nothing in this notice excludes or
+          limits liability that cannot lawfully be excluded or limited.
+        </p>
+        <p>
+          Reference to a product, manufacturer, or service does not constitute endorsement.
+          Inclusion or omission is not a finding of safety, efficacy, suitability, or legal
+          authorization.
+        </p>
+      </div>
+    </section>
+  </div>
 </footer>
 
 <style>
+  .site-footer {
+    max-width: none;
+    margin-top: 48px;
+    padding: 32px 0 calc(48px + var(--comparison-clearance, 0px));
+    background: var(--cream);
+    border-top: 1px solid #e2dfd2;
+  }
+  /* Phones: clear the pinned "Show filters" button. */
+  @media screen and (max-width: 700px) {
+    .site-footer {
+      padding-bottom: calc(96px + var(--comparison-clearance, 0px));
+    }
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 8px 48px;
+  }
   .footer-section {
-    margin-top: 20px;
+    max-width: 75ch;
+  }
+  .footer-top .footer-section > :global(:first-child) {
+    margin-top: 0;
+  }
+  #tool-disclaimer {
+    max-width: none;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e2dfd2;
+  }
+  /* The long legal text reads in two columns on wide screens. */
+  #tool-disclaimer :global(.guide-copy) {
+    columns: 2 22rem;
+    column-gap: 48px;
+  }
+  #tool-disclaimer :global(.guide-copy p) {
+    break-inside: avoid;
   }
   .footer-section h3 {
     margin: 0 0 6px;
@@ -96,6 +142,16 @@
   @media print {
     .disclaimer {
       display: block !important;
+      margin: 0;
+      padding: 12pt 0 0;
+      background: none;
+    }
+    #tool-disclaimer :global(.guide-copy) {
+      columns: auto;
+    }
+    /* Printing a product dialog prints the dialog only (legacy print CSS). */
+    :global(body:has(dialog[open])) .disclaimer {
+      display: none !important;
     }
   }
 </style>

@@ -179,8 +179,8 @@
   <IngredientsTab />
   <GuideTab />
   <DataTab />
-  <Disclaimer />
 </main>
+<Disclaimer />
 <CompareBar />
 <DetailDialog />
 <div class="toast" id="toast" aria-hidden="true" hidden={!app.toast.visible}>
