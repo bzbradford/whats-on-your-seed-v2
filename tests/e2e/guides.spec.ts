@@ -1,0 +1,179 @@
+// The reading tabs (Treatment guide, Sources & updates): table of contents and
+// `#section` links, links into Explore with counts, the glossary filter, the citation
+// copy button, and the phone layout.
+
+import { expect, test, type Page } from '@playwright/test';
+import { freezeClock, serveFixture } from './fixture';
+
+async function open(page: Page, url = './') {
+  await freezeClock(page);
+  await serveFixture(page);
+  await page.goto(url);
+  await page.locator('.product, .product-row').first().waitFor({ state: 'attached' });
+}
+
+const hash = (page: Page) => page.evaluate(() => location.hash);
+const search = (page: Page) => page.evaluate(() => location.search);
+
+/** The number at the end of a tag's text ("FRAC 4 · 52" → 52). */
+async function tagCount(tag: ReturnType<Page['locator']>) {
+  const text = (await tag.textContent()) ?? '';
+  return Number(/·\s*([\d,]+)\s*$/.exec(text)![1].replace(/,/g, ''));
+}
+
+/** Top of an element relative to the bottom of the (pinned) tab bar. */
+const belowTabs = (page: Page, selector: string) =>
+  page.evaluate((s) => {
+    const bar = document.querySelector('.tabs')!.getBoundingClientRect().bottom;
+    return document.querySelector(s)!.getBoundingClientRect().top - bar;
+  }, selector);
+
+test.describe('table of contents and section links', () => {
+  test('the guide lists its sections; a link scrolls below the tab bar and marks it', async ({
+    page,
+  }) => {
+    await open(page, './?tab=guide');
+    const toc = page.getByRole('navigation', { name: 'Treatment guide sections' });
+    await expect(toc.getByRole('link')).toHaveText([
+      'Treatment types',
+      'FRAC & IRAC groups',
+      'Signal words & warnings',
+      'Best management practices',
+      'Abbreviations & terms',
+      'References & review dates',
+    ]);
+    await toc.getByRole('link', { name: 'Best management practices' }).click();
+    await expect.poll(() => hash(page)).toBe('#guide-bmps');
+    await expect.poll(() => belowTabs(page, '#guide-bmps')).toBeGreaterThanOrEqual(0);
+    expect(await belowTabs(page, '#guide-bmps')).toBeLessThan(40);
+    await expect(toc.getByRole('link', { name: 'Best management practices' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+    // The contents stay in view beside the sections (desktop).
+    await expect(toc).toBeInViewport();
+    expect(await belowTabs(page, '#guide .doc-toc')).toBeGreaterThanOrEqual(0);
+  });
+
+  test('a link to a section opens its tab there; leaving the tab drops it', async ({ page }) => {
+    await open(page, './?tab=guide#guide-terms');
+    await expect(page.locator('#guide-terms')).toBeInViewport();
+    // Only the fragment: the section's tab opens.
+    await open(page, './#sources-cite');
+    await expect(page.locator('#tab-data')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#sources-cite')).toBeInViewport();
+    await page.locator('#tab-products').click();
+    await expect.poll(() => hash(page)).toBe('');
+    await expect.poll(() => search(page)).toBe('');
+  });
+
+  test('Sources links to the guide’s signal-word section', async ({ page }) => {
+    await open(page, './?tab=data');
+    await page.locator('#sources-signals a[href="#guide-signals"]').click();
+    await expect(page.locator('#tab-guide')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#guide-signals')).toBeInViewport();
+  });
+});
+
+test.describe('links into Explore', () => {
+  test('a FRAC group opens Explore with just that filter and the same count', async ({ page }) => {
+    await open(page, './?q=maxim&tab=guide');
+    const tag = page.locator('#guide-frac .explore-tag', { hasText: /^FRAC 4\b/ });
+    const n = await tagCount(tag);
+    expect(n).toBeGreaterThan(0);
+    await tag.click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#count')).toHaveText(`${n} products`);
+    await expect(page.locator('#count')).toBeFocused();
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(page.locator('#query')).toHaveValue('');
+  });
+
+  test('treatment types, signal words and the glossary link to their products', async ({
+    page,
+  }) => {
+    await open(page, './?tab=guide');
+    for (const [selector, text] of [
+      ['#guide-types', 'Fungicide'],
+      ['#guide-signals', 'DANGER'],
+      ['#guide-terms', 'FRAC 3'],
+    ] as const) {
+      await page.locator('#tab-guide').click();
+      const tag = page.locator(`${selector} .explore-tag`, { hasText: text }).first();
+      const n = await tagCount(tag);
+      await tag.click();
+      await expect(page.locator('#count')).toHaveText(`${n} products`);
+    }
+  });
+
+  test('each EPA site links to its products', async ({ page }) => {
+    await open(page, './?tab=data');
+    const rows = page.locator('#sources-sites tbody tr');
+    await expect(rows).toHaveCount(14);
+    const row = rows.filter({ hasText: 'Soybeans (seed treatment)' }).first();
+    const n = (await row.locator('td').textContent())!.trim();
+    await row.getByRole('button', { name: 'Soybeans (seed treatment)' }).click();
+    await expect(page.locator('#count')).toHaveText(`${n} products`);
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+  });
+});
+
+test.describe('abbreviations filter', () => {
+  test('narrows the terms, announces the count and can be cleared', async ({ page }) => {
+    await open(page, './?tab=guide');
+    const terms = page.locator('#guide-terms dt');
+    await expect(terms).toHaveCount(23);
+    await page.getByLabel('Filter abbreviations and terms').fill('rup');
+    await expect(terms).toHaveText(['RUP']);
+    await expect(page.locator('#term-count')).toHaveText('1 of 23 terms');
+    await expect(page.locator('#a11y-status')).toContainText('1 of 23 terms shown.');
+    await page.getByLabel('Filter abbreviations and terms').fill('zzz');
+    await expect(terms).toHaveCount(0);
+    await expect(page.locator('#guide-terms')).toContainText('No terms match “zzz”.');
+    await page.getByRole('button', { name: 'Clear filter' }).click();
+    await expect(terms).toHaveCount(23);
+  });
+});
+
+test.describe('citation', () => {
+  test('Copy citation copies the text', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await open(page, './?tab=data');
+    await page.locator('#copy-citation').click();
+    await expect(page.locator('#toast')).toHaveText('Citation copied to the clipboard.');
+    const text = await page.locator('#tool-citation').textContent();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+  });
+
+  test('where copying is blocked, the citation is selected instead', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new DOMException('no', 'NotAllowedError')) },
+      });
+      document.execCommand = () => false;
+    });
+    await open(page, './?tab=data');
+    await page.locator('#copy-citation').click();
+    await expect(page.locator('#toast')).toContainText('The citation is selected');
+    const text = await page.locator('#tool-citation').textContent();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(text);
+  });
+});
+
+test.describe('phones (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  for (const tab of ['guide', 'data'])
+    test(`${tab}: no sideways overflow; the contents are a list above the sections`, async ({
+      page,
+    }) => {
+      await open(page, './?tab=' + tab);
+      await expect(page.locator(`#${tab} .doc-toc`)).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+      expect(
+        await page.locator(`#${tab} .doc-toc`).evaluate((el) => getComputedStyle(el).position),
+      ).toBe('static');
+    });
+});

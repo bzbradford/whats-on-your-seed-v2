@@ -2,14 +2,19 @@
   import { onMount } from 'svelte';
   import { factSheetUrl } from '../lib/assets';
   import { getApp } from '../lib/context';
+  import { GUIDE_SECTIONS } from '../lib/doc-sections';
+  import DocLayout from './DocLayout.svelte';
   import GuideContent from './GuideContent.svelte';
+  import Icon from './Icon.svelte';
   import PrintViewButton from './PrintViewButton.svelte';
+  import TabIntro from './TabIntro.svelte';
 
   const app = getApp();
   let pdfUrl = $state('');
   onMount(async () => {
     pdfUrl = await factSheetUrl();
   });
+  const ready = $derived(app.loadState === 'ready' && !!app.catalog.education);
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
@@ -20,16 +25,25 @@
   aria-labelledby="tab-guide"
   hidden={app.view !== 'guide'}
 >
-  <div class="introline">
-    <div>
-      <h2>Compare treatment types.</h2>
-      <p>Purpose, resistance groups, product hazards, and best management practices.</p>
-    </div>
-    <a class="guide-action" href={pdfUrl} download="CPN_Seed_Treatment_Comparison.pdf">
-      Download comparison fact sheet ↓
-    </a><PrintViewButton class="guide-action" />
-  </div>
+  <TabIntro
+    title="Compare treatment types."
+    intro="Purpose, resistance groups, product hazards, and best management practices."
+  >
+    {#snippet actions()}
+      <a class="guide-action" href={pdfUrl} download="CPN_Seed_Treatment_Comparison.pdf">
+        <Icon name="download" />Download comparison fact sheet
+      </a><PrintViewButton class="guide-action" />
+    {/snippet}
+  </TabIntro>
   <div id="guide-content">
-    {#if app.loadState === 'ready'}<GuideContent />{/if}
+    {#if app.loadState === 'ready'}
+      {#if ready}
+        <DocLayout tab="guide" sections={GUIDE_SECTIONS} label="Treatment guide sections" {ready}>
+          <GuideContent />
+        </DocLayout>
+      {:else}
+        <p>The treatment guide is unavailable in this catalog.</p>
+      {/if}
+    {/if}
   </div>
 </section>

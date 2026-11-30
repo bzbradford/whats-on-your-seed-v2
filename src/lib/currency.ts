@@ -163,3 +163,39 @@ export function historyRows(updates: UpdateHistoryEntry[]): HistoryRow[] {
     counts: `${u.counts.added} added · ${u.counts.changed} changed · ${u.counts.removed} removed`,
   }));
 }
+
+export interface SummaryTile {
+  label: string;
+  value: string;
+  note: string;
+}
+
+/**
+ * The Sources tab's "At a glance" row: the EPA data date, when the catalog last changed
+ * (with the last publication's message), the product count, and the check schedule.
+ * The same facts as the panels below it, in short.
+ */
+export function currencySummary(catalog: Catalog, status: SyncStatus | null): SummaryTile[] {
+  return [
+    {
+      label: 'EPA data as of',
+      value: fmt(epaDataAsOf(catalog)),
+      note: 'EPA workbook created',
+    },
+    {
+      label: 'Catalog last changed',
+      value: fmt(catalogLastChanged(catalog, status)),
+      note: status?.message || 'No published update status is recorded in this copy.',
+    },
+    {
+      label: 'Products',
+      value: catalog.products.length.toLocaleString(),
+      note: 'Active registrations included',
+    },
+    {
+      label: 'EPA checks',
+      value: 'Weekly',
+      note: 'Mondays, 6:30 a.m. America/Chicago; a new catalog only when EPA’s data change',
+    },
+  ];
+}

@@ -915,10 +915,10 @@ test.describe('guides and sources', () => {
 
   test('abbreviations guide (brought forward) sits in the treatment guide', async ({ page }) => {
     await page.locator('#tab-guide').click();
-    await expect(page.locator('#guide #abbreviations h3')).toHaveText('Abbreviations & terms');
-    await expect(page.locator('#abbreviations dt')).toHaveCount(23);
+    await expect(page.locator('#guide #guide-terms h3')).toHaveText('Abbreviations & terms');
+    await expect(page.locator('#guide-terms dt')).toHaveCount(23);
     for (const term of ['PPE', 'SDS', 'RUP'])
-      await expect(page.locator('#abbreviations dt', { hasText: term })).toHaveCount(1);
+      await expect(page.locator('#guide-terms dt', { hasText: term })).toHaveCount(1);
   });
 
   for (const view of ['products', 'ingredients', 'guide', 'data'])
@@ -952,8 +952,8 @@ test.describe('guides and sources', () => {
       const content = {
         products: '.workspace',
         ingredients: '.ingredient-grid',
-        guide: '.guide-grid',
-        data: '.data-grid',
+        guide: '#guide .doc-body',
+        data: '#data .doc-body',
       }[view]!;
       expect(await shown(`#${view}`)).toBe(true);
       expect(await shown(content)).toBe(true);
@@ -984,10 +984,10 @@ test.describe('guides and sources', () => {
     await expect(page.locator('#catalog-details')).toContainText('Catalog last changed');
     await expect(page.locator('#catalog-details')).not.toContainText('retrieval');
     await page.locator('#tab-data').click();
-    const panels = page.locator('#data-grid > article');
-    await expect(panels.nth(1).locator('h3')).toHaveText('Data currency & update history');
-    expect(await panels.nth(1).locator('tbody tr').count()).toBeGreaterThan(0);
-    await expect(panels.nth(1)).toContainText('weekly, on Mondays at 6:30 a.m.');
+    const currency = page.locator('#sources-currency');
+    await expect(currency.locator('h3')).toHaveText('Data currency & update history');
+    expect(await currency.locator('tbody tr').count()).toBeGreaterThan(0);
+    await expect(currency).toContainText('weekly, on Mondays at 6:30 a.m.');
     await expect(page.locator('#data')).not.toContainText('Latest official retrieval');
     await expect(page.locator('#data')).not.toContainText('daily');
     await expect(page.locator('#data')).not.toContainText('State registration');
@@ -995,9 +995,7 @@ test.describe('guides and sources', () => {
 
   test('about, citation and draft disclaimer (brought forward)', async ({ page }) => {
     await page.locator('#tab-data').click();
-    await expect(page.locator('#data-grid > article').first().locator('h3')).toHaveText(
-      'About this tool and how to use it',
-    );
+    await expect(page.locator('#sources-about h3')).toHaveText('About this tool and how to use it');
     await expect(page.locator('#tool-citation')).toContainText('Catalog imported Oct 19, 2026');
     await expect(page.locator('#tool-citation')).toContainText(
       'https://bzbradford.github.io/whats-on-your-seed-v2/',
