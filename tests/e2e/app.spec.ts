@@ -293,6 +293,37 @@ test.describe('products', () => {
     await expect(page.locator('.product-name')).toBeFocused();
   });
 
+  test("product dialog: EPA's spelling when a typo was corrected", async ({ page }) => {
+    const c = fixtureCatalog();
+    const corrected = c.products.find((p) => p.id === '100-1508')!;
+    const plain = c.products.find((p) => p.id === '264-968')!;
+    Object.assign(corrected, {
+      name_raw: corrected.name.replace(/\w+$/, 'Typpo'),
+      registrant_raw: 'Porter Hybrios, Inc.',
+    });
+    Object.assign(plain, { name_raw: plain.name.toUpperCase() + ' ' });
+    await freezeClock(page);
+    await serveFixture(page, c);
+    await page.goto('./');
+    for (const [p, shown] of [
+      [corrected, 2],
+      [plain, 0],
+    ] as const) {
+      await page.locator('#query').fill(p.id);
+      await expect(page.locator('.product')).toHaveCount(1);
+      await page.locator('.product-name').click();
+      await expect(page.locator('#dialog-title')).toHaveText(p.name);
+      const rows = page.locator('#dialog-body .epa-spelling');
+      await expect(rows).toHaveCount(shown);
+      if (shown) {
+        await expect(rows.first()).toHaveText(corrected.name.replace(/\w+$/, 'Typpo'));
+        await expect(rows.last()).toHaveText('Porter Hybrios, Inc.');
+        await expect(page.locator('#dialog-body')).toContainText('EPA lists the registrant as');
+      }
+      await page.keyboard.press('Escape');
+    }
+  });
+
   test('ingredient dialog links to products', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
     await page.locator('.ingredient-pill[data-ingredient="Sedaxane"]').click();

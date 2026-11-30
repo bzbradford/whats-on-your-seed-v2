@@ -7,16 +7,22 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from names import (
     ALIASES,
     CASING,
+    CORRECTION_FIELDS,
+    CORRECTIONS,
     alias_index,
     clean_products,
     clean_space,
     company_display,
+    correct,
+    correction_rules,
+    display_names,
     loose_key,
     product_display,
     registrant_groups,
 )
 
 NO_ALIASES = {'registrants': []}
+NO_CORRECTIONS = {'corrections': []}
 
 
 class CompanyDisplayTests(unittest.TestCase):
@@ -198,7 +204,7 @@ class GroupingTests(unittest.TestCase):
             {'name_raw': 'Maxim Xl', 'registrant_raw': 'Albaugh, Llc'},
             {'name_raw': 'Thing', 'registrant_raw': ''},
         ]
-        clean_products(products, NO_ALIASES)
+        clean_products(products, NO_ALIASES, NO_CORRECTIONS)
         self.assertEqual([p['name'] for p in products], ['Maxim 4FS', 'Maxim XL', 'Thing'])
         self.assertEqual(
             [p['registrant'] for p in products], ['Albaugh, LLC', 'Albaugh, LLC', 'Not supplied']
@@ -234,6 +240,109 @@ class AliasFileTests(unittest.TestCase):
         self.assertEqual(
             names['Basf Agricultural Solutions Us Llc'], 'BASF Agricultural Solutions US, LLC'
         )
+
+
+def fix(field, match, replace, **extra):
+    return {'field': field, 'match': match, 'replace': replace, 'reason': 'r', **extra}
+
+
+class CorrectionTests(unittest.TestCase):
+    def test_whole_words_after_casing_only(self):
+        rules = correction_rules(
+            {'corrections': [fix('name', "Monsnato's", "Monsanto's"), fix('name', 'FS_', 'FS')]}
+        )
+        shown = product_display("Burrus Hybrids Containing Monsnato'S Yieldgard")
+        self.assertEqual(
+            correct(shown, 'name', rules), "Burrus Hybrids Containing Monsanto's YieldGard"
+        )
+        self.assertEqual(correct('Clothianidin 48% FS_', 'name', rules), 'Clothianidin 48% FS')
+        # Case-sensitive, whole words, and only for its own field.
+        for text in ("monsnato's", "XMonsnato's", 'FS_X'):
+            self.assertEqual(correct(text, 'name', rules), text)
+        self.assertEqual(correct("Monsnato's", 'registrant', rules), "Monsnato's")
+
+    def test_whole_value_entries(self):
+        rules = correction_rules(
+            {
+                'corrections': [
+                    fix('name', 'Bifenthrin ST (Seed', 'Bifenthrin ST (Seed)', whole=True)
+                ]
+            }
+        )
+        self.assertEqual(correct('Bifenthrin ST (Seed', 'name', rules), 'Bifenthrin ST (Seed)')
+        # Once EPA fixes the name, the entry stops applying instead of doubling the paren.
+        self.assertEqual(correct('Bifenthrin ST (Seed)', 'name', rules), 'Bifenthrin ST (Seed)')
+
+    def test_display_names_keep_raw_values_and_count_hits(self):
+        corrections = {
+            'corrections': [
+                fix('registrant', 'Porter Hybrios', 'Porter Hybrids'),
+                fix('name', "Monsant's", "Monsanto's"),
+                fix('name', 'Gone', 'Went'),
+            ]
+        }
+        products = [
+            {'name_raw': "A Containing Monsant'S", 'registrant_raw': 'Porter Hybrios, Inc.'},
+            {'name_raw': "B Containing Monsant'S", 'registrant_raw': 'Porter Hybrios, Inc.'},
+            {'name_raw': 'C', 'registrant_raw': 'Other'},
+        ]
+        shown, hits = display_names(products, NO_ALIASES, corrections)
+        self.assertEqual(shown[0], ("A Containing Monsanto's", 'Porter Hybrids, Inc.'))
+        self.assertEqual(hits, {0: 2, 1: 2})  # rule 2 is stale: no hits, no error
+        clean_products(products, NO_ALIASES, corrections)
+        self.assertEqual(products[1]['name'], "B Containing Monsanto's")
+        self.assertEqual(products[1]['registrant'], 'Porter Hybrids, Inc.')
+        self.assertEqual(products[1]['name_raw'], "B Containing Monsant'S")
+        self.assertEqual(products[1]['registrant_raw'], 'Porter Hybrios, Inc.')
+
+    def test_bad_correction_files_are_rejected(self):
+        for bad in (
+            [fix('alternate', 'a', 'b')],
+            [fix('name', 'a', 'a')],
+            [fix('name', '', 'b')],
+            [{'field': 'name', 'match': 'a', 'replace': 'b'}],  # no reason
+            [fix('name', 'a', 'b'), fix('name', 'a', 'c')],
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                correction_rules({'corrections': bad})
+
+
+class CorrectionFileTests(unittest.TestCase):
+    """reference/name-corrections.json: hand-reviewed, so check its shape strictly."""
+
+    def test_entries_are_reviewed(self):
+        rules = correction_rules()  # raises on a bad or duplicate entry
+        self.assertTrue(rules)
+        for entry, _ in rules:
+            self.assertLessEqual(set(entry), {'field', 'match', 'replace', 'whole', 'reason'})
+            self.assertIn(entry['field'], CORRECTION_FIELDS)
+            self.assertIn('Reviewed', entry['reason'])
+            # Corrections change words, not casing (name-casing.json does that).
+            self.assertNotEqual(entry['match'].casefold(), entry['replace'].casefold())
+        not_typos = CORRECTIONS['not_typos']
+        self.assertEqual(not_typos, sorted(set(not_typos)))
+        self.assertTrue(all(t == t.casefold() and t.isalpha() for t in not_typos))
+
+    def test_known_epa_typos_are_corrected(self):
+        cases = {
+            "Burrus Power Hybrids Containing Monsnato'S Yieldgard": (
+                "Burrus Power Hybrids Containing Monsanto's YieldGard"
+            ),
+            "Wyffels Hybrids Containing Mossanto'S Yieldgard": (
+                "Wyffels Hybrids Containing Monsanto's YieldGard"
+            ),
+            'Bi0-Trek Hb': 'Bio-Trek Hb',
+        }
+        rules = correction_rules()
+        for raw, shown in cases.items():
+            self.assertEqual(correct(product_display(raw), 'name', rules), shown)
+        companies = {
+            'Porter Hybrios, Inc.': 'Porter Hybrids, Inc.',
+            'Pierson Seed Producrs Inc.': 'Pierson Seed Producers Inc.',
+            'Generic Crop Science, Lcc': 'Generic Crop Science, LLC',
+        }
+        for raw, shown in companies.items():
+            self.assertEqual(correct(company_display(raw), 'registrant', rules), shown)
 
 
 if __name__ == '__main__':

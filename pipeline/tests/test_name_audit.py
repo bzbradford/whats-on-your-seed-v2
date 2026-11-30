@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import name_audit
-from name_audit import audit, company_number, edit_distance, report
+from name_audit import audit, company_number, edit_distance, report, typo_distance
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -166,6 +166,120 @@ class AuditTests(unittest.TestCase):
         self.assertIn('Name audit: 1 EPA registrant spellings shown as 1 names.', text)
         self.assertIn('Registrants that may be one company', text)
         self.assertIn('Ingredient near-misses', text)
+        self.assertIn('Possible typos', text)
+        self.assertIn("misspell their registrant's name", text)
+        self.assertIn('Odd punctuation', text)
+
+
+NO_ALIASES = {'registrants': []}
+
+
+def corrections(*entries, not_typos=()):
+    return {
+        'corrections': [
+            {'field': f, 'match': m, 'replace': r, 'reason': 'r'} for f, m, r in entries
+        ],
+        'not_typos': list(not_typos),
+    }
+
+
+def seeds(n, word='Hybrids'):
+    """n products whose names use `word`, so it counts as common."""
+    return [product(f'9-{i}', f'Co {i}', name=f'Seed {i} {word}') for i in range(n)]
+
+
+class TypoAuditTests(unittest.TestCase):
+    def test_typo_distance_counts_a_swap_as_one_edit(self):
+        self.assertEqual(typo_distance('hyrbid', 'hybrid'), 1)
+        self.assertEqual(edit_distance('hyrbid', 'hybrid'), 2)
+        self.assertEqual(typo_distance('monsnato', 'monsanto'), 1)
+        self.assertEqual(typo_distance('kitten', 'sitting'), 3)
+
+    def test_rare_words_close_to_common_ones(self):
+        result = audit(
+            catalog(
+                *seeds(12),
+                product('1-1', 'Porter Hybrios, Inc.'),
+                product('1-2', 'Wellman', name='Wellman Hydrids'),
+                product('1-3', 'Icorn', name='Icorn Hybrid'),  # plural pair, short: not flagged
+            ),
+            NO_ALIASES,
+            corrections(),
+        )
+        found = {c['word']: c for c in result['typo_candidates']}
+        self.assertEqual(set(found), {'hybrios', 'hydrids'})
+        self.assertEqual(found['hybrios']['like'], ['hybrids'])
+        self.assertEqual(found['hydrids']['examples'], ['Wellman Hydrids'])
+
+    def test_reviewed_words_are_not_listed(self):
+        result = audit(
+            catalog(*seeds(12), product('1-1', 'Porter Hybrios, Inc.')),
+            NO_ALIASES,
+            corrections(not_typos=['hybrios']),
+        )
+        self.assertEqual(result['typo_candidates'], [])
+
+    def test_product_names_that_misspell_their_registrant(self):
+        result = audit(
+            catalog(
+                product('1-1', 'Knisely Hybrids Company', name='Kinsely Hybrids Co.'),
+                product('1-2', 'Adler Seeds', name='Adler Seeds Hybrids'),
+                product('1-3', 'Steyer Farms', name='Stine Hybrids'),
+            ),
+            NO_ALIASES,
+            corrections(),
+        )
+        self.assertEqual(
+            result['registrant_mismatches'],
+            [{'name': 'Kinsely Hybrids Co.', 'registrant': 'Knisely Hybrids Company'}],
+        )
+
+    def test_odd_punctuation(self):
+        result = audit(
+            catalog(
+                product('1-1', 'Generic Crop Science, LCC', name='Bifenthrin ST (Seed Treatment'),
+                product('1-2', 'Prime Farm Seed,S Inc', name='Clothianidin 48% FS_'),
+                product('1-3', 'A, Inc.', name="Bi0-Trek, Clarks's"),
+                product('1-4', 'B, LLC', name="Bay2000 (Red), Beck's A2103.01"),
+            ),
+            NO_ALIASES,
+            corrections(),
+        )
+        self.assertEqual(
+            {x['issue'] for x in result['punctuation_oddities']},
+            {
+                'unbalanced parenthesis',
+                'stray underscore',
+                'digit 0 inside a word',
+                'doubled possessive',
+                'comma glued to a letter',
+                'legal form misspelled',
+            },
+        )
+        texts = {x['text'] for x in result['punctuation_oddities']}
+        self.assertNotIn("Bay2000 (Red), Beck's A2103.01", texts)
+
+    def test_correction_entries_are_counted_from_the_epa_spelling(self):
+        p = product('1-1', 'Porter Hybrids, Inc.', 'Porter Hybrios, Inc.', name='Porter Hybrids')
+        p['name_raw'] = 'Porter Hybrids'
+        result = audit(
+            catalog(p),
+            NO_ALIASES,
+            corrections(
+                ('registrant', 'Porter Hybrios', 'Porter Hybrids'),
+                ('name', 'Gone Typo', 'Gone'),
+            ),
+        )
+        c = result['corrections']
+        self.assertEqual((c['entries'], c['products']), (2, 1))
+        self.assertEqual(
+            c['stale'],
+            [{'field': 'name', 'match': 'Gone Typo', 'replace': 'Gone', 'products': 0}],
+        )
+        text = report(result)
+        self.assertIn('2 entries, 1 products shown with a corrected name', text)
+        self.assertIn('match nothing (stale: EPA fixed it, or the name is gone): 1', text)
+        self.assertIn('name: "Gone Typo" -> "Gone"', text)
 
 
 class CommandTests(unittest.TestCase):
