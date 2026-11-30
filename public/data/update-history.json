@@ -2,6 +2,206 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-11-30T18:15:18.023650+00:00",
+      "published_at": "2026-11-30T18:16:54.491814+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "name_cleaning"
+      ],
+      "message": "Name display cleaning published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 26,
+        "removed": 0
+      },
+      "records": [
+        {
+          "registration_number": "264-1235",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "279-3245",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-15826",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-23698",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-24915",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-56945",
+          "action": "changed",
+          "fields": [
+            "registrant"
+          ]
+        },
+        {
+          "registration_number": "524-489-71457",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-71461",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-71465",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72164",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72212",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72294",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72386",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72394",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72395",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72405",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72418",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72495",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72498",
+          "action": "changed",
+          "fields": [
+            "registrant"
+          ]
+        },
+        {
+          "registration_number": "524-489-72610",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-72881",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "524-489-73089",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "68539-4-2935",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "83529-241",
+          "action": "changed",
+          "fields": [
+            "name"
+          ]
+        },
+        {
+          "registration_number": "87290-13",
+          "action": "changed",
+          "fields": [
+            "registrant"
+          ]
+        },
+        {
+          "registration_number": "87290-26",
+          "action": "changed",
+          "fields": [
+            "registrant"
+          ]
+        }
+      ]
+    },
+    {
       "checked_at": "2026-11-30T17:43:21.681138+00:00",
       "published_at": "2026-11-30T17:45:23.736103+00:00",
       "outcome": "reference_updated",

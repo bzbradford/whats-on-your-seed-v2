@@ -4,8 +4,8 @@
   "publication_reasons": [
     "name_cleaning"
   ],
-  "checked_at": "2026-11-30T17:43:21.681138+00:00",
-  "last_publication_at": "2026-11-30T17:45:23.736103+00:00",
+  "checked_at": "2026-11-30T18:15:18.023650+00:00",
+  "last_publication_at": "2026-11-30T18:16:54.491814+00:00",
   "message": "Name display cleaning published; source data unchanged.",
   "scheduler": {
     "kind": "GitHub Actions",
@@ -16,8 +16,8 @@
   "sources": {
     "EPA": {
       "state": "checked",
-      "checked_at": "2026-11-30T17:43:21.681138+00:00",
-      "attempted_at": "2026-11-30T17:43:21.681138+00:00",
+      "checked_at": "2026-11-30T18:15:18.023650+00:00",
+      "attempted_at": "2026-11-30T18:15:18.023650+00:00",
       "workbook_created": "2026-09-21",
       "source_url": "https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx"
     },
@@ -40,7 +40,7 @@
   },
   "changes": {
     "added": 0,
-    "changed": 880,
+    "changed": 26,
     "removed": 0
   }
 }
