@@ -126,3 +126,74 @@ test('axe: ?embed', async ({ page }) => {
   await open(page, './?embed');
   await expectNoViolations(page);
 });
+
+test.describe('keyboard', () => {
+  /** Where the focused element overlaps a pinned or fixed part of the page, if anywhere. */
+  const obscured = (page: Page) =>
+    page.evaluate(() => {
+      const e = document.activeElement as HTMLElement;
+      const a = e.getBoundingClientRect();
+      return ['#comparebar', '.tabs.stuck', '.results-head.pinned', '#mobile-filter']
+        .filter((sel) => {
+          const o = document.querySelector(sel);
+          if (!o || o.contains(e)) return false;
+          const b = o.getBoundingClientRect();
+          return (
+            b.height > 0 &&
+            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) &&
+            Math.min(a.right, b.right) > Math.max(a.left, b.left)
+          );
+        })
+        .map((sel) => `${e.outerHTML.slice(0, 80)} under ${sel}`);
+    });
+
+  for (const [layout, width] of [
+    ['desktop', 1280],
+    ['phone', 390],
+  ] as const)
+    test(`${layout}: focus is never hidden under the pinned header or the trays`, async ({
+      page,
+    }) => {
+      // One round trip per key press: give it room when the whole suite runs in parallel.
+      test.slow();
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      await page.locator('[data-select]').first().check();
+      await expect(page.locator('#comparebar')).toBeVisible();
+      const hidden: string[] = [];
+      await page.locator('#query').focus();
+      for (let i = 0; i < 45; i++) {
+        await page.keyboard.press('Tab');
+        hidden.push(...(await obscured(page)));
+      }
+      for (let i = 0; i < 45; i++) {
+        await page.keyboard.press('Shift+Tab');
+        hidden.push(...(await obscured(page)));
+      }
+      expect(hidden).toEqual([]);
+    });
+
+  test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
+    test.slow();
+    await open(page);
+    const opener = page.locator('.product-name').first();
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#dialog-title')).toBeFocused();
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press(key);
+        // Focus is in the dialog, or briefly on the browser's own UI (reported as body).
+        expect(
+          await page.evaluate(
+            () =>
+              document.activeElement === document.body ||
+              !!document.activeElement?.closest('#dialog'),
+          ),
+        ).toBe(true);
+      }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});
