@@ -100,9 +100,19 @@ test.describe('products', () => {
     await expect(page.locator('#applied .chip')).toHaveText(['Barley×']);
     await page.locator('#reset').click();
     await expect(page.locator('#count')).toHaveText('880 products');
-    await expect(page.locator('#crop')).toHaveText('All 14 seed-treatment sites');
+    await expect(page.locator('#crop')).toHaveText('All crops');
     await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect(page.locator('#count')).toHaveText('85 products');
+    await page.locator('#reset').click();
+    // The × beside a changed filter clears just that filter and returns focus to it.
+    await pick(page, 'purpose', 'Fungicide');
+    await pick(page, 'crop', 'Barley (seed treatment)');
+    await expect(page.locator('#purpose-clear')).toHaveAccessibleName('Clear Purpose filter');
+    await page.locator('#purpose-clear').click();
+    await expect(page.locator('#purpose')).toHaveText('All purposes');
+    await expect(page.locator('#purpose')).toBeFocused();
+    await expect(page.locator('#purpose-clear')).toHaveCount(0);
+    await expect(page.locator('#count')).toHaveText('299 products');
     await page.locator('#reset').click();
     // Distributor products: hidden on request (the fixture has 187 DP records).
     await page.locator('#hide-distributors').check();
@@ -466,9 +476,11 @@ test.describe('filter controls: keyboard and screen readers', () => {
     );
     await page.keyboard.press('Space');
     await expect(list.getByRole('option', { selected: true })).toHaveCount(2);
-    // Tab closes and moves on to the next control.
+    // Tab closes and moves on to the next control: this filter's clear button, then the next.
     await page.keyboard.press('Tab');
     await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#signal-clear')).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.locator('#rup')).toBeFocused();
     // A click on an option toggles it and keeps the list open.
     await page.locator('#rup').click();
@@ -491,7 +503,7 @@ test.describe('filter controls: keyboard and screen readers', () => {
       (await page.locator('#crop').boundingBox())!.y;
     const before = await gap();
     await page.locator('#crop').click();
-    const list = page.getByRole('listbox', { name: 'Crop / EPA site' });
+    const list = page.getByRole('listbox', { name: 'Crop' });
     await expect(list.getByRole('option')).toHaveCount(14);
     expect(await gap()).toBe(before);
     // It is portalled out of the sidebar, over the page.
@@ -1017,7 +1029,7 @@ test.describe('mobile', () => {
     await expect(page.locator('#filter-title')).toBeFocused();
     // A filter list opens over the drawer, within the screen; Escape closes just the list.
     await page.locator('#crop').click();
-    const list = page.getByRole('listbox', { name: 'Crop / EPA site' });
+    const list = page.getByRole('listbox', { name: 'Crop' });
     await expect(list).toBeVisible();
     const box = (await page.locator('.multi-content').boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);

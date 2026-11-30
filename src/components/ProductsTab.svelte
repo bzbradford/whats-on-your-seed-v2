@@ -87,7 +87,7 @@
    */
   type FilterSpec = { field: ListFilter; id: string; label: string; all: string };
   const FILTERS: FilterSpec[] = [
-    { field: 'sites', id: 'crop', label: 'Crop / EPA site', all: 'All seed-treatment sites' },
+    { field: 'sites', id: 'crop', label: 'Crop', all: 'All crops' },
     {
       field: 'ingredient',
       id: 'ingredient-filter',
@@ -260,9 +260,7 @@
           <FilterMultiSelect
             id={spec.id}
             label={spec.label}
-            allLabel={spec.field === 'sites' && ready
-              ? `All ${app.catalog.scope.sites.length} seed-treatment sites`
-              : spec.all}
+            allLabel={spec.all}
             options={choices(spec.field)}
             bind:value={
               () => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)

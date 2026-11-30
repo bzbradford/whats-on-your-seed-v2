@@ -122,106 +122,124 @@
 
 <div class="field multi-field">
   <label class="multi-label" id="{id}-label" for={id}>{label}</label>
-  <Popover.Root bind:open {onOpenChange}>
-    <Popover.Trigger
-      {id}
-      class="multi-trigger{value.length ? ' active' : ''}"
-      aria-labelledby="{id}-label {id}-value"
-      onkeydown={(event: KeyboardEvent) => {
-        // As a select: ↓ / ↑ open the list too.
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          onOpenChange(true);
-          open = true;
-        }
-      }}
-    >
-      <span class="multi-value" id="{id}-value">{summary}</span><span
-        class="chevron"
-        aria-hidden="true"
-      ></span>
-    </Popover.Trigger>
-    <Popover.Portal>
-      <!-- The page is scroll-locked while open and the list's own scrolling never chains
-           to it (the sticky header could otherwise move the button out from under it). -->
-      <Popover.Content
-        class="multi-content"
-        aria-labelledby="{id}-label"
-        align="start"
-        sideOffset={4}
-        collisionPadding={8}
-        preventScroll
-        trapFocus={false}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          input?.focus({ preventScroll: true });
-        }}
-        onCloseAutoFocus={(event) => {
-          if (leaving) event.preventDefault();
+  <div class="multi-control">
+    <Popover.Root bind:open {onOpenChange}>
+      <Popover.Trigger
+        {id}
+        class="multi-trigger{value.length ? ' active' : ''}"
+        aria-labelledby="{id}-label {id}-value"
+        onkeydown={(event: KeyboardEvent) => {
+          // As a select: ↓ / ↑ open the list too.
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            onOpenChange(true);
+            open = true;
+          }
         }}
       >
-        <input
-          bind:this={input}
-          bind:value={text}
-          class="multi-search"
-          type="text"
-          role="combobox"
-          aria-labelledby="{id}-label"
-          aria-describedby="{id}-hint"
-          aria-expanded="true"
-          aria-controls="{id}-list"
-          aria-autocomplete="list"
-          aria-activedescendant={shown[active] ? optionId(shown[active]) : undefined}
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Type to filter…"
-          oninput={onInput}
-          onkeydown={onKeydown}
-        />
-        <span class="sr-only" id="{id}-hint">
-          Arrow keys move through the options; Enter checks or unchecks one.
-        </span>
-        <ul
-          bind:this={list}
-          class="multi-list"
-          id="{id}-list"
-          role="listbox"
-          aria-labelledby="{id}-label"
-          aria-multiselectable="true"
+        <span class="multi-value" id="{id}-value">{summary}</span><span
+          class="chevron"
+          aria-hidden="true"
+        ></span>
+      </Popover.Trigger>
+      {#if value.length}
+        <!-- A sibling of the button (buttons can't nest), drawn over its right end. -->
+        <button
+          type="button"
+          class="multi-clear"
+          id="{id}-clear"
+          aria-label="Clear {label} filter"
+          title="Clear this filter"
+          onclick={() => {
+            value = [];
+            document.getElementById(id)?.focus();
+          }}
         >
-          {#each shown as option, i (option.value)}
-            {@const checked = chosen.has(option.value)}
-            <!-- Keyboard use goes through the text box (aria-activedescendant). -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <li
-              class="multi-option"
-              id={optionId(option)}
-              role="option"
-              aria-selected={checked}
-              data-highlighted={i === active ? '' : undefined}
-              onpointermove={() => (active = i)}
-              onpointerdown={(event) => event.preventDefault()}
-              onclick={() => {
-                active = i;
-                toggle(option);
-                input?.focus({ preventScroll: true });
-              }}
-            >
-              <span class="multi-box" class:checked aria-hidden="true"></span><span
-                class="multi-option-label"
+          <span aria-hidden="true">×</span>
+        </button>
+      {/if}
+      <Popover.Portal>
+        <!-- The page is scroll-locked while open and the list's own scrolling never chains
+           to it (the sticky header could otherwise move the button out from under it). -->
+        <Popover.Content
+          class="multi-content"
+          aria-labelledby="{id}-label"
+          align="start"
+          sideOffset={4}
+          collisionPadding={8}
+          preventScroll
+          trapFocus={false}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            input?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            if (leaving) event.preventDefault();
+          }}
+        >
+          <input
+            bind:this={input}
+            bind:value={text}
+            class="multi-search"
+            type="text"
+            role="combobox"
+            aria-labelledby="{id}-label"
+            aria-describedby="{id}-hint"
+            aria-expanded="true"
+            aria-controls="{id}-list"
+            aria-autocomplete="list"
+            aria-activedescendant={shown[active] ? optionId(shown[active]) : undefined}
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Type to filter…"
+            oninput={onInput}
+            onkeydown={onKeydown}
+          />
+          <span class="sr-only" id="{id}-hint">
+            Arrow keys move through the options; Enter checks or unchecks one.
+          </span>
+          <ul
+            bind:this={list}
+            class="multi-list"
+            id="{id}-list"
+            role="listbox"
+            aria-labelledby="{id}-label"
+            aria-multiselectable="true"
+          >
+            {#each shown as option, i (option.value)}
+              {@const checked = chosen.has(option.value)}
+              <!-- Keyboard use goes through the text box (aria-activedescendant). -->
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <li
+                class="multi-option"
+                id={optionId(option)}
+                role="option"
+                aria-selected={checked}
+                data-highlighted={i === active ? '' : undefined}
+                onpointermove={() => (active = i)}
+                onpointerdown={(event) => event.preventDefault()}
+                onclick={() => {
+                  active = i;
+                  toggle(option);
+                  input?.focus({ preventScroll: true });
+                }}
               >
-                {option.label}
-              </span>{#if option.count !== undefined}<span class="multi-count">
-                  ({option.count.toLocaleString()})
-                </span>{/if}
-            </li>
-          {/each}
-        </ul>
-        {#if !shown.length}<p class="multi-empty">No options match “{text.trim()}”.</p>{/if}
-        <span class="sr-only" role="status">{status}</span>
-      </Popover.Content>
-    </Popover.Portal>
-  </Popover.Root>
+                <span class="multi-box" class:checked aria-hidden="true"></span><span
+                  class="multi-option-label"
+                >
+                  {option.label}
+                </span>{#if option.count !== undefined}<span class="multi-count">
+                    ({option.count.toLocaleString()})
+                  </span>{/if}
+              </li>
+            {/each}
+          </ul>
+          {#if !shown.length}<p class="multi-empty">No options match “{text.trim()}”.</p>{/if}
+          <span class="sr-only" role="status">{status}</span>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  </div>
 </div>
 
 <style>
@@ -251,6 +269,34 @@
   .multi-field :global(.multi-trigger:hover:not(:disabled)) {
     background: #f7f9f3;
     border-color: #4f6b4d;
+  }
+  .multi-control {
+    position: relative;
+  }
+  /* Room for the clear button between the text and the chevron. */
+  :global(.multi-trigger.active) .multi-value {
+    margin-right: 30px;
+  }
+  .multi-clear {
+    position: absolute;
+    top: 50%;
+    right: 28px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--green-dark);
+    font-size: 1.25rem;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+  .multi-clear:hover {
+    background: #c9dcb4;
   }
   /* Something is chosen: a light green fill and green border, so changed filters stand
      out from the ones left at "All …" (the text says what was chosen). */
