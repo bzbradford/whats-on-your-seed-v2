@@ -79,9 +79,10 @@ describe('dates and wording', () => {
     expect(aboutUpdateModeText(true)).toContain('every five minutes');
   });
 
-  it('cites this repository with the catalog dates', () => {
+  it('cites CPN and the published site with the catalog dates', () => {
     const c = citationText(catalog);
-    expect(c).toContain('github.com/bzbradford/whats-on-your-seed-v2');
+    expect(c).toContain('https://bzbradford.github.io/whats-on-your-seed-v2/.');
+    expect(c).not.toContain('repository');
     expect(c).not.toContain('danieham');
     expect(c).toMatch(/^Crop Protection Network\. \d{4}\./);
   });

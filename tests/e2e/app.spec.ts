@@ -846,8 +846,11 @@ test.describe('guides and sources', () => {
       'About this tool and how to use it',
     );
     await expect(page.locator('#tool-citation')).toContainText('Catalog imported Oct 19, 2026');
-    await expect(page.locator('#tool-citation')).toContainText('bzbradford/whats-on-your-seed-v2');
+    await expect(page.locator('#tool-citation')).toContainText(
+      'https://bzbradford.github.io/whats-on-your-seed-v2/',
+    );
     await expect(page.locator('footer.disclaimer')).toContainText('Educational reference only.');
+    await expect(page.locator('footer.disclaimer')).not.toContainText('not been reviewed');
     await page.locator('#tool-disclaimer > summary').click();
     await expect(page.locator('#tool-disclaimer')).toContainText('pending CPN legal review');
   });
@@ -994,10 +997,19 @@ test.describe('hero', () => {
     });
 });
 
+test('the full page shows the CPN review banner above the header', async ({ page }) => {
+  await open(page);
+  const banner = page.locator('#preview-banner');
+  await expect(banner).toContainText('Preview for CPN review.');
+  const [b, h] = await Promise.all([banner.boundingBox(), page.locator('header').boundingBox()]);
+  expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
+});
+
 test.describe('embedding', () => {
-  test('?embed hides the page header', async ({ page }) => {
+  test('?embed hides the page header and the preview banner', async ({ page }) => {
     await open(page, './?embed');
     await expect(page.locator('header')).toBeHidden();
+    await expect(page.locator('#preview-banner')).toBeHidden();
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 

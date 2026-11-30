@@ -21,8 +21,7 @@
     <strong>Educational reference only.</strong> Data may be incomplete, inaccurate, or out of date. Verify
     the exact product, current label, federal and state registration, and applicable restrictions before
     use. EPA ingredient percentages are not application rates; check the source concentration basis. Inclusion
-    is not an endorsement or an efficacy rating. This replacement candidate has not been reviewed or endorsed
-    by CPN.
+    is not an endorsement or an efficacy rating.
   </p>
   <details id="tool-disclaimer" class="guide-block">
     <summary>Draft disclaimer &amp; limitation of liability</summary>

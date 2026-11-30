@@ -79,7 +79,7 @@
 <article class="panel full">
   <h3>Data currency &amp; update history</h3>
   <p>
-    The repository checks EPA’s published Excel export weekly, on Mondays at <strong>
+    An automated job checks EPA’s published Excel export weekly, on Mondays at <strong>
       6:30 a.m. America/Chicago
     </strong>, and publishes a new catalog only when the data have changed. A schedule being
     configured does not establish that a run has succeeded.
@@ -312,10 +312,10 @@
   </p>
 </article>
 <article class="panel full">
-  <h3>How to cite this version</h3>
+  <h3>How to cite this tool</h3>
   <p id="tool-citation">{citationText(app.catalog)}</p>
   <p class="small muted">
-    This is a suggested citation for this repository version. Final CPN authorship, publication URL,
-    and any DOI require CPN editorial confirmation.
+    Suggested citation for this preview. The permanent address, authorship and any DOI are pending
+    CPN editorial confirmation.
   </p>
 </article>

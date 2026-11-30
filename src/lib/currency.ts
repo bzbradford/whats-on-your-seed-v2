@@ -12,7 +12,9 @@ import type { Catalog, SyncStatus, UpdateHistoryEntry } from './types';
 export const REPOSITORY_URL = 'https://github.com/bzbradford/whats-on-your-seed-v2';
 export const UPDATE_WORKFLOW_URL = REPOSITORY_URL + '/actions/workflows/data-update.yml';
 /** Published data the standalone file polls (the Pages build reads its own data/). */
-export const PUBLISHED_DATA_URL = 'https://bzbradford.github.io/whats-on-your-seed-v2/data/';
+/** The published site (GitHub Pages) during the CPN preview; its permanent address is pending. */
+export const SITE_URL = 'https://bzbradford.github.io/whats-on-your-seed-v2/';
+export const PUBLISHED_DATA_URL = SITE_URL + 'data/';
 export const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
 export interface SyncFlags {
@@ -121,14 +123,14 @@ export function aboutDatesText(catalog: Catalog, status: SyncStatus | null): str
 export function aboutUpdateModeText(standalone: boolean): string {
   return standalone
     ? 'This download checks the published catalog when opened online and every five minutes while open. If the connection is unavailable, it retains the displayed catalog; its embedded snapshot is available offline. Older downloaded versions do not gain this feature automatically.'
-    : 'The repository checks EPA’s published export weekly, on Mondays at 6:30 a.m. America/Chicago, and publishes a new catalog only when it has changed. This hosted interface checks its published catalog every five minutes.';
+    : 'An automated job checks EPA’s published export weekly, on Mondays at 6:30 a.m. America/Chicago, and publishes a new catalog only when it has changed. This hosted interface checks its published catalog every five minutes.';
 }
 
 export function citationText(catalog: Catalog): string {
   const m = catalog.meta;
   const imported = importedAt(catalog);
   const year = String(imported || m.source_snapshot_date || 'n.d.').slice(0, 4);
-  return `Crop Protection Network. ${year}. What’s on Your Seed? Seed treatment database, repository version. Catalog imported ${fmt(imported)}; EPA APPRIL workbook created ${fmt(m.source_snapshot_date)}. ${REPOSITORY_URL}. Accessed [date].`;
+  return `Crop Protection Network. ${year}. What’s on Your Seed? Seed treatment database. Catalog imported ${fmt(imported)}; EPA APPRIL workbook created ${fmt(m.source_snapshot_date)}. ${SITE_URL}. Accessed [date].`;
 }
 
 export function automaticUpdatesText(
