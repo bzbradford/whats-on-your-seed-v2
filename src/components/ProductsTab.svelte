@@ -315,7 +315,7 @@
             <FilterSelect
               id="sort"
               label="Sort"
-              inline
+              compact
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
             />
@@ -457,8 +457,12 @@
   .result-controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px 16px;
+  }
+  /* Sort's label sits above it: the count and the other controls line up at the bottom. */
+  .results-head .result-heading {
+    align-items: flex-end;
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
@@ -518,7 +522,12 @@
       flex: 1 1 13rem;
       min-width: 0;
     }
-    .results-head.pinned .toolbar label {
+    .results-head.pinned .result-heading,
+    .results-head.pinned .result-controls {
+      align-items: center;
+    }
+    .results-head.pinned .toolbar label,
+    .results-head.pinned :global(.select-label) {
       position: absolute;
       width: 1px;
       height: 1px;

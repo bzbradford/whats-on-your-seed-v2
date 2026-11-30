@@ -10,26 +10,38 @@
 <script lang="ts">
   import { Select } from 'bits-ui';
 
-  // A single-choice dropdown (Bits UI Select) in the CPN field style. The trigger is a
-  // labelled combobox button; the list supports arrow keys, Home/End and type-ahead.
-  // `allLabel` adds an "All …" choice that stands for the empty value. Used by Sort; the
-  // filters are multi-selects (FilterMultiSelect).
+  // A single-choice dropdown (Bits UI Select) in the CPN field style, its label above it
+  // (as the filters' are). The trigger is a combobox button named by the label and the
+  // current choice ("Sort, Product name A–Z"); clicking the label focuses and opens it
+  // (a Bits trigger opens on pointer-down, so the label's own click wouldn't). The list
+  // supports arrow keys, Home/End and type-ahead. `allLabel` adds an "All …" choice that
+  // stands for the empty value. Used by Sort and Group by; the filters are multi-selects
+  // (FilterMultiSelect).
   let {
     id,
     label,
     value = $bindable(),
     options,
     allLabel,
-    inline = false,
+    compact = false,
   }: {
     id: string;
     label: string;
     value: string;
     options: SelectOption[];
     allLabel?: string;
-    /** Label beside the trigger (the Sort control) instead of above it. */
-    inline?: boolean;
+    /** A results-head control (Sort, Group by): smaller label and text. */
+    compact?: boolean;
   } = $props();
+
+  let open = $state(false);
+
+  /** The label focuses and opens the list (its default click wouldn't reach Bits). */
+  function openFromLabel(event: MouseEvent) {
+    event.preventDefault();
+    document.getElementById(id)?.focus();
+    open = true;
+  }
 
   /** Bits treats '' as "nothing selected", so the All choice uses a sentinel. */
   const ALL = '__all__';
@@ -41,16 +53,21 @@
   const selectedLabel = $derived(items.find((i) => i.value === internal)?.label ?? allLabel ?? '');
 </script>
 
-<div class="field select-field" class:inline>
-  <label for={id}>{label}</label>
+<div class="field select-field" class:compact>
+  <!-- Mouse only: keyboard users reach the button itself. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <label class="select-label" id="{id}-label" for={id} onclick={openFromLabel}>{label}</label>
   <Select.Root
     type="single"
     {items}
     value={internal}
+    bind:open
     onValueChange={(v) => (value = v === ALL ? '' : v)}
   >
-    <Select.Trigger {id} class="select-trigger">
-      <span class="select-value">{selectedLabel}</span><span class="chevron" aria-hidden="true"
+    <Select.Trigger {id} class="select-trigger" aria-labelledby="{id}-label {id}-value">
+      <span class="select-value" id="{id}-value">{selectedLabel}</span><span
+        class="chevron"
+        aria-hidden="true"
       ></span>
     </Select.Trigger>
     <Select.Portal>
@@ -79,22 +96,19 @@
 </div>
 
 <style>
-  .select-field label {
+  /* The global legacy `.result-heading label` (flex, gap) doesn't apply: a block label. */
+  .select-field .select-label {
     display: block;
     margin-bottom: 7px;
     font-weight: 600;
     color: var(--ink);
   }
-  .select-field.inline {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  .select-field.compact {
     margin: 0;
   }
-  .select-field.inline label {
-    margin: 0;
-    font-weight: 400;
-    color: var(--muted);
+  .select-field.compact .select-label {
+    width: auto;
+    margin: 0 0 4px;
     font-size: 0.875rem;
   }
   /* Trigger: looks like the legacy .field select (border, radius, chevron). */
@@ -114,18 +128,16 @@
     font-weight: 400;
     text-align: left;
   }
-  .select-field.inline :global(.select-trigger) {
-    width: auto;
+  .select-field.compact :global(.select-trigger) {
     min-width: 12rem;
     font-size: 0.875rem;
   }
-  /* Phones: the Sort field shares a row with Download; let its button shrink. */
+  /* Phones: Sort and Group by share a row; let their buttons shrink. */
   @media (max-width: 700px) {
-    .select-field.inline {
+    .select-field.compact {
       min-width: 0;
     }
-    .select-field.inline :global(.select-trigger) {
-      flex: 1 1 auto;
+    .select-field.compact :global(.select-trigger) {
       min-width: 0;
     }
   }

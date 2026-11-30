@@ -589,6 +589,22 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await expect(page.locator('thead th.col-signal')).toHaveAttribute('aria-sort', 'descending');
   });
 
+  test('Sort: the label above names the control, and clicking it opens the list', async ({
+    page,
+  }) => {
+    const sort = page.locator('#sort');
+    await expect(sort).toHaveAccessibleName('Sort Product name A–Z');
+    const label = page.locator('#sort-label');
+    const [labelBox, sortBox] = [await label.boundingBox(), await sort.boundingBox()];
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(sortBox!.y + 1);
+    await label.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(sort).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(sort).toBeFocused();
+  });
+
   test('the Download menu works from the keyboard', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Download' });
     await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');

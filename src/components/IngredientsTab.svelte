@@ -203,14 +203,14 @@
           <FilterSelect
             id="ingredient-sort"
             label="Sort"
-            inline
+            compact
             options={SORT_OPTIONS}
             bind:value={app.ingredientFilters.sort as string}
           />
           <FilterSelect
             id="ingredient-group"
             label="Group by"
-            inline
+            compact
             options={GROUP_OPTIONS}
             bind:value={app.ingredientFilters.group as string}
           />
@@ -361,7 +361,7 @@
     display: flex;
     flex: 0 1 auto;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px 16px;
   }
   .ingredient-heading h3 {
@@ -372,10 +372,10 @@
   .ingredient-controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px 12px;
   }
-  .ingredient-controls :global(.select-field.inline label) {
+  .ingredient-controls :global(.select-label) {
     white-space: nowrap;
   }
   /* Group by's choices are short: a narrower button keeps the head on one row. */
@@ -485,6 +485,7 @@
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
     .ingredient-head.pinned .search label,
+    .ingredient-head.pinned :global(.select-label),
     .ingredient-head.pinned .ingredient-filters :global(.multi-label) {
       position: absolute;
       width: 1px;
@@ -500,7 +501,9 @@
     .ingredient-head.pinned .search :global(.icon) {
       margin-bottom: -3px;
     }
-    .ingredient-head.pinned .ingredient-toolbar {
+    .ingredient-head.pinned .ingredient-toolbar,
+    .ingredient-head.pinned .ingredient-heading,
+    .ingredient-head.pinned .ingredient-controls {
       align-items: center;
     }
     .ingredient-head.pinned .ingredient-filters {
@@ -531,7 +534,7 @@
       flex: 0 0 auto;
     }
     /* The Sort and Group by fields share a row: let their buttons shrink. */
-    .ingredient-controls :global(.select-field.inline .select-trigger) {
+    .ingredient-controls :global(.select-field.compact .select-trigger) {
       min-width: 0;
       flex: 1 1 auto;
     }
