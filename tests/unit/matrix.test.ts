@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MATRIX_NOTE, labelSpec, matrixRows, matrixSections } from '../../src/lib/matrix';
+import {
+  MATRIX_NOTE,
+  MATRIX_NOTES,
+  SPEC_NOT_SUMMARIZED,
+  cropPrefixed,
+  labelSpec,
+  matrixRows,
+  matrixSections,
+  type CellView,
+} from '../../src/lib/matrix';
+import { moaGroups, signalKey } from '../../src/lib/product-facts';
 import { FIXTURE_TODAY, fixtureCatalog } from './fixtures';
 
 const catalog = fixtureCatalog();
@@ -97,5 +107,76 @@ describe('matrixRows', () => {
     expect(links.view.kind).toBe('links');
     if (links.view.kind === 'links')
       expect(links.view.links.every((l) => l.url.startsWith('https://'))).toBe(true);
+  });
+
+  const tags = (view: CellView) => {
+    if (view.kind !== 'tags') throw new Error('not a tag cell: ' + view.kind);
+    return view.tags;
+  };
+  const cruiser = catalog.products.find((p) => p.id === '100-1508')!;
+
+  it('tags values that open Explore filtered (CSV text unchanged)', () => {
+    const purposes = row('EPA product categories').get(cruiser);
+    expect(purposes.text).toBe(cruiser.purposes.join('; '));
+    expect(tags(purposes.view).map((t) => [t.field, t.value, t.look])).toEqual(
+      cruiser.purposes.map((p) => ['purpose', p, 'purpose']),
+    );
+    const frac = row('FRAC fungicide groups').get(cruiser);
+    expect(tags(frac.view).map((t) => t.value)).toEqual(
+      moaGroups(catalog.ingredient_reference, cruiser, 'frac'),
+    );
+    expect(tags(frac.view)[0].label).toMatch(/^FRAC /);
+    const irac = row('IRAC insecticide groups').get(saltro);
+    expect(irac.text).toBe('No reviewed assignment');
+    expect(irac.view).toMatchObject({ kind: 'tags', tags: [], empty: 'No reviewed assignment' });
+    const sites = row('Matching seed-treatment sites').get(cruiser);
+    expect(sites.text).toBe(cruiser.sites.join('\n'));
+    expect(tags(sites.view).map((t) => t.value)).toEqual(cruiser.sites);
+    expect(tags(row('Registrant / manufacturer').get(cruiser).view)[0]).toMatchObject({
+      field: 'manufacturer',
+      value: cruiser.registrant,
+    });
+  });
+
+  it('tags the signal word and restricted-use flag with their filter values and basis', () => {
+    const signal = row('EPA signal word').get(cruiser);
+    expect(tags(signal.view)[0]).toMatchObject({ field: 'signal', value: signalKey(cruiser) });
+    expect(signal.view).toMatchObject({ note: cruiser.safety?.basis || 'EPA source row' });
+    expect(signal.text.split('\n')[1]).toBe(cruiser.safety?.basis || 'EPA source row');
+    const rup = tags(row('EPA restricted-use flag').get(cruiser).view)[0];
+    expect(rup.field).toBe('rup');
+    expect(['yes', 'no', 'unknown']).toContain(rup.value);
+  });
+
+  it('lists ingredients with percentages and PC codes', () => {
+    const cell = row('Active ingredients / EPA percentages').get(cruiser);
+    expect(cell.view.kind).toBe('ingredients');
+    if (cell.view.kind !== 'ingredients') return;
+    expect(cell.view.items.map((a) => a.name)).toEqual(cruiser.ingredients.map((a) => a.name));
+    expect(cell.view.items[0].detail).toMatch(/^[\d.]+% · EPA PC \d+$/);
+    expect(cell.text.split('\n')[0]).toBe(
+      cell.view.items[0].name + ' · ' + cell.view.items[0].detail,
+    );
+  });
+
+  it('says the extract reason once on screen, in every CSV cell', () => {
+    const rate = row('Application rate / units').get(cruiser);
+    expect(rate.text).toBe('No reviewed label extract loaded; consult the full product label.');
+    expect(rate.view).toEqual({ kind: 'muted', text: SPEC_NOT_SUMMARIZED });
+    expect(row('Application rate / units').get(lumitreo).view.kind).toBe('text');
+  });
+
+  it('keeps every comparison note', () => {
+    expect(MATRIX_NOTES).toHaveLength(6);
+    expect(MATRIX_NOTE).toBe(MATRIX_NOTES.join(' '));
+    expect(MATRIX_NOTE).toMatch(/^Dates are separate.*state approval\.$/);
+  });
+
+  it('prefixes reviewed label text with its crop once', () => {
+    expect(cropPrefixed('Soybeans (seed treatment)', '12 hours')).toBe('Soybeans: 12 hours');
+    expect(cropPrefixed('Soybeans (seed treatment)', 'Soybeans: 0.25 fl oz')).toBe(
+      'Soybeans: 0.25 fl oz',
+    );
+    expect(row('Application rate / units').get(lumitreo).text).not.toMatch(/Soybeans: Soybeans/);
   });
 });

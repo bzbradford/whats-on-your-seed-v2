@@ -196,6 +196,18 @@ Bring Explore's design to the two reading tabs. Text, disclaimers and provenance
 - [x] Tests: `tests/unit/guide.test.ts`; `tests/e2e/guides.spec.ts` (contents and fragments, Explore counts, glossary filter, copy and blocked copy, 390 px overflow); axe scans of the filtered glossary and Sources at 390 px, and keyboard use of the contents and tags (`a11y.spec.ts`).
 - Open: should "Print this view" print the whole glossary when it is filtered (it prints what is shown)? The FRAC/IRAC tables duplicate some of the Ingredient guide; keep both?
 
+### 4f. Comparison matrix (2026-11-30, branch `tab-matrix`)
+
+Brought to the Explore tab's standard of controls and feel.
+
+- [x] **Product picker** (`ProductPicker.svelte`): one search box listing matching products as you type (name, company · EPA number, ingredients; distributor records marked). Ranking `pickerMatches` (`compare.ts`): exact EPA number, names starting with the text, names containing it, then ingredient/company/alternate-name matches. WAI-ARIA combobox on the filter lists' keyboard model (`moveIndex`): ↓/↑/PageDown/PageUp move (and open), Enter adds and clears the box for the next product, Escape closes then clears, Tab moves on; a click adds. Replaces search + select + Add.
+- [x] **Toolbar row** as in Explore: "N of 4 products selected", a Download menu (`MatrixDownloadMenu.svelte`: comparison CSV `#matrix-export`, Print / Save PDF `#matrix-print`) and Clear all. The four "Formulation N" slots are gone; the counts say "products", as elsewhere.
+- [x] **Column headers**: product name (opens its dialog), company · EPA number, remove × (focus moves to the next column's ×, or the picker). On desktop they pin under the tab bar: natively sticky while the table fits its box; while it scrolls sideways (four products below ~1100 px) the box is the cells' sticky container, so the header is moved by script (`--matrix-head-y`). Phones pin only the tab bar. No inner vertical scroll panel (the legacy 75vh box); focus in the table lands below the pinned header (`scroll-margin-top`). The table region is a tab stop, with its scroll hint, only when it scrolls sideways.
+- [x] **Tags** (`ExploreTag.svelte`, `CellView` kinds `tags` / `ingredients` / `muted` in `matrix.ts`): purpose badges, FRAC/IRAC codes, crop sites, company, signal word and restricted-use flag open Explore with just that filter (`app.showProducts`); ingredients are pills that open the ingredient dialog. CSV text unchanged (checked byte for byte over the fixture catalog).
+- [x] **Less repetition**: without a usable reviewed label extract, the five spec rows and the crop-specific targets say "Not summarized here; consult the full product label." on screen; the reason is said once in "Label extract coverage" (and stays in every CSV cell). Reviewed text that already starts with its crop isn't prefixed twice. Row-group headings are a quiet band. The comparison notes are a list (`MATRIX_NOTES`), shown with the table.
+- [x] **Empty state**: how to add products (search, or Compare in Explore), the four most common reviewed active ingredients as starting searches (`commonIngredients`), and Explore products.
+- [x] Print keeps names and tags (the legacy print CSS hides every button in `#matrix-body`); e2e and axe cover 0, 2 (also 390 px) and 4 products, the picker list and the Download menu.
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin

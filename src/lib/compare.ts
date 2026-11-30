@@ -94,13 +94,73 @@ export function matrixMatches(
   });
 }
 
-export function matrixMatchesText(count: number, selectedCount: number): string {
-  return selectedCount >= MAX_COMPARE
-    ? 'Four formulations selected. Remove one to add another.'
-    : `${countOf(count, 'available match', 'available matches')}. Search names, ingredients, alternate names or EPA numbers.`;
+/** The picker's list: matches for the typed text, best first, at most `limit` of them. */
+export interface PickerMatches {
+  products: Product[];
+  /** All matches (the list may show fewer). */
+  total: number;
 }
 
-/** Keep the picked id if it is still a match, else the first match, else ''. */
-export function pickerValue(matches: readonly Product[], before: string): string {
-  return matches.some((p) => p.id === before) ? before : matches[0]?.id || '';
+/**
+ * The product picker's suggestions: unselected products matching every typed word
+ * (`matrixMatches`), an exact EPA number first, then names starting with the text, then
+ * names containing it, then the rest (ingredient, registrant or alternate-name matches),
+ * each group by name. Blank text suggests nothing.
+ */
+export function pickerMatches(
+  catalog: Catalog,
+  selected: readonly string[],
+  query: string,
+  limit = 50,
+): PickerMatches {
+  const q = norm(query);
+  if (!q) return { products: [], total: 0 };
+  const rank = (p: Product) => {
+    const name = norm(p.name);
+    if (p.registration_number.toLowerCase() === q) return 0;
+    if (name.startsWith(q)) return 1;
+    if (name.includes(q)) return 2;
+    return 3;
+  };
+  const matches = matrixMatches(catalog, selected, query)
+    .map((p) => ({ p, rank: rank(p) }))
+    .sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name))
+    .map((x) => x.p);
+  return { products: matches.slice(0, limit), total: matches.length };
+}
+
+/** The picker's status line (also read out): matches, the cap, or a prompt. */
+export function pickerStatus(
+  shown: number,
+  total: number,
+  selectedCount: number,
+  query: string,
+): string {
+  if (selectedCount >= MAX_COMPARE) return 'Four products selected. Remove one to add another.';
+  if (!norm(query)) return 'Search by product name, active ingredient, company or EPA number.';
+  if (!total) return 'No products match. Try a product name, an ingredient or an EPA number.';
+  if (shown < total)
+    return `Showing the first ${shown} of ${countOf(total, 'match', 'matches')}. Keep typing to narrow the list.`;
+  return countOf(total, 'match', 'matches') + '.';
+}
+
+/**
+ * Starting points for an empty comparison: the reviewed active ingredients (with a short
+ * name; not the long Bt protein names) in the most products, most products first.
+ * Neutral suggestions, not recommendations.
+ */
+export function commonIngredients(catalog: Catalog, n = 4, maxLength = 30): string[] {
+  const reference = catalog.ingredient_reference || {};
+  const counts = new Map<string, number>();
+  for (const p of catalog.products) {
+    const names = new Set(
+      p.ingredients.map((a) => reference[norm(a.name)]?.name).filter((x) => x !== undefined),
+    );
+    for (const name of names)
+      if (name.length <= maxLength) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, n)
+    .map(([name]) => name);
 }

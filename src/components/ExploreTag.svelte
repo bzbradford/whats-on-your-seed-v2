@@ -1,31 +1,41 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { getApp } from '../lib/context';
-  import type { Filters } from '../lib/filters';
+  import type { Filters, ListFilter } from '../lib/filters';
   import { count as plural } from '../lib/format';
 
-  // A tag in the guides that opens Explore products with just its filter(s) applied
-  // (`app.showProducts`), e.g. "FRAC 4 · 52". Its name is what it shows; the title (also
-  // its accessible description) says where it goes. `badge` looks like Explore's tags
-  // (give it their class, e.g. purpose-badge or safety-badge); `text` reads as a link.
+  // A tag that opens Explore products with just its filter(s) applied (`app.showProducts`):
+  // in the guides with a count ("FRAC 4 · 52"), in the comparison matrix for one value
+  // (`field` + `value`). It leaves its tab, so it is a plain button, not a toggle like
+  // FilterTag. `badge` looks like Explore's tags (give it their class, e.g. purpose-badge
+  // or safety-badge); `text` reads as a link; `subtle` is text with a dotted underline
+  // (matrix cells).
   let {
     label,
     patch,
+    field,
+    value,
     count,
     variant = 'badge',
     class: className = '',
     children,
   }: {
     label: string;
-    patch: Partial<Filters>;
+    /** The filters to apply; or `field` + `value` for one value of a list filter. */
+    patch?: Partial<Filters>;
+    field?: ListFilter;
+    value?: string;
     /** Products Explore will show (omit to leave the number out). */
     count?: number;
-    variant?: 'badge' | 'text';
+    variant?: 'badge' | 'text' | 'subtle';
     class?: string;
     children?: Snippet;
   } = $props();
 
   const app = getApp();
+  const filters = $derived(patch ?? (field && value !== undefined ? { [field]: [value] } : {}));
+  // Matrix tags read "Explore products with FRAC 4"; guide tags are named by what they show.
+  const ariaLabel = $derived(field ? `Explore products with ${label}` : undefined);
   const title = $derived(
     count === undefined
       ? `Show ${label} in Explore products`
@@ -37,8 +47,10 @@
   type="button"
   class="explore-tag {variant} {className || (variant === 'badge' ? 'plain' : '')}"
   {title}
+  aria-label={ariaLabel}
+  data-explore={field}
   disabled={count === 0}
-  onclick={() => app.showProducts(patch)}
+  onclick={() => app.showProducts(filters)}
 >
   {#if children}{@render children()}{:else}{label}{/if}{#if count !== undefined}<span class="n">
       · {count.toLocaleString()}
@@ -111,7 +123,25 @@
     background: #edf3df;
     color: var(--green-dark);
   }
+  .explore-tag.subtle {
+    padding: 0 2px;
+    margin: 0 -2px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    text-decoration: underline dotted #8a9b85;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .explore-tag.subtle:hover:not(:disabled) {
+    background: #edf3df;
+    text-decoration: underline solid currentColor;
+  }
   @media print {
+    .explore-tag.subtle {
+      text-decoration: none;
+    }
     .explore-tag.text {
       color: inherit;
       text-decoration: none;
