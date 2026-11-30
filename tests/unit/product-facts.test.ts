@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compareMoaCodes,
   coverageText,
   groupText,
   moaGroups,
@@ -34,11 +35,38 @@ describe('ingredient classification', () => {
     const p = product('100-1508');
     const frac = moaGroups(reference, p, 'frac');
     expect(frac).toEqual([...new Set(frac)]);
-    expect(frac).toEqual(
-      [...frac].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-    );
+    expect(frac).toEqual([...frac].sort(compareMoaCodes));
     expect(moaGroups(reference, p, 'irac')).toEqual(['4A']);
     expect(groupText(reference, { ...p, ingredients: [] }, 'frac')).toBe('No reviewed assignment');
+  });
+
+  it('orders group codes naturally: numbers first, then letter-prefixed groups', () => {
+    const codes = ['P07', '11', 'M03', '2', '4A', 'BM02', '1', 'U12', '28', '1B', 'M01', '22'];
+    expect(codes.sort(compareMoaCodes)).toEqual([
+      '1',
+      '1B',
+      '2',
+      '4A',
+      '11',
+      '22',
+      '28',
+      'BM02',
+      'M01',
+      'M03',
+      'P07',
+      'U12',
+    ]);
+    const p = { ...product('100-1508'), ingredients: [] } as Product;
+    const withCodes = (...names: string[]) => ({
+      ...p,
+      ingredients: names.map((name) => ({ name, percent: 1, pc_code: null, cas: null })),
+    });
+    const ref2 = {
+      a: { ...ref(reference, { name: 'a' }), name: 'a', frac_code: '12' },
+      b: { ...ref(reference, { name: 'b' }), name: 'b', frac_code: '4' },
+      c: { ...ref(reference, { name: 'c' }), name: 'c', frac_code: 'M05' },
+    };
+    expect(moaGroups(ref2, withCodes('c', 'a', 'b'), 'frac')).toEqual(['4', '12', 'M05']);
   });
 
   it('describes FRAC/IRAC coverage, including missing ingredients', () => {

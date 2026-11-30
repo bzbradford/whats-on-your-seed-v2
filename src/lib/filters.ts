@@ -3,7 +3,7 @@
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
 import { fmt, localDate, norm, s, shortSite } from './format';
-import { moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
+import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
@@ -360,7 +360,10 @@ export interface CategoryOptions {
   manufacturer: string[];
 }
 
-/** Select options derived from the catalog (default string sort, as legacy). */
+/**
+ * Filter options derived from the catalog: names A–Z ignoring case, FRAC / IRAC codes in
+ * group order (`compareMoaCodes`).
+ */
 export function categoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
   // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
@@ -369,8 +372,12 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
   return {
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),
-    frac: uniq(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac'))),
-    irac: uniq(catalog.products.flatMap((p) => moaGroups(reference, p, 'irac'))),
+    frac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac')))].sort(
+      compareMoaCodes,
+    ),
+    irac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'irac')))].sort(
+      compareMoaCodes,
+    ),
     manufacturer: uniq(catalog.products.map((p) => p.registrant)),
   };
 }

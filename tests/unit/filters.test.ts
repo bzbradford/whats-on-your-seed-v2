@@ -131,6 +131,14 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     ]);
   });
 
+  it('lists FRAC and IRAC codes in group order, not as text', () => {
+    const { frac, irac } = categoryOptions(catalog);
+    expect(frac.indexOf('2')).toBeLessThan(frac.indexOf('11'));
+    expect(frac.indexOf('48')).toBeLessThan(frac.indexOf('M01'));
+    expect(frac.slice(0, 3)).toEqual(['1', '2', '3']);
+    expect(irac.indexOf('4A')).toBeLessThan(irac.indexOf('28'));
+  });
+
   it('filters to one active ingredient, by name in any case', () => {
     const withThiram = (p: Product) => p.ingredients.some((a) => a.name.toLowerCase() === 'thiram');
     expect(run({ ingredient: 'THIRAM' })).toHaveLength(count(withThiram));

@@ -27,7 +27,30 @@ export function moaGroups(reference: ReferenceMap, p: Product, scheme: Scheme): 
   const codes = p.ingredients
     .map((a) => ref(reference, a)[`${scheme}_code`])
     .filter((x): x is string => Boolean(x));
-  return [...new Set(codes)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return [...new Set(codes)].sort(compareMoaCodes);
+}
+
+/**
+ * Order of FRAC / IRAC group codes: numeric codes first, by number then suffix
+ * (1, 1A, 1B, 2, 3, 4A, 11, 28), then letter-prefixed groups by prefix, then number
+ * (BM02, M01, M03, P07, U12). Used wherever the codes are listed.
+ */
+export function compareMoaCodes(a: string, b: string): number {
+  const parse = (code: string) => {
+    const [, prefix = '', num = '', rest = ''] = /^([A-Za-z]*)(\d*)(.*)$/.exec(code.trim()) ?? [];
+    return { prefix: prefix.toUpperCase(), num: num ? Number(num) : -1, rest };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  if (x.prefix !== y.prefix) {
+    if (!x.prefix || !y.prefix) return x.prefix ? 1 : -1;
+    return x.prefix < y.prefix ? -1 : 1;
+  }
+  return (
+    x.num - y.num ||
+    x.rest.localeCompare(y.rest, 'en', { numeric: true, sensitivity: 'base' }) ||
+    a.localeCompare(b)
+  );
 }
 
 export function unmappedCount(reference: ReferenceMap, p: Product): number {
