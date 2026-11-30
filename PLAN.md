@@ -161,7 +161,11 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin
-- [ ] Accessibility pass (the legacy app has live regions `a11y-alert`/`a11y-status`, focus restore)
+- [ ] Accessibility pass (the legacy app has live regions `a11y-alert`/`a11y-status`, focus restore). **Partly done:** `tests/e2e/a11y.spec.ts` runs axe-core (WCAG 2.0/2.1 A + AA) over the five tabs, both dialogs, an open accordion + select, the Download menu, the List view, the compare tray, the matrix with two products, the phone layout and `?embed`, with no exceptions; plus keyboard checks (focus never hidden under the sticky stack or the trays, dialog focus containment and restore). The only rule it found was `label-content-name-mismatch` (List label links, the cards' "+N more"), fixed. Colour contrast passes as is. Remaining:
+  - Manual screen-reader pass (NVDA + Firefox/Chrome, VoiceOver on iOS/macOS): live-region wording, the Bits Select/Menu/Tooltip announcements, the matrix's `headers` cells.
+  - Zoom/reflow at 200–400 % and Windows high-contrast (forced colours) are unchecked.
+  - Keyboard order: on desktop the filter sidebar (about 8 stops) comes before the search box and the compare tray comes after the footer (DOM order = visual order; the hero's "Explore products" and the skip link help). Decide whether to change it.
+  - axe can't judge everything (meaningful alt/labels, reading order); re-run the scans when the URL-state (4b) and design work land.
 - [ ] Iterate on design beyond the legacy look (only after parity)
 - [ ] Prune or consolidate the ~15 legacy markdown docs
 

@@ -1,0 +1,199 @@
+// Automated accessibility checks (axe-core, WCAG 2.0/2.1 A and AA) over each tab and the
+// app's open states: dialogs, menus, the List view, the matrix, the phone drawer, ?embed.
+// Each test asserts no violations; failures print the rule, impact and offending targets.
+
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { freezeClock, serveFixture } from './fixture';
+
+async function open(page: Page, url = './') {
+  await freezeClock(page);
+  await serveFixture(page);
+  await page.goto(url);
+  await page.locator('.product').first().waitFor();
+}
+
+/** Run axe over the whole page and expect no WCAG A/AA violations. */
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const found = results.violations.map((v) => ({
+    rule: v.id,
+    impact: v.impact,
+    help: v.help,
+    nodes: v.nodes.map((n) => n.target.join(' ')),
+  }));
+  expect(found, JSON.stringify(found, null, 2)).toEqual([]);
+}
+
+async function showTab(page: Page, id: string) {
+  await page.locator('#tab-' + id).click();
+  await expect(page.locator('#tab-' + id)).toHaveAttribute('aria-selected', 'true');
+}
+
+test.describe('axe: tabs', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  for (const tab of ['products', 'matrix', 'ingredients', 'guide', 'data'])
+    test(`${tab} tab`, async ({ page }) => {
+      await showTab(page, tab);
+      await expectNoViolations(page);
+    });
+});
+
+test.describe('axe: open states', () => {
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('product detail dialog', async ({ page }) => {
+    await page.locator('#query').fill('100-1508');
+    await page.locator('.product-name').click();
+    await expect(page.locator('#dialog[open]')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('ingredient dialog', async ({ page }) => {
+    await page.locator('#query').fill('100-1508');
+    await page.locator('.ingredient-pill[data-ingredient="Sedaxane"]').click();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expectNoViolations(page);
+  });
+
+  test('ingredient dialog from the ingredients tab', async ({ page }) => {
+    await showTab(page, 'ingredients');
+    await page.locator('#ingredients [data-ingredient]').first().click();
+    await expect(page.locator('#dialog[open]')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('open accordion and filter select', async ({ page }) => {
+    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
+    await page.locator('.site-picker summary').click();
+    await page.getByRole('combobox', { name: 'EPA signal word' }).click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('Download menu open', async ({ page }) => {
+    await page.locator('#download-menu').click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('List view', async ({ page }) => {
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.product-list')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('applied filters and the compare tray', async ({ page }) => {
+    await page.locator('#query').fill('100-1648');
+    await page.locator('[data-select="100-1648"]').check();
+    await expect(page.locator('#comparebar')).toBeVisible();
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expectNoViolations(page);
+  });
+
+  test('matrix with two products', async ({ page }) => {
+    for (const reg of ['100-1648', '7969-441']) {
+      await page.locator('#query').fill(reg);
+      await page.locator(`[data-select="${reg}"]`).check();
+    }
+    await page.locator('#compare').click();
+    await expect(page.locator('.matrix-table')).toBeVisible();
+    await page.locator('#matrix-body details summary').first().click();
+    await expectNoViolations(page);
+  });
+});
+
+test.describe('axe: phone layout', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test.beforeEach(async ({ page }) => open(page));
+
+  test('filter drawer open', async ({ page }) => {
+    await page.locator('#mobile-filter').click();
+    await expect(page.locator('#filters')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('List view', async ({ page }) => {
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expectNoViolations(page);
+  });
+});
+
+test('axe: ?embed', async ({ page }) => {
+  await open(page, './?embed');
+  await expectNoViolations(page);
+});
+
+test.describe('keyboard', () => {
+  /** Where the focused element overlaps a pinned or fixed part of the page, if anywhere. */
+  const obscured = (page: Page) =>
+    page.evaluate(() => {
+      const e = document.activeElement as HTMLElement;
+      const a = e.getBoundingClientRect();
+      return ['#comparebar', '.tabs.stuck', '.results-head.pinned', '#mobile-filter']
+        .filter((sel) => {
+          const o = document.querySelector(sel);
+          if (!o || o.contains(e)) return false;
+          const b = o.getBoundingClientRect();
+          return (
+            b.height > 0 &&
+            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) &&
+            Math.min(a.right, b.right) > Math.max(a.left, b.left)
+          );
+        })
+        .map((sel) => `${e.outerHTML.slice(0, 80)} under ${sel}`);
+    });
+
+  for (const [layout, width] of [
+    ['desktop', 1280],
+    ['phone', 390],
+  ] as const)
+    test(`${layout}: focus is never hidden under the pinned header or the trays`, async ({
+      page,
+    }) => {
+      // One round trip per key press: give it room when the whole suite runs in parallel.
+      test.slow();
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      await page.locator('[data-select]').first().check();
+      await expect(page.locator('#comparebar')).toBeVisible();
+      const hidden: string[] = [];
+      await page.locator('#query').focus();
+      for (let i = 0; i < 45; i++) {
+        await page.keyboard.press('Tab');
+        hidden.push(...(await obscured(page)));
+      }
+      for (let i = 0; i < 45; i++) {
+        await page.keyboard.press('Shift+Tab');
+        hidden.push(...(await obscured(page)));
+      }
+      expect(hidden).toEqual([]);
+    });
+
+  test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
+    test.slow();
+    await open(page);
+    const opener = page.locator('.product-name').first();
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#dialog-title')).toBeFocused();
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press(key);
+        // Focus is in the dialog, or briefly on the browser's own UI (reported as body).
+        expect(
+          await page.evaluate(
+            () =>
+              document.activeElement === document.body ||
+              !!document.activeElement?.closest('#dialog'),
+          ),
+        ).toBe(true);
+      }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});
