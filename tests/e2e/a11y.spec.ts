@@ -111,6 +111,34 @@ test.describe('axe: open states', () => {
     await page.locator('#matrix-body details summary').first().click();
     await expectNoViolations(page);
   });
+
+  test('matrix empty, with the picker list open', async ({ page }) => {
+    await showTab(page, 'matrix');
+    await expect(page.locator('[data-suggest]').first()).toBeVisible();
+    await expectNoViolations(page);
+    await page.locator('#matrix-search').fill('cruiser');
+    await expect(page.locator('#matrix-picker-list [role=option]').first()).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await expectNoViolations(page);
+  });
+
+  test('matrix with four products, scrolled, and its Download menu', async ({ page }) => {
+    await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
+    await expect(page.locator('.matrix-table thead .col-head')).toHaveCount(4);
+    await page.evaluate(() => scrollTo(0, 2000));
+    await expectNoViolations(page);
+    await page.locator('#matrix-download').click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('matrix with four products in a narrow window (sideways scrolling)', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
+    await expect(page.locator('.matrix-scroll[tabindex="0"]')).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 1500));
+    await expectNoViolations(page);
+  });
 });
 
 test.describe('axe: phone layout', () => {
@@ -128,6 +156,12 @@ test.describe('axe: phone layout', () => {
 
   test('List view', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
+    await expectNoViolations(page);
+  });
+
+  test('matrix with two products', async ({ page }) => {
+    await page.goto('./?tab=matrix&compare=100-1648,352-937');
+    await expect(page.locator('.matrix-table thead .col-head')).toHaveCount(2);
     await expectNoViolations(page);
   });
 });
