@@ -182,6 +182,20 @@ Goal: make the products view scannable and the page less tall, keep the Oct 19 c
 - [x] Applied-filter chips live in the search/toolbar head, so they stay in view while it is pinned (hidden when there are none).
 - [x] Changed filters stand out: a multi-select with choices, and the distributor checkbox when on, get a light green fill, green border and a green left edge.
 
+### 4g. Treatment guide and Sources (2026-11-30, branch `tab-guides`)
+
+Bring Explore's design to the two reading tabs. Text, disclaimers and provenance are unchanged; they are reorganised into linkable sections.
+
+- [x] **Layout** (`DocLayout.svelte`): an "On this page" contents column beside the sections, sticky under the tab bar on screens 960 px and wider (below `var(--tabs-h) + var(--head-h)`), a compact wrapped list above the sections on narrower ones; the section being read is marked (`aria-current="location"`, `activeSection()` in `src/lib/doc-sections.ts`). Hidden in print.
+- [x] **Section links**: plain fragments, no new query params (`GUIDE_SECTIONS` / `SOURCES_SECTIONS`: `#guide-types`, `#guide-frac`, `#guide-signals`, `#guide-bmps`, `#guide-terms`, `#guide-references`; `#sources-summary` … `#sources-cite`). A fragment alone opens its tab (`./#sources-cite`); `?tab=guide#guide-bmps` scrolls once the catalog is in; leaving the tab drops its fragment so a reload opens the tab showing.
+- [x] **Header** (`TabIntro.svelte`): Explore's `section-intro` title and intro with the tab's actions (fact sheet, Print this view) to the right; full-width buttons on phones.
+- [x] **Links into Explore** (`ExploreTag.svelte`, logic in `src/lib/guide.ts`): tags in Explore's badge styles that open Explore with just that filter (`app.showProducts`) and show the count it will have ("FRAC 4 · 52"). Treatment types → EPA purpose (fungicide, insecticide, nematicide) or the microbial and biochemical pesticide types (biologicals; inoculants have no EPA category); a new table of the catalog's FRAC and IRAC groups with their reviewed classification; signal words and the restricted-use flag; glossary terms naming a FRAC group (DMI, MBC, QoI, SDHI, derived from the reference classification) and RUP; on Sources the 14 sites, signal-word counts and EPA pesticide types.
+- [x] **Treatment guide**: treatment types as cards (purpose / what to compare / limits, sources, Explore tags); the signal-word table stacks into cards on phones; BMPs as numbered cards; the "How to read product warnings" notes sit with the signal-word table; references list each source's short id (as cited in the sections; the id links' tooltips give the title).
+- [x] **Abbreviations & terms**: data in `src/lib/glossary.ts` (legacy wording) with a filter box (every word must start a word of the term, name or explanation); the count is announced; "Clear filter" when nothing matches.
+- [x] **Sources & updates**: "At a glance" tiles first (EPA data as of, catalog last changed with the last publication message, products, weekly EPA checks; `currencySummary()` in `currency.ts`), quick links, then the existing panels as sections. Site counts are a table whose site names open Explore. **Copy citation** (`src/lib/clipboard.ts`): Clipboard API, then the copy command (works in many cross-origin iframes that block the API), else the citation is selected and the toast says to press Ctrl+C.
+- [x] Tests: `tests/unit/guide.test.ts`; `tests/e2e/guides.spec.ts` (contents and fragments, Explore counts, glossary filter, copy and blocked copy, 390 px overflow); axe scans of the filtered glossary and Sources at 390 px, and keyboard use of the contents and tags (`a11y.spec.ts`).
+- Open: should "Print this view" print the whole glossary when it is filtered (it prints what is shown)? The FRAC/IRAC tables duplicate some of the Ingredient guide; keep both?
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin
