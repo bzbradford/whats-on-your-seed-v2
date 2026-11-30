@@ -20,10 +20,13 @@ import {
   defaultEnd,
   emptyFilters,
   facetCounts,
+  filterOptions,
   filterProducts,
   pageInfo,
   resetFilters,
+  toggleFilterValues,
   type Filters,
+  type ListFilter,
 } from './filters';
 import {
   carryOver,
@@ -318,6 +321,19 @@ export class AppState {
   reset(): void {
     this.filters = resetFilters(this.filters, this.catalog);
     this.#pageState = { key: '', page: 1 };
+  }
+
+  /**
+   * A clicked tag: add its value(s) to a list filter, or remove them when they are all
+   * chosen already (a crop family stands for several sites).
+   */
+  toggleFilter(field: ListFilter, values: readonly string[]): void {
+    this.filters = toggleFilterValues(
+      this.filters,
+      field,
+      values,
+      filterOptions(this.options)[field],
+    );
   }
 
   setProductView(view: ProductView): void {

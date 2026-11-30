@@ -196,7 +196,7 @@ describe('AppState comparison and filters', () => {
     app.page = 3;
     flushSync();
     expect(app.page).toBe(3);
-    app.filters.purpose = 'Fungicide';
+    app.filters.purpose = ['Fungicide'];
     flushSync();
     expect(app.page).toBe(1);
   });
@@ -284,7 +284,7 @@ describe('AppState URL state', () => {
     expect(app.view).toBe('products');
     expect(app.filters).toMatchObject({
       sites: ['Wheat (seed treatment)'],
-      purpose: 'Fungicide',
+      purpose: ['Fungicide'],
       sort: 'updated',
       end: '2026-10-19',
     });
@@ -348,7 +348,7 @@ describe('AppState URL state', () => {
 
   it('filters, sort and page replace the entry; search waits for a pause', async () => {
     const { app, history } = await startedAt('');
-    app.filters.purpose = 'Fungicide';
+    app.filters.purpose = ['Fungicide'];
     flushSync();
     expect(history.search).toBe('?purpose=fungicide');
     app.filters.sort = 'name-desc';
@@ -459,7 +459,7 @@ describe('AppState URL state', () => {
     const { app, history } = await startedAt('?purpose=fungicide');
     app.view = 'guide';
     flushSync();
-    app.filters.purpose = 'Insecticide';
+    app.filters.purpose = ['Insecticide'];
     flushSync();
     // Back to the products entry without switching tabs through the DOM-driven goTo.
     app.view = 'products';
@@ -471,7 +471,7 @@ describe('AppState URL state', () => {
     ]);
     await history.back(); // to ?tab=guide, which leaves the filters alone
     await history.back(); // to ?purpose=fungicide
-    expect(app.filters.purpose).toBe('Fungicide');
+    expect(app.filters.purpose).toEqual(['Fungicide']);
   });
 
   it('in ?embed nothing is pushed: dialogs and tabs replace the entry', async () => {
@@ -503,7 +503,7 @@ describe('AppState URL state', () => {
   it('stops listening when stopped', async () => {
     const { app, history, stop } = await startedAt('');
     stop();
-    app.filters.purpose = 'Fungicide';
+    app.filters.purpose = ['Fungicide'];
     flushSync();
     expect(history.search).toBe('');
   });

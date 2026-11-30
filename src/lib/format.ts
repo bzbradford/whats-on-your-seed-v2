@@ -45,12 +45,14 @@ export function shortSite(site: string): string {
  * EPA sites stay in the card and dialog.
  */
 export function cropFamilies(sites: string[]): string[] {
-  const family = (site: string) => {
-    const short = shortSite(site);
-    const match = short.match(/^(Corn|Cotton|Soybeans)\b/);
-    return match ? match[1] : short;
-  };
-  return [...new Set(sites.map(family))];
+  return [...new Set(sites.map(cropFamily))];
+}
+
+/** A site's crop family: "Corn (field) (seed treatment)" -> "Corn"; others their short name. */
+export function cropFamily(site: string): string {
+  const short = shortSite(site);
+  const match = short.match(/^(Corn|Cotton|Soybeans)\b/);
+  return match ? match[1] : short;
 }
 
 /** Only https URLs are linked; anything else becomes '#'. */

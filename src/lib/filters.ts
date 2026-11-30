@@ -2,8 +2,8 @@
 // Ported from legacy `render()`; semantics (token search over a haystack, exact
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
-import { fmt, localDate, norm, s, shortSite } from './format';
-import { moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
+import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
+import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
@@ -61,23 +61,60 @@ const SIGNAL_RANK: Record<string, number> = {
 
 const firstIngredient = (p: Product) =>
   p.ingredients.map((a) => a.name.toLowerCase()).sort()[0] ?? '';
-export type RupFilter = '' | 'yes' | 'no' | 'unknown';
-export type QualityFilter = '' | 'verified' | 'base-linked' | 'needs-review';
+
+/** Values of the restricted-use filter (`unknown`: the flag isn't supplied). */
+export const RUP_VALUES = ['yes', 'no', 'unknown'] as const;
+export type RupFilter = (typeof RUP_VALUES)[number];
+/** Values of the ingredient-data filter (`needs-review`: missing or partial ingredients). */
+export const QUALITY_VALUES = ['verified', 'base-linked', 'needs-review'] as const;
+export type QualityFilter = (typeof QUALITY_VALUES)[number];
+/** Signal-word filter values, most severe first (`signalKey`). */
+export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'] as const;
+
+/**
+ * The filters that take a list of values: a product matches a filter when it has any of
+ * its values, and must match every filter that has values (any-of within, all-of across).
+ * An empty list doesn't filter.
+ */
+export type ListFilter =
+  | 'sites'
+  | 'purpose'
+  | 'technology'
+  | 'manufacturer'
+  | 'quality'
+  | 'frac'
+  | 'irac'
+  | 'signal'
+  | 'rup';
+
+export const LIST_FILTERS: readonly ListFilter[] = [
+  'sites',
+  'purpose',
+  'technology',
+  'manufacturer',
+  'quality',
+  'frac',
+  'irac',
+  'signal',
+  'rup',
+];
 
 export interface Filters {
   query: string;
   /** An active ingredient (as named in the records or the reference; matched by `norm`). */
   ingredient: string;
+  /** EPA seed-treatment sites, in catalog order. */
   sites: string[];
-  purpose: string;
-  technology: string;
-  manufacturer: string;
-  quality: QualityFilter;
-  frac: string;
-  irac: string;
-  /** '' | 'DANGER' | 'WARNING' | 'CAUTION' | 'NONE' | 'NOT_SUPPLIED' */
-  signal: string;
-  rup: RupFilter;
+  purpose: string[];
+  technology: string[];
+  manufacturer: string[];
+  quality: QualityFilter[];
+  /** FRAC / IRAC group codes. */
+  frac: string[];
+  irac: string[];
+  /** `SIGNAL_VALUES` */
+  signal: string[];
+  rup: RupFilter[];
   /** YYYY-MM-DD or '' */
   start: string;
   end: string;
@@ -99,14 +136,14 @@ export function resetFilters(
     query: '',
     ingredient: '',
     sites: [],
-    purpose: '',
-    technology: '',
-    manufacturer: '',
-    quality: '',
-    frac: '',
-    irac: '',
-    signal: '',
-    rup: '',
+    purpose: [],
+    technology: [],
+    manufacturer: [],
+    quality: [],
+    frac: [],
+    irac: [],
+    signal: [],
+    rup: [],
     start: '',
     end: defaultEnd(catalog, today),
     sort: current.sort,
@@ -156,34 +193,17 @@ export function matchesQuery(hay: string, query: string): boolean {
 
 export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
-  const { frac, irac, signal, rup, sites, purpose, technology, manufacturer, start, end } = f;
-  const q = f.quality;
+  const { start, end } = f;
   const ingredient = f.ingredient ? norm(f.ingredient) : '';
   return (
     (!ingredient || p.ingredients.some((a) => norm(a.name) === ingredient)) &&
-    (!frac || moaGroups(reference, p, 'frac').includes(frac)) &&
-    (!irac || moaGroups(reference, p, 'irac').includes(irac)) &&
-    (!signal || signalKey(p) === signal) &&
-    (!rup ||
-      (rup === 'yes'
-        ? p.safety?.restricted_use === true
-        : rup === 'no'
-          ? p.safety?.restricted_use === false
-          : p.safety?.restricted_use == null)) &&
     matchesQuery(haystack(reference, p), f.query) &&
-    (!sites.length || sites.some((site) => p.sites.includes(site))) &&
-    (!purpose || p.purposes.includes(purpose)) &&
-    (!technology || p.pesticide_type === technology) &&
-    (!manufacturer || p.registrant === manufacturer) &&
-    // "Missing ingredients or percentages" matches only records with gaps (missing or
-    // partial). Base-linked distributor records have complete ingredients from their base
-    // registration and their own option; legacy included them here (PLAN.md 3c).
-    (!q ||
-      (q === 'verified'
-        ? p.ingredient_quality === 'verified'
-        : q === 'base-linked'
-          ? p.ingredient_quality === 'base-linked'
-          : p.ingredient_quality === 'missing' || p.ingredient_quality === 'partial')) &&
+    LIST_FILTERS.every((field) => {
+      const wanted: readonly string[] = f[field];
+      if (!wanted.length) return true;
+      const values = facetValues(reference, p, field);
+      return wanted.some((v) => values.includes(v));
+    }) &&
     (!start || !!(p.status_date && p.status_date >= start)) &&
     (!end || !!(p.status_date && p.status_date <= end))
   );
@@ -236,47 +256,91 @@ export function countText(result: FilterResult): string {
   return `${n} product${s(n)}`;
 }
 
-export function siteSummary(sites: string[]): string {
-  return sites.length
-    ? `${sites.length} site${s(sites.length)} selected`
-    : 'All 14 seed-treatment sites';
+/**
+ * What a closed multi-select shows: the "All …" label when nothing is chosen, the
+ * choices when they fit (one, or two short ones), else "N selected".
+ */
+export function selectionSummary(labels: readonly string[], allLabel: string, room = 26): string {
+  if (!labels.length) return allLabel;
+  if (labels.length === 1) return labels[0];
+  const joined = labels.join(', ');
+  return labels.length === 2 && joined.length <= room ? joined : `${labels.length} selected`;
 }
 
-export const QUALITY_LABELS: Record<Exclude<QualityFilter, ''>, string> = {
+export const QUALITY_LABELS: Record<QualityFilter, string> = {
   verified: 'EPA row · complete percentages',
   'base-linked': 'Related base formulation',
   'needs-review': 'Missing ingredients or percentages',
 };
 
 /** Option labels of the restricted-use filter, reused by its chip. */
-export const RUP_LABELS: Record<Exclude<RupFilter, ''>, string> = {
+export const RUP_LABELS: Record<RupFilter, string> = {
   yes: 'Yes',
   no: 'No',
   unknown: 'Not supplied',
 };
 
-/** Which filter a chip clears: a field, one site, or the date range. */
+/** Option labels of the signal-word filter. */
+export const SIGNAL_LABELS: Record<string, string> = {
+  DANGER: 'DANGER',
+  WARNING: 'WARNING',
+  CAUTION: 'CAUTION',
+  NONE: 'None reported by EPA',
+  NOT_SUPPLIED: 'Not supplied / needs review',
+};
+
+/** How a value reads in its filter's option list ("None reported by EPA"). */
+export function optionLabel(field: ListFilter, value: string): string {
+  if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
+  if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
+  if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
+  return value;
+}
+
+/** How an applied value reads in the chip row ("FRAC 4", "Signal: DANGER", "Corn"). */
+export function valueLabel(field: ListFilter, value: string): string {
+  switch (field) {
+    case 'sites':
+      return shortSite(value);
+    case 'frac':
+      return 'FRAC ' + value;
+    case 'irac':
+      return 'IRAC ' + value;
+    case 'signal':
+      return (
+        'Signal: ' +
+        (value === 'NONE' ? 'None reported' : value === 'NOT_SUPPLIED' ? 'Not supplied' : value)
+      );
+    case 'rup':
+      return 'Restricted-use flag: ' + (RUP_LABELS[value as RupFilter] ?? value);
+    case 'quality':
+      return QUALITY_LABELS[value as QualityFilter] ?? value;
+    default:
+      return value;
+  }
+}
+
+/** Which filter a chip clears: the search, the ingredient, one value, or the date range. */
 export type ChipKey =
-  | {
-      field:
-        | 'query'
-        | 'ingredient'
-        | 'purpose'
-        | 'technology'
-        | 'manufacturer'
-        | 'frac'
-        | 'irac'
-        | 'signal'
-        | 'rup'
-        | 'quality';
-    }
-  | { site: string }
-  | { dates: true };
+  { field: 'query' | 'ingredient' } | { field: ListFilter; value: string } | { dates: true };
 
 export interface AppliedChip {
   label: string;
   key: ChipKey;
 }
+
+/** Chip order of the list filters (the sidebar's order, crops first). */
+const CHIP_ORDER: readonly ListFilter[] = [
+  'sites',
+  'purpose',
+  'technology',
+  'manufacturer',
+  'frac',
+  'irac',
+  'signal',
+  'rup',
+  'quality',
+];
 
 /**
  * Applied-filter summary, in display order: search, sites, then the select filters,
@@ -289,24 +353,8 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const q = f.query.trim();
   if (q) add(`Search: “${q}”`, { field: 'query' });
   if (f.ingredient) add('Ingredient: ' + f.ingredient, { field: 'ingredient' });
-  for (const site of f.sites) add(shortSite(site), { site });
-  add(f.purpose, { field: 'purpose' });
-  add(f.technology, { field: 'technology' });
-  add(f.manufacturer, { field: 'manufacturer' });
-  if (f.frac) add('FRAC ' + f.frac, { field: 'frac' });
-  if (f.irac) add('IRAC ' + f.irac, { field: 'irac' });
-  if (f.signal)
-    add(
-      'Signal: ' +
-        (f.signal === 'NONE'
-          ? 'None reported'
-          : f.signal === 'NOT_SUPPLIED'
-            ? 'Not supplied'
-            : f.signal),
-      { field: 'signal' },
-    );
-  if (f.rup) add('Restricted-use flag: ' + RUP_LABELS[f.rup], { field: 'rup' });
-  if (f.quality) add(QUALITY_LABELS[f.quality], { field: 'quality' });
+  for (const field of CHIP_ORDER)
+    for (const value of f[field]) add(valueLabel(field, value), { field, value });
   const endChanged = f.end !== defaultEndDate;
   if (f.start || endChanged) {
     const label =
@@ -322,11 +370,49 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   return chips;
 }
 
-/** Filters with one chip's filter cleared (dates go back to their defaults). */
+/** Filters with one chip's filter or value cleared (dates go back to their defaults). */
 export function clearChip(f: Filters, key: ChipKey, defaultEndDate: string): Filters {
-  if ('site' in key) return { ...f, sites: f.sites.filter((x) => x !== key.site) };
   if ('dates' in key) return { ...f, start: '', end: defaultEndDate };
+  if ('value' in key) return { ...f, [key.field]: f[key.field].filter((x) => x !== key.value) };
   return { ...f, [key.field]: '' };
+}
+
+/**
+ * Filters with a clicked tag's value(s) added to a list filter (when not all are chosen
+ * yet) or removed (when they all are); a crop-family tag stands for all of its sites.
+ * The list keeps the option order (`order`) for values that are options.
+ */
+export function toggleFilterValues(
+  f: Filters,
+  field: ListFilter,
+  values: readonly string[],
+  order: readonly string[] = [],
+): Filters {
+  const current: readonly string[] = f[field];
+  if (!values.length) return f;
+  const next = allChosen(current, values)
+    ? current.filter((x) => !values.includes(x))
+    : inOrder([...new Set([...current, ...values])], order);
+  return { ...f, [field]: next };
+}
+
+/** Every one of `values` is chosen (none given: false). */
+export function allChosen(chosen: readonly string[], values: readonly string[]): boolean {
+  return values.length > 0 && values.every((v) => chosen.includes(v));
+}
+
+/** The catalog's sites in a crop family ("Corn": Corn, Corn (field), Corn (pop) …). */
+export function familySites(sites: readonly string[], family: string): string[] {
+  return sites.filter((site) => cropFamily(site) === family);
+}
+
+/** Values in option order (values that aren't options keep their place at the end). */
+export function inOrder(values: readonly string[], order: readonly string[]): string[] {
+  const rank = (v: string) => {
+    const i = order.indexOf(v);
+    return i < 0 ? order.length : i;
+  };
+  return [...values].sort((a, b) => rank(a) - rank(b));
 }
 
 export interface PageInfo {
@@ -353,6 +439,7 @@ export function pageInfo(total: number, requested: number): PageInfo {
 }
 
 export interface CategoryOptions {
+  sites: string[];
   purpose: string[];
   technology: string[];
   frac: string[];
@@ -360,29 +447,44 @@ export interface CategoryOptions {
   manufacturer: string[];
 }
 
-/** Select options derived from the catalog (default string sort, as legacy). */
+/**
+ * Filter options derived from the catalog: names A–Z ignoring case, FRAC / IRAC codes in
+ * group order (`compareMoaCodes`).
+ */
 export function categoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
   // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
   const uniq = (values: string[]) =>
     [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
   return {
+    sites: [...(catalog.scope?.sites ?? [])],
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),
-    frac: uniq(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac'))),
-    irac: uniq(catalog.products.flatMap((p) => moaGroups(reference, p, 'irac'))),
+    frac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac')))].sort(
+      compareMoaCodes,
+    ),
+    irac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'irac')))].sort(
+      compareMoaCodes,
+    ),
     manufacturer: uniq(catalog.products.map((p) => p.registrant)),
   };
 }
 
+/** The choices of each list filter, in display order. */
+export function filterOptions(options: CategoryOptions): Record<ListFilter, readonly string[]> {
+  return { ...options, quality: QUALITY_VALUES, signal: SIGNAL_VALUES, rup: RUP_VALUES };
+}
+
 /**
- * After the catalog is replaced, drop select values that no longer exist (the
- * legacy select lost them when its options were rebuilt).
+ * After the catalog is replaced, drop chosen values that no longer exist (the legacy
+ * select lost them when its options were rebuilt).
  */
 export function keepValidSelections(f: Filters, options: CategoryOptions): Filters {
-  const keep = (value: string, list: string[]) => (list.includes(value) ? value : '');
+  const keep = (values: string[], list: readonly string[]) =>
+    values.filter((v) => list.includes(v));
   return {
     ...f,
+    sites: keep(f.sites, options.sites),
     purpose: keep(f.purpose, options.purpose),
     technology: keep(f.technology, options.technology),
     frac: keep(f.frac, options.frac),
@@ -392,20 +494,15 @@ export function keepValidSelections(f: Filters, options: CategoryOptions): Filte
 }
 
 /** The filters that offer a choice list, and so get a count per option. */
-export type Facet =
-  | 'sites'
-  | 'purpose'
-  | 'technology'
-  | 'manufacturer'
-  | 'quality'
-  | 'frac'
-  | 'irac'
-  | 'signal'
-  | 'rup';
+export type Facet = ListFilter;
 
 export type FacetCounts = Record<Facet, Map<string, number>>;
 
-/** Each product's values for a facet (the option values it would match). */
+/**
+ * Each product's values for a list filter (the option values it matches). "Missing
+ * ingredients or percentages" (`needs-review`) covers only records with gaps (missing or
+ * partial); base-linked distributor records have their own option (PLAN.md 3c).
+ */
 function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[] {
   switch (facet) {
     case 'sites':
@@ -436,32 +533,20 @@ function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[
   }
 }
 
-const FACETS: Facet[] = [
-  'sites',
-  'purpose',
-  'technology',
-  'manufacturer',
-  'quality',
-  'frac',
-  'irac',
-  'signal',
-  'rup',
-];
-
 /**
  * How many products each option would show: every other filter applied, this facet's
- * own choice ignored (so picking a different option, or adding a site, is predictable).
- * Sites are an any-of list, so a site's count is what adding it alone would match.
+ * own choice ignored. Filters are any-of lists, so an option's count is what choosing
+ * it alone would match (and what adding it adds at most).
  */
 export function facetCounts(catalog: Catalog, f: Filters): FacetCounts {
   const reference = catalog.ingredient_reference || {};
   const counts = {} as FacetCounts;
   if (invalidDateRange(f)) {
-    for (const facet of FACETS) counts[facet] = new Map();
+    for (const facet of LIST_FILTERS) counts[facet] = new Map();
     return counts;
   }
-  for (const facet of FACETS) {
-    const others: Filters = { ...f, [facet]: facet === 'sites' ? [] : '' };
+  for (const facet of LIST_FILTERS) {
+    const others: Filters = { ...f, [facet]: [] };
     const tally = new Map<string, number>();
     for (const p of catalog.products) {
       if (!matchesFilters(catalog, p, others)) continue;

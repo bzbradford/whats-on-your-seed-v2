@@ -11,21 +11,22 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
-    QUALITY_LABELS,
-    RUP_LABELS,
     SORTS,
     appliedFilters,
     clearChip,
     defaultEnd,
-    siteSummary,
+    filterOptions,
+    optionLabel,
     type AppliedChip,
-    type Facet,
+    type ListFilter,
   } from '../lib/filters';
+  import type { MultiOption } from '../lib/multi-select';
   import { epaDataAsOf } from '../lib/currency';
-  import { fmt, localDate } from '../lib/format';
+  import { fmt, localDate, shortSite } from '../lib/format';
   import { printCurrentView } from '../lib/print';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import { Accordion } from 'bits-ui';
+  import FilterMultiSelect from './FilterMultiSelect.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import Icon from './Icon.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -69,29 +70,40 @@
     queueMicrotask(() => headHeight?.update());
   });
 
-  /** Options with their product counts (given the other filters) once the catalog is in. */
-  const counted = (options: SelectOption[], facet: Facet): SelectOption[] =>
-    ready ? options.map((o) => ({ ...o, count: app.facets[facet].get(o.value) ?? 0 })) : options;
-  const opts = (values: string[], facet: Facet): SelectOption[] =>
-    counted(
-      values.map((v) => ({ value: v, label: v })),
-      facet,
-    );
-  const SIGNAL_OPTIONS: SelectOption[] = [
-    { value: 'DANGER', label: 'DANGER' },
-    { value: 'WARNING', label: 'WARNING' },
-    { value: 'CAUTION', label: 'CAUTION' },
-    { value: 'NONE', label: 'None reported by EPA' },
-    { value: 'NOT_SUPPLIED', label: 'Not supplied / needs review' },
+  /** A list filter's options, with their product counts (given the other filters) once the catalog is in. */
+  const allOptions = $derived(filterOptions(app.options));
+  function choices(field: ListFilter): MultiOption[] {
+    return allOptions[field].map((value) => ({
+      value,
+      label: optionLabel(field, value),
+      ...(field === 'sites' && { short: shortSite(value) }),
+      ...(ready && { count: app.facets[field].get(value) ?? 0 }),
+    }));
+  }
+
+  /** The sidebar's list filters, by group: id (= URL parameter), label, "All …" text. */
+  type FilterSpec = { field: ListFilter; id: string; label: string; all: string };
+  const CROP: FilterSpec[] = [
+    { field: 'sites', id: 'crop', label: 'Crop / EPA site', all: 'All seed-treatment sites' },
   ];
-  const RUP_OPTIONS: SelectOption[] = Object.entries(RUP_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  }));
-  const QUALITY_OPTIONS: SelectOption[] = [
-    { value: 'verified', label: 'EPA row · complete percentages' },
-    { value: 'base-linked', label: 'Related base formulation' },
-    { value: 'needs-review', label: QUALITY_LABELS['needs-review'] },
+  const PURPOSE: FilterSpec[] = [
+    { field: 'purpose', id: 'purpose', label: 'EPA product purpose', all: 'All purposes' },
+    { field: 'technology', id: 'technology', label: 'Technology type', all: 'All technologies' },
+  ];
+  const GROUPS: FilterSpec[] = [
+    { field: 'frac', id: 'frac', label: 'FRAC fungicide group', all: 'All FRAC groups' },
+    { field: 'irac', id: 'irac', label: 'IRAC insecticide group', all: 'All IRAC groups' },
+    { field: 'signal', id: 'signal', label: 'EPA signal word', all: 'All signal words' },
+    { field: 'rup', id: 'rup', label: 'EPA restricted-use flag', all: 'All flags' },
+  ];
+  const RECORDS: FilterSpec[] = [
+    {
+      field: 'manufacturer',
+      id: 'manufacturer',
+      label: 'Registrant / manufacturer',
+      all: 'All companies',
+    },
+    { field: 'quality', id: 'quality', label: 'Ingredient data', all: 'All records' },
   ];
   const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
     value,
@@ -137,14 +149,6 @@
   });
 
   // ---- handlers --------------------------------------------------------------
-
-  function onSiteChange(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const current = app.filters.sites;
-    app.filters.sites = app.catalog.scope.sites.filter((site) =>
-      site === input.value ? input.checked : current.includes(site),
-    );
-  }
 
   function setFiltersOpen(open: boolean) {
     app.filtersOpen = open;
@@ -254,47 +258,28 @@
         </button>
       </div>
       <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
+      {#snippet multi(specs: FilterSpec[])}
+        {#each specs as spec (spec.id)}
+          <FilterMultiSelect
+            id={spec.id}
+            label={spec.label}
+            allLabel={spec.field === 'sites' && ready
+              ? `All ${app.catalog.scope.sites.length} seed-treatment sites`
+              : spec.all}
+            options={choices(spec.field)}
+            bind:value={
+              () => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)
+            }
+          />
+        {/each}
+      {/snippet}
       <fieldset class="filter-group">
         <legend>Crop &amp; location</legend>
-        <div class="field">
-          <span id="crop-label">Crop / EPA site</span>
-          <details class="site-picker">
-            <summary id="site-summary" aria-describedby="crop-label">
-              {siteSummary(app.filters.sites)}
-            </summary>
-            <div class="site-options" id="site-options" role="group" aria-labelledby="crop-label">
-              {#each app.catalog.scope.sites as site (site)}
-                <label class="check">
-                  <input
-                    type="checkbox"
-                    value={site}
-                    checked={app.filters.sites.includes(site)}
-                    onchange={onSiteChange}
-                  /><span>{site}</span>{#if ready}<span class="site-count">
-                      ({(app.facets.sites.get(site) ?? 0).toLocaleString()})
-                    </span>{/if}
-                </label>
-              {/each}
-            </div>
-          </details>
-        </div>
+        {@render multi(CROP)}
       </fieldset>
       <fieldset class="filter-group">
         <legend>Treatment purpose</legend>
-        <FilterSelect
-          id="purpose"
-          label="EPA product purpose"
-          allLabel="All purposes"
-          options={opts(ready ? app.options.purpose : [], 'purpose')}
-          bind:value={app.filters.purpose}
-        />
-        <FilterSelect
-          id="technology"
-          label="Technology type"
-          allLabel="All technologies"
-          options={opts(app.options.technology, 'technology')}
-          bind:value={app.filters.technology}
-        />
+        {@render multi(PURPOSE)}
       </fieldset>
       <Accordion.Root type="multiple" class="filter-accordion">
         <Accordion.Item value="groups" class="filter-section">
@@ -304,34 +289,7 @@
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content class="filter-section-content">
-            <FilterSelect
-              id="frac"
-              label="FRAC fungicide group"
-              allLabel="All FRAC groups"
-              options={opts(app.options.frac, 'frac')}
-              bind:value={app.filters.frac}
-            />
-            <FilterSelect
-              id="irac"
-              label="IRAC insecticide group"
-              allLabel="All IRAC groups"
-              options={opts(app.options.irac, 'irac')}
-              bind:value={app.filters.irac}
-            />
-            <FilterSelect
-              id="signal"
-              label="EPA signal word"
-              allLabel="All signal words"
-              options={counted(SIGNAL_OPTIONS, 'signal')}
-              bind:value={app.filters.signal}
-            />
-            <FilterSelect
-              id="rup"
-              label="EPA restricted-use flag"
-              allLabel="All flags"
-              options={counted(RUP_OPTIONS, 'rup')}
-              bind:value={app.filters.rup}
-            />
+            {@render multi(GROUPS)}
           </Accordion.Content>
         </Accordion.Item>
         <Accordion.Item value="records" class="filter-section record-filters">
@@ -341,20 +299,7 @@
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content class="filter-section-content">
-            <FilterSelect
-              id="manufacturer"
-              label="Registrant / manufacturer"
-              allLabel="All companies"
-              options={opts(app.options.manufacturer, 'manufacturer')}
-              bind:value={app.filters.manufacturer}
-            />
-            <FilterSelect
-              id="quality"
-              label="Ingredient data"
-              allLabel="All records"
-              options={counted(QUALITY_OPTIONS, 'quality')}
-              bind:value={app.filters.quality}
-            />
+            {@render multi(RECORDS)}
           </Accordion.Content>
         </Accordion.Item>
         <Accordion.Item value="dates" class="filter-section">
@@ -453,7 +398,7 @@
       </div>
       <div id="applied" class="applied" role="group" aria-label="Applied product filters">
         {#if ready && !app.result.invalidDates}
-          {#each chips as chip, i (chip.label)}<button
+          {#each chips as chip, i (JSON.stringify(chip.key))}<button
               type="button"
               class="chip removable"
               aria-label="Remove filter: {chip.label}"
@@ -530,12 +475,6 @@
 </section>
 
 <style>
-  /* Product counts beside the crop sites, right-aligned like the select lists'. */
-  .site-options .site-count {
-    margin-left: auto;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
   /* Print this view: the Oct 19 print CSS hides the whole workspace; print the results. */
   @media print {
     .workspace {
@@ -723,8 +662,11 @@
   .filter :global(.filter-section-content) {
     padding-bottom: 6px;
   }
-  .filter :global(.select-field) {
+  .filter :global(.multi-field) {
     margin: 12px 0;
+  }
+  .filter-group :global(.multi-field:first-of-type) {
+    margin-top: 4px;
   }
   /* 4a follow-up 2: the label explanation is a one-line disclosure (open when printing). */
   .label-about {

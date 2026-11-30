@@ -25,7 +25,7 @@
       <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
-      <DropdownMenu.Content class="download-content" align="end" sideOffset={4}>
+      <DropdownMenu.Content class="download-content" align="end" sideOffset={4} preventScroll>
         <DropdownMenu.Item
           id="export"
           class="download-item"

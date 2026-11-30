@@ -52,14 +52,14 @@ describe('serializeState', () => {
       filters: filters({
         query: ' thiram  metalaxyl ',
         sites: ['Corn (field) (seed treatment)', 'Soybeans (seed treatment)'],
-        purpose: 'Fungicide',
-        technology: 'Conventional Chemical',
-        manufacturer: 'Syngenta Crop Protection, Llc',
-        quality: 'verified',
-        frac: '4',
-        irac: '4A',
-        signal: 'NOT_SUPPLIED',
-        rup: 'no',
+        purpose: ['Fungicide'],
+        technology: ['Conventional Chemical'],
+        manufacturer: ['Syngenta Crop Protection, Llc'],
+        quality: ['verified'],
+        frac: ['4'],
+        irac: ['4A'],
+        signal: ['NOT_SUPPLIED'],
+        rup: ['no'],
         start: '2020-01-01',
         end: '2025-12-31',
         sort: 'updated',
@@ -90,13 +90,30 @@ describe('serializeState', () => {
 
   it('writes an option verbatim when its slug is shared by another option', () => {
     // "Albaugh, Llc" and "Albaugh, Llc." both slug to albaugh-llc.
-    expect(ser({ filters: filters({ manufacturer: 'Albaugh, Llc.' }) })).toBe(
+    expect(ser({ filters: filters({ manufacturer: ['Albaugh, Llc.'] }) })).toBe(
       'manufacturer=Albaugh,+Llc.',
     );
   });
 
+  it('writes several values as a comma list, in option order', () => {
+    expect(
+      ser({
+        filters: filters({
+          purpose: ['Insecticide', 'Fungicide'],
+          frac: ['11', '3'],
+          signal: ['WARNING', 'DANGER'],
+          rup: ['unknown', 'yes'],
+          quality: ['needs-review', 'verified'],
+        }),
+      }),
+    ).toBe(
+      'purpose=fungicide,insecticide&quality=verified,needs-review&frac=3,11' +
+        '&signal=danger,warning&rup=yes,unknown',
+    );
+  });
+
   it('writes the tab, and products values only on the products tab', () => {
-    const f = filters({ purpose: 'Fungicide', sort: 'updated' });
+    const f = filters({ purpose: ['Fungicide'], sort: 'updated' });
     expect(ser({ tab: 'guide', filters: f, page: 2, productView: 'list' })).toBe('tab=guide');
   });
 
@@ -143,20 +160,60 @@ describe('parseState', () => {
     );
     expect(products!.filters).toMatchObject({
       sites: ['Corn (field) (seed treatment)', 'Soybeans (seed treatment)'],
-      purpose: 'Fungicide',
-      manufacturer: 'Syngenta Crop Protection, Llc',
-      signal: 'NONE',
-      frac: 'M01',
-      irac: '4A',
+      purpose: ['Fungicide'],
+      manufacturer: ['Syngenta Crop Protection, Llc'],
+      signal: ['NONE'],
+      frac: ['M01'],
+      irac: ['4A'],
       sort: 'signal-asc',
     });
   });
 
   it('reads an ambiguous slug as nothing, but the exact value still works', () => {
-    expect(parse('?manufacturer=albaugh-llc').products!.filters.manufacturer).toBe('');
-    expect(parse('?manufacturer=Albaugh,+Llc.').products!.filters.manufacturer).toBe(
+    expect(parse('?manufacturer=albaugh-llc').products!.filters.manufacturer).toEqual([]);
+    expect(parse('?manufacturer=Albaugh,+Llc.').products!.filters.manufacturer).toEqual([
       'Albaugh, Llc.',
+    ]);
+  });
+
+  it('reads comma lists and repeated parameters, in option order, dropping unknowns', () => {
+    const { filters: f } = parse(
+      '?purpose=insecticide,FUNGICIDE,nothing&frac=11&frac=3,zz&signal=warning,danger' +
+        '&rup=unknown,yes&quality=needs-review,verified',
+    ).products!;
+    expect(f).toMatchObject({
+      purpose: ['Fungicide', 'Insecticide'],
+      frac: ['3', '11'],
+      signal: ['DANGER', 'WARNING'],
+      rup: ['yes', 'unknown'],
+      quality: ['verified', 'needs-review'],
+    });
+  });
+
+  it('reads verbatim values with commas inside a comma list', () => {
+    const { filters: f } = parse(
+      '?manufacturer=Albaugh,+Llc.,syngenta-crop-protection-llc,Albaugh,+Llc',
+    ).products!;
+    expect(f.manufacturer).toEqual(
+      ['Albaugh, Llc', 'Albaugh, Llc.', 'Syngenta Crop Protection, Llc'].sort((a, b) =>
+        a.localeCompare(b, 'en', { sensitivity: 'base' }),
+      ),
     );
+  });
+
+  it('still reads the single-value links written before multi-select filters', () => {
+    const { filters: f } = parse(
+      '?purpose=fungicide&technology=microbial&frac=4&irac=4a&signal=caution&rup=no&quality=verified',
+    ).products!;
+    expect(f).toMatchObject({
+      purpose: ['Fungicide'],
+      technology: ['Microbial'],
+      frac: ['4'],
+      irac: ['4A'],
+      signal: ['CAUTION'],
+      rup: ['no'],
+      quality: ['verified'],
+    });
   });
 
   it('reads dates, a cleared end date, the view and the page', () => {
@@ -260,14 +317,14 @@ describe('round trips', () => {
         filters: filters({
           query: 'metalaxyl',
           sites: catalog.scope.sites.slice(0, 5),
-          purpose: 'Insecticide',
-          technology: 'Microbial',
-          manufacturer: 'Bayer Cropscience, Llc',
-          quality: 'needs-review',
-          frac: 'M01',
-          irac: '4A',
-          signal: 'CAUTION',
-          rup: 'unknown',
+          purpose: ['Fungicide', 'Insecticide'],
+          technology: ['Microbial'],
+          manufacturer: ['Albaugh, Llc', 'Bayer Cropscience, Llc'],
+          quality: ['needs-review'],
+          frac: ['3', 'M01'],
+          irac: ['4A'],
+          signal: ['DANGER', 'CAUTION'],
+          rup: ['unknown'],
           start: '2001-01-01',
           end: '',
           sort: 'ingredient-desc',
@@ -277,7 +334,11 @@ describe('round trips', () => {
       },
     ],
     ['every site', { filters: filters({ sites: [...catalog.scope.sites] }) }],
-    ['ambiguous manufacturer', { filters: filters({ manufacturer: 'Albaugh, Llc' }) }],
+    ['ambiguous manufacturer', { filters: filters({ manufacturer: ['Albaugh, Llc'] }) }],
+    [
+      'two ambiguous manufacturers',
+      { filters: filters({ manufacturer: ['Albaugh, Llc', 'Albaugh, Llc.'] }) },
+    ],
     ['product dialog', { dialog: { kind: 'product', id: ids[1] } }],
     [
       'ingredient dialog',

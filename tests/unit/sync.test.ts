@@ -73,7 +73,7 @@ describe('catalog refresh', () => {
     expect(catalogChanged(null, current)).toBe(true);
   });
 
-  it('keeps search, dates and comparison; an end date following the cutoff follows the new one', () => {
+  it('keeps search, dates, filter values and comparison; an end date following the cutoff follows the new one', () => {
     const next = fixtureCatalog();
     next.meta.status_date_end = '2026-10-26';
     next.products = next.products.filter((p) => p.id !== '352-937');
@@ -81,12 +81,17 @@ describe('catalog refresh', () => {
       ...resetFilters({ sort: 'name' }, current, '2026-10-19'),
       query: '100-1508',
       start: '2020-01-01',
+      purpose: ['Fungicide', 'Gone'],
+      sites: ['Wheat (seed treatment)', 'Moon (seed treatment)'],
     };
     const kept = carryOver(current, next, filters, ['100-1508', '352-937'], '2026-10-20');
     expect(kept.filters).toMatchObject({
       query: '100-1508',
       start: '2020-01-01',
       end: '2026-10-26',
+      // Values the new catalog no longer has are dropped; the rest stay.
+      purpose: ['Fungicide'],
+      sites: ['Wheat (seed treatment)'],
     });
     expect(kept.selected).toEqual(['100-1508']);
   });

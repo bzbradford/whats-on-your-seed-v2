@@ -88,8 +88,8 @@ export function catalogChanged(current: Catalog | null, next: Catalog): boolean 
 /**
  * Carry the user's filters and comparison over to a newer catalog: an end date
  * that was following the import cutoff follows the new catalog's cutoff (today if it
- * has none), select values that no
- * longer exist are cleared, and removed products leave the comparison.
+ * has none), filter values that no longer exist (an option or a site gone from the
+ * new catalog) are dropped, and removed products leave the comparison.
  */
 export function carryOver(
   previous: Catalog,
