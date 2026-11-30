@@ -34,12 +34,9 @@ import {
 } from './sync';
 import { loadView, saveView, type ProductView } from './preferences';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
+import { VIEWS, type DialogContent, type View } from './url-state';
 
-/** The five tabs of the Oct 19 reference. */
-export const VIEWS = ['products', 'matrix', 'ingredients', 'guide', 'data'] as const;
-export type View = (typeof VIEWS)[number];
-export type DialogContent =
-  { kind: 'product'; id: string } | { kind: 'ingredient'; name: string } | null;
+export { VIEWS, type View, type DialogContent };
 
 const EMPTY_CATALOG = {
   mode: 'loading',
