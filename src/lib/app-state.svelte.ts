@@ -270,7 +270,8 @@ export class AppState {
     const pastBar = this.view !== id && barTop !== null && window.scrollY > barTop;
     this.view = id as View;
     await tick();
-    if (pastBar) window.scrollTo({ top: barTop!, behavior: 'instant' });
+    // Floor: scrollTo rounds, and landing a fraction past the sentinel would pin the bar.
+    if (pastBar) window.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
     // Phones: the tab row scrolls sideways; keep the active tab in view. Only the row
     // scrolls: scrollIntoView would also move the page vertically (it honours the pinned
     // header's scroll-padding) and undo the jump above.
