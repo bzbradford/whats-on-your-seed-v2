@@ -345,6 +345,8 @@ EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim
 - Embed mode: query param vs separate `embed.html` entry (leaning query param, one build)
 - Catalog size strategy (see Phase 2)
 - What to do about fact sheet generation (`build_fact_sheet.py`, reportlab)
+- **For CPN reviewers:** Bt trait short names use the construct/event in EPA's name ("Bt Cry1Ab (PV-ZMBK07)"). Would trade or event names (e.g. "MON 810", "Herculex I") read better? Needs a curated mapping.
+- Decided 2026-11-30: EPA "Antimicrobial" seed disinfectants and copper sulfate count as Conventional chemical (no fifth type); two-purpose ingredients list under both purposes when grouped; MOA tags drop the trailing "fungicides"/"insecticides".
 
 ## Follow-ups noticed
 
