@@ -399,6 +399,34 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 
+  test('scrolling a popup list never scrolls the page behind it', async ({ page }) => {
+    /** Wheel well past the end of the open list; the page and the list must stay put. */
+    const wheelPast = async (list: ReturnType<Page['getByRole']>) => {
+      await expect(list).toBeVisible();
+      const before = await page.evaluate(() => scrollY);
+      const box = (await list.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 60));
+      for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 400);
+      await page.mouse.wheel(0, -100);
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+      expect((await list.boundingBox())!.y).toBeCloseTo(box.y, 0);
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+    };
+    // A long list (it scrolls inside itself), a short one, the Sort menu, the Download menu.
+    await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
+    await page.locator('#manufacturer').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
+    await page.locator('#signal').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.evaluate(() => scrollTo(0, 1500));
+    await page.locator('#sort').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.locator('#download-menu').click();
+    await wheelPast(page.getByRole('menu'));
+  });
+
   test('the sort menu offers every order, including the list columns', async ({ page }) => {
     const sort = page.getByRole('combobox', { name: 'Sort' });
     await sort.click();

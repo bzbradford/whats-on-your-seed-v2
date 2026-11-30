@@ -53,7 +53,10 @@
       ></span>
     </Select.Trigger>
     <Select.Portal>
-      <Select.Content class="select-content" sideOffset={4} collisionPadding={8}>
+      <!-- The page doesn't scroll while the list is open (Bits' scroll lock) and the list's
+           own scrolling never chains to it: otherwise the sticky header the list hangs from
+           pins or moves, and the list jumps with it. -->
+      <Select.Content class="select-content" sideOffset={4} collisionPadding={8} preventScroll>
         <Select.Viewport class="select-viewport">
           {#each items as item (item.value)}
             <Select.Item value={item.value} label={item.label} class="select-item">
@@ -150,6 +153,7 @@
   }
   :global(.select-viewport) {
     padding: 4px;
+    overscroll-behavior: contain;
   }
   :global(.select-item) {
     display: flex;
