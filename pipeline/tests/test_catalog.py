@@ -5,7 +5,10 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from catalog import SCOPE, enrich, publish, regno, source_url
+import json
+import tempfile
+
+from catalog import SCOPE, enrich, load_ingredient_reference, publish, regno, source_url
 from sources import parse_greenbook, parse_ppis
 
 DAY = '2026-10-16'
@@ -28,6 +31,25 @@ def products():
 
 
 class CatalogTests(unittest.TestCase):
+    def test_ingredient_purposes_are_a_list_with_a_joined_string(self):
+        entries = {
+            'fluopyram': {'name': 'Fluopyram', 'purposes': ['Fungicide', 'Nematicide']},
+            'old': {'name': 'Old', 'purpose': 'Insecticide / nematicide'},
+        }
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'ingredients.json'
+            path.write_text(json.dumps(entries))
+            ref = load_ingredient_reference(path)
+            self.assertEqual(ref['fluopyram']['purpose'], 'Fungicide / Nematicide')
+            self.assertEqual(ref['fluopyram']['purposes'], ['Fungicide', 'Nematicide'])
+            self.assertEqual(ref['old']['purposes'], ['Insecticide', 'Nematicide'])
+            path.write_text(json.dumps({'x': {'name': 'X', 'purposes': []}}))
+            with self.assertRaises(ValueError):
+                load_ingredient_reference(path)
+        for entry in load_ingredient_reference().values():
+            self.assertTrue(entry['purposes'])
+            self.assertEqual(entry['purpose'].lower(), ' / '.join(entry['purposes']).lower())
+
     def test_exact_14_sites_and_blank_start(self):
         self.assertEqual(len(SCOPE['sites']), 14)
         self.assertIsNone(SCOPE['status_date_start'])

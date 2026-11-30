@@ -408,7 +408,13 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         purposes = list(categories)
         if not purposes:
             purposes = sorted(
-                {INGREDIENTS.get(norm(a['name']), {}).get('purpose', 'Unclassified') for a in ais}
+                {
+                    purpose
+                    for a in ais
+                    for purpose in INGREDIENTS.get(norm(a['name']), {}).get(
+                        'purposes', ['Unclassified']
+                    )
+                }
             )
         p = {
             'id': rid,
