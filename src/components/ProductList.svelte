@@ -3,6 +3,7 @@
   import { ariaSort, columnSort, type SortColumn } from '../lib/filters';
   import { familySites } from '../lib/filters';
   import { cropFamilies, fmt, shortSite } from '../lib/format';
+  import { shortIngredientName } from '../lib/ingredient-names';
   import { labelAccess } from '../lib/labels';
   import {
     moaGroups,
@@ -154,7 +155,7 @@
             {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
               <span class="row-ingredient">
                 <span class="row-ingredient-name" title={a.name}>
-                  {a.name}
+                  {shortIngredientName(a.name)}
                 </span>{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
               </span>
             {:else}

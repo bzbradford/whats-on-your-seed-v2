@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
+  import { shortIngredientName } from '../lib/ingredient-names';
   import type { MatrixCell } from '../lib/matrix';
   import { purposeIcon, ref } from '../lib/product-facts';
   import ExploreTag from './ExploreTag.svelte';
@@ -48,9 +49,10 @@
             class="ingredient-pill"
             aria-haspopup="dialog"
             data-ingredient={a.name}
+            title={shortIngredientName(a.name) === a.name ? undefined : a.name}
             onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
           >
-            <Icon name={purposeIcon(ref(reference, a).purpose)} />{a.name}
+            <Icon name={purposeIcon(ref(reference, a).purpose)} />{shortIngredientName(a.name)}
           </button>
           <span class="small muted">{a.detail}</span>
         </li>
