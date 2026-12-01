@@ -80,7 +80,6 @@ import {
 } from './filters';
 import { shortSite, slug } from './format';
 import {
-  chemicalGroup,
   emptyIngredientFilters,
   EPA_TYPE_TO_INGREDIENT_TYPE,
   INGREDIENT_FILTERS,
@@ -92,6 +91,7 @@ import {
 import { MAX_COMPARE } from './compare';
 import { INGREDIENT_GROUPS } from './ingredient-groups';
 import { findIngredient, ingredientIdentities } from './ingredient-identity';
+import { chemicalGroup } from './product-facts';
 import { PRODUCT_GROUPS } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';

@@ -4,7 +4,6 @@ import { norm } from '../../src/lib/format';
 import {
   INGREDIENT_FILTERS,
   appliedIngredientFilters,
-  chemicalGroup,
   clearIngredientChip,
   emptyIngredientFilters,
   filterIngredients,
@@ -15,12 +14,10 @@ import {
   INGREDIENT_SORTS,
   matchesIngredient,
   ingredientFilterOptions,
-  ingredientGuide,
   ingredientOptionLabel,
   ingredientFilterCount,
   ingredientValueLabel,
   ingredientType,
-  moaGroupName,
   resetIngredientFilters,
   typeBasisText,
   shownProducts,
@@ -28,7 +25,12 @@ import {
 } from '../../src/lib/ingredients';
 import { INGREDIENT_CSV_HEADERS, ingredientCsv } from '../../src/lib/ingredient-csv';
 import { groupIngredients } from '../../src/lib/ingredient-groups';
-import { compareMoaCodes, ingredientPurposes } from '../../src/lib/product-facts';
+import {
+  chemicalGroup,
+  compareMoaCodes,
+  ingredientPurposes,
+  moaGroupName,
+} from '../../src/lib/product-facts';
 import { countFacets, keepValid, toggleValues } from '../../src/lib/facets';
 import { ariaSort, columnSort } from '../../src/lib/sorts';
 import type { Catalog } from '../../src/lib/types';
@@ -48,25 +50,23 @@ const SOY = 'Soybeans (seed treatment)';
 describe('ingredient guide', () => {
   it('lists every ingredient named in the catalog', () => {
     const names = new Set(catalog.products.flatMap((p) => p.ingredients.map((a) => norm(a.name))));
-    expect(ingredientGuide(catalog, '')).toHaveLength(names.size);
+    expect(run({ query: '' })).toHaveLength(names.size);
     expect(new Set(entries.map((e) => norm(e.key))).size).toBe(names.size);
     expect(ingredientEntries(catalog)).toBe(entries); // cached per catalog
   });
 
   it('searches names, groups, purposes and classifications (every word)', () => {
-    expect(ingredientGuide(catalog, 'metalaxyl').length).toBeGreaterThan(0);
-    expect(ingredientGuide(catalog, 'IRAC 4A').every((e) => e.info.group.includes('4A'))).toBe(
-      true,
-    );
-    expect(ingredientGuide(catalog, 'zzz-none')).toHaveLength(0);
-    const sdhi = ingredientGuide(catalog, 'respiration complex II');
+    expect(run({ query: 'metalaxyl' }).length).toBeGreaterThan(0);
+    expect(run({ query: 'IRAC 4A' }).every((e) => e.info.group.includes('4A'))).toBe(true);
+    expect(run({ query: 'zzz-none' })).toHaveLength(0);
+    const sdhi = run({ query: 'respiration complex II' });
     expect(sdhi.length).toBeGreaterThan(0);
     // Synonyms: mefenoxam is metalaxyl-M.
-    expect(ingredientGuide(catalog, 'mefenoxam').map((e) => e.info.name)).toContain('Metalaxyl-M');
+    expect(run({ query: 'mefenoxam' }).map((e) => e.info.name)).toContain('Metalaxyl-M');
   });
 
   it('counts the products listing each ingredient', () => {
-    const entry = ingredientGuide(catalog, 'thiamethoxam')[0];
+    const entry = run({ query: 'thiamethoxam' })[0];
     expect(entry.count).toBe(
       catalog.products.filter((p) =>
         p.ingredients.some((a) => a.name.toLowerCase() === 'thiamethoxam'),

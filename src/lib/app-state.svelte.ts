@@ -77,7 +77,7 @@ import { browserHost, UrlSync, type UrlHost } from './url-sync';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
 import { getViewMode } from './view-mode';
 
-export { VIEWS, type View, type DialogContent };
+export { type View, type DialogContent };
 
 const EMPTY_CATALOG = {
   mode: 'loading',
