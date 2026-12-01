@@ -96,8 +96,71 @@ export function onScrollFrame(update: () => void) {
   };
 }
 
-/** Desktop layout (where the products head pins too). */
+/** Desktop layout (where the tab heads pin too). */
 export const DESKTOP = '(min-width: 701px)';
+
+/** Phone layout: the complement of `DESKTOP` (Explore's filters become a drawer). */
+export const PHONE = '(max-width: 700px)';
+
+/**
+ * Bottom edge of the tab bar in the viewport. By default only while it is stuck (0 when
+ * it scrolls with the page), which is where a pinned part starts; `stuckOnly` false
+ * measures it wherever it is (the reading tabs' "current section" line).
+ */
+export function tabsBottom(stuckOnly = true): number {
+  return (
+    globalThis.document?.querySelector(stuckOnly ? '.tabs.stuck' : '.tabs')?.getBoundingClientRect()
+      .bottom ?? 0
+  );
+}
+
+/**
+ * Whether a tab head pins: at widths where it may (`active`), while its sentinel is laid
+ * out (the tab is showing) and has scrolled up under the stuck tab bar.
+ */
+export function headPinned(
+  active: boolean,
+  shown: boolean,
+  sentinelTop: number,
+  barBottom: number,
+) {
+  return active && shown && sentinelTop < barBottom;
+}
+
+/**
+ * A tab's pinned head (Explore's search + toolbar row, the Ingredient guide's controls):
+ * pins under the stuck tab bar on desktop, judged from the zero-height `sentinel` just
+ * above it, and reports the state through `onPin` (the component sets the `pinned`
+ * class). While pinned, `flowKeeper` holds its share of the page height and its height is
+ * published as `--head-h`. Call `update()` when the tab is shown or hidden.
+ */
+export function pinnedHead(
+  head: HTMLElement,
+  sentinel: HTMLElement,
+  onPin: (pinned: boolean) => void,
+) {
+  const desktop = matchMedia(DESKTOP);
+  const stopKeeper = flowKeeper(head, 'pinned');
+  const height = publishPinnedHeight(head, '--head-h', 'pinned', () => desktop.matches);
+  const stopScroll = onScrollFrame(() =>
+    onPin(
+      headPinned(
+        desktop.matches,
+        sentinel.offsetParent !== null,
+        sentinel.getBoundingClientRect().top,
+        tabsBottom(),
+      ),
+    ),
+  );
+  return {
+    update: height.update,
+    destroy() {
+      stopKeeper();
+      height.destroy();
+      stopScroll();
+    },
+  };
+}
 
 /**
  * Keep an element's share of the page height constant when it slims down while pinned

@@ -20,7 +20,6 @@
     filterOptions,
     PRODUCT_FILTER_CONTROLS,
     productChoices,
-    type AppliedChip,
     type ListFilter,
   } from '../lib/filters';
   import { revealGroup } from '../lib/group-nav';
@@ -28,51 +27,20 @@
   import { printCurrentView } from '../lib/print';
   import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
   import { sortOptions } from '../lib/sorts';
-  import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
+  import { PHONE } from '../lib/sticky';
+  import AppliedChips from './AppliedChips.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
-  import Icon from './Icon.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import ProductCard from './ProductCard.svelte';
+  import PinnedHead from './PinnedHead.svelte';
   import ProductList from './ProductList.svelte';
+  import ResultStatus from './ResultStatus.svelte';
+  import SearchBox from './SearchBox.svelte';
   import ViewToggle from './ViewToggle.svelte';
 
   const app = getApp();
-
-  // Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
-  // compact row while pinned. Phones pin only the tab bar.
-  let headEl: HTMLElement | undefined = $state();
-  let headSentinel: HTMLElement | undefined = $state();
-  let headPinned = $state(false);
-  $effect(() => {
-    if (!headEl || !headSentinel) return;
-    const sentinel = headSentinel;
-    const desktop = matchMedia(DESKTOP);
-    const tabsBottom = () =>
-      document.querySelector('.tabs.stuck')?.getBoundingClientRect().bottom ?? 0;
-    const stopKeeper = flowKeeper(headEl, 'pinned');
-    const height = publishPinnedHeight(headEl, '--head-h', 'pinned', () => desktop.matches);
-    headHeight = height;
-    const stopScroll = onScrollFrame(
-      () =>
-        (headPinned =
-          desktop.matches &&
-          sentinel.offsetParent !== null &&
-          sentinel.getBoundingClientRect().top < tabsBottom()),
-    );
-    return () => {
-      stopKeeper();
-      height.destroy();
-      stopScroll();
-    };
-  });
-  let headHeight: ReturnType<typeof publishPinnedHeight> | undefined;
-  $effect(() => {
-    // Leaving or returning to the products tab: the head stops or starts counting.
-    void app.view;
-    queueMicrotask(() => headHeight?.update());
-  });
 
   /** A list filter's options, with their product counts (given the other filters) once the catalog is in. */
   const allOptions = $derived(filterOptions(app.options));
@@ -140,14 +108,14 @@
 
   function onFiltersKeydown(event: KeyboardEvent) {
     // Oct 19: Escape closes the filter drawer only at mobile widths, where it is a drawer.
-    if (event.key === 'Escape' && matchMedia('(max-width:700px)').matches && app.filtersOpen) {
+    if (event.key === 'Escape' && matchMedia(PHONE).matches && app.filtersOpen) {
       event.preventDefault();
       setFiltersOpen(false);
     }
   }
 
   $effect(() => {
-    const query = matchMedia('(max-width:700px)');
+    const query = matchMedia(PHONE);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches && !app.filtersOpen && filtersEl?.contains(document.activeElement))
         focusById('mobile-filter');
@@ -168,14 +136,6 @@
   }
 
   const chips = $derived(appliedFilters(app.filters, defaultEnd(app.catalog)));
-
-  /** Clear one applied filter; keep keyboard focus in the chip row (or the result count). */
-  async function removeChip(chip: AppliedChip, index: number) {
-    app.filters = clearChip(app.filters, chip.key, defaultEnd(app.catalog));
-    await tick();
-    const remaining = document.querySelectorAll<HTMLButtonElement>('#applied .chip');
-    (remaining[Math.min(index, remaining.length - 1)] ?? document.getElementById('count'))?.focus();
-  }
 
   /**
    * A section heading's ↑ / ↓: the page where that section starts (sections run across
@@ -289,22 +249,24 @@
       </button>
     </aside>
     <div class="results-column">
-      <div class="head-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
-      <div class="results-head" class:pinned={headPinned} bind:this={headEl}>
+      <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
+           compact row while pinned. Phones pin only the tab bar. -->
+      <PinnedHead
+        class="results-head"
+        sentinelClass="head-sentinel"
+        visible={app.view === 'products'}
+      >
         <!-- One row of controls; then the applied filters; then the result count with any
              grouping note (always shown, pinned too). -->
         <div class="controls-row">
           <div class="toolbar">
-            <div class="search">
-              <label for="query">Search products and ingredients</label><span aria-hidden="true">
-                <Icon name="search" />
-              </span><input
-                id="query"
-                type="search"
-                placeholder="Search a product, active ingredient, or EPA number…"
-                bind:value={app.filters.query}
-              />
-            </div>
+            <SearchBox
+              id="query"
+              label="Search products and ingredients"
+              placeholder="Search a product, active ingredient, or EPA number…"
+              sized
+              bind:value={app.filters.query}
+            />
           </div>
           <div class="result-controls">
             <FilterSelect
@@ -334,33 +296,24 @@
             />
           </div>
         </div>
-        <div
+        <!-- Shown with an invalid date range too: its chip is the way to clear it now that
+             the sidebar has no date fields. -->
+        <AppliedChips
           id="applied"
-          class="applied"
-          class:has-chips={ready && chips.length > 0}
-          role="group"
-          aria-label="Applied product filters"
-        >
-          <!-- Shown with an invalid date range too: its chip is the way to clear it now that
-               the sidebar has no date fields. -->
-          {#if ready}
-            {#each chips as chip, i (JSON.stringify(chip.key))}<button
-                type="button"
-                class="chip removable"
-                aria-label="Remove filter: {chip.label}"
-                onclick={() => removeChip(chip, i)}
-              >
-                {chip.label}<span aria-hidden="true">×</span>
-              </button>{/each}
-          {/if}
-        </div>
-        <div class="result-status">
-          <h3 id="count" tabindex="-1">
-            {app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
-          </h3>
-          {#if note}<span class="group-note" id="group-note">· {note}</span>{/if}
-        </div>
-      </div>
+          label="Applied product filters"
+          chips={ready ? chips : []}
+          countId="count"
+          onremove={(chip) =>
+            (app.filters = clearChip(app.filters, chip.key, defaultEnd(app.catalog)))}
+        />
+        <ResultStatus
+          id="count"
+          count={app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
+          {note}
+          noteId="group-note"
+          noteClass="group-note"
+        />
+      </PinnedHead>
       <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
         {#if app.loadState === 'unavailable'}
           <div class="empty">
@@ -461,32 +414,6 @@
     }
   }
 
-  /* Applied-filter chips are buttons that remove their filter; keep the Oct 19 chip look. */
-  .applied .chip.removable {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    font-weight: 400;
-    color: #354936;
-    background: #edf1e8;
-    border: 1px solid #d0dbc7;
-    border-radius: 5px;
-  }
-  .applied .chip.removable:hover {
-    background: #e2eadb;
-    border-color: #99b59e;
-  }
-  .applied .chip.removable span {
-    font-size: 1rem;
-    line-height: 1;
-  }
-  @media print {
-    .applied .chip.removable span {
-      display: none;
-    }
-  }
   .result-controls {
     display: flex;
     flex-wrap: wrap;
@@ -506,38 +433,6 @@
     flex: 1 1 11rem;
     min-width: 0;
     margin: 0;
-  }
-  /* Every control in the row is --control-h tall (44px; 40px pinned); the search icon is
-     centred on the box. */
-  .controls-row .search input {
-    box-sizing: border-box;
-    height: var(--control-h, 44px);
-    min-height: 0;
-    padding-block: 0;
-  }
-  .controls-row .search > span {
-    top: auto;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    height: var(--control-h, 44px);
-  }
-  /* The result count (and the grouping note) on its own line under the controls. */
-  .result-status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    margin: 0 0 12px;
-  }
-  .result-status h3 {
-    margin: 0;
-    font: 700 1.25rem/1.3 var(--font-heading);
-    color: var(--ink);
-  }
-  .group-note {
-    color: var(--muted);
-    font-size: 0.875rem;
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
@@ -574,56 +469,38 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    /* Search + toolbar row: pinned under the tab bar. */
-    .results-head {
-      position: sticky;
-      top: var(--tabs-h, 51px);
-      z-index: 20;
-      background: var(--paper);
-      /* Contain the last child's bottom margin (it escaped this block, but not the pinned
-         flex row), so flowKeeper's height measure covers it and pinning can't shrink the
-         page by that margin (which made short pages flip between pinned and unpinned). */
+    /* Search + toolbar row: pinned under the tab bar (PinnedHead). Contain the last
+       child's bottom margin (it escaped this block, but not the pinned flex row), so
+       flowKeeper's height measure covers it and pinning can't shrink the page by that
+       margin (which made short pages flip between pinned and unpinned). */
+    :global(.results-head) {
       display: flow-root;
     }
-    .results-head.pinned {
-      --control-h: 40px;
+    :global(.results-head.pinned) {
       padding: 6px 0 4px;
-      box-shadow: 0 8px 10px -10px #233b2d40;
     }
-    .results-head.pinned .controls-row,
-    .results-head.pinned .result-controls {
+    :global(.results-head.pinned) .controls-row,
+    :global(.results-head.pinned) .result-controls {
       align-items: center;
       margin-bottom: 6px;
     }
-    .results-head.pinned .result-controls {
+    :global(.results-head.pinned) .result-controls {
       margin-bottom: 0;
     }
-    .results-head.pinned .controls-row .toolbar {
+    :global(.results-head.pinned) .controls-row .toolbar {
       flex-basis: 11rem;
     }
-    .results-head.pinned .result-status {
+    :global(.results-head.pinned) .controls-row ~ :global(.result-status) {
       margin-bottom: 4px;
     }
-    .results-head.pinned .result-status h3 {
-      font-size: 1rem;
-    }
-    .results-head.pinned .toolbar label,
-    .results-head.pinned :global(.select-label) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
     /* One row with Sort and Group by (pinned or not): narrower fields. */
-    .results-head :global(.select-trigger) {
+    .controls-row :global(.select-trigger) {
       min-width: 9.5rem;
     }
-    .results-head :global(#group) {
+    .controls-row :global(#group) {
       min-width: 8rem;
     }
-    .results-head.pinned .result-controls {
+    :global(.results-head.pinned) .result-controls {
       gap: 10px;
     }
   }
@@ -716,16 +593,9 @@
     margin-top: 16px;
   }
   /* Applied-filter chips sit in the search/toolbar head, so they stay in view while it is
-     pinned. Hidden when there are none (no empty row in the pinned bar). */
-  .results-head .applied {
-    display: none;
-  }
-  .results-head .applied.has-chips {
-    display: flex;
-    margin: 0 0 12px;
-  }
+     pinned. */
   @media screen and (min-width: 701px) {
-    .results-head.pinned .applied.has-chips {
+    :global(.results-head.pinned) .controls-row + :global(.applied.has-chips) {
       margin: 0 0 6px;
     }
   }

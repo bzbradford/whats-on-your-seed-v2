@@ -2,7 +2,7 @@
   import { tick, untrack, type Snippet } from 'svelte';
   import { getApp } from '../lib/context';
   import { activeSection, sectionFromHash, type DocSection } from '../lib/doc-sections';
-  import { onScrollFrame, scroller } from '../lib/sticky';
+  import { onScrollFrame, scroller, tabsBottom } from '../lib/sticky';
   import type { View } from '../lib/url-state';
 
   // A reading tab's layout: an "On this page" table of contents beside the sections
@@ -32,7 +32,7 @@
   $effect(() => {
     if (app.view !== tab || !ready) return;
     return onScrollFrame(() => {
-      const bar = document.querySelector('.tabs')?.getBoundingClientRect().bottom ?? 0;
+      const bar = tabsBottom(false);
       const tops = sections.map((s) => ({
         id: s.id,
         top: document.getElementById(s.id)?.getBoundingClientRect().top ?? Infinity,
