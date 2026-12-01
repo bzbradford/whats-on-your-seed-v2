@@ -334,7 +334,6 @@
             </div>
           </div>
           <div class="result-controls">
-            <ViewToggle class="control-view" />
             <FilterSelect
               class="control-sort"
               id="sort"
@@ -352,6 +351,7 @@
               options={GROUP_OPTIONS}
               bind:value={app.filters.group as string}
             />
+            <ViewToggle class="control-view" />
             <DownloadMenu
               class="control-download"
               canExport={ready && n > 0}
@@ -674,22 +674,24 @@
       color: #fff;
       box-shadow: 0 4px 16px #122b3340;
     }
-    /* Phones: the view pill on its own line, then Sort and Group by sharing a row, then
-       Download. Laid out by name (the controls' classes), not position. */
+    /* Phones: Sort and Group by share the first row; the view pill and Download share
+       the second (pill left, Download right). Laid out by name (the controls' classes),
+       not position. */
     .result-controls {
       flex-wrap: wrap;
       width: 100%;
-    }
-    .result-controls > :global(.control-view) {
-      flex: 1 0 100%;
     }
     .result-controls > :global(.control-sort),
     .result-controls > :global(.control-group) {
       flex: 1 1 40%;
       min-width: 0;
     }
+    .result-controls > :global(.control-view),
     .result-controls > :global(.control-download) {
       flex: 0 0 auto;
+    }
+    .result-controls > :global(.control-download) {
+      margin-left: auto;
     }
     /* Sort and Group by share a row: let their buttons fill it and shrink. */
     .result-controls :global(.select-field.compact .select-trigger) {

@@ -209,12 +209,6 @@
       </div>
       <div class="ingredient-heading">
         <div class="ingredient-controls">
-          <ViewToggle
-            class="control-view"
-            label="Ingredient guide view"
-            value={app.ingredientView}
-            onchange={(view) => app.setIngredientView(view)}
-          />
           <FilterSelect
             class="control-sort"
             id="ingredient-sort"
@@ -231,6 +225,12 @@
             clearTo="none"
             options={GROUP_OPTIONS}
             bind:value={app.ingredientFilters.group as string}
+          />
+          <ViewToggle
+            class="control-view"
+            label="Ingredient guide view"
+            value={app.ingredientView}
+            onchange={(view) => app.setIngredientView(view)}
           />
           <button
             type="button"
@@ -595,14 +595,15 @@
     .ingredient-controls {
       width: 100%;
     }
-    .ingredient-controls > :global(.control-view) {
-      flex: 1 0 100%;
-    }
-    /* Sort and Group by share a row; Filters and Download the next (laid out by name). */
+    /* Same order as desktop, laid out by name: Sort and Group by share a row, then the
+       view pill and Filters (filling the rest), then Download. */
     .ingredient-controls > :global(.control-sort),
     .ingredient-controls > :global(.control-group) {
       flex: 1 1 40%;
       min-width: 0;
+    }
+    .ingredient-controls > :global(.control-view) {
+      flex: 0 0 auto;
     }
     .ingredient-controls > .filters-toggle {
       flex: 1 1 auto;

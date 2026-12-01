@@ -1440,7 +1440,8 @@ test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)',
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  const ids = ['#query', '#products .view-toggle', '#sort', '#group', '#download-menu'];
+  // Same order at every width (and in the page, so focus follows it).
+  const ids = ['#query', '#sort', '#group', '#products .view-toggle', '#download-menu'];
   const boxes = () =>
     page.evaluate(
       (sels) =>
@@ -1459,6 +1460,11 @@ test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)',
     const b = await boxes();
     expect(b.map((x) => x.h)).toEqual(ids.map(() => h));
     expect(new Set(b.map((x) => x.bottom)).size).toBe(1);
+    const xs = await page.evaluate(
+      (sels) => sels.map((s) => document.querySelector(s)!.getBoundingClientRect().x),
+      ids,
+    );
+    expect(xs).toEqual([...xs].sort((a, c) => a - c));
   }
 });
 
@@ -1477,28 +1483,30 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones (390 px): the view pill, then Sort and Group by sharing a row, then Download', async ({
+test('phones (390 px): Sort and Group by share a row, then the view pill and Download', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Group by in use: its × must fit too.
   await open(page, './?group=signal');
   const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
-  const [pill, sort, group, clear, download] = await Promise.all(
-    ['.results-head .view-toggle', '#sort', '#group', '#group-clear', '#download-menu'].map(box),
+  const [sort, group, clear, pill, download] = await Promise.all(
+    ['#sort', '#group', '#group-clear', '.results-head .view-toggle', '#download-menu'].map(box),
   );
   const row = (a: { y: number; height: number }, b: { y: number }) =>
     Math.abs(a.y - b.y) < a.height / 2;
-  // Sort and Group by: one row below the pill, each a fair share of it, not overlapping.
-  expect(sort.y).toBeGreaterThanOrEqual(pill.y + pill.height);
+  // Sort and Group by: one row, each a fair share of it, not overlapping.
   expect(row(sort, group)).toBe(true);
   expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
   expect(sort.width).toBeGreaterThan(130);
   expect(group.width + clear.width).toBeGreaterThan(130);
   expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
-  // Download: on the next row.
-  expect(download.y).toBeGreaterThanOrEqual(sort.y + sort.height);
-  expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
+  // The pill (left) and Download (right) share the next row.
+  expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(row(pill, download)).toBe(true);
+  expect(pill.x).toBeLessThanOrEqual(sort.x + 1);
+  expect(pill.x + pill.width).toBeLessThan(download.x);
+  expect(download.x + download.width).toBeCloseTo(group.x + group.width, 0);
 });
 
 test('applied filters stay in view in the pinned search row', async ({ page }) => {
