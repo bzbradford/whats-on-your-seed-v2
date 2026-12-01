@@ -124,7 +124,8 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 0)
         self.assertEqual(self.status()['source_headers'], {'etag': '"v2"'})
 
-    def test_provider_revision_triggers_publication_without_epa_change(self):
+    def test_saved_reference_revision_publishes_without_claiming_epa_data(self):
+        """source-references.json: a revised saved CDMS link is reference data."""
         self.candidate = copy.deepcopy(self.catalog)
         p = next(p for p in self.candidate['products'] if p.get('cdms'))
         p['cdms']['source_updated'] = '2026-10-19'
@@ -133,9 +134,47 @@ class ScheduledTests(unittest.TestCase):
         history = json.loads(self.out.with_name('update-history.json').read_text())
         self.assertIn('cdms', history['updates'][0]['records'][0]['fields'])
         status = json.loads(self.out.with_name('sync-status.json').read_text())
-        self.assertEqual(status['outcome'], 'updated')
-        self.assertEqual(status['publication_reasons'], ['product_records'])
-        self.assertEqual(status['message'], 'Source data published.')
+        self.assertEqual(status['outcome'], 'reference_updated')
+        self.assertEqual(status['publication_reasons'], ['source_references'])
+        self.assertEqual(
+            status['message'], 'Reference or scope changes published; source data unchanged.'
+        )
+
+    def test_label_file_review_is_reference_data(self):
+        """label-files.json: marking the newest file supplemental-only moves the link to the
+        newest full label; EPA's file list is unchanged."""
+        self.candidate = copy.deepcopy(self.catalog)
+        p = next(x for x in self.candidate['products'] if x['safety'].get('label_url'))
+        newest = {'url': p['safety']['label_url'], 'date': p['safety']['label_date']}
+        p['safety']['label_url'] = newest['url'].replace('.pdf', '-older.pdf')
+        p['safety']['label_date'] = '2001-01-01'
+        p['safety']['label_basis'] = 'Latest full label; supplemental listed separately'
+        p['safety']['supplemental_labels'] = [dict(newest, description='Supplemental')]
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['label_files'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'reference_updated')
+        # EPA listing a newer label file is a source change.
+        published = json.loads(self.out.read_text())
+        relabelled = copy.deepcopy(published)
+        q = next(x for x in relabelled['products'] if x['safety'].get('label_url'))
+        q['safety']['label_url'] = q['safety']['label_url'].replace('.pdf', '-newer.pdf')
+        q['safety']['label_date'] = '2099-01-01'
+        self.assertEqual(publication_reasons(published, relabelled), ['product_records'])
+
+    def test_reference_purposes_are_derived_not_epa_data(self):
+        """ingredients.json: purposes that fall back to the reviewed ingredient reference
+        (EPA lists no pest category) and their basis are derived fields."""
+        self.candidate = copy.deepcopy(self.catalog)
+        p = next(x for x in self.candidate['products'] if not x.get('pest_categories'))
+        p['purposes'] = ['Herbicide']
+        p['purpose_basis'] = 'Reviewed ingredient reference; EPA lists no pest category'
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['derived_fields'])
+        self.assertEqual(self.run_candidate()['outcome'], 'reference_updated')
+        # EPA's own pest categories changing is a source change.
+        published = json.loads(self.out.read_text())
+        recategorised = copy.deepcopy(published)
+        recategorised['products'][0]['pest_categories'] = ['Nematicide']
+        self.assertEqual(publication_reasons(published, recategorised), ['product_records'])
 
     def test_failed_refresh_writes_nothing(self):
         status_path = self.out.with_name('sync-status.json')
