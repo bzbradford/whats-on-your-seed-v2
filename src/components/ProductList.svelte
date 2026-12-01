@@ -2,6 +2,7 @@
   import { getApp } from '../lib/context';
   import { SORTS, type SortColumn } from '../lib/filters';
   import { ariaSort, columnSort } from '../lib/sorts';
+  import { rowClickOpens } from '../lib/page-dom';
   import { familySites } from '../lib/filters';
   import { cropFamilies, fmt, shortSite } from '../lib/format';
   import { shortIngredientName } from '../lib/ingredient-names';
@@ -24,6 +25,7 @@
   import HeaderTip from './HeaderTip.svelte';
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
+  import SortHeader from './SortHeader.svelte';
 
   // List view: one dense row per product. The product name button is the keyboard path
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
@@ -81,16 +83,8 @@
       .filter((g) => g.codes.length);
   }
 
-  function sortMark(key: SortColumn): string {
-    const dir = ariaSort(SORTS, app.filters.sort, key);
-    return dir === 'ascending' ? '▲' : dir === 'descending' ? '▼' : '↕';
-  }
-
   function onRowClick(event: MouseEvent, p: Product) {
-    const target = event.target as HTMLElement;
-    if (target.closest('a, button, input, label')) return;
-    if (window.getSelection()?.toString()) return; // let people select text
-    app.openDialog({ kind: 'product', id: p.id });
+    if (rowClickOpens(event)) app.openDialog({ kind: 'product', id: p.id });
   }
 
   function onCompareChange(event: Event, p: Product) {
@@ -103,7 +97,7 @@
   {@const selected = app.selected.includes(p.id)}
   {@const access = labelAccess(p)}
   {@const g = groups(p)}
-  <tr class="product-row" class:selected onclick={(e) => onRowClick(e, p)}>
+  <tr class="list-row product-row" class:selected onclick={(e) => onRowClick(e, p)}>
     <th scope="row" class="col-product">
       <button
         class="row-name"
@@ -212,7 +206,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-  <table class="product-list" bind:this={table}>
+  <table class="list-table product-list" bind:this={table}>
     <caption class="sr-only">
       Products, {app.pageInfo.label}. Select a product name for its full record.
     </caption>
@@ -226,29 +220,13 @@
           >
             {#if col.key}
               {@const key = col.key}
-              {#snippet sortLabel()}{col.label}<span class="sort-mark" aria-hidden="true">
-                  {sortMark(key)}
-                </span>{/snippet}
-              {#if col.tip}
-                <HeaderTip
-                  tip={col.tip}
-                  asButton
-                  buttonClass="sort-button"
-                  dataSortColumn={key}
-                  onclick={() => (app.filters.sort = columnSort(SORTS, app.filters.sort, key))}
-                >
-                  {@render sortLabel()}
-                </HeaderTip>
-              {:else}
-                <button
-                  type="button"
-                  class="sort-button"
-                  data-sort-column={key}
-                  onclick={() => (app.filters.sort = columnSort(SORTS, app.filters.sort, key))}
-                >
-                  {@render sortLabel()}
-                </button>
-              {/if}
+              <SortHeader
+                label={col.label}
+                column={key}
+                dir={ariaSort(SORTS, app.filters.sort, key)}
+                tip={col.tip}
+                onsort={() => (app.filters.sort = columnSort(SORTS, app.filters.sort, key))}
+              />
             {:else if col.tip}
               <HeaderTip tip={col.tip}>{col.label}</HeaderTip>
             {:else}
@@ -287,40 +265,10 @@
 </Tooltip.Provider>
 
 <style>
-  .product-list {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    table-layout: fixed;
-    font-size: 0.875rem;
-    background: #fff;
-    border: 1px solid var(--border-soft);
-    border-radius: 10px;
-  }
-  .product-list th,
-  .product-list td {
-    padding: 10px 8px;
-    border-bottom: 1px solid #e5e9df;
-    vertical-align: top;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
   /* Sticky column headers, just below the pinned tab bar and search + toolbar row. */
   .product-list thead th {
-    position: sticky;
     top: calc(var(--tabs-h, 51px) + var(--head-h, 58px));
-    z-index: 2;
-    background: var(--thead);
-    color: #fff;
-    font-weight: 600;
-    font-size: 0.8125rem;
     white-space: normal;
-  }
-  .product-list thead th:first-child {
-    border-top-left-radius: 9px;
-  }
-  .product-list thead th:last-child {
-    border-top-right-radius: 9px;
   }
   .col-product {
     width: 20%;
@@ -346,56 +294,8 @@
   .col-compare {
     width: 8%;
   }
-  .product-list :global(.sort-button) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 2px 4px;
-    margin: -2px -4px;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-  }
-  .product-list :global(.sort-button:hover:not(:disabled)) {
-    background: #33593d;
-  }
-  .sort-mark {
-    font-size: 0.6875rem;
-    opacity: 0.85;
-  }
-  .product-row {
-    cursor: pointer;
-  }
-  .product-row:hover > :global(*) {
-    background: var(--row-hover);
-  }
-  .product-row.selected > :global(*) {
-    background: var(--highlight);
-  }
-  .product-list tbody th {
-    background: #fff;
-    font-weight: 400;
-  }
   .row-name {
     display: block;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--green-dark);
-    font: 700 1.0625rem/1.25 var(--font-heading);
-    text-align: left;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-  }
-  .row-name:hover:not(:disabled) {
-    background: none;
-    text-decoration-color: currentColor;
   }
   .row-sub {
     display: block;
@@ -463,8 +363,8 @@
   .tag-item {
     white-space: nowrap;
   }
-  .col-crops,
-  .col-groups {
+  td.col-crops,
+  td.col-groups {
     font-size: 0.8125rem;
     color: var(--ink-soft);
   }
@@ -504,52 +404,15 @@
     accent-color: var(--green);
   }
 
-  /* Phones: each row becomes a compact stacked block; sort with the Sort menu. */
-  /* Group by: a heading row per section, a quiet band across the table (as the guide's). */
-  .group-row td {
-    padding: 14px 10px 8px;
-    background: var(--row-hover);
-    border-bottom-color: var(--border-soft);
-  }
+  /* Phones: the cards (list-table.css) put Compare at the top right. */
   @media (max-width: 700px) {
-    .product-list .group-row td {
-      margin: 16px 0 10px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-    }
-  }
-  @media (max-width: 700px) {
-    .product-list,
-    .product-list tbody,
-    .product-list tr,
+    /* Full-width cells (outranks the column widths above). */
     .product-list th,
     .product-list td {
-      display: block;
       width: auto;
     }
-    .product-list {
-      border: 0;
-      background: transparent;
-    }
-    .product-list thead {
-      display: none;
-    }
     .product-list .product-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
       gap: 6px 12px;
-      margin-bottom: 10px;
-      padding: 12px;
-      background: #fff;
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-    }
-    .product-list .product-row > :global(*) {
-      grid-column: 1;
-      padding: 0;
-      border: 0;
-      background: transparent;
     }
     .product-list .product-row > .col-compare {
       grid-column: 2;
@@ -577,38 +440,13 @@
     .row-purpose + .row-purpose::before {
       content: '· ';
     }
-    [data-label]::before {
-      content: attr(data-label) ': ';
-      font-weight: 600;
-      color: var(--ink);
-    }
     .product-list .product-row.selected {
       background: var(--highlight);
       border-color: var(--green);
     }
   }
-  /* Group by: the current section's heading row sticks below the column headers; rows
-     and the heading rows themselves scroll clear of what's stuck above them. */
-  .group-row:not(.subgroup-row) td {
-    position: sticky;
+  /* Group by: the current section's heading row sticks below the column headers. */
+  .group-row td {
     top: calc(var(--tabs-h, 51px) + var(--head-h, 58px) + var(--list-head-h, 0px));
-    z-index: 1;
-  }
-  .group-row {
-    scroll-margin-top: var(--list-head-h, 0px);
-  }
-  .product-row :global(*) {
-    scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
-  }
-  @media (max-width: 700px) {
-    .group-row:not(.subgroup-row) td {
-      position: static;
-    }
-    .group-row:not(.subgroup-row) {
-      position: sticky;
-      top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
-      z-index: 1;
-      background: var(--paper);
-    }
   }
 </style>

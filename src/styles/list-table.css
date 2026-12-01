@@ -1,0 +1,180 @@
+/*
+ * The List views (ProductList, IngredientList): a dense table, one `.list-row` per
+ * record, sortable column headers (SortHeader), Group by heading rows (`.group-row`,
+ * the guide's trait sub-sections `.subgroup-row`), and on phones each row becomes a
+ * compact card. Each table sets its column widths, its sticky `top` offsets, its own
+ * cells and the phone cards' extra placement.
+ */
+.list-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 0.875rem;
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+.list-table th,
+.list-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #e5e9df;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+/* Sticky column headers, below the pinned tab bar and tab head (each table's `top`). */
+.list-table thead th {
+  position: sticky;
+  z-index: 2;
+  background: var(--thead);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+.list-table thead th:first-child {
+  border-top-left-radius: 9px;
+}
+.list-table thead th:last-child {
+  border-top-right-radius: 9px;
+}
+
+/* Column header sort buttons (SortHeader; HeaderTip renders the button for a header
+   with an explanation). */
+.list-table .sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.list-table .sort-button:hover:not(:disabled) {
+  background: #33593d;
+}
+.list-table .sort-mark {
+  font-size: 0.6875rem;
+  opacity: 0.85;
+}
+
+/* Rows: a click opens the record (rowClickOpens); the name button is the keyboard path. */
+.list-row {
+  cursor: pointer;
+}
+.list-row:hover > * {
+  background: var(--row-hover);
+}
+.list-row.selected > * {
+  background: var(--highlight);
+}
+.list-table tbody th {
+  background: #fff;
+  font-weight: 400;
+}
+.list-table .row-name {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-dark);
+  font: 700 1.0625rem/1.25 var(--font-heading);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.list-table .row-name:hover:not(:disabled) {
+  background: none;
+  text-decoration-color: currentColor;
+}
+
+/* Group by: a heading row per section, a quiet band across the table. */
+.group-row td {
+  padding: 14px 10px 8px;
+  background: var(--row-hover);
+  border-bottom-color: var(--border-soft);
+}
+.subgroup-row td {
+  padding: 8px 10px 6px 22px;
+  background: var(--paper-soft);
+}
+
+/* Phones: each row becomes a compact stacked card; sort with the Sort menu. */
+@media (max-width: 700px) {
+  .list-table,
+  .list-table tbody,
+  .list-table tr,
+  .list-table th,
+  .list-table td {
+    display: block;
+    width: auto;
+  }
+  .list-table {
+    border: 0;
+    background: transparent;
+  }
+  .list-table thead {
+    display: none;
+  }
+  .list-table .group-row td {
+    margin: 16px 0 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .list-table .subgroup-row td {
+    margin-top: 8px;
+    padding-left: 0;
+  }
+  .list-table .list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-bottom: 10px;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+  }
+  .list-table .list-row > * {
+    grid-column: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .list-table [data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+/* Group by: the current section's heading row sticks below the column headers (each
+   table's `top`); rows and the heading rows themselves scroll clear of what's stuck
+   above them. */
+.group-row:not(.subgroup-row) td {
+  position: sticky;
+  z-index: 1;
+}
+.group-row {
+  scroll-margin-top: var(--list-head-h, 0px);
+}
+.list-row * {
+  scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
+}
+@media (max-width: 700px) {
+  .group-row:not(.subgroup-row) td {
+    position: static;
+  }
+  .group-row:not(.subgroup-row) {
+    position: sticky;
+    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
+    z-index: 1;
+    background: var(--paper);
+  }
+}

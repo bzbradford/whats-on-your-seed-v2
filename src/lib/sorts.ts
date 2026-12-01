@@ -62,3 +62,8 @@ export function byTextKey<T>(
     return dir * compare(x, y) || tie(a, b);
   };
 }
+
+/** A column header's sort mark: ▲ ascending, ▼ descending, ↕ sortable but not sorted. */
+export function sortMark(dir: 'ascending' | 'descending' | 'none'): '▲' | '▼' | '↕' {
+  return dir === 'ascending' ? '▲' : dir === 'descending' ? '▼' : '↕';
+}
