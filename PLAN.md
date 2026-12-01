@@ -392,8 +392,8 @@ Forced run done 2026-11-30 (same EPA workbook, sha `c8ae0c3f…`): `reference_up
 
 Workflows:
 
-- [ ] `data-update.yml`: `actions/checkout` with `persist-credentials: false`; give the write token only to the push step (npm lifecycle scripts run during `pnpm install` with the token in `.git/config` today). Pin `astral-sh/setup-uv` and `pnpm/action-setup` by commit SHA. `UV_LOCKED=1` (or `uv run --locked`) in both workflows. `git add` only the four data files. Drop the duplicate builds (`pnpm verify` then `pnpm test:e2e` builds twice).
-- [ ] `deploy.yaml`: `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}` (don't cancel a Pages deployment mid-way); same runner image in both workflows.
+- [x] `data-update.yml`: `actions/checkout` with `persist-credentials: false`; give the write token only to the push step (npm lifecycle scripts run during `pnpm install` with the token in `.git/config` today). Pin `astral-sh/setup-uv` and `pnpm/action-setup` by commit SHA. `UV_LOCKED=1` (or `uv run --locked`) in both workflows. `git add` only the four data files. Drop the duplicate builds (`pnpm verify` then `pnpm test:e2e` builds twice). Done (not run: YAML parses, Prettier clean): `persist-credentials: false`; the push uses `GH_TOKEN` in that step's env only (`https://x-access-token:…` URL); setup-uv `1db35dd…` (v10.4.0) and pnpm/action-setup `73e4699…` (v6.1.1, what `v6` points to) pinned in both workflows; `UV_LOCKED: 1` as workflow env in both (checked locally: the lock is current); `git add` names the four files; lint + check + unit, then `test:e2e` (which builds both targets).
+- [x] `deploy.yaml`: `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}` (don't cancel a Pages deployment mid-way); same runner image in both workflows. Done: all three jobs on `ubuntu-24.04` (data-update's image). Noticed, not changed: its build job also builds twice (`pnpm build && pnpm build:standalone`, then `pnpm test:e2e`).
 
 ### R1. One facet/sort engine for Explore and the Ingredient guide (largest win; ~300 lines removed)
 

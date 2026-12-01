@@ -22,6 +22,10 @@ permissions:
   contents: write # commit public/data/
   actions: write # dispatch the Pages deploy
 
+env:
+  # Install exactly what pipeline/uv.lock says; a stale lock fails instead of resolving.
+  UV_LOCKED: 1
+
 concurrency:
   group: data-update
   cancel-in-progress: false
@@ -34,8 +38,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+          # Don't leave the write token in .git/config, where every later step (npm
+          # lifecycle scripts during pnpm install, test code) could read it. Only the
+          # push step gets it.
+          persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      # Third-party actions pinned by commit (a tag can be moved); the tag is the comment.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Check EPA and update the catalog if it changed
         working-directory: pipeline
@@ -78,7 +87,7 @@ jobs:
         working-directory: pipeline
         run: uv run pytest -q
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (v6)
         if: steps.diff.outputs.changed == 'true'
 
       - uses: actions/setup-node@v7
@@ -87,28 +96,36 @@ jobs:
           node-version: 24
           cache: 'pnpm'
 
+      # `pnpm verify` minus its builds: `pnpm test:e2e` builds both targets itself.
       - name: Check the web app with the updated catalog
         if: steps.diff.outputs.changed == 'true'
         run: |
           pnpm install --frozen-lockfile
-          pnpm verify
+          pnpm lint
+          pnpm check
+          pnpm test
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
 
       - name: Commit and push
         if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet public/data/catalog.json; then
             SUMMARY='workbook re-uploaded with identical content; record its headers'
           else
             SUMMARY=$(jq -r '"\(.message) (\(.changes.added) added, \(.changes.changed) changed, \(.changes.removed) removed)"' public/data/sync-status.json)
           fi
-          git add public/data/
+          # Only the four published files, never anything else a step left behind.
+          git add public/data/catalog.json public/data/sync-status.json \
+            public/data/update-history.json public/data/epa-import-audit.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Update catalog from EPA: $SUMMARY"
           # A concurrent edit makes this ordinary push fail, rather than overwriting it.
-          git push origin HEAD:main
+          # The token is used for this push only (checkout didn't persist it).
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
 
       # Pushes made with GITHUB_TOKEN don't trigger other workflows, but
       # workflow_dispatch does, so redeploy explicitly.
