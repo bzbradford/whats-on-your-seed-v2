@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MAX_COMPARE } from '../lib/compare';
+  import { scroller } from '../lib/sticky';
   import { getApp } from '../lib/context';
 
   const app = getApp();
@@ -43,7 +44,7 @@
         const rect = target.getBoundingClientRect();
         const top = bar.getBoundingClientRect().top;
         if (rect.bottom > top - 12 && rect.top < window.innerHeight)
-          window.scrollBy({ top: rect.bottom - top + 24, behavior: 'instant' });
+          scroller().scrollBy({ top: rect.bottom - top + 24, behavior: 'instant' });
       });
     document.addEventListener('focusin', onFocusIn);
     return () => {

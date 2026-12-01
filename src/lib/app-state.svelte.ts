@@ -15,6 +15,7 @@ import {
 } from './compare';
 import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency';
 import { localDate } from './format';
+import { scroller } from './sticky';
 import { listedRows, pageSections } from './grouping';
 import { groupProducts } from './product-groups';
 import {
@@ -463,13 +464,14 @@ export class AppState {
     // Measure before swapping content: the browser's scroll anchoring moves the page as
     // the old tab hides, so measuring afterwards misses the case.
     const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
-    const barTop = sentinel ? sentinel.getBoundingClientRect().top + window.scrollY : null;
-    const pastBar = this.view !== id && barTop !== null && window.scrollY > barTop;
+    const page = sentinel ? scroller() : null;
+    const barTop = sentinel && page ? sentinel.getBoundingClientRect().top + page.scrollTop : null;
+    const pastBar = this.view !== id && barTop !== null && page!.scrollTop > barTop;
     this.today = localDate();
     this.view = id as View;
     await tick();
     // Floor: scrollTo rounds, and landing a fraction past the sentinel would pin the bar.
-    if (pastBar) window.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
+    if (pastBar) page!.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
     // Phones: the tab row scrolls sideways; keep the active tab in view. Only the row
     // scrolls: scrollIntoView would also move the page vertically (it honours the pinned
     // header's scroll-padding) and undo the jump above.

@@ -1834,6 +1834,24 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
 });
 
+test('?embed (the body scrolls): switching tabs starts at the top of the new tab', async ({
+  page,
+}) => {
+  await open(page, './?embed');
+  const body = () => page.evaluate(() => document.body.scrollTop);
+  await page.evaluate(() => document.body.scrollTo(0, 4000));
+  expect(await body()).toBeGreaterThan(1000);
+  const box = (await page.locator('#tab-matrix').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const gap = await page.evaluate(
+    () =>
+      document.getElementById('matrix')!.getBoundingClientRect().top -
+      document.querySelector('.tabs')!.getBoundingClientRect().bottom,
+  );
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(40);
+});
+
 test.describe('Group by (4i)', () => {
   test('sections with counts, paged as listings; continued headings; Cards and List', async ({
     page,

@@ -654,7 +654,8 @@
   @media screen and (max-width: 700px) {
     /* Focus and scrollIntoView stop above the pinned "Show filters" button (and the
        compare tray under it, when open). */
-    :global(html:has(#products:not([hidden]))) {
+    :global(html:has(#products:not([hidden]))),
+    :global(html[data-view='embed']:has(#products:not([hidden])) body) {
       scroll-padding-bottom: calc(var(--comparison-clearance, 0px) + 80px);
     }
     #mobile-filter {
