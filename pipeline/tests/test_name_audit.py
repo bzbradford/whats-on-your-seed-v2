@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import pathlib
+import random
 import sys
 import tempfile
 import unittest
@@ -10,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import name_audit
-from name_audit import audit, company_number, edit_distance, report, typo_distance
+from name_audit import audit, company_number, report, typo_distance
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -46,14 +47,23 @@ ALIASES = {
 
 class EditDistanceTests(unittest.TestCase):
     def test_levenshtein(self):
-        self.assertEqual(edit_distance('kitten', 'sitting'), 3)
-        self.assertEqual(edit_distance('', 'abc'), 3)
-        self.assertEqual(edit_distance('same', 'same'), 0)
+        self.assertEqual(typo_distance('kitten', 'sitting'), 3)
+        self.assertEqual(typo_distance('', 'abc'), 3)
+        self.assertEqual(typo_distance('same', 'same'), 0)
 
     def test_limit_stops_early(self):
-        self.assertEqual(edit_distance('abcdef', 'uvwxyz', limit=2), 3)
-        self.assertEqual(edit_distance('a', 'abcdefgh', limit=2), 3)
-        self.assertEqual(edit_distance('kitten', 'sitting', limit=3), 3)
+        self.assertEqual(typo_distance('abcdef', 'uvwxyz', limit=2), 3)
+        self.assertEqual(typo_distance('a', 'abcdefgh', limit=2), 3)
+        self.assertEqual(typo_distance('kitten', 'sitting', limit=3), 3)
+
+    def test_the_limit_never_changes_a_distance_within_it(self):
+        rng = random.Random(7)
+        for _ in range(2000):
+            a = ''.join(rng.choice('abc') for _ in range(rng.randint(0, 8)))
+            b = ''.join(rng.choice('abc') for _ in range(rng.randint(0, 8)))
+            full = typo_distance(a, b)
+            for limit in range(4):
+                self.assertEqual(typo_distance(a, b, limit), min(full, limit + 1), (a, b, limit))
 
     def test_company_number(self):
         self.assertEqual(company_number('100-1508'), '100')
@@ -161,6 +171,38 @@ class AuditTests(unittest.TestCase):
             [{'name': 'Thirram', 'reference': 'Thiram', 'distance': 1}],
         )
 
+    def test_unused_reference_entries(self):
+        reference = {
+            'fludioxonil': {'name': 'Fludioxonil'},
+            'broflanilide': {'name': 'Broflanilide'},
+        }
+        cat = catalog(
+            product('1-1', 'A', ingredients=[('Fludioxonil', '110207'), ('Natamycin', '1')]),
+            reference=reference,
+        )
+        cat['label_specs'] = {
+            'records': [{'registration_number': '1-1'}, {'registration_number': '2-2'}]
+        }
+        overrides = {
+            'natamycin': {'name': 'Natamycin'},
+            'gone': {'name': 'Gone'},
+        }
+        refs = {'1-1': {}, '3-3': {}}
+        unused = audit(cat, NO_ALIASES, None, overrides, refs)['unused_reference']
+        self.assertEqual(
+            unused,
+            {
+                'ingredients': ['Broflanilide'],
+                'ingredient_type_overrides': ['Gone'],
+                'label_specs': ['2-2'],
+                'source_references': ['3-3'],
+            },
+        )
+        text = report(audit(cat, NO_ALIASES, None, overrides, refs))
+        self.assertIn('Reviewed ingredients (ingredients.json) no product lists', text)
+        self.assertIn('  Broflanilide', text)
+        self.assertIn('registrations not in the catalog: 1\n  3-3', text)
+
     def test_report_renders_every_section(self):
         text = report(audit(catalog(product('1-1', 'A')), {'registrants': []}))
         self.assertIn('Name audit: 1 EPA registrant spellings shown as 1 names.', text)
@@ -191,7 +233,8 @@ def seeds(n, word='Hybrids'):
 class TypoAuditTests(unittest.TestCase):
     def test_typo_distance_counts_a_swap_as_one_edit(self):
         self.assertEqual(typo_distance('hyrbid', 'hybrid'), 1)
-        self.assertEqual(edit_distance('hyrbid', 'hybrid'), 2)
+        self.assertEqual(typo_distance('hyrbid', 'hybrid', limit=1), 1)
+        self.assertEqual(typo_distance('hyrbid', 'hybird', limit=1), 2)
         self.assertEqual(typo_distance('monsnato', 'monsanto'), 1)
         self.assertEqual(typo_distance('kitten', 'sitting'), 3)
 

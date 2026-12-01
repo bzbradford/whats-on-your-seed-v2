@@ -8,21 +8,17 @@ import copy
 import json
 import os
 import pathlib
-import re
 import sys
 import tempfile
-import urllib.request
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import ROOT, atomic_write_all, enrich, now, publish, read_feed, redact, today
+from catalog import atomic_write_all, catalog_meta, enrich, now, publish, read_feed, redact, today
+from fetch import WORKBOOK_MAX_BYTES, open_url, read_capped
+from reference import ROOT, load_source_references
 
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        raise ValueError('EPA download redirected; review the official download URL')
-
-
-USER_AGENT = 'CPN-Seed-Treatment-Catalog/1.0'
+# A direct run of this script (a local workbook or a one-off download) is not scheduled.
+MANUAL_AUTOMATION = 'Manual import with refresh_epa.py; not scheduled'
+EPA_REDIRECT = 'EPA download redirected; review the official download URL'
 
 
 def probe_source(timeout=30):
@@ -30,9 +26,10 @@ def probe_source(timeout=30):
 
     A None result means "unknown", so the caller downloads the workbook anyway.
     """
-    request = urllib.request.Request(SOURCE_URL, method='HEAD', headers={'User-Agent': USER_AGENT})
     try:
-        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as r:
+        with open_url(
+            SOURCE_URL, method='HEAD', timeout=timeout, redirect_message=EPA_REDIRECT
+        ) as r:
             headers = {
                 'etag': r.headers.get('ETag'),
                 'last_modified': r.headers.get('Last-Modified'),
@@ -50,23 +47,12 @@ def download_workbook(destination):
     """Download the workbook; returns what was received (bytes and the response's
     identifying headers) so the caller can match it to its HEAD check."""
     # Never send source-feed credentials to EPA. Reject unexpected redirects.
-    request = urllib.request.Request(
-        SOURCE_URL,
-        headers={
-            'User-Agent': USER_AGENT,
-            'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        },
-    )
+    accept = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     with (
-        urllib.request.build_opener(_NoRedirect).open(request, timeout=90) as r,
+        open_url(SOURCE_URL, headers={'Accept': accept}, redirect_message=EPA_REDIRECT) as r,
         open(destination, 'wb') as out,
     ):
-        total = 0
-        while chunk := r.read(1024 * 1024):
-            total += len(chunk)
-            if total > 300 * 1024 * 1024:
-                raise ValueError('EPA workbook exceeds 300 MiB download limit')
-            out.write(chunk)
+        total = read_capped(r, WORKBOOK_MAX_BYTES, 'EPA workbook', out)
         received = {
             'bytes': total,
             'etag': r.headers.get('ETag'),
@@ -75,56 +61,6 @@ def download_workbook(destination):
     if total < 1000:
         raise ValueError('EPA workbook response is too small')
     return received
-
-
-SOURCE_REFERENCES = ROOT / 'reference/source-references.json'
-_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-_REGNO = re.compile(r'^\d+-\d+(?:-\d+)?$')
-_PROVIDER_URLS = {'greenbook': 'https://www.greenbook.net/', 'cdms': 'https://www.cdms.net/'}
-
-
-def load_source_references(path=None):
-    """Reviewed Greenbook/CDMS links by registration number, checked for shape.
-
-    {"<reg no>": {"greenbook": {name, source_url, retrieved_at, source_updated, warnings},
-                  "cdms": {source_url, retrieved_at, source_updated, documents, warnings}}}
-    """
-    path = pathlib.Path(path or SOURCE_REFERENCES)
-    if not path.exists():
-        return {}
-    refs = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(refs, dict):
-        raise ValueError('source-references.json must be an object keyed by registration number')
-    for rid, entry in refs.items():
-        where = 'source-references.json ' + rid
-        if not _REGNO.match(rid) or not isinstance(entry, dict) or not entry:
-            raise ValueError(where + ': expected a registration number and a nonempty object')
-        if set(entry) - set(_PROVIDER_URLS):
-            raise ValueError(where + ': only greenbook and cdms entries are allowed')
-        for key, link in entry.items():
-            if not isinstance(link, dict):
-                raise ValueError(where + ' ' + key + ': expected an object')
-            if not str(link.get('source_url', '')).startswith(_PROVIDER_URLS[key]):
-                raise ValueError(
-                    where + ' ' + key + ': source_url must be on ' + _PROVIDER_URLS[key]
-                )
-            if not _DATE.match(str(link.get('retrieved_at', ''))):
-                raise ValueError(where + ' ' + key + ': retrieved_at must be YYYY-MM-DD')
-            updated = link.get('source_updated')
-            if updated is not None and not _DATE.match(str(updated)):
-                raise ValueError(where + ' ' + key + ': source_updated must be YYYY-MM-DD or null')
-            if not isinstance(link.get('warnings', []), list):
-                raise ValueError(where + ' ' + key + ': warnings must be a list')
-            if key == 'greenbook' and not str(link.get('name', '')).strip():
-                raise ValueError(where + ' greenbook: name is required')
-            if key == 'cdms':
-                docs = link.get('documents', [])
-                if not isinstance(docs, list) or not all(
-                    isinstance(d, dict) and str(d.get('url', '')).startswith(_PROVIDER_URLS['cdms'])
-                    for d in docs
-                ):
-                    raise ValueError(where + ' cdms: documents must be CDMS links')
-    return refs
 
 
 def reference_links(products, path=None):
@@ -150,9 +86,9 @@ def reference_links(products, path=None):
     return counts
 
 
-def publish_workbook(products, audit, args, downloaded=False):
+def publish_workbook(products, audit, args, downloaded=False, run_at=None):
     date_end = audit['status_date_end']
-    checked = now() if downloaded else None
+    run_at = run_at or now()
     previous = (
         json.loads(pathlib.Path(args.output).read_text(encoding='utf-8'))
         if pathlib.Path(args.output).exists()
@@ -184,36 +120,25 @@ def publish_workbook(products, audit, args, downloaded=False):
             gb_status = status
         else:
             cdms_status = status
-    metadata = {
-        'source_checked': checked,
-        'last_successful_sync': now(),
-        'imported_at': now(),
-        'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
-        'source_acquisition': 'Official EPA download'
-        if downloaded
-        else 'User-supplied EPA workbook',
-        'epa': 'EPA workbook imported',
-        'automation': 'Host updater; scheduler activation required',
-        'complete': True,
-        'complete_for_uploaded_workbook': True,
-        'audit': audit,
-        'coverage_note': 'All matching Active registrations in this complete workbook, after the requested deltamethrin exclusion. This is not a claim of current EPA website parity.',
-    }
+    meta = catalog_meta(
+        run_at=run_at,
+        date_end=date_end,
+        audit=audit,
+        downloaded=downloaded,
+        automation=getattr(args, 'automation', None) or MANUAL_AUTOMATION,
+        greenbook=gb_status,
+        cdms=cdms_status,
+    )
     if previous:
         prevdate = previous.get('meta', {}).get('source_snapshot_date')
-        newdate = metadata['source_snapshot_date']
+        newdate = meta['source_snapshot_date']
         if prevdate and (not newdate or newdate < prevdate):
             raise ValueError('Older or undated EPA workbook would replace newer source data')
-    if getattr(args, 'automation', None):
-        metadata['automation'] = args.automation
     public = publish(
         previous,
         products,
-        date_end,
-        gb_status,
+        meta,
         getattr(args, 'allow_large_change', False),
-        cdms_status,
-        metadata,
         'live' if downloaded else 'snapshot',
     )
     atomic_write_all(
@@ -229,10 +154,12 @@ def publish_workbook(products, audit, args, downloaded=False):
 
 
 def run(args):
+    # One timestamp per run: the scheduled job passes the time it checked EPA.
+    run_at = getattr(args, 'run_at', None) or now()
     try:
         if args.workbook:
             products, audit = read_workbook(
-                args.workbook, today(), True, getattr(args, 'tracked_registrations', ())
+                args.workbook, today(), True, getattr(args, 'tracked_registrations', ()), run_at
             )
         else:
             private = ROOT / 'private'
@@ -244,9 +171,9 @@ def run(args):
                 if isinstance(getattr(args, 'download', None), dict):
                     args.download.update(received)
                 products, audit = read_workbook(
-                    file, today(), True, getattr(args, 'tracked_registrations', ())
+                    file, today(), True, getattr(args, 'tracked_registrations', ()), run_at
                 )
-        result = publish_workbook(products, audit, args, not bool(args.workbook))
+        result = publish_workbook(products, audit, args, not bool(args.workbook), run_at)
         print(
             json.dumps(
                 {

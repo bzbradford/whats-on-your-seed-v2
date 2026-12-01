@@ -1,5 +1,5 @@
-"""Shared catalog helpers: scope and reference data, identity/date validation,
-provider-feed enrichment, and assembly of the published catalog JSON.
+"""Shared catalog helpers: run dates, provider-feed enrichment, error redaction, atomic
+writes and assembly of the published catalog JSON (reference data: reference.py).
 Standard library only. A failed import never replaces the last good catalog.
 """
 
@@ -10,37 +10,20 @@ import os
 import pathlib
 import re
 import tempfile
-import urllib.parse
-import urllib.request
 from zoneinfo import ZoneInfo
 
-ROOT = pathlib.Path(__file__).resolve().parent
-SCOPE = json.loads((ROOT / 'reference/scope.json').read_text(encoding='utf-8'))
-
-
-def load_ingredient_reference(path=ROOT / 'reference/ingredients.json'):
-    """The reviewed ingredient classifications. Each entry lists its `purposes`
-    (["Fungicide", "Nematicide"]); the published entry also has `purpose`, the purposes
-    joined with " / ", for app copies that read the single string (an older standalone
-    file polling the published catalog)."""
-    reference = json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
-    published = {}
-    for key, entry in reference.items():
-        purposes = entry.get('purposes')
-        if purposes is None and isinstance(entry.get('purpose'), str):
-            # The earlier single string ("Fungicide / nematicide").
-            purposes = [p.strip().capitalize() for p in entry['purpose'].split('/')]
-            entry = {**entry, 'purposes': purposes}
-        if not purposes or not all(isinstance(p, str) and p.strip() for p in purposes):
-            raise ValueError('Ingredient reference without purposes: ' + key)
-        published[key] = {'name': entry['name'], 'purpose': ' / '.join(purposes), **entry}
-    return published
-
-
-INGREDIENTS = load_ingredient_reference()
-EDUCATION = json.loads((ROOT / 'reference/education.json').read_text(encoding='utf-8'))
-LABEL_FILES = json.loads((ROOT / 'reference/label-files.json').read_text(encoding='utf-8'))
-MAX_BYTES = 100 * 1024 * 1024
+from fetch import FEED_MAX_BYTES, open_url, read_capped
+from ingredient_types import ingredient_types
+from reference import (
+    EDUCATION,
+    INGREDIENTS,
+    SCOPE,
+    load_label_specs,
+    norm,
+    regno,
+    source_url,
+    valid_date,
+)
 
 
 def today():
@@ -49,33 +32,6 @@ def today():
 
 def now():
     return dt.datetime.now(dt.UTC).isoformat()
-
-
-def norm(s):
-    return re.sub(r'\s+', ' ', str(s).strip()).casefold()
-
-
-def regno(value):
-    s = str(value).strip()
-    if not re.fullmatch(r'\d{1,6}-\d{1,5}(?:-\d{1,6})?', s):
-        raise ValueError('Invalid EPA registration number')
-    return '-'.join(str(int(x)) for x in s.split('-'))
-
-
-def valid_date(s):
-    if not isinstance(s, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', s):
-        raise ValueError('Expected ISO date YYYY-MM-DD')
-    dt.date.fromisoformat(s)
-    return s
-
-
-def source_url(value, hosts=None):
-    p = urllib.parse.urlparse(str(value))
-    if p.scheme != 'https' or not p.hostname or p.username or p.password:
-        raise ValueError('Source link must use HTTPS without embedded credentials')
-    if hosts and p.hostname not in hosts:
-        raise ValueError('Unexpected source domain')
-    return value
 
 
 SECRET_ENV = ('GREENBOOK_FEED_TOKEN', 'CDMS_FEED_TOKEN', 'GREENBOOK_FEED_URL', 'CDMS_FEED_URL')
@@ -100,35 +56,26 @@ def redact(message):
 
 def download(url, token=None):
     source_url(url)
-    headers = {
-        'User-Agent': 'CPN-Seed-Treatment-Catalog/0.1',
-        'Accept': 'application/json, text/plain, application/zip',
-    }
+    headers = {'Accept': 'application/json, text/plain, application/zip'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
-
-    # Do not forward a feed token across a redirect.
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, hdrs, newurl):
-            raise ValueError('Feed redirect rejected; configure the final HTTPS endpoint')
-
-    with urllib.request.build_opener(NoRedirect).open(
-        urllib.request.Request(url, headers=headers), timeout=90
+    # open_url never follows a redirect, so a feed token can't reach another host.
+    with open_url(
+        url,
+        headers=headers,
+        redirect_message='Feed redirect rejected; configure the final HTTPS endpoint',
     ) as r:
-        raw = r.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError('Source exceeds 100 MiB limit')
-    return raw
+        return read_capped(r, FEED_MAX_BYTES, 'Feed')
 
 
 def read_feed(location, token=None):
-    raw = (
-        download(location, token)
-        if location.startswith('https://')
-        else pathlib.Path(location).read_bytes()
-    )
-    if len(raw) > MAX_BYTES:
-        raise ValueError('Feed is too large')
+    if location.startswith('https://'):
+        raw = download(location, token)
+    else:
+        path = pathlib.Path(location)
+        if path.stat().st_size > FEED_MAX_BYTES:
+            raise ValueError('Feed is too large')
+        raw = path.read_bytes()
     data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError('Feed must be a JSON object')
@@ -278,18 +225,38 @@ def atomic_write_all(files):
                 os.unlink(tmp)
 
 
-def publish(
-    previous,
-    products,
-    date_end,
-    greenbook_status,
-    allow_large_change=False,
-    cdms_status=None,
-    metadata=None,
-    mode='live',
-):
-    """Assemble the public catalog. `previous` is the currently published catalog
-    (or None); the loss guard compares against it."""
+def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, cdms):
+    """The published catalog's `meta`, built in one place. `run_at` is the run's one
+    timestamp (also each product's `imported_at` and the scheduled job's `checked_at`); `downloaded` says whether the workbook came from EPA (else a local file);
+    `automation` is how the catalog is kept current (scheduled_update.AUTOMATION, or
+    MANUAL_AUTOMATION for a direct refresh_epa.py run). The scheduled job adds
+    `last_update_summary` and `source_updates`."""
+    return {
+        'last_successful_sync': run_at,
+        'source_checked': run_at if downloaded else None,
+        'status_date_end': date_end,
+        'automation': automation,
+        'complete': True,
+        'epa': 'EPA workbook imported',
+        'greenbook': greenbook,
+        'cdms': cdms,
+        'coverage_note': 'All matching Active registrations in this complete workbook, except'
+        ' products with an ingredient the catalog scope excludes ('
+        + ', '.join(SCOPE['excluded_ingredient_names'])
+        + '). This is not a claim of current EPA website parity.',
+        'imported_at': run_at,
+        'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
+        'source_acquisition': 'Official EPA download'
+        if downloaded
+        else 'User-supplied EPA workbook',
+        'complete_for_uploaded_workbook': True,
+        'audit': audit,
+    }
+
+
+def publish(previous, products, meta, allow_large_change=False, mode='live'):
+    """Assemble the public catalog around `meta` (catalog_meta()). `previous` is the
+    currently published catalog (or None); the loss guard compares against it."""
     if not products:
         raise ValueError('No publishable products; keeping last good snapshot')
     oldids = {p['id'] for p in (previous or {}).get('products', [])}
@@ -298,10 +265,7 @@ def publish(
         raise ValueError(
             'More than 30% of existing registrations would disappear; review source then use --allow-large-change'
         )
-    from comparison_evidence import load_label_specs
-    from ingredient_types import ingredient_types
-
-    catalog = {
+    return {
         'mode': mode,
         'scope': SCOPE,
         'ingredient_reference': INGREDIENTS,
@@ -311,19 +275,5 @@ def publish(
         'education': EDUCATION,
         'label_specs': load_label_specs(),
         'products': products,
-        'meta': {
-            'last_successful_sync': now(),
-            'source_checked': date_end,
-            'status_date_end': date_end,
-            'automation': 'External scheduler required',
-            'complete': True,
-            'epa': 'Connected',
-            'greenbook': greenbook_status,
-            'cdms': cdms_status or {'state': 'Not connected'},
-            'quarantined_count': 0,
-            'coverage_note': 'Validated records from configured APPRIL export. No efficacy or state-authorization assessment.',
-        },
+        'meta': meta,
     }
-    if metadata:
-        catalog['meta'].update(metadata)
-    return catalog

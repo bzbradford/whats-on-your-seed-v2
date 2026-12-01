@@ -13,8 +13,9 @@ import zipfile
 from contextlib import closing
 from xml.etree import ElementTree as ET
 
-from catalog import INGREDIENTS, LABEL_FILES, SCOPE, norm, now, regno, valid_date
+from catalog import now
 from names import NOT_SUPPLIED, clean_products
+from reference import INGREDIENTS, LABEL_FILES, SCOPE, base_regno, norm, regno, valid_date
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 SOURCE_URL = 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx'
@@ -273,7 +274,7 @@ def inherit_base_types(products):
     for p in products:
         if p['record_type'] != 'DP':
             continue
-        base = by_id.get('-'.join(p['id'].split('-')[:2]))
+        base = by_id.get(base_regno(p['id']))
         if not base or base['record_type'] != 'Sec3' or not base['pesticide_type']:
             continue
         if base['pesticide_type'] == p['pesticide_type']:
@@ -294,8 +295,11 @@ def inherit_base_types(products):
     return inherited
 
 
-def read_workbook(path, date_end, progress=False, tracked=()):
+def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
+    """(products, audit) from an EPA workbook. `imported_at` is the run's timestamp,
+    stamped on every product (default: now)."""
     valid_date(date_end)
+    imported_at = imported_at or now()
     path = pathlib.Path(path)
     with path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
@@ -406,7 +410,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         base = None
         ai_text = raw.get('AIS', '')
         if not ai_text and raw['REG_TYPE'] == 'DP':
-            base = bases.get('-'.join(rid.split('-')[:2]))
+            base = bases.get(base_regno(rid))
             if base and base['AIS']:
                 ai_text = base['AIS']
                 basis = 'Related EPA base registration'
@@ -485,7 +489,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             'latest_label_date': excel_date(raw.get('MAX_LABEL_DT', ''), meta['date1904']),
             'source_snapshot_date': created[:10] if created else None,
             'retrieved_at': None,
-            'imported_at': now(),
+            'imported_at': imported_at,
             'source_row': rownum,
             'source_sites_note': 'Exact matches in the EPA export SITES column. The export does not provide individual site approval dates or status flags.',
             'greenbook': None,

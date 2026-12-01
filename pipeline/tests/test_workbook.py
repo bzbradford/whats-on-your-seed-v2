@@ -182,7 +182,7 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(len(only['supplemental_labels']), 1)
 
     def test_reviewed_supplemental_list_is_well_formed(self):
-        from catalog import LABEL_FILES
+        from reference import LABEL_FILES
 
         self.assertEqual(LABEL_FILES['schema_version'], 1)
         for name, entry in LABEL_FILES['supplemental_only'].items():

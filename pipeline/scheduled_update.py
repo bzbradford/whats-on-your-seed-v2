@@ -22,11 +22,14 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from catalog import ROOT, atomic_write, atomic_write_all, now, product_facts, redact, source_url
+from catalog import atomic_write, atomic_write_all, now, product_facts, redact
 from names import NOT_SUPPLIED
+from reference import ROOT, source_url
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 
+# The schedule is set by the cron in .github/workflows/data-update.yml; these describe it
+# (tests/test_scheduled_update.py ScheduleTest checks they agree with the workflow).
 WORKFLOW = 'https://github.com/bzbradford/whats-on-your-seed-v2/actions/workflows/data-update.yml'
 SCHEDULE = {
     'kind': 'GitHub Actions',
@@ -65,6 +68,8 @@ def changes_between(old, new):
     return changes
 
 
+# Publications kept in update-history.json: a year of weekly runs.
+MAX_HISTORY_ENTRIES = 52
 # Per-record changes kept in an update-history entry. The UI shows only the counts, and
 # the file is polled and embedded in the standalone build; git history of public/data/
 # has the full diff.
@@ -177,6 +182,28 @@ def product_change_reasons(old, new, changes):
 REFERENCE_KEYS = ('scope', 'ingredient_reference', 'ingredient_types', 'education', 'label_specs')
 
 
+# Catalog meta that changes with every run or is covered by another reason; the rest
+# (coverage_note, epa, source_acquisition, ...) is descriptive and republishes when its
+# text changes ('catalog_metadata').
+RUN_META = {
+    'last_successful_sync',
+    'source_checked',
+    'imported_at',
+    'status_date_end',
+    'source_snapshot_date',
+    'audit',
+    'automation',
+    'greenbook',
+    'cdms',
+    'last_update_summary',
+    'source_updates',
+}
+
+
+def meta_text(catalog):
+    return {k: v for k, v in catalog['meta'].items() if k not in RUN_META}
+
+
 def publication_reasons(old, new):
     """Describe why a catalog must be republished, independently of check dates."""
     reasons = []
@@ -184,6 +211,8 @@ def publication_reasons(old, new):
         reasons.append('mode')
     if old['meta'].get('automation') != new['meta'].get('automation'):
         reasons.append('automation')
+    if meta_text(old) != meta_text(new):
+        reasons.append('catalog_metadata')
     if old['meta'].get('audit', {}).get('sha256') != new['meta'].get('audit', {}).get('sha256'):
         reasons.append('epa_workbook')
     reasons += product_change_reasons(old, new, changes_between(old, new))
@@ -305,6 +334,7 @@ def run(args):
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
+                run_at=checked,
                 download={},
             )
             if refresh(job):
@@ -355,7 +385,7 @@ def run(args):
             'counts': counts,
             **history_records(changes),
         }
-        history['updates'] = ([entry] + history['updates'])[:52]
+        history['updates'] = ([entry] + history['updates'])[:MAX_HISTORY_ENTRIES]
         candidate['meta']['last_update_summary'] = counts
         candidate['meta']['source_updates'] = status['sources']
         # All acquisition and validation has completed before publication. Every file is

@@ -1,4 +1,6 @@
 {
+  "_about": "Treatment guide text (classification, resistance, technology, signal-word and data notes; treatment types, signal words, best practices and their sources), published as the catalog's `education` (without `_about` and `schema_version`). Reviewed educational draft for CPN; `source_ids` must name an entry in `sources`. Checked by reference.load_education(). A forced data run is needed to republish (see CLAUDE.md).",
+  "schema_version": 1,
   "reviewed_on": "2026-10-19",
   "status": "Educational draft for CPN review",
   "classification_note": "FRAC and IRAC are separate systems. Codes describe resistance-management groups, not safety, efficacy, or approved uses. Unmapped ingredients remain unclassified; this does not mean they have no group or no resistance risk. Biological strain and plant-incorporated protectant assignments require separate review.",

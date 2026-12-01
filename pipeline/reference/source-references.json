@@ -1,4 +1,6 @@
 {
+  "_about": "Hand-saved Greenbook and CDMS links, keyed by EPA registration number; this file is their only source (no live feed). Each provider block needs source_url on that provider's site and retrieved_at (YYYY-MM-DD); entries for registrations not in the catalog are not published and are named on stderr. Checked by reference.load_source_references().",
+  "schema_version": 1,
   "100-1508": {
     "greenbook": {
       "name": "CruiserMaxx Vibrance",

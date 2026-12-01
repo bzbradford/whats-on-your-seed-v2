@@ -1,5 +1,6 @@
 {
-  "note": "Hand-reviewed ingredient types where the name rules in pipeline/ingredient_types.py would be wrong or are silent. Keys match EPA's ingredient name (case and spacing ignored). Types: Conventional chemical, Biochemical, Microbial, Plant-incorporated protectant.",
+  "schema_version": 1,
+  "_about": "Hand-reviewed ingredient types where the name rules in pipeline/ingredient_types.py would be wrong or are silent. Keys match EPA's ingredient name (case and spacing ignored). Types: Conventional chemical, Biochemical, Microbial, Plant-incorporated protectant.",
   "reviewed_on": "2026-11-30",
   "overrides": [
     {

@@ -10,7 +10,8 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from catalog import SCOPE, enrich, load_ingredient_reference, publish, regno, source_url
+from catalog import catalog_meta, enrich, publish
+from reference import SCOPE, load_ingredient_reference, regno, source_url
 from sources import parse_greenbook, parse_ppis
 
 DAY = '2026-10-16'
@@ -92,11 +93,28 @@ class CatalogTests(unittest.TestCase):
             x = copy.deepcopy(products()[0])
             x['id'] = x['registration_number'] = '100-' + str(100 + i)
             many.append(x)
-        previous = publish(None, many, DAY, {})
+        previous = publish(None, many, {})
         with self.assertRaisesRegex(ValueError, '30%'):
-            publish(previous, many[:2], DAY, {})
-        self.assertEqual(len(publish(previous, many[:2], DAY, {}, True)['products']), 2)
-        self.assertEqual(len(publish(previous, many[:4], DAY, {})['products']), 4)
+            publish(previous, many[:2], {})
+        self.assertEqual(len(publish(previous, many[:2], {}, True)['products']), 2)
+        self.assertEqual(len(publish(previous, many[:4], {})['products']), 4)
+
+    def test_catalog_meta_is_built_once_from_the_run(self):
+        audit = {'workbook_created_at': '2026-09-21T11:58:19Z', 'sha256': 'a' * 64}
+        args = dict(date_end=DAY, audit=audit, automation='Weekly', greenbook={}, cdms={})
+        meta = catalog_meta(run_at='T', downloaded=True, **args)
+        self.assertEqual(
+            (meta['last_successful_sync'], meta['source_checked'], meta['imported_at']),
+            ('T', 'T', 'T'),
+        )
+        self.assertEqual(meta['automation'], 'Weekly')
+        self.assertEqual(meta['source_snapshot_date'], '2026-09-21')
+        self.assertEqual(meta['source_acquisition'], 'Official EPA download')
+        self.assertIn('(deltamethrin)', meta['coverage_note'])
+        self.assertNotIn('quarantined_count', meta)
+        local = catalog_meta(run_at='T', downloaded=False, **args)
+        self.assertIsNone(local['source_checked'])
+        self.assertEqual(local['source_acquisition'], 'User-supplied EPA workbook')
 
 
 class SourceTests(unittest.TestCase):
@@ -196,12 +214,12 @@ class SourceReferenceTests(unittest.TestCase):
             products_ = products()
             audit = {'status_date_end': '2026-10-16', 'workbook_created_at': '2026-10-16T00:00:00Z'}
             args = SimpleNamespace(output=str(out), greenbook=None, cdms=None)
-            with patch('refresh_epa.SOURCE_REFERENCES', refs):
+            with patch('reference.SOURCE_REFERENCES', refs):
                 public = publish_workbook(products_, audit, args)
             self.assertIsNone(public['products'][0].get('greenbook'))
 
     def test_malformed_entries_fail(self):
-        from refresh_epa import load_source_references
+        from reference import load_source_references
 
         bad = [
             [],
@@ -227,6 +245,6 @@ class SourceReferenceTests(unittest.TestCase):
                     load_source_references(path)
 
     def test_the_committed_file_is_well_formed(self):
-        from refresh_epa import load_source_references
+        from reference import load_source_references
 
         self.assertTrue(load_source_references())

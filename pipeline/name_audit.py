@@ -6,6 +6,8 @@ names. It only reports: nothing here changes the catalog, and findings never
 fail a job. Decide each candidate by hand; record reviewed registrant merges in
 reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
 typo fixes (or words checked and found correct) in reference/name-corrections.json.
+It also lists reference entries no published product uses (reviewed ingredients,
+ingredient type overrides, label extracts, saved Greenbook/CDMS links).
 
     uv run python name_audit.py                 # the committed public/data/catalog.json
     uv run python name_audit.py --catalog FILE
@@ -21,8 +23,8 @@ import pathlib
 import re
 import sys
 
-from catalog import ROOT, norm
 from names import ALIASES, CORRECTIONS, alias_index, correction_rules, display_names, loose_key
+from reference import ROOT, load_ingredient_type_overrides, load_source_references, norm
 
 # Dropped for the "same name apart from the legal form" comparison.
 LEGAL_WORDS = {
@@ -67,34 +69,28 @@ GENERIC_WORDS = {
 }
 
 
-def edit_distance(a, b, limit=None):
-    """Levenshtein distance; with `limit`, any value above it is returned as limit + 1."""
+def typo_distance(a, b, limit=None):
+    """Optimal string alignment distance: Levenshtein, plus swapping two adjacent letters
+    counts as one edit ("Hyrbid" / "Hybrid"). With `limit`, any value above it is
+    returned as limit + 1 (and the work stops early)."""
     if a == b:
         return 0
     if limit is not None and abs(len(a) - len(b)) > limit:
         return limit + 1
-    previous = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        current = [i]
-        for j, cb in enumerate(b, 1):
-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
-        if limit is not None and min(current) > limit:
-            return limit + 1
-        previous = current
-    return previous[-1]
-
-
-def typo_distance(a, b):
-    """Optimal string alignment distance: Levenshtein, plus swapping two adjacent letters
-    counts as one edit ("Hyrbid" / "Hybrid")."""
-    d = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    before, previous = None, list(range(len(b) + 1))
     for i in range(1, len(a) + 1):
+        current = [i] + [0] * len(b)
         for j in range(1, len(b) + 1):
             cost = a[i - 1] != b[j - 1]
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
             if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
-    return d[-1][-1]
+                current[j] = min(current[j], before[j - 2] + 1)
+        # A cell is at least the previous row's minimum or the one before's plus one, so
+        # once both are past the limit every later row is too.
+        if limit is not None and min(current) > limit and min(previous) >= limit:
+            return limit + 1
+        before, previous = previous, current
+    return previous[-1] if limit is None else min(previous[-1], limit + 1)
 
 
 # Typo check: a word used in at most RARE products that is one edit (two for long words)
@@ -138,7 +134,7 @@ def typo_candidates(products, not_typos=()):
             if count[c] >= TYPO_RATIO * n
             and abs(len(c) - len(w)) <= limit
             and not plural_pair(w, c)
-            and typo_distance(w, c) <= limit
+            and typo_distance(w, c, limit) <= limit
         ]
         if like:
             found.append(
@@ -165,7 +161,7 @@ def registrant_mismatches(products, not_typos=()):
         company = words(p['registrant'])
         if w in company or w in not_typos:
             continue
-        if any(len(c) >= TYPO_MIN_LENGTH and typo_distance(w, c) <= 1 for c in company):
+        if any(len(c) >= TYPO_MIN_LENGTH and typo_distance(w, c, 1) <= 1 for c in company):
             found.add((p['name'], p['registrant']))
     return [{'name': n, 'registrant': r} for n, r in sorted(found)]
 
@@ -277,7 +273,7 @@ def registrant_candidates(rows):
             reasons.append('same name apart from legal form or d/b/a')
         da, db = distinct_key(a), distinct_key(b)
         limit = company_limit(da, db)
-        distance = edit_distance(da, db, limit)
+        distance = typo_distance(da, db, limit)
         if da and db and 0 < distance <= limit:
             reasons.append(f'{distance} edit(s) apart, ignoring generic words')
         if leading_word(a) and leading_word(a) == leading_word(b):
@@ -298,7 +294,31 @@ def loose_groups(values):
     return sorted((sorted(g) for g in groups.values() if len(g) > 1), key=lambda g: g[0])
 
 
-def audit(catalog, aliases=None, corrections=None):
+def unused_reference(catalog, overrides=None, source_refs=None):
+    """Reference entries that no published product uses: reviewed ingredients
+    (ingredients.json, published as `ingredient_reference`), ingredient type overrides
+    (ingredient-types.json), label extracts (label-specs.json) and saved Greenbook/CDMS
+    links (source-references.json) for registrations not in the catalog."""
+    overrides = load_ingredient_type_overrides() if overrides is None else overrides
+    source_refs = load_source_references() if source_refs is None else source_refs
+    products = catalog['products']
+    names = {norm(a['name']) for p in products for a in p['ingredients']}
+    ids = {p['id'] for p in products}
+    reference = catalog.get('ingredient_reference') or {}
+    specs = (catalog.get('label_specs') or {}).get('records', [])
+    return {
+        'ingredients': sorted(reference[k]['name'] for k in reference if k not in names),
+        'ingredient_type_overrides': sorted(
+            overrides[k]['name'] for k in overrides if k not in names
+        ),
+        'label_specs': sorted(
+            r['registration_number'] for r in specs if r['registration_number'] not in ids
+        ),
+        'source_references': sorted(set(source_refs) - ids),
+    }
+
+
+def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=None):
     aliases = ALIASES if aliases is None else aliases
     corrections = CORRECTIONS if corrections is None else corrections
     not_typos = set(corrections.get('not_typos', ()))
@@ -350,7 +370,7 @@ def audit(catalog, aliases=None, corrections=None):
     for name in unmatched:
         for key in reference:
             limit = near_limit(norm(name), key)
-            distance = edit_distance(norm(name), key, limit)
+            distance = typo_distance(norm(name), key, limit)
             if 0 < distance <= limit:
                 ingredient_near.append(
                     {'name': name, 'reference': reference[key]['name'], 'distance': distance}
@@ -382,6 +402,7 @@ def audit(catalog, aliases=None, corrections=None):
         },
         'ingredients_without_reference': len(unmatched),
         'ingredient_near_misses': sorted(ingredient_near, key=lambda x: (x['distance'], x['name'])),
+        'unused_reference': unused_reference(catalog, overrides, source_refs),
         'corrections': {
             'entries': len(applied),
             'products': corrected,
@@ -456,6 +477,27 @@ def report(result):
         'Ingredient near-misses against the reference (check for a spelling variant)',
         result['ingredient_near_misses'],
         lambda x: f'[{x["distance"]}] "{x["name"]}"  ->  reference "{x["reference"]}"',
+    )
+    unused = result['unused_reference']
+    section(
+        'Reviewed ingredients (ingredients.json) no product lists (remove, or a spelling to check)',
+        unused['ingredients'],
+        str,
+    )
+    section(
+        'Ingredient type overrides (ingredient-types.json) no product lists',
+        unused['ingredient_type_overrides'],
+        str,
+    )
+    section(
+        'Label extracts (label-specs.json) for registrations not in the catalog',
+        unused['label_specs'],
+        str,
+    )
+    section(
+        'Saved Greenbook/CDMS links (source-references.json) for registrations not in the catalog',
+        unused['source_references'],
+        str,
     )
     c = result['corrections']
     out.append('')

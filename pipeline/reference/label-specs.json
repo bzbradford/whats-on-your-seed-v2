@@ -1,4 +1,5 @@
 {
+  "_about": "Reviewed label extracts for the comparison matrix, matched to products by full registration number and PC-code/percentage fingerprint; published as the catalog's `label_specs` (with `schema_version` and `note`, without `_about`). Checked by reference.load_label_specs().",
   "schema_version": 1,
   "note": "Selected extracts, not complete use directions. Check the container label, seed tag and state requirements. An EPA import does not constitute a label review.",
   "records": [

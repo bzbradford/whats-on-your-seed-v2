@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "_about": "Display casing for EPA name fields (pipeline/names.py). EPA's APPRIL export title-cases every word (\"Basf\", \"Llc\", \"Beck'S\"); these lists restore the usual casing. Matching is by whole word, case-insensitively. Only casing and spacing change; the raw EPA value is kept on each product (registrant_raw, name_raw). Add a word here when a new one shows up; a forced data run is needed to republish (see CLAUDE.md).",
   "acronyms": [
     "AMVAC",

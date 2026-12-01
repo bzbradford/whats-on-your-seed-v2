@@ -8,7 +8,10 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from ingredient_types import OVERRIDES, TYPES, classify, ingredient_types, load_overrides, norm
+from ingredient_types import OVERRIDES, classify, ingredient_types
+from reference import INGREDIENT_TYPES as TYPES
+from reference import load_ingredient_type_overrides as load_overrides
+from reference import norm
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # EPA product type -> ingredient type, for the agreement check.

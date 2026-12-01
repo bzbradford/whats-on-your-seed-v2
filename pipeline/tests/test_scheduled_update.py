@@ -5,6 +5,7 @@ import gzip
 import io
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -16,7 +17,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from test_workbook import fixture, record
 
 from appril_workbook import read_workbook
-from catalog import ROOT, enrich, today
+from catalog import enrich, today
+from reference import ROOT
 from refresh_epa import publish_workbook
 from scheduled_update import (
     changes_between,
@@ -193,6 +195,16 @@ class ScheduledTests(unittest.TestCase):
         ):
             self.assertEqual(run(self.args), 0)
         return json.loads(self.out.with_name('sync-status.json').read_text())
+
+    def test_changed_meta_text_republishes_as_metadata(self):
+        self.candidate = copy.deepcopy(self.catalog)
+        self.candidate['meta']['coverage_note'] = 'Reworded'
+        self.candidate['meta']['imported_at'] = '2026-10-30T14:41:00+00:00'
+        self.candidate['meta']['status_date_end'] = '2099-01-01'
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['catalog_metadata'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'metadata_updated')
+        self.assertEqual(json.loads(self.out.read_text())['meta']['coverage_note'], 'Reworded')
 
     def test_automation_only_publication_preserves_check_and_publication_dates(self):
         self.candidate = copy.deepcopy(self.catalog)
@@ -533,9 +545,38 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 0)
         self.assertEqual(self.status()['source_headers']['content_length'], str(size))
 
+    def test_a_run_has_one_timestamp(self):
+        """The check time, publication time, catalog meta and every product's imported_at
+        are the same instant (they were up to 880 distinct ones)."""
+        rows = [record(REG_NUM='100-' + str(i)) for i in range(1, 6)]
+        fixture(self.root / 'first.xlsx', rows)
+        products, audit = read_workbook(self.root / 'first.xlsx', '2026-10-19')
+        self.out.write_text(
+            json.dumps({'mode': 'live', 'products': products, 'meta': {'audit': audit}})
+        )
+        rows[0]['STATUS'] = 'Conditional'
 
-if __name__ == '__main__':
-    unittest.main()
+        def fake_download(destination):
+            fixture(destination, rows)
+            return {'bytes': destination.stat().st_size}
+
+        with patch('refresh_epa.download_workbook', side_effect=fake_download):
+            self.assertEqual(run(self.args), 0)
+        published = json.loads(self.out.read_text())
+        status = self.status()
+        history = json.loads(self.out.with_name('update-history.json').read_text())
+        meta = published['meta']
+        stamps = {p['imported_at'] for p in published['products']} | {
+            meta['last_successful_sync'],
+            meta['source_checked'],
+            meta['imported_at'],
+            meta['source_updates']['EPA']['checked_at'],
+            status['checked_at'],
+            status['last_publication_at'],
+            history['updates'][0]['checked_at'],
+            history['updates'][0]['published_at'],
+        }
+        self.assertEqual(len(stamps), 1, stamps)
 
 
 class HistoryRecordsTest(unittest.TestCase):
@@ -556,3 +597,29 @@ class HistoryRecordsTest(unittest.TestCase):
         kept = history_records(changes)
         self.assertEqual(kept['records'], changes[:MAX_HISTORY_RECORDS])
         self.assertEqual(kept['records_omitted'], 880 - MAX_HISTORY_RECORDS)
+
+
+class ScheduleTest(unittest.TestCase):
+    """The schedule is written three times: the cron in data-update.yml (what runs),
+    SCHEDULE (published in sync-status.json) and AUTOMATION (the catalog's text)."""
+
+    DAYS = ('Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays')
+
+    def test_schedule_and_automation_text_match_the_workflow(self):
+        from scheduled_update import AUTOMATION, SCHEDULE, WORKFLOW
+
+        workflow = (ROOT.parent / '.github/workflows/data-update.yml').read_text(encoding='utf-8')
+        crons = re.findall(r"^\s*- cron: '([^']+)'", workflow, re.M)
+        zones = re.findall(r'^\s*timezone: (\S+)', workflow, re.M)
+        self.assertEqual(len(crons), 1, 'one scheduled run')
+        self.assertEqual(SCHEDULE['cron'], crons[0])
+        self.assertEqual(SCHEDULE['timezone'], zones[0])
+        self.assertTrue(WORKFLOW.endswith('/data-update.yml'))
+        minute, hour, dom, month, dow = crons[0].split()
+        self.assertEqual((dom, month), ('*', '*'), 'a weekly schedule')
+        when = f'weekly on {self.DAYS[int(dow)]} at {int(hour):02}:{int(minute):02} {zones[0]}'
+        self.assertIn(when, AUTOMATION)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -7,8 +7,17 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from catalog import SCOPE, load_ingredient_reference, norm, regno, valid_date
-from ingredient_types import TYPES, ingredient_types
+from ingredient_types import ingredient_types
+from reference import (
+    INGREDIENT_TYPES,
+    SCOPE,
+    base_regno,
+    load_education,
+    load_ingredient_reference,
+    norm,
+    regno,
+    valid_date,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -58,7 +67,7 @@ class PublishedCatalogTests(unittest.TestCase):
                 self.assertEqual(p['ingredient_quality'], 'missing')
                 self.assertIn('cannot be independently confirmed', p['notes'])
             if p['ingredient_quality'] == 'base-linked':
-                self.assertEqual(p['base_registration'], '-'.join(p['id'].split('-')[:2]))
+                self.assertEqual(p['base_registration'], base_regno(p['id']))
                 self.assertIsInstance(p['base_source_row'], int)
 
     def test_display_names_are_the_cleaned_epa_names(self):
@@ -97,7 +106,7 @@ class PublishedCatalogTests(unittest.TestCase):
         self.assertEqual(latest['counts'], status['changes'])
 
     def test_label_links_follow_the_label_file_review(self):
-        from catalog import LABEL_FILES
+        from reference import LABEL_FILES
 
         supplemental = LABEL_FILES['supplemental_only']
         for p in self.products:
@@ -113,7 +122,7 @@ class PublishedCatalogTests(unittest.TestCase):
                 )
 
     def test_saved_links_are_the_source_reference_file(self):
-        from refresh_epa import load_source_references
+        from reference import load_source_references
 
         refs = load_source_references()
         for p in self.products:
@@ -151,7 +160,7 @@ class PublishedCatalogTests(unittest.TestCase):
                 )
 
     def test_matrix_source_fields_and_label_specs(self):
-        from comparison_evidence import load_label_specs
+        from reference import load_label_specs
 
         self.assertEqual(self.catalog['label_specs'], load_label_specs())
         self.assertEqual(
@@ -174,13 +183,13 @@ class PublishedCatalogTests(unittest.TestCase):
         published = self.catalog['ingredient_types']
         self.assertEqual(set(published), {norm(n) for n in names})
         self.assertEqual(published, ingredient_types(names))
-        self.assertTrue(all(v['type'] in TYPES for v in published.values()))
+        self.assertTrue(all(v['type'] in INGREDIENT_TYPES for v in published.values()))
 
     def test_distributor_records_take_their_published_base_type(self):
         by_id = {p['id']: p for p in self.products}
         inherited = 0
         for p in self.products:
-            base = by_id.get('-'.join(p['id'].split('-')[:2]))
+            base = by_id.get(base_regno(p['id']))
             if 'pesticide_type_raw' in p:
                 inherited += 1
                 self.assertEqual(p['record_type'], 'DP')
@@ -193,9 +202,7 @@ class PublishedCatalogTests(unittest.TestCase):
     def test_classification_sources_and_published_guide(self):
         refs = load_ingredient_reference()
         self.assertEqual(self.catalog['ingredient_reference'], refs)
-        self.assertEqual(
-            self.catalog['education'], json.loads((ROOT / 'reference/education.json').read_text())
-        )
+        self.assertEqual(self.catalog['education'], load_education())
         for key, r in refs.items():
             self.assertEqual(key, ' '.join(key.lower().split()))
             scheme = 'FRAC' if r.get('frac_code') else 'IRAC'
