@@ -137,28 +137,66 @@ export type SignalKey = 'DANGER' | 'WARNING' | 'CAUTION' | 'NONE' | 'NOT_SUPPLIE
 /** Signal-word keys, most severe first. */
 export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'] as const;
 
+/**
+ * How a signal-word key reads: on badges, in tables and exports (`text`), as an option of
+ * the signal-word filter and its group headings (`option`), on the filter's chip after
+ * "Signal: " (`chip`). An explicit "none" (`NONE`) differs from a missing word.
+ */
+export const SIGNAL_WORDING: Record<SignalKey, { text: string; option: string; chip: string }> = {
+  DANGER: { text: 'DANGER', option: 'DANGER', chip: 'DANGER' },
+  WARNING: { text: 'WARNING', option: 'WARNING', chip: 'WARNING' },
+  CAUTION: { text: 'CAUTION', option: 'CAUTION', chip: 'CAUTION' },
+  NONE: { text: 'None reported by EPA', option: 'None reported by EPA', chip: 'None reported' },
+  NOT_SUPPLIED: {
+    text: 'Not supplied',
+    option: 'Not supplied / needs review',
+    chip: 'Not supplied',
+  },
+};
+
+/** A signal-word key, when `value` is one. */
+export function asSignalKey(value: string | null | undefined): SignalKey | null {
+  return (SIGNAL_VALUES as readonly string[]).includes(value ?? '') ? (value as SignalKey) : null;
+}
+
 /** The product's signal word; a missing or unrecognised value reads 'NOT_SUPPLIED'. */
 export function signalKey(p: Product): SignalKey {
-  const word = p.safety?.signal_word;
-  return (SIGNAL_VALUES as readonly string[]).includes(word ?? '')
-    ? (word as SignalKey)
-    : 'NOT_SUPPLIED';
+  return asSignalKey(p.safety?.signal_word) ?? 'NOT_SUPPLIED';
 }
 
 export function signalText(p: Product): string {
-  const k = signalKey(p);
-  return k === 'NONE' ? 'None reported by EPA' : k === 'NOT_SUPPLIED' ? 'Not supplied' : k;
+  return SIGNAL_WORDING[signalKey(p)].text;
 }
 
-/** CSS modifier for the signal badge: DANGER and WARNING are emphasised. */
+/** CSS modifier for a signal badge: DANGER and WARNING are emphasised. */
+export function signalTone(key: SignalKey | null): '' | 'danger' | 'warning' {
+  return key === 'DANGER' ? 'danger' : key === 'WARNING' ? 'warning' : '';
+}
+
+/** CSS modifier for the product's signal badge (`signalTone`). */
 export function signalClass(p: Product): '' | 'danger' | 'warning' {
-  const k = signalKey(p);
-  return k === 'DANGER' ? 'danger' : k === 'WARNING' ? 'warning' : '';
+  return signalTone(signalKey(p));
+}
+
+/** Values of the restricted-use flag (`unknown`: EPA doesn't supply it). */
+export const RUP_VALUES = ['yes', 'no', 'unknown'] as const;
+export type RupKey = (typeof RUP_VALUES)[number];
+
+/** How a restricted-use value reads (filter options, chips, badges, exports). */
+export const RUP_LABELS: Record<RupKey, string> = {
+  yes: 'Yes',
+  no: 'No',
+  unknown: 'Not supplied',
+};
+
+/** The product's restricted-use flag as a filter value. */
+export function rupKey(p: Product): RupKey {
+  const r = p.safety?.restricted_use;
+  return r === true ? 'yes' : r === false ? 'no' : 'unknown';
 }
 
 export function rupText(p: Product): string {
-  const r = p.safety?.restricted_use;
-  return r === true ? 'Yes' : r === false ? 'No' : 'Not supplied';
+  return RUP_LABELS[rupKey(p)];
 }
 
 /** Short description of the ingredient evidence for a record. */

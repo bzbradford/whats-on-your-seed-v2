@@ -10,8 +10,14 @@ import {
   quality,
   ref,
   shownIngredientCount,
+  asSignalKey,
+  rupKey,
   rupText,
+  RUP_LABELS,
   signalClass,
+  signalTone,
+  SIGNAL_VALUES,
+  SIGNAL_WORDING,
   signalKey,
   signalText,
   purposeIcon,
@@ -136,6 +142,30 @@ describe('EPA signal word and restricted use', () => {
     expect(rupText(withSafety({ restricted_use: true }))).toBe('Yes');
     expect(rupText(withSafety({ restricted_use: false }))).toBe('No');
     expect(rupText(withSafety({}))).toBe('Not supplied');
+    expect(rupKey(withSafety({ restricted_use: true }))).toBe('yes');
+    expect(rupKey(withSafety({ restricted_use: false }))).toBe('no');
+    expect(rupKey(withSafety({}))).toBe('unknown');
+    expect(RUP_LABELS.unknown).toBe('Not supplied');
+  });
+
+  it('one wording table: badge text, filter option, chip', () => {
+    expect(Object.keys(SIGNAL_WORDING)).toEqual([...SIGNAL_VALUES]);
+    expect(SIGNAL_WORDING.NONE).toEqual({
+      text: 'None reported by EPA',
+      option: 'None reported by EPA',
+      chip: 'None reported',
+    });
+    expect(SIGNAL_WORDING.NOT_SUPPLIED).toEqual({
+      text: 'Not supplied',
+      option: 'Not supplied / needs review',
+      chip: 'Not supplied',
+    });
+    expect(asSignalKey('WARNING')).toBe('WARNING');
+    expect(asSignalKey('POISON')).toBeNull();
+    expect(asSignalKey(undefined)).toBeNull();
+    expect(signalTone('DANGER')).toBe('danger');
+    expect(signalTone('NONE')).toBe('');
+    expect(signalTone(null)).toBe('');
   });
 });
 

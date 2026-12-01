@@ -35,10 +35,17 @@ import {
   compareMoaCodes,
   moaGroups,
   moaLabel,
+  asSignalKey,
   ref,
+  rupKey,
+  RUP_LABELS,
+  RUP_VALUES,
   signalKey,
   SIGNAL_VALUES,
+  SIGNAL_WORDING,
   type ReferenceMap,
+  type RupKey,
+  type SignalKey,
 } from './product-facts';
 import type { ProductGroupBy } from './product-groups';
 import { byTextKey, type SortTable } from './sorts';
@@ -99,14 +106,9 @@ export const SORTS: SortTable<SortKey, SortColumn> = {
 const firstIngredient = (p: Product) =>
   p.ingredients.map((a) => a.name.toLowerCase()).sort()[0] ?? '';
 
-/** Values of the restricted-use filter (`unknown`: the flag isn't supplied). */
-export const RUP_VALUES = ['yes', 'no', 'unknown'] as const;
-export type RupFilter = (typeof RUP_VALUES)[number];
 /** Values of the ingredient-data filter (`needs-review`: missing or partial ingredients). */
 export const QUALITY_VALUES = ['verified', 'base-linked', 'needs-review'] as const;
 export type QualityFilter = (typeof QUALITY_VALUES)[number];
-/** Signal-word filter values, most severe first (`signalKey`). */
-export { SIGNAL_VALUES };
 
 /**
  * The filters that take a list of values: a product matches a filter when it has any of
@@ -154,9 +156,10 @@ export interface Filters {
   /** FRAC / IRAC group codes. */
   frac: string[];
   irac: string[];
-  /** `SIGNAL_VALUES` */
+  /** `SIGNAL_VALUES` (product-facts.ts) */
   signal: string[];
-  rup: RupFilter[];
+  /** `RUP_VALUES` (product-facts.ts) */
+  rup: RupKey[];
   /** Leave out distributor products (EPA supplemental distributor registrations, `DP`). */
   hideDistributors: boolean;
   /** YYYY-MM-DD or '' */
@@ -336,22 +339,6 @@ export const QUALITY_LABELS: Record<QualityFilter, string> = {
   'needs-review': 'Missing ingredients or percentages',
 };
 
-/** Option labels of the restricted-use filter, reused by its chip. */
-export const RUP_LABELS: Record<RupFilter, string> = {
-  yes: 'Yes',
-  no: 'No',
-  unknown: 'Not supplied',
-};
-
-/** Option labels of the signal-word filter. */
-export const SIGNAL_LABELS: Record<string, string> = {
-  DANGER: 'DANGER',
-  WARNING: 'WARNING',
-  CAUTION: 'CAUTION',
-  NONE: 'None reported by EPA',
-  NOT_SUPPLIED: 'Not supplied / needs review',
-};
-
 /**
  * How a value reads in its filter's option list ("None reported by EPA"; FRAC / IRAC
  * codes with their group names from the reviewed reference, "4A · Neonicotinoids").
@@ -362,8 +349,11 @@ export function optionLabel(
   reference: ReferenceMap = {},
 ): string {
   if (field === 'frac' || field === 'irac') return moaLabel(reference, field, value);
-  if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
-  if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
+  if (field === 'signal') {
+    const key = asSignalKey(value);
+    return key ? SIGNAL_WORDING[key].option : value;
+  }
+  if (field === 'rup') return RUP_LABELS[value as RupKey] ?? value;
   if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
   if (field === 'ingredient') return shortIngredientName(value);
   return value;
@@ -381,12 +371,9 @@ export function valueLabel(field: ListFilter, value: string): string {
     case 'ingredient':
       return 'Ingredient: ' + shortIngredientName(value);
     case 'signal':
-      return (
-        'Signal: ' +
-        (value === 'NONE' ? 'None reported' : value === 'NOT_SUPPLIED' ? 'Not supplied' : value)
-      );
+      return 'Signal: ' + (asSignalKey(value) ? SIGNAL_WORDING[value as SignalKey].chip : value);
     case 'rup':
-      return 'Restricted-use flag: ' + (RUP_LABELS[value as RupFilter] ?? value);
+      return 'Restricted-use flag: ' + (RUP_LABELS[value as RupKey] ?? value);
     case 'quality':
       return QUALITY_LABELS[value as QualityFilter] ?? value;
     default:
@@ -595,10 +582,8 @@ function facetValues(
       return moaGroups(reference, p, facet);
     case 'signal':
       return [signalKey(p)];
-    case 'rup': {
-      const r = p.safety?.restricted_use;
-      return [r === true ? 'yes' : r === false ? 'no' : 'unknown'];
-    }
+    case 'rup':
+      return [rupKey(p)];
     case 'quality': {
       const iq = p.ingredient_quality;
       return iq === 'verified' || iq === 'base-linked'

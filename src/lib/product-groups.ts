@@ -4,7 +4,6 @@
 // grouped list can hold more rows than products; Explore pages through those rows.
 // Framework-free.
 
-import { SIGNAL_LABELS, SIGNAL_VALUES } from './filters';
 import { cropFamily, count } from './format';
 import {
   groupRows,
@@ -14,7 +13,14 @@ import {
   type GroupKey,
   type Section,
 } from './grouping';
-import { compareMoaCodes, moaGroups, signalKey, type ReferenceMap } from './product-facts';
+import {
+  compareMoaCodes,
+  moaGroups,
+  signalKey,
+  SIGNAL_VALUES,
+  SIGNAL_WORDING,
+  type ReferenceMap,
+} from './product-facts';
 import type { Catalog, Product } from './types';
 
 /**
@@ -67,7 +73,7 @@ function productGroupKeys(
     }
     case 'signal': {
       const key = signalKey(p);
-      return [{ key, label: SIGNAL_LABELS[key] ?? key, rank: SIGNAL_VALUES.indexOf(key) }];
+      return [{ key, label: SIGNAL_WORDING[key].option, rank: SIGNAL_VALUES.indexOf(key) }];
     }
     case 'crop':
       return [...new Set(p.sites.map(cropFamily))].map((family) => ({

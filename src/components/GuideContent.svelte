@@ -1,8 +1,8 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
   import { fmt } from '../lib/format';
-  import { exploreCount, moaRows, signalLink, treatmentLinks } from '../lib/guide';
-  import { purposeIcon } from '../lib/product-facts';
+  import { exploreCount, moaRows, signalLink, signalWordKey, treatmentLinks } from '../lib/guide';
+  import { purposeIcon, signalTone } from '../lib/product-facts';
   import Abbreviations from './Abbreviations.svelte';
   import ExploreTag from './ExploreTag.svelte';
   import ExtLink from './ExtLink.svelte';
@@ -21,8 +21,6 @@
     { scheme: 'IRAC', title: 'Insecticide groups (IRAC)', rows: irac },
   ]);
   const rupCount = $derived(exploreCount(app.catalog, { rup: ['yes'] }));
-  const signalTone = (word: string) =>
-    word === 'DANGER' ? 'danger' : word === 'WARNING' ? 'warning' : '';
 </script>
 
 <section class="panel doc-section" id="guide-types" aria-labelledby="guide-types-title">
@@ -138,7 +136,7 @@
                 label={t.word}
                 patch={l.patch}
                 count={l.count}
-                class="safety-badge {signalTone(t.word)}"
+                class="safety-badge {signalTone(signalWordKey(t.word))}"
               />{:else}{t.word}{/if}
           </th>
           <td data-label="Meaning">{t.meaning}</td>
