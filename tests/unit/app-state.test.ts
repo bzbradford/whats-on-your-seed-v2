@@ -201,6 +201,21 @@ describe('AppState comparison and filters', () => {
     expect(app.page).toBe(1);
   });
 
+  it('grouped: every page lists the products its sections show, through the last page', async () => {
+    const app = await started();
+    app.filters.group = 'crop';
+    flushSync();
+    // Listings (a product under each crop) outnumber products, so there are more pages.
+    expect(app.pageInfo.pages).toBeGreaterThan(Math.ceil(app.result.products.length / 25));
+    app.page = app.pageInfo.pages;
+    flushSync();
+    expect(app.page).toBe(app.pageInfo.pages);
+    const shown = app.pageGroups!.flatMap((part) => part.items);
+    expect(shown.length).toBeGreaterThan(0);
+    // The List view renders `pageProducts`: the page's products, each once, never empty.
+    expect(app.pageProducts).toEqual([...new Set(shown)]);
+  });
+
   it('reset restores the defaults', async () => {
     const app = await started();
     app.filters.query = 'x';

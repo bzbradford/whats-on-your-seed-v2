@@ -399,7 +399,7 @@
             <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
-          {#if app.pageProducts.length && app.productView === 'list'}
+          {#if app.productView === 'list' && app.pageProducts.length}
             <ProductList
               products={app.pageProducts}
               sections={app.pageGroups}

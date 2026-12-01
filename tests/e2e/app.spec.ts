@@ -715,6 +715,15 @@ test.describe('list view', () => {
     await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  test('grouped: the List stays a list through the last page', async ({ page }) => {
+    // Grouped paging counts listings (a product under each crop), so there are more pages
+    // than the ungrouped results fill; the late pages used to fall back to cards.
+    await open(page, './?group=crop&view=list&page=999');
+    await expect(page.locator('#page-label')).toContainText(/Page (\d+) of \1/);
+    await expect(page.locator('.product-row').first()).toBeVisible();
+    await expect(page.locator('.product')).toHaveCount(0);
+  });
+
   test('rows show the key facts, open the dialog, and compare', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
     await page.locator('#query').fill('100-1508');

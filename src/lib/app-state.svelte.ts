@@ -201,15 +201,22 @@ export class AppState {
       this.#listed > this.result.products.length ? 'listings' : '',
     ),
   );
-  pageProducts = $derived(
-    this.result.products.slice(
-      (this.pageInfo.page - 1) * PAGE_SIZE,
-      this.pageInfo.page * PAGE_SIZE,
-    ),
-  );
-  /** Grouped: the sections (or parts of them) the current page shows. */
+  /** Grouped: the sections (or parts of them) the current page shows; null when not grouped. */
   pageGroups = $derived(
     this.productSections ? pageSections(this.productSections, this.pageInfo.page, PAGE_SIZE) : null,
+  );
+  /**
+   * The products the current page shows, each once. Grouped, paging counts listings (a
+   * product under each of its groups), so these come from `pageGroups`, not a slice of the
+   * ungrouped results (which runs out pages before the listings do).
+   */
+  pageProducts = $derived(
+    this.pageGroups
+      ? this.pageGroups.flatMap((part) => part.items).filter((p, i, all) => all.indexOf(p) === i)
+      : this.result.products.slice(
+          (this.pageInfo.page - 1) * PAGE_SIZE,
+          this.pageInfo.page * PAGE_SIZE,
+        ),
   );
   /** Every ingredient of the catalog, its classification and products. */
   ingredients = $derived(ingredientEntries(this.catalog));
