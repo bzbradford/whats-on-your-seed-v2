@@ -574,7 +574,7 @@
   }
   /* On: the same light green as a filter with choices. */
   .distributors.active {
-    background: #e9f2dd;
+    background: var(--in-use);
     box-shadow: inset 3px 0 0 var(--green);
     color: var(--green-dark);
   }

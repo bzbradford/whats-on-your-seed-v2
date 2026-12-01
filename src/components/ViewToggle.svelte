@@ -53,7 +53,7 @@
     height: var(--control-h, 44px);
     padding: 3px;
     gap: 2px;
-    border: 1px solid #87967f;
+    border: 1px solid var(--tool-border);
     border-radius: 999px;
     background: #fff;
   }
@@ -69,7 +69,7 @@
     font-weight: 600;
   }
   .pill :global(.view-toggle-item:hover:not([data-state='on'])) {
-    background: #edf1e8;
+    background: var(--hover-tint);
   }
   .pill :global(.view-toggle-item[data-state='on']) {
     background: var(--green-dark);

@@ -215,7 +215,7 @@
     table-layout: fixed;
     font-size: 0.875rem;
     background: #fff;
-    border: 1px solid #d5ded0;
+    border: 1px solid var(--border-soft);
     border-radius: 10px;
   }
   .ingredient-list th,
@@ -231,7 +231,7 @@
     position: sticky;
     top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
     z-index: 2;
-    background: #25472f;
+    background: var(--thead);
     color: #fff;
     font-weight: 600;
     font-size: 0.8125rem;
@@ -284,18 +284,18 @@
   /* Section headings: a quiet band across the table. */
   .group-row td {
     padding: 14px 10px 8px;
-    background: #f4f6ef;
-    border-bottom-color: #d5ded0;
+    background: var(--row-hover);
+    border-bottom-color: var(--border-soft);
   }
   .subgroup-row td {
     padding: 8px 10px 6px 22px;
-    background: #fafbf7;
+    background: var(--paper-soft);
   }
   .ingredient-row {
     cursor: pointer;
   }
   .ingredient-row:hover > :global(*) {
-    background: #f4f6ef;
+    background: var(--row-hover);
   }
   .ingredient-list tbody th {
     background: #fff;
@@ -328,7 +328,7 @@
     word-break: normal;
   }
   .col-chemistry {
-    color: #354936;
+    color: var(--ink-soft);
   }
   .col-chemistry :global(.awaiting) {
     color: var(--muted);
@@ -340,7 +340,7 @@
   .row-products {
     min-height: 32px;
     padding: 2px 8px;
-    border: 1px solid #87967f;
+    border: 1px solid var(--tool-border);
     border-radius: 5px;
     background: #fff;
     color: var(--green-dark);
@@ -349,7 +349,7 @@
     font-variant-numeric: tabular-nums;
   }
   .row-products:hover:not(:disabled) {
-    background: #edf1e8;
+    background: var(--hover-tint);
   }
 
   /* Phones: each row becomes a compact stacked block; sort with the Sort menu. */
@@ -386,7 +386,7 @@
       margin-bottom: 10px;
       padding: 12px;
       background: #fff;
-      border: 1px solid #d5ded0;
+      border: 1px solid var(--border-soft);
       border-radius: 8px;
     }
     .ingredient-list .ingredient-row > :global(*) {

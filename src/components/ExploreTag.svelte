@@ -88,7 +88,7 @@
     background: #f0f2eb;
     border: 1px solid #d5ddcd;
     border-radius: 5px;
-    color: #354936;
+    color: var(--ink-soft);
   }
   .explore-tag.badge:hover:not(:disabled) {
     border-color: #6f8f68;
@@ -120,7 +120,7 @@
     text-underline-offset: 3px;
   }
   .explore-tag.text:hover:not(:disabled) {
-    background: #edf3df;
+    background: var(--link-hover);
     color: var(--green-dark);
   }
   .explore-tag.subtle {
@@ -135,7 +135,7 @@
     text-underline-offset: 3px;
   }
   .explore-tag.subtle:hover:not(:disabled) {
-    background: #edf3df;
+    background: var(--link-hover);
     text-decoration: underline solid currentColor;
   }
   @media print {

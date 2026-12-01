@@ -143,7 +143,7 @@
     height: 32px;
     min-height: 32px;
     padding: 0;
-    border: 1px solid #b7c8af;
+    border: 1px solid var(--popup-border);
     border-radius: 6px;
     background: #fff;
     color: var(--green-dark);
@@ -157,8 +157,8 @@
     fill: currentColor;
   }
   .group-nav button:hover:not(:disabled) {
-    background: #edf1e8;
-    border-color: #87967f;
+    background: var(--hover-tint);
+    border-color: var(--tool-border);
   }
   .group-nav button:disabled {
     opacity: 0.4;

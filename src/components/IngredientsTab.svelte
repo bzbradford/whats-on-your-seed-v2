@@ -362,7 +362,7 @@
     height: var(--control-h, 44px);
     min-height: 0;
     padding: 0 12px;
-    border: 1px solid #87967f;
+    border: 1px solid var(--tool-border);
     border-radius: 6px;
     background: #fff;
     color: var(--green-dark);
@@ -370,11 +370,11 @@
     font-weight: 600;
   }
   .filters-toggle:hover {
-    background: #edf1e8;
+    background: var(--hover-tint);
   }
   .filters-toggle.open {
     border-color: var(--green-dark);
-    background: #e2eadb;
+    background: var(--hover-tint-strong);
     box-shadow: inset 0 0 0 1px var(--green-dark);
   }
   .funnel {

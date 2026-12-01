@@ -135,14 +135,14 @@
   /* Changed from the default: the filters' "in use" look (FilterMultiSelect), with a ×
      between the text and the chevron. */
   .select-field :global(.select-trigger.active) {
-    background: #e9f2dd;
+    background: var(--in-use);
     border-color: var(--green);
     box-shadow: inset 3px 0 0 var(--green);
     color: var(--green-dark);
     font-weight: 600;
   }
   .select-field :global(.select-trigger.active:hover:not(:disabled)) {
-    background: #dfeccf;
+    background: var(--in-use-hover);
     border-color: var(--green-dark);
   }
   :global(.select-trigger.active) .select-value {
@@ -242,10 +242,10 @@
     max-width: min(32rem, calc(100vw - 16px));
     max-height: min(22rem, var(--bits-select-content-available-height));
     overflow: hidden;
-    border: 1px solid #b7c8af;
+    border: 1px solid var(--popup-border);
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
+    box-shadow: var(--popup-shadow);
     font: 0.9375rem/1.4 var(--font-body);
     color: var(--ink);
   }
@@ -264,7 +264,7 @@
     outline: none;
   }
   :global(.select-item[data-highlighted]) {
-    background: #e7efdf;
+    background: var(--highlight);
     color: var(--green-dark);
   }
   :global(.select-item[data-selected]) {

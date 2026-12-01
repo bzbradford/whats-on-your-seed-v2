@@ -301,14 +301,14 @@
   /* Something is chosen: a light green fill and green border, so changed filters stand
      out from the ones left at "All …" (the text says what was chosen). */
   .multi-field :global(.multi-trigger.active) {
-    background: #e9f2dd;
+    background: var(--in-use);
     border-color: var(--green);
     box-shadow: inset 3px 0 0 var(--green);
     color: var(--green-dark);
     font-weight: 600;
   }
   .multi-field :global(.multi-trigger.active:hover:not(:disabled)) {
-    background: #dfeccf;
+    background: var(--in-use-hover);
     border-color: var(--green-dark);
   }
   .multi-value {
@@ -334,10 +334,10 @@
     width: max(var(--bits-popover-anchor-width), 20rem);
     max-width: calc(100vw - 16px);
     max-height: min(26rem, var(--bits-popover-content-available-height));
-    border: 1px solid #b7c8af;
+    border: 1px solid var(--popup-border);
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
+    box-shadow: var(--popup-shadow);
     font: 0.9375rem/1.4 var(--font-body);
     color: var(--ink);
   }
@@ -380,7 +380,7 @@
     cursor: pointer;
   }
   .multi-option[data-highlighted] {
-    background: #e7efdf;
+    background: var(--highlight);
     color: var(--green-dark);
   }
   .multi-option[aria-selected='true'] {

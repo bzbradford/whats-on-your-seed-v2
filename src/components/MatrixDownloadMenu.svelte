@@ -48,7 +48,7 @@
     gap: 8px;
     min-height: 40px;
     padding: 6px 12px;
-    border: 1px solid #87967f;
+    border: 1px solid var(--tool-border);
     border-radius: 6px;
     background: #fff;
     color: var(--green-dark);
@@ -57,7 +57,7 @@
   }
   .download :global(.download-trigger:hover:not(:disabled)),
   .download :global(.download-trigger[data-state='open']) {
-    background: #edf1e8;
+    background: var(--hover-tint);
   }
   .download :global(.download-trigger:disabled) {
     opacity: 0.55;

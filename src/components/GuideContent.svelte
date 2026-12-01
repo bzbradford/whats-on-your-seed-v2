@@ -234,7 +234,7 @@
     padding: 16px 18px 14px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fafbf7;
+    background: var(--paper-soft);
   }
   .type-card h4 {
     display: flex;
@@ -377,7 +377,7 @@
     padding: 14px 16px 12px 52px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fafbf7;
+    background: var(--paper-soft);
     color: var(--ink);
     font-size: 0.875rem;
     counter-increment: bmp;

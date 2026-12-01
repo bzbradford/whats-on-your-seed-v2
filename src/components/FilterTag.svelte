@@ -104,7 +104,7 @@
     text-underline-offset: 3px;
   }
   .filter-tag.text:hover:not(:disabled) {
-    background: #edf3df;
+    background: var(--link-hover);
     text-decoration: underline solid currentColor;
   }
   .filter-tag.text[aria-pressed='true'] {

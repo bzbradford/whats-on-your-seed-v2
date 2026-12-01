@@ -289,7 +289,7 @@
     table-layout: fixed;
     font-size: 0.875rem;
     background: #fff;
-    border: 1px solid #d5ded0;
+    border: 1px solid var(--border-soft);
     border-radius: 10px;
   }
   .product-list th,
@@ -305,7 +305,7 @@
     position: sticky;
     top: calc(var(--tabs-h, 51px) + var(--head-h, 58px));
     z-index: 2;
-    background: #25472f;
+    background: var(--thead);
     color: #fff;
     font-weight: 600;
     font-size: 0.8125rem;
@@ -366,10 +366,10 @@
     cursor: pointer;
   }
   .product-row:hover > :global(*) {
-    background: #f4f6ef;
+    background: var(--row-hover);
   }
   .product-row.selected > :global(*) {
-    background: #e7efdf;
+    background: var(--highlight);
   }
   .product-list tbody th {
     background: #fff;
@@ -461,7 +461,7 @@
   .col-crops,
   .col-groups {
     font-size: 0.8125rem;
-    color: #354936;
+    color: var(--ink-soft);
   }
   .col-label :global(.label-action) {
     display: inline;
@@ -503,8 +503,8 @@
   /* Group by: a heading row per section, a quiet band across the table (as the guide's). */
   .group-row td {
     padding: 14px 10px 8px;
-    background: #f4f6ef;
-    border-bottom-color: #d5ded0;
+    background: var(--row-hover);
+    border-bottom-color: var(--border-soft);
   }
   @media (max-width: 700px) {
     .product-list .group-row td {
@@ -537,7 +537,7 @@
       margin-bottom: 10px;
       padding: 12px;
       background: #fff;
-      border: 1px solid #d5ded0;
+      border: 1px solid var(--border-soft);
       border-radius: 8px;
     }
     .product-list .product-row > :global(*) {
@@ -578,7 +578,7 @@
       color: var(--ink);
     }
     .product-list .product-row.selected {
-      background: #e7efdf;
+      background: var(--highlight);
       border-color: var(--green);
     }
   }

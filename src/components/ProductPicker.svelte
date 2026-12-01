@@ -190,10 +190,10 @@
     display: flex;
     flex-direction: column;
     max-height: min(26rem, 60vh);
-    border: 1px solid #b7c8af;
+    border: 1px solid var(--popup-border);
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
+    box-shadow: var(--popup-shadow);
     font: 0.9375rem/1.4 var(--font-body);
     color: var(--ink);
   }
@@ -222,7 +222,7 @@
     cursor: pointer;
   }
   .picker-option[data-highlighted] {
-    background: #e7efdf;
+    background: var(--highlight);
     color: var(--green-dark);
   }
   .picker-name {

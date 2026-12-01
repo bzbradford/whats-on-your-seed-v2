@@ -194,7 +194,7 @@
   }
   .groups {
     font-weight: 600;
-    color: #354936;
+    color: var(--ink-soft);
   }
   .label-supplemental {
     font-size: 0.8125rem;

@@ -451,7 +451,7 @@
     border: 1px solid var(--line);
     border-left: 3px solid var(--green);
     border-radius: 6px;
-    background: #fafbf7;
+    background: var(--paper-soft);
   }
   .doc-section .tiles dt {
     font-size: 0.6875rem;
@@ -552,7 +552,7 @@
     border: 1px solid var(--line);
     border-left: 3px solid var(--green);
     border-radius: 6px;
-    background: #fafbf7;
+    background: var(--paper-soft);
   }
   .doc-section .citation p {
     flex: 1 1 22rem;
