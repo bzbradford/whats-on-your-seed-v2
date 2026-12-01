@@ -476,6 +476,17 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   return chips;
 }
 
+/**
+ * Filters in use, for the phone Filters button's badge: each list filter with a choice,
+ * "Hide distributor products" and a changed status-date range count once (values and the
+ * search don't count).
+ */
+export function productFilterCount(f: Filters, defaultEndDate = ''): number {
+  const lists = LIST_FILTERS.filter((field) => f[field].length > 0).length;
+  const dates = f.start || f.end !== defaultEndDate ? 1 : 0;
+  return lists + (f.hideDistributors ? 1 : 0) + dates;
+}
+
 /** Filters with one chip's filter or value cleared (dates go back to their defaults). */
 export function clearChip(f: Filters, key: ChipKey, defaultEndDate: string): Filters {
   if ('dates' in key) return { ...f, start: '', end: defaultEndDate };

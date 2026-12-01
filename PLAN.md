@@ -251,6 +251,14 @@ Findings: 174 of the 187 distributor (DP) records are Bt-corn seed that EPA type
 - [x] Explore and the Ingredient guide: one row of controls (search, Cards/List, Sort, Group by, [Filters,] Download), then the applied-filter chips, then the result count on its own line (pinned too). Explore's grouping note joins the count line ("· 1,067 listings: products with several crops appear under each"); the "EPA data as of" date left the results head (it's in the hero and the footer).
 - [x] Group headings' previous/next buttons: square, with solid triangles.
 
+### 4k. Phone toolbars (user review, 2026-12-01, branch `phone-toolbars`)
+
+- [x] Explore on phones uses the guide's UI: a Filters button (`FiltersButton.svelte`, shared; badge = `productFilterCount`: list filters in use, hidden distributors, a changed date range) in the toolbar row between Cards|List and Download, replacing the floating "Show filters" button at the bottom of the screen. The panel (same filters, two columns, compact fields) opens under the toolbar, above the chips and count, so it is rendered there on phones and as the sidebar on wider screens (a snippet placed by `MediaQuery(PHONE)`; focus in it moves with it across the breakpoint).
+- [x] Both tabs' phone toolbars are two rows: Sort | Group by, then Cards|List, Filters (fills the rest) and Download as an icon (`DownloadMenu iconOnPhone`; "Download" read out). At 320 px Download still wraps to a third row.
+- [x] Shorter search placeholders that fit a phone: "Product, ingredient or EPA no.", "Ingredient, group or chemistry…".
+- [x] Treatment guide / Sources on phones: the tab actions are half width, side by side ("Download fact sheet" drops "comparison" on phones).
+- [x] Tailwind removed (plain scoped CSS).
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin

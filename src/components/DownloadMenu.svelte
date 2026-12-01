@@ -25,6 +25,7 @@
     print,
     canExport = true,
     canPrint = true,
+    iconOnPhone = false,
     class: className = '',
   }: {
     triggerId: string;
@@ -36,6 +37,8 @@
     canExport?: boolean;
     /** False disables the print item (the matrix with no products). */
     canPrint?: boolean;
+    /** On phones, the button shows only its icon and chevron ("Download" is read out). */
+    iconOnPhone?: boolean;
     /** A class on the root, so a toolbar can lay its controls out by name. */
     class?: string;
   } = $props();
@@ -47,10 +50,13 @@
   </span>
 {/snippet}
 
-<span class="download {className}">
+<span class="download {className}" class:icon-on-phone={iconOnPhone}>
   <DropdownMenu.Root>
     <DropdownMenu.Trigger id={triggerId} class="tool-button download-trigger">
-      <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>
+      <Icon name="download" /><span class="download-label">Download</span><span
+        class="chevron"
+        aria-hidden="true"
+      ></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content
@@ -92,6 +98,17 @@
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     transform: rotate(45deg);
+  }
+  /* A crowded phone toolbar: icon and chevron only; the label stays for screen readers. */
+  @media screen and (max-width: 700px) {
+    .icon-on-phone .download-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   /* Portalled to <body>: global, uniquely named. */
   :global(.download-content) {

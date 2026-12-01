@@ -534,8 +534,8 @@ test.describe('ingredient guide layout', () => {
       expect(overflow).toBeLessThanOrEqual(0);
       await page.getByRole('radio', { name: 'Cards' }).click();
     }
-    // Desktop's order, wrapped: Sort and Group by share a row, then the view pill and
-    // Filters, then Download.
+    // Desktop's order, wrapped: Sort and Group by share a row, then the view pill,
+    // Filters and Download (icon only).
     const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
     const [sort, group, pill, filters, download] = [
       await box('#ingredient-sort'),
@@ -549,8 +549,10 @@ test.describe('ingredient guide layout', () => {
     expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
     expect(filters.y).toBeCloseTo(pill.y, 0);
     expect(pill.x + pill.width).toBeLessThanOrEqual(filters.x);
-    expect(filters.x + filters.width).toBeLessThanOrEqual(390 - 16 + 1);
-    expect(download.y).toBeGreaterThanOrEqual(pill.y + pill.height);
+    expect(download.y).toBeCloseTo(pill.y, 0);
+    expect(filters.x + filters.width).toBeLessThanOrEqual(download.x);
+    expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
+    await expect(page.locator('#ingredient-download')).toHaveAccessibleName('Download');
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(page.locator('.tabs')).toHaveClass(/stuck/);
     await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);

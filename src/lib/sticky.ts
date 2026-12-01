@@ -99,7 +99,7 @@ export function onScrollFrame(update: () => void) {
 /** Desktop layout (where the tab heads pin too). */
 export const DESKTOP = '(min-width: 701px)';
 
-/** Phone layout: the complement of `DESKTOP` (Explore's filters become a drawer). */
+/** Phone layout: the complement of `DESKTOP` (Explore's filter sidebar becomes a panel under its toolbar). */
 export const PHONE = '(max-width: 700px)';
 
 /**

@@ -12,6 +12,7 @@ import {
   invalidDateRange,
   keepValidSelections,
   pageInfo,
+  productFilterCount,
   resetFilters,
   selectionSummary,
   familySites,
@@ -200,6 +201,19 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     expect(clearChip({ ...base(), hideDistributors: true }, chips[0].key, base().end)).toEqual(
       base(),
     );
+  });
+
+  it('counts the filters in use (not values, not the search) for the Filters button', () => {
+    const f = base();
+    expect(productFilterCount(f, f.end)).toBe(0);
+    expect(productFilterCount({ ...f, query: 'x', frac: ['3', '11'] }, f.end)).toBe(1);
+    expect(
+      productFilterCount(
+        { ...f, sites: ['Corn'], hideDistributors: true, start: '2020-01-01' },
+        f.end,
+      ),
+    ).toBe(3);
+    expect(productFilterCount({ ...f, end: '2020-01-01' }, f.end)).toBe(1);
   });
 
   it('offers each ingredient once, by its reference name', () => {
