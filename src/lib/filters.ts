@@ -433,7 +433,10 @@ export interface AppliedChip {
   key: ChipKey;
 }
 
-/** Chip order of the list filters (the sidebar's order, crops first). */
+/**
+ * Chip order of the list filters: ingredient and crop first, then purpose, technology,
+ * company, FRAC / IRAC, signal word, restricted use and quality (not the sidebar's order).
+ */
 const CHIP_ORDER: readonly ListFilter[] = [
   'ingredient',
   'sites',
@@ -448,9 +451,9 @@ const CHIP_ORDER: readonly ListFilter[] = [
 ];
 
 /**
- * Applied-filter summary, in display order: search, sites, then the select filters,
- * then the date range (only when it differs from the default: blank start, end at the
- * import cutoff `defaultEndDate`).
+ * Applied-filter summary, in display order: search, the list filters' values (in
+ * `CHIP_ORDER`), the hidden-distributors toggle, then the date range (only when it differs
+ * from the default: blank start, end at the import cutoff `defaultEndDate`).
  */
 export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const chips: AppliedChip[] = [];

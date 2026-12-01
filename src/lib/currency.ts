@@ -11,9 +11,9 @@ import type { Catalog, SyncStatus, UpdateHistoryEntry } from './types';
 
 const REPOSITORY_URL = 'https://github.com/bzbradford/whats-on-your-seed-v2';
 export const UPDATE_WORKFLOW_URL = REPOSITORY_URL + '/actions/workflows/data-update.yml';
-/** Published data the standalone file polls (the Pages build reads its own data/). */
 /** The published site (GitHub Pages) during the CPN preview; its permanent address is pending. */
 const SITE_URL = 'https://bzbradford.github.io/whats-on-your-seed-v2/';
+/** Published data the standalone file polls (the Pages build reads its own data/). */
 export const PUBLISHED_DATA_URL = SITE_URL + 'data/';
 export const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
