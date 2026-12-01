@@ -85,3 +85,12 @@ export function focusFollowsTab(previousView: string): boolean {
     !!active.closest('#' + previousView)
   );
 }
+
+/**
+ * After removing the applied-filter chip at `index`: which of the `remaining` chips gets
+ * focus (the one now in its place, else the new last), or null when none are left (focus
+ * the result count instead).
+ */
+export function chipToFocus(index: number, remaining: number): number | null {
+  return remaining > 0 ? Math.min(index, remaining - 1) : null;
+}

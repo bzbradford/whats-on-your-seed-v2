@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import { downloadCsv } from '../lib/csv';
@@ -11,7 +11,6 @@
     INGREDIENT_FILTER_CONTROLS,
     ingredientChoices,
     ingredientFilterCount,
-    type IngredientChip,
     type IngredientFilter,
   } from '../lib/ingredients';
   import {
@@ -23,14 +22,16 @@
   import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';
   import { sortOptions } from '../lib/sorts';
-  import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
+  import AppliedChips from './AppliedChips.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import GroupHeading from './GroupHeading.svelte';
-  import Icon from './Icon.svelte';
   import IngredientCard from './IngredientCard.svelte';
   import IngredientList from './IngredientList.svelte';
+  import PinnedHead from './PinnedHead.svelte';
+  import ResultStatus from './ResultStatus.svelte';
+  import SearchBox from './SearchBox.svelte';
   import ViewToggle from './ViewToggle.svelte';
 
   // Ingredient guide (PLAN 4e, 4i): a compact filter bar instead of Explore's sidebar
@@ -69,40 +70,6 @@
       ready ? app.ingredientFacets[field] : null,
     );
 
-  // ---- sticky head (desktop) -------------------------------------------------
-
-  let headEl: HTMLElement | undefined = $state();
-  let headSentinel: HTMLElement | undefined = $state();
-  let headPinned = $state(false);
-  let headHeight: ReturnType<typeof publishPinnedHeight> | undefined;
-  $effect(() => {
-    if (!headEl || !headSentinel) return;
-    const sentinel = headSentinel;
-    const desktop = matchMedia(DESKTOP);
-    const tabsBottom = () =>
-      document.querySelector('.tabs.stuck')?.getBoundingClientRect().bottom ?? 0;
-    const stopKeeper = flowKeeper(headEl, 'pinned');
-    const height = publishPinnedHeight(headEl, '--head-h', 'pinned', () => desktop.matches);
-    headHeight = height;
-    const stopScroll = onScrollFrame(
-      () =>
-        (headPinned =
-          desktop.matches &&
-          sentinel.offsetParent !== null &&
-          sentinel.getBoundingClientRect().top < tabsBottom()),
-    );
-    return () => {
-      stopKeeper();
-      height.destroy();
-      stopScroll();
-    };
-  });
-  $effect(() => {
-    // Leaving or returning to this tab: the head stops or starts counting.
-    void app.view;
-    queueMicrotask(() => headHeight?.update());
-  });
-
   // ---- announcements and focus -----------------------------------------------
 
   // Legacy renderIngredients(): announce the count while this tab is showing.
@@ -133,17 +100,6 @@
   let filtersShown = $state(false);
   const chips = $derived(appliedIngredientFilters(app.ingredientFilters));
   const filterCount = $derived(ingredientFilterCount(app.ingredientFilters));
-
-  /** Clear one applied filter; keep keyboard focus in the chip row (or on the count). */
-  async function removeChip(chip: IngredientChip, index: number) {
-    app.ingredientFilters = clearIngredientChip(app.ingredientFilters, chip.key);
-    await tick();
-    const remaining = document.querySelectorAll<HTMLButtonElement>('#ingredient-applied .chip');
-    (
-      remaining[Math.min(index, remaining.length - 1)] ??
-      document.getElementById('ingredient-count')
-    )?.focus();
-  }
 
   function reset() {
     app.resetIngredientFilters();
@@ -178,19 +134,15 @@
       type from the ingredient itself; crops from the EPA product records listing it.
     </p>
   </div>
-  <div class="ingredient-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
-  <div class="ingredient-head" class:pinned={headPinned} bind:this={headEl}>
+  <PinnedHead class="ingredient-head" sentinelClass="ingredient-sentinel" {visible}>
     <div class="ingredient-toolbar">
-      <div class="search">
-        <label for="ingredient-search">Search ingredient guide</label><span aria-hidden="true">
-          <Icon name="search" />
-        </span><input
-          id="ingredient-search"
-          type="search"
-          placeholder="Find an ingredient, group or chemistry…"
-          bind:value={app.ingredientFilters.query}
-        />
-      </div>
+      <SearchBox
+        id="ingredient-search"
+        label="Search ingredient guide"
+        placeholder="Find an ingredient, group or chemistry…"
+        sized
+        bind:value={app.ingredientFilters.query}
+      />
       <div class="ingredient-heading">
         <div class="ingredient-controls">
           <FilterSelect
@@ -269,43 +221,35 @@
         />
       {/each}
     </div>
-    <div
+    <AppliedChips
       id="ingredient-applied"
-      class="applied"
-      class:has-chips={ready && chips.length > 0}
-      role="group"
-      aria-label="Applied ingredient filters"
+      label="Applied ingredient filters"
+      chips={ready ? chips : []}
+      countId="ingredient-count"
+      onremove={(chip) =>
+        (app.ingredientFilters = clearIngredientChip(app.ingredientFilters, chip.key))}
     >
-      {#if ready}
-        {#each chips as chip, i (JSON.stringify(chip.key))}<button
-            type="button"
-            class="chip removable"
-            aria-label="Remove filter: {chip.label}"
-            onclick={() => removeChip(chip, i)}
-          >
-            {chip.label}<span aria-hidden="true">×</span>
-          </button>{/each}{#if chips.length}<button
-            type="button"
-            class="quiet small reset"
-            id="ingredient-reset"
-            aria-label="Reset all ingredient filters and search"
-            onclick={reset}
-          >
-            Reset
-          </button>{/if}
-      {/if}
-    </div>
-    <!-- The result count on its own line under the controls (pinned too). -->
-    <div class="result-status">
-      <h3 id="ingredient-count" tabindex="-1">{ready ? countOf(n, 'ingredient') : ''}</h3>
-      {#if ready && app.ingredientResult.narrowed && n}<span
-          class="status-note"
-          id="ingredient-narrowed"
+      {#snippet trailing()}<button
+          type="button"
+          class="quiet small reset"
+          id="ingredient-reset"
+          aria-label="Reset all ingredient filters and search"
+          onclick={reset}
         >
-          · Product counts are for the chosen crops
-        </span>{/if}
-    </div>
-  </div>
+          Reset
+        </button>{/snippet}
+    </AppliedChips>
+    <!-- The result count on its own line under the controls (pinned too). -->
+    <ResultStatus
+      id="ingredient-count"
+      count={ready ? countOf(n, 'ingredient') : ''}
+      note={ready && app.ingredientResult.narrowed && n
+        ? 'Product counts are for the chosen crops'
+        : null}
+      noteId="ingredient-narrowed"
+      noteClass="status-note"
+    />
+  </PinnedHead>
   <div
     id="ingredient-results"
     role="region"
@@ -347,7 +291,7 @@
 </section>
 
 <style>
-  .ingredient-head {
+  :global(.ingredient-head) {
     /* Contain the last child's margins, so flowKeeper measures them (see ProductsTab). */
     display: flow-root;
   }
@@ -357,22 +301,8 @@
     align-items: flex-end;
     gap: 12px 20px;
   }
-  .ingredient-toolbar .search {
+  .ingredient-toolbar :global(.search) {
     flex: 1 1 14rem;
-  }
-  /* Every control in the row is --control-h tall (44px; 40px pinned). */
-  .ingredient-toolbar .search input {
-    box-sizing: border-box;
-    height: var(--control-h, 44px);
-    min-height: 0;
-    padding-block: 0;
-  }
-  .ingredient-toolbar .search > span {
-    top: auto;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    height: var(--control-h, 44px);
   }
   .ingredient-heading {
     display: flex;
@@ -382,21 +312,8 @@
     gap: 10px 16px;
   }
   /* The result count (and any note) on its own line under the controls. */
-  .result-status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
+  .ingredient-filters ~ :global(.result-status) {
     margin: 12px 0;
-  }
-  .result-status h3 {
-    margin: 0;
-    font: 700 1.25rem/1.3 var(--font-heading);
-    color: var(--ink);
-  }
-  .status-note {
-    color: var(--muted);
-    font-size: 0.875rem;
   }
   .ingredient-controls {
     display: flex;
@@ -487,39 +404,14 @@
   .ingredient-filters[hidden] {
     display: none;
   }
-  .ingredient-filters[hidden] + .applied.has-chips {
+  .ingredient-filters[hidden] + :global(.applied.has-chips) {
     margin-top: 14px;
   }
-  /* Applied-filter chips (Explore's look), with Reset at the end; hidden when none. */
-  .ingredient-head .applied {
-    display: none;
+  /* Applied-filter chips, with Reset at the end. */
+  .ingredient-filters + :global(.applied) {
     align-items: center;
   }
-  .ingredient-head .applied.has-chips {
-    display: flex;
-    margin: 0 0 12px;
-  }
-  .applied .chip.removable {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    font-weight: 400;
-    color: #354936;
-    background: #edf1e8;
-    border: 1px solid #d0dbc7;
-    border-radius: 5px;
-  }
-  .applied .chip.removable:hover {
-    background: #e2eadb;
-    border-color: #99b59e;
-  }
-  .applied .chip.removable span {
-    font-size: 1rem;
-    line-height: 1;
-  }
-  .applied .reset {
+  :global(.applied) .reset {
     min-height: 32px;
     padding: 4px 10px;
   }
@@ -534,21 +426,14 @@
 
   @media screen and (min-width: 701px) {
     /* Pinned under the tab bar: the same rows, compact (field labels read out only). */
-    .ingredient-head {
-      position: sticky;
-      top: var(--tabs-h, 51px);
-      z-index: 20;
+    /* PinnedHead: sticky, compact while pinned (search and select labels read out only). */
+    :global(.ingredient-head) {
       margin-bottom: 8px;
-      background: var(--paper);
     }
-    .ingredient-head.pinned {
-      --control-h: 40px;
+    :global(.ingredient-head.pinned) {
       padding: 6px 0 8px;
-      box-shadow: 0 8px 10px -10px #233b2d40;
     }
-    .ingredient-head.pinned .search label,
-    .ingredient-head.pinned :global(.select-label),
-    .ingredient-head.pinned .ingredient-filters :global(.multi-label) {
+    :global(.ingredient-head.pinned) .ingredient-filters :global(.multi-label) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -556,22 +441,19 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .ingredient-head.pinned .ingredient-toolbar,
-    .ingredient-head.pinned .ingredient-heading,
-    .ingredient-head.pinned .ingredient-controls {
+    :global(.ingredient-head.pinned) .ingredient-toolbar,
+    :global(.ingredient-head.pinned) .ingredient-heading,
+    :global(.ingredient-head.pinned) .ingredient-controls {
       align-items: center;
     }
-    .ingredient-head.pinned .ingredient-filters {
+    :global(.ingredient-head.pinned) .ingredient-filters {
       margin: 8px 0 0;
     }
-    .ingredient-head.pinned .applied.has-chips {
+    :global(.ingredient-head.pinned) .ingredient-filters + :global(.applied.has-chips) {
       margin: 8px 0 0;
     }
-    .ingredient-head.pinned .result-status {
+    :global(.ingredient-head.pinned) .ingredient-filters ~ :global(.result-status) {
       margin: 6px 0 0;
-    }
-    .ingredient-head.pinned .result-status h3 {
-      font-size: 1rem;
     }
   }
   @media screen and (max-width: 700px) {
@@ -602,23 +484,20 @@
     .ingredient-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .ingredient-head .applied.has-chips {
+    .ingredient-filters + :global(.applied.has-chips) {
       margin-top: 12px;
     }
   }
 
   @media print {
-    .ingredient-toolbar .search,
+    .ingredient-toolbar :global(.search),
     .ingredient-controls,
     .ingredient-filters,
-    .applied .reset {
+    :global(.applied) .reset {
       display: none !important;
     }
     .ingredient-grid {
       display: grid !important;
-    }
-    .applied .chip.removable span {
-      display: none;
     }
   }
 </style>
