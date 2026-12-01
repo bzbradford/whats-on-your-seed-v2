@@ -85,10 +85,6 @@
 </span>
 
 <style>
-  /* Keeps its border on hover (the legacy button hover recolours it). */
-  .download :global(.download-trigger:hover:not(:disabled)) {
-    border-color: var(--tool-border);
-  }
   .chevron {
     width: 7px;
     height: 7px;

@@ -141,6 +141,7 @@ button.tool-button {
 }
 button.tool-button:hover:not(:disabled),
 button.tool-button[data-state='open'] {
+  border-color: var(--tool-border);
   background: var(--hover-tint);
 }
 button.tool-button .icon {
