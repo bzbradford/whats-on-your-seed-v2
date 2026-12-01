@@ -1898,7 +1898,9 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     const down = alfalfa.getByRole('button', { name: /^Next group: Barley$/ });
     await expect(up).toBeDisabled();
     await expect(down).toHaveAttribute('tabindex', '0');
-    await expect(page.getByRole('toolbar', { name: 'Groups' }).first()).toBeVisible();
+    // Each heading's toolbar is named after its group.
+    await expect(alfalfa.getByRole('toolbar')).toHaveAccessibleName('Alfalfa: other groups');
+    await expect(page.getByRole('toolbar', { name: 'Groups', exact: true })).toHaveCount(0);
     // Barley starts on a later page: ↓ goes there and focuses its heading below the stack.
     await down.click();
     await expect(page.locator('#page-label')).toHaveText(/Page 4 of/);
