@@ -219,14 +219,17 @@ export function matchesQuery(hay: string, query: string): boolean {
 export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
   const { start, end } = f;
+  // Ingredients match on the identity the options and counts use, the display name
+  // (`ingredientDisplay`), ignoring case and spacing, so spellings of one ingredient merge.
   const ingredients = new Set(f.ingredient.map((name) => norm(name)));
   return (
-    (!ingredients.size || p.ingredients.some((a) => ingredients.has(norm(a.name)))) &&
+    (!ingredients.size ||
+      p.ingredients.some((a) => ingredients.has(norm(ingredientDisplay(reference, a.name))))) &&
     (!f.hideDistributors || p.record_type !== 'DP') &&
     matchesQuery(haystack(reference, p), f.query) &&
     LIST_FILTERS.every((field) => {
       const wanted: readonly string[] = f[field];
-      // Ingredients match by normalised name (above), so any spelling of one works.
+      // Ingredients match by normalised display name (above).
       if (!wanted.length || field === 'ingredient') return true;
       const values = facetValues(reference, p, field);
       return wanted.some((v) => values.includes(v));

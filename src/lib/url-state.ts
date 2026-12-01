@@ -294,16 +294,26 @@ function readOption(
 }
 
 /**
- * Ingredients by their reference key (`norm(name)`), one display name each: the reviewed
- * reference name when there is one, else the name as written in the records. The dialog
- * may be opened with either spelling; both resolve to the same reference entry.
+ * Ingredients by their reference key (`norm(name)`): the name as written in the records
+ * (the dialog's identity, what `ref()` and the guide look up) and one display name, the
+ * reviewed reference name when there is one. A link may name either.
  */
-function ingredientOptions(catalog: Catalog): Map<string, string> {
+function ingredientOptions(catalog: Catalog): Map<string, { name: string; display: string }> {
   const reference = catalog.ingredient_reference || {};
-  const byKey = new Map<string, string>();
+  const byKey = new Map<string, { name: string; display: string }>();
   for (const name of ingredientNames(catalog))
-    if (!byKey.has(norm(name))) byKey.set(norm(name), reference[norm(name)]?.name || name);
+    if (!byKey.has(norm(name)))
+      byKey.set(norm(name), { name, display: reference[norm(name)]?.name || name });
   return byKey;
+}
+
+/** An ingredient by its record or display name (any case or spacing). */
+function findIngredientOption(
+  options: Map<string, { name: string; display: string }>,
+  name: string,
+): { name: string; display: string } | undefined {
+  const n = norm(name);
+  return options.get(n) ?? [...options.values()].find((o) => norm(o.display) === n);
 }
 
 /** A real calendar date in YYYY-MM-DD form. */
@@ -388,8 +398,9 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
     const options = ingredientOptions(catalog);
-    const name = options.get(norm(state.dialog.name));
-    if (name) add('ingredient', writeOption(name, [...options.values()]));
+    const option = findIngredientOption(options, state.dialog.name);
+    const displays = [...options.values()].map((o) => o.display);
+    if (option) add('ingredient', writeOption(option.display, displays));
   }
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join('&');
 }
@@ -409,7 +420,13 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
   let dialog: DialogContent = null;
   const productId = get('product');
-  const ingredient = readOption(get('ingredient'), [...ingredientOptions(catalog).values()]);
+  const ingredients = ingredientOptions(catalog);
+  const display = readOption(
+    get('ingredient'),
+    [...ingredients.values()].map((o) => o.display),
+  );
+  // The dialog names the ingredient as the records do (its key), not by its display name.
+  const ingredient = display && findIngredientOption(ingredients, display)?.name;
   if (productId && ids.has(productId)) dialog = { kind: 'product', id: productId };
   else if (ingredient) dialog = { kind: 'ingredient', name: ingredient };
 
