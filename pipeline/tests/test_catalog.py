@@ -10,7 +10,7 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from catalog import enrich, publish
+from catalog import catalog_meta, enrich, publish
 from reference import SCOPE, load_ingredient_reference, regno, source_url
 from sources import parse_greenbook, parse_ppis
 
@@ -98,6 +98,23 @@ class CatalogTests(unittest.TestCase):
             publish(previous, many[:2], {})
         self.assertEqual(len(publish(previous, many[:2], {}, True)['products']), 2)
         self.assertEqual(len(publish(previous, many[:4], {})['products']), 4)
+
+    def test_catalog_meta_is_built_once_from_the_run(self):
+        audit = {'workbook_created_at': '2026-09-21T11:58:19Z', 'sha256': 'a' * 64}
+        args = dict(date_end=DAY, audit=audit, automation='Weekly', greenbook={}, cdms={})
+        meta = catalog_meta(run_at='T', downloaded=True, **args)
+        self.assertEqual(
+            (meta['last_successful_sync'], meta['source_checked'], meta['imported_at']),
+            ('T', 'T', 'T'),
+        )
+        self.assertEqual(meta['automation'], 'Weekly')
+        self.assertEqual(meta['source_snapshot_date'], '2026-09-21')
+        self.assertEqual(meta['source_acquisition'], 'Official EPA download')
+        self.assertIn('(deltamethrin)', meta['coverage_note'])
+        self.assertNotIn('quarantined_count', meta)
+        local = catalog_meta(run_at='T', downloaded=False, **args)
+        self.assertIsNone(local['source_checked'])
+        self.assertEqual(local['source_acquisition'], 'User-supplied EPA workbook')
 
 
 class SourceTests(unittest.TestCase):

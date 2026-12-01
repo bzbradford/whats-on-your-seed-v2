@@ -17,7 +17,7 @@ from fetch import WORKBOOK_MAX_BYTES, open_url, read_capped
 from reference import ROOT, load_source_references
 
 # A direct run of this script (a local workbook or a one-off download) is not scheduled.
-MANUAL_AUTOMATION = 'Host updater; scheduler activation required'
+MANUAL_AUTOMATION = 'Manual import with refresh_epa.py; not scheduled'
 EPA_REDIRECT = 'EPA download redirected; review the official download URL'
 
 

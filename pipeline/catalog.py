@@ -240,8 +240,10 @@ def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, 
         'epa': 'EPA workbook imported',
         'greenbook': greenbook,
         'cdms': cdms,
-        'quarantined_count': 0,
-        'coverage_note': 'All matching Active registrations in this complete workbook, after the requested deltamethrin exclusion. This is not a claim of current EPA website parity.',
+        'coverage_note': 'All matching Active registrations in this complete workbook, except'
+        ' products with an ingredient the catalog scope excludes ('
+        + ', '.join(SCOPE['excluded_ingredient_names'])
+        + '). This is not a claim of current EPA website parity.',
         'imported_at': run_at,
         'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
         'source_acquisition': 'Official EPA download'
