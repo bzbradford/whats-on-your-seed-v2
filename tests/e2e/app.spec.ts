@@ -1435,6 +1435,21 @@ test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)',
   }
 });
 
+test('Group by looks like a filter in use when set, with a × that clears it', async ({ page }) => {
+  await open(page, './?group=signal');
+  await expect(page.locator('#group')).toHaveClass(/active/);
+  await expect(page.locator('#group-clear')).toHaveAccessibleName('Clear Group by');
+  await page.locator('#group-clear').click();
+  await expect(page.locator('#group')).toContainText('None');
+  await expect(page.locator('#group')).not.toHaveClass(/active/);
+  await expect(page.locator('#group')).toBeFocused();
+  await expect(page.locator('#group-clear')).toHaveCount(0);
+  await expect(page.locator('#results .group-heading')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('group')).toBeNull();
+  // The Sort select has no default-clear: never shaded.
+  await expect(page.locator('#sort')).not.toHaveClass(/active/);
+});
+
 test('phones: Sort and Download share a row without overlapping', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);

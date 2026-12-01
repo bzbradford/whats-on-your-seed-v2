@@ -24,6 +24,7 @@
     options,
     allLabel,
     compact = false,
+    clearTo,
   }: {
     id: string;
     label: string;
@@ -32,7 +33,14 @@
     allLabel?: string;
     /** A results-head control (Sort, Group by): smaller label and text. */
     compact?: boolean;
+    /**
+     * The default value (Group by: 'none'). Given, a changed choice looks like a filter in
+     * use (green fill) and gets a × that puts the default back.
+     */
+    clearTo?: string;
   } = $props();
+
+  const changed = $derived(clearTo !== undefined && value !== clearTo);
 
   let open = $state(false);
 
@@ -57,45 +65,107 @@
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <label class="select-label" id="{id}-label" for={id} onclick={openFromLabel}>{label}</label>
-  <Select.Root
-    type="single"
-    {items}
-    value={internal}
-    bind:open
-    onValueChange={(v) => (value = v === ALL ? '' : v)}
-  >
-    <Select.Trigger {id} class="select-trigger" aria-labelledby="{id}-label {id}-value">
-      <span class="select-value" id="{id}-value">{selectedLabel}</span><span
-        class="chevron"
-        aria-hidden="true"
-      ></span>
-    </Select.Trigger>
-    <Select.Portal>
-      <!-- The page doesn't scroll while the list is open (Bits' scroll lock) and the list's
+  <div class="select-control">
+    <Select.Root
+      type="single"
+      {items}
+      value={internal}
+      bind:open
+      onValueChange={(v) => (value = v === ALL ? '' : v)}
+    >
+      <Select.Trigger
+        {id}
+        class="select-trigger{changed ? ' active' : ''}"
+        aria-labelledby="{id}-label {id}-value"
+      >
+        <span class="select-value" id="{id}-value">{selectedLabel}</span><span
+          class="chevron"
+          aria-hidden="true"
+        ></span>
+      </Select.Trigger>
+      <Select.Portal>
+        <!-- The page doesn't scroll while the list is open (Bits' scroll lock) and the list's
            own scrolling never chains to it: otherwise the sticky header the list hangs from
            pins or moves, and the list jumps with it. -->
-      <Select.Content class="select-content" sideOffset={4} collisionPadding={8} preventScroll>
-        <Select.Viewport class="select-viewport">
-          {#each items as item (item.value)}
-            <Select.Item value={item.value} label={item.label} class="select-item">
-              {#snippet children({ selected })}
-                <span class="select-check" aria-hidden="true">
-                  {selected ? '✓' : ''}
-                </span>{item.label}{#if 'count' in item && item.count !== undefined}<span
-                    class="select-count"
-                  >
-                    ({item.count.toLocaleString()})
-                  </span>{/if}
-              {/snippet}
-            </Select.Item>
-          {/each}
-        </Select.Viewport>
-      </Select.Content>
-    </Select.Portal>
-  </Select.Root>
+        <Select.Content class="select-content" sideOffset={4} collisionPadding={8} preventScroll>
+          <Select.Viewport class="select-viewport">
+            {#each items as item (item.value)}
+              <Select.Item value={item.value} label={item.label} class="select-item">
+                {#snippet children({ selected })}
+                  <span class="select-check" aria-hidden="true">
+                    {selected ? '✓' : ''}
+                  </span>{item.label}{#if 'count' in item && item.count !== undefined}<span
+                      class="select-count"
+                    >
+                      ({item.count.toLocaleString()})
+                    </span>{/if}
+                {/snippet}
+              </Select.Item>
+            {/each}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+    {#if changed}
+      <!-- A sibling of the button (buttons can't nest), drawn over its right end. -->
+      <button
+        type="button"
+        class="select-clear"
+        id="{id}-clear"
+        aria-label="Clear {label}"
+        title="Clear {label}"
+        onclick={() => {
+          value = clearTo!;
+          document.getElementById(id)?.focus();
+        }}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    {/if}
+  </div>
 </div>
 
 <style>
+  .select-control {
+    position: relative;
+  }
+  /* Changed from the default: the filters' "in use" look (FilterMultiSelect), with a ×
+     between the text and the chevron. */
+  .select-field :global(.select-trigger.active) {
+    background: #e9f2dd;
+    border-color: var(--green);
+    box-shadow: inset 3px 0 0 var(--green);
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .select-field :global(.select-trigger.active:hover:not(:disabled)) {
+    background: #dfeccf;
+    border-color: var(--green-dark);
+  }
+  :global(.select-trigger.active) .select-value {
+    margin-right: 30px;
+  }
+  .select-clear {
+    position: absolute;
+    top: 50%;
+    right: 28px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--green-dark);
+    font-size: 1.25rem;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+  .select-clear:hover {
+    background: #c9dcb4;
+  }
   /* The global legacy `.result-heading label` (flex, gap) doesn't apply: a block label. */
   .select-field .select-label {
     display: block;

@@ -346,6 +346,7 @@
               id="group"
               label="Group by"
               compact
+              clearTo="none"
               options={GROUP_OPTIONS}
               bind:value={app.filters.group as string}
             />
