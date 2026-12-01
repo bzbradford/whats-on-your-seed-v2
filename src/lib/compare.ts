@@ -2,6 +2,7 @@
 
 import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
 import { shortIngredientName } from './ingredient-names';
+import { readStored, writeStored } from './preferences';
 import { ref } from './product-facts';
 import type { Catalog, Product } from './types';
 
@@ -54,20 +55,14 @@ export function sanitizeSelection(ids: unknown, products: readonly Product[]): s
 /** Read the saved selection. Storage may be unavailable in a cross-origin iframe. */
 export function loadSelection(products: readonly Product[], storage?: Storage | null): string[] {
   try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    return sanitizeSelection(JSON.parse(store?.getItem(STORAGE_KEY) || '[]'), products);
+    return sanitizeSelection(JSON.parse(readStored(STORAGE_KEY, storage) || '[]'), products);
   } catch {
     return [];
   }
 }
 
 export function saveSelection(selected: readonly string[], storage?: Storage | null): void {
-  try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    store?.setItem(STORAGE_KEY, JSON.stringify(selected));
-  } catch {
-    // Storage blocked: the selection simply isn't remembered.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(selected), storage);
 }
 
 /** Unselected products matching every term of the matrix search. */

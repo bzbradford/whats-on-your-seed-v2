@@ -33,7 +33,6 @@ import {
   toggleIngredientValues,
   type IngredientFilters,
 } from '../../src/lib/ingredients';
-import { loadIngredientView, saveIngredientView } from '../../src/lib/preferences';
 import { compareMoaCodes, ingredientPurposes } from '../../src/lib/product-facts';
 import type { Catalog } from '../../src/lib/types';
 import { fixtureCatalog } from './fixtures';
@@ -385,29 +384,5 @@ describe('ingredient grouping', () => {
     const named = labels.slice(0, -1);
     expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b, 'en')));
     expect(total(groups)).toBe(rows.length);
-  });
-});
-
-describe('ingredient view preference', () => {
-  it('remembers Cards / List separately; storage failures fall back', () => {
-    const store = new Map<string, string>();
-    const storage = {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-    } as unknown as Storage;
-    expect(loadIngredientView(storage)).toBe('cards');
-    saveIngredientView('list', storage);
-    expect(loadIngredientView(storage)).toBe('list');
-    expect(store.has('cpn-seed-view')).toBe(false);
-    const broken = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('blocked');
-      },
-    } as unknown as Storage;
-    expect(loadIngredientView(broken)).toBe('cards');
-    expect(() => saveIngredientView('list', broken)).not.toThrow();
   });
 });

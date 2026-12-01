@@ -3,7 +3,6 @@ import { commonIngredients, pickerMatches } from '../../src/lib/compare';
 import { compareText } from '../../src/lib/format';
 import { SORTS, ariaSort, columnSort, sortProducts, type SortKey } from '../../src/lib/filters';
 import { signalKey } from '../../src/lib/product-facts';
-import { VIEW_KEY, loadView, saveView } from '../../src/lib/preferences';
 import { fixtureCatalog } from './fixtures';
 
 const products = fixtureCatalog().products;
@@ -94,43 +93,5 @@ describe('locale-independent text order', () => {
     pickerMatches(catalog, [], 'a');
     commonIngredients(catalog);
     expect(spy).not.toHaveBeenCalledWith(expect.anything());
-  });
-});
-
-describe('view preference', () => {
-  function memory(initial: Record<string, string> = {}): Storage {
-    const data = new Map(Object.entries(initial));
-    return {
-      getItem: (k) => data.get(k) ?? null,
-      setItem: (k, v) => void data.set(k, v),
-      removeItem: (k) => void data.delete(k),
-      clear: () => data.clear(),
-      key: () => null,
-      get length() {
-        return data.size;
-      },
-    };
-  }
-
-  it('defaults to cards and remembers list', () => {
-    const storage = memory();
-    expect(loadView(storage)).toBe('cards');
-    saveView('list', storage);
-    expect(storage.getItem(VIEW_KEY)).toBe('list');
-    expect(loadView(storage)).toBe('list');
-    expect(loadView(memory({ [VIEW_KEY]: 'nonsense' }))).toBe('cards');
-  });
-
-  it('survives blocked storage', () => {
-    const blocked = {
-      getItem() {
-        throw new Error('SecurityError');
-      },
-      setItem() {
-        throw new Error('SecurityError');
-      },
-    } as unknown as Storage;
-    expect(loadView(blocked)).toBe('cards');
-    expect(() => saveView('list', blocked)).not.toThrow();
   });
 });

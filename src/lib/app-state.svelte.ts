@@ -54,13 +54,7 @@ import {
   type IngredientFilter,
   type IngredientFilters,
 } from './ingredients';
-import {
-  loadIngredientView,
-  loadView,
-  saveIngredientView,
-  saveView,
-  type ProductView,
-} from './preferences';
+import { ingredientViewPref, viewPref, type ProductView } from './preferences';
 import {
   VIEWS,
   onlySearchDiffers,
@@ -159,12 +153,12 @@ export class AppState {
   toast = $state({ message: '', visible: false });
   live = $state<LiveRegions>({ status: '', alert: '' });
   /** Cards or List on the products tab; remembered per viewer. */
-  productView = $state<ProductView>(loadView());
+  productView = $state<ProductView>(viewPref.load());
   matrixQuery = $state('');
   /** Ingredient guide: search, filters and order (PLAN 4e). */
   ingredientFilters = $state<IngredientFilters>(emptyIngredientFilters());
   /** Cards or List on the Ingredient guide; remembered per viewer. */
-  ingredientView = $state<ProductView>(loadIngredientView());
+  ingredientView = $state<ProductView>(ingredientViewPref.load());
 
   /**
    * Today (America/Chicago) for date-dependent views (the matrix's label-review status and
@@ -401,7 +395,7 @@ export class AppState {
 
   setProductView(view: ProductView): void {
     this.productView = view;
-    saveView(view);
+    viewPref.save(view);
   }
 
   // ---- ingredient guide ----------------------------------------------------
@@ -422,7 +416,7 @@ export class AppState {
 
   setIngredientView(view: ProductView): void {
     this.ingredientView = view;
-    saveIngredientView(view);
+    ingredientViewPref.save(view);
   }
 
   // ---- comparison ----------------------------------------------------------
