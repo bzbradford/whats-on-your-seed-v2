@@ -17,6 +17,7 @@ import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency
 import { localDate } from './format';
 import { scroller } from './sticky';
 import { listedRows, pageSections } from './grouping';
+import { ingredientDisplay } from './ingredient-identity';
 import { groupProducts } from './product-groups';
 import {
   PAGE_SIZE,
@@ -25,7 +26,6 @@ import {
   defaultEnd,
   emptyFilters,
   facetCounts,
-  ingredientDisplay,
   filterOptions,
   filterProducts,
   pageInfo,
@@ -516,7 +516,7 @@ export class AppState {
    * Ingredient guide passes its crop and technology filters along).
    */
   showIngredientProducts(name: string, patch: Partial<Filters> = {}): Promise<void> {
-    const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
+    const display = ingredientDisplay(this.catalog, name);
     return this.showProducts({ ...patch, ingredient: [display] });
   }
 

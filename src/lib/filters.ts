@@ -24,6 +24,12 @@ import {
   norm,
   shortSite,
 } from './format';
+import {
+  findIngredient,
+  ingredientDisplay,
+  ingredientIdentities,
+  ingredientKey,
+} from './ingredient-identity';
 import { shortIngredientName } from './ingredient-names';
 import {
   compareMoaCodes,
@@ -134,7 +140,10 @@ export const LIST_FILTERS: readonly ListFilter[] = [
 
 export interface Filters {
   query: string;
-  /** Active ingredients, by display name (`ingredientDisplay`; matched by `norm`). */
+  /**
+   * Active ingredients, by display name (`ingredient-identity.ts`; matched by key, so any
+   * spelling of one ingredient matches it).
+   */
   ingredient: string[];
   /** EPA seed-treatment sites, in catalog order. */
   sites: string[];
@@ -243,7 +252,7 @@ export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolea
   return (
     (!f.hideDistributors || p.record_type !== 'DP') &&
     matchesQuery(haystack(reference, p), f.query) &&
-    matchesFacets(productFacets(reference), p, f) &&
+    matchesFacets(productFacets(catalog), p, f) &&
     (!start || !!(p.status_date && p.status_date >= start)) &&
     (!end || !!(p.status_date && p.status_date <= end))
   );
@@ -483,13 +492,7 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
   const uniq = aToZ;
   return {
     // By the short name the list shows ("Bt Cry1F (PHI8999)"), then the full name.
-    ingredient: [
-      ...new Set(
-        catalog.products.flatMap((p) =>
-          p.ingredients.map((a) => ingredientDisplay(reference, a.name)),
-        ),
-      ),
-    ]
+    ingredient: [...new Set(ingredientIdentities(catalog).map((i) => i.display))]
       .map((name) => ({ name, short: shortIngredientName(name) }))
       .sort((a, b) => compareBase(a.short, b.short) || compareBase(a.name, b.name))
       .map((x) => x.name),
@@ -519,14 +522,6 @@ export function keepValidSelections(f: Filters, options: CategoryOptions): Filte
   return keepValid(f, LIST_FILTERS, filterOptions(options));
 }
 
-/**
- * An ingredient's name in the filter: the reviewed reference name when there is one,
- * else the name as written in the records (so spellings of one ingredient merge).
- */
-export function ingredientDisplay(reference: ReferenceMap, name: string): string {
-  return reference[norm(name)]?.name || name;
-}
-
 /** Distributor products the other filters leave in (the "Hide distributor products" count). */
 export function distributorCount(catalog: Catalog, f: Filters): number {
   if (invalidDateRange(f)) return 0;
@@ -538,20 +533,27 @@ export function distributorCount(catalog: Catalog, f: Filters): number {
 /** Products per option of each list filter. */
 export type ProductFacetCounts = FacetCounts<ListFilter>;
 
-const facetModels = new WeakMap<ReferenceMap, FacetModel<Product, ListFilter>>();
+const facetModels = new WeakMap<Catalog, FacetModel<Product, ListFilter>>();
 
-/** Explore's list filters as a facet model (`facets.ts`), per reference. */
-function productFacets(reference: ReferenceMap): FacetModel<Product, ListFilter> {
-  let model = facetModels.get(reference);
+/** Explore's list filters as a facet model (`facets.ts`), per catalog. */
+function productFacets(catalog: Catalog): FacetModel<Product, ListFilter> {
+  let model = facetModels.get(catalog);
   if (!model) {
+    const reference = catalog.ingredient_reference || {};
     model = {
       fields: LIST_FILTERS,
-      values: (p, field) => facetValues(reference, p, field),
-      // Ingredients match on the identity the options and counts use, the display name
-      // (`ingredientDisplay`), ignoring case and spacing, so spellings of one ingredient merge.
-      identity: (field, value) => (field === 'ingredient' ? norm(value) : value),
+      values: (p, field) =>
+        field === 'ingredient'
+          ? p.ingredients.map((a) => ingredientDisplay(catalog, a.name))
+          : facetValues(reference, p, field),
+      // Ingredients match by key (`ingredient-identity.ts`): a display or record name in
+      // any case or spacing names the same ingredient.
+      identity: (field, value) =>
+        field === 'ingredient'
+          ? (findIngredient(catalog, value)?.key ?? ingredientKey(value))
+          : value,
     };
-    facetModels.set(reference, model);
+    facetModels.set(catalog, model);
   }
   return model;
 }
@@ -561,10 +563,12 @@ function productFacets(reference: ReferenceMap): FacetModel<Product, ListFilter>
  * ingredients or percentages" (`needs-review`) covers only records with gaps (missing or
  * partial); base-linked distributor records have their own option (PLAN.md 3c).
  */
-function facetValues(reference: ReferenceMap, p: Product, facet: ListFilter): string[] {
+function facetValues(
+  reference: ReferenceMap,
+  p: Product,
+  facet: Exclude<ListFilter, 'ingredient'>,
+): string[] {
   switch (facet) {
-    case 'ingredient':
-      return p.ingredients.map((a) => ingredientDisplay(reference, a.name));
     case 'sites':
       return p.sites;
     case 'purpose':
@@ -600,6 +604,6 @@ function facetValues(reference: ReferenceMap, p: Product, facet: ListFilter): st
  */
 export function facetCounts(catalog: Catalog, f: Filters): ProductFacetCounts {
   if (invalidDateRange(f)) return emptyFacetCounts(LIST_FILTERS);
-  const model = productFacets(catalog.ingredient_reference || {});
+  const model = productFacets(catalog);
   return countFacets(model, catalog.products, f, (p, others) => matchesFilters(catalog, p, others));
 }

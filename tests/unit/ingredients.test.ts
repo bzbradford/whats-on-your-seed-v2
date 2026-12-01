@@ -19,7 +19,6 @@ import {
   matchesIngredient,
   ingredientFilterOptions,
   ingredientGuide,
-  ingredientNames,
   ingredientOptionLabel,
   ingredientFilterCount,
   ingredientValueLabel,
@@ -49,9 +48,9 @@ const SOY = 'Soybeans (seed treatment)';
 
 describe('ingredient guide', () => {
   it('lists every ingredient named in the catalog', () => {
-    const names = ingredientNames(catalog);
-    expect(names).toEqual([...new Set(names)]);
-    expect(ingredientGuide(catalog, '')).toHaveLength(names.length);
+    const names = new Set(catalog.products.flatMap((p) => p.ingredients.map((a) => norm(a.name))));
+    expect(ingredientGuide(catalog, '')).toHaveLength(names.size);
+    expect(new Set(entries.map((e) => norm(e.key))).size).toBe(names.size);
     expect(ingredientEntries(catalog)).toBe(entries); // cached per catalog
   });
 

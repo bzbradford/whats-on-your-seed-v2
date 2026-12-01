@@ -23,6 +23,7 @@ import {
 } from './facets';
 import { matchesQuery } from './filters';
 import { aToZ, compareBase, compareText, count, localDate, norm, shortSite } from './format';
+import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import {
   chemicalGroup,
@@ -30,7 +31,6 @@ import {
   ingredientPurposes,
   moaGroupName,
   moaLabel,
-  productsWithIngredient,
   ref,
 } from './product-facts';
 import { groupRows, moaGroupKey, NO_MOA_KEY, type GroupKey, type Section } from './grouping';
@@ -105,10 +105,6 @@ export function ingredientType(
   };
 }
 
-export function ingredientNames(catalog: Catalog): string[] {
-  return [...new Set(catalog.products.flatMap((p) => p.ingredients.map((a) => a.name)))].sort();
-}
-
 const entryCache = new WeakMap<Catalog, IngredientEntry[]>();
 
 /** Every ingredient of the catalog with its classification and products (cached per catalog). */
@@ -121,7 +117,8 @@ export function ingredientEntries(catalog: Catalog): IngredientEntry[] {
     const i = scope.indexOf(site);
     return i < 0 ? scope.length : i;
   };
-  entries = ingredientNames(catalog).map((key) => {
+  // One entry per ingredient (`ingredient-identity.ts`), keyed by its record name.
+  entries = ingredientIdentities(catalog).map(({ name: key, reviewed }) => {
     const products = productsWithIngredient(catalog.products, key);
     const info = ref(reference, { name: key });
     const type = ingredientType(catalog, key, products);
@@ -133,7 +130,7 @@ export function ingredientEntries(catalog: Catalog): IngredientEntry[] {
       type: type.type,
       typeBasis: type.basis,
       traits: type.type === 'Plant-incorporated protectant' ? traitProteins(key) : [],
-      reviewed: !!reference[norm(key)],
+      reviewed,
       products,
       count: products.length,
       sites: [...new Set(products.flatMap((p) => p.sites))].sort(

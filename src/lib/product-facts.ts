@@ -3,7 +3,7 @@
 // Ported from the legacy script; wording is part of the parity target.
 
 import { compareBase, compareText, count, norm } from './format';
-import type { Ingredient, IngredientReference, Product } from './types';
+import type { IngredientReference, Product } from './types';
 
 export type ReferenceMap = Record<string, IngredientReference>;
 
@@ -191,12 +191,6 @@ export function recordTypeText(recordType: string, short = false): string {
         ? 'Section 3'
         : 'Section 3 registration'
       : recordType;
-}
-
-/** Products listing an ingredient (by normalised name). */
-export function productsWithIngredient(products: Product[], name: string): Product[] {
-  const n = norm(name);
-  return products.filter((p) => p.ingredients.some((i: Ingredient) => norm(i.name) === n));
 }
 
 // eslint-disable-next-line no-control-regex -- EPA has a few stray C0/C1 bytes

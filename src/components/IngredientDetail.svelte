@@ -3,7 +3,8 @@
   import { fmt, norm, s } from '../lib/format';
   import { shortIngredientName } from '../lib/ingredient-names';
   import { findIngredientEntry, typeBasisText } from '../lib/ingredients';
-  import { ingredientPurposes, productsWithIngredient, quality } from '../lib/product-facts';
+  import { productsWithIngredient } from '../lib/ingredient-identity';
+  import { ingredientPurposes, quality } from '../lib/product-facts';
   import type { IngredientReference } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import PurposeBadge from './PurposeBadge.svelte';

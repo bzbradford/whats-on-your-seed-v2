@@ -75,7 +75,7 @@ import {
   type ListFilter,
   type SortKey,
 } from './filters';
-import { norm, shortSite, slug } from './format';
+import { shortSite, slug } from './format';
 import {
   chemicalGroup,
   emptyIngredientFilters,
@@ -84,13 +84,13 @@ import {
   INGREDIENT_GROUPS,
   INGREDIENT_SORTS,
   ingredientFilterOptions,
-  ingredientNames,
   type IngredientFilter,
   type IngredientFilters,
   type IngredientGroupBy,
   type IngredientSortKey,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
+import { findIngredient, ingredientIdentities } from './ingredient-identity';
 import { PRODUCT_GROUPS, type ProductGroupBy } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';
@@ -292,7 +292,8 @@ const optionCache = new WeakMap<
   {
     products: ReturnType<typeof filterOptions>;
     ingredients: ReturnType<typeof ingredientFilterOptions>;
-    dialog: ReturnType<typeof ingredientOptions>;
+    /** Display names of the catalog's ingredients (`ingredient=` values). */
+    dialog: string[];
   }
 >();
 function urlOptions(catalog: Catalog) {
@@ -301,34 +302,11 @@ function urlOptions(catalog: Catalog) {
     options = {
       products: filterOptions(categoryOptions(catalog)),
       ingredients: ingredientFilterOptions(catalog),
-      dialog: ingredientOptions(catalog),
+      dialog: ingredientIdentities(catalog).map((i) => i.display),
     };
     optionCache.set(catalog, options);
   }
   return options;
-}
-
-/**
- * Ingredients by their reference key (`norm(name)`): the name as written in the records
- * (the dialog's identity, what `ref()` and the guide look up) and one display name, the
- * reviewed reference name when there is one. A link may name either.
- */
-function ingredientOptions(catalog: Catalog): Map<string, { name: string; display: string }> {
-  const reference = catalog.ingredient_reference || {};
-  const byKey = new Map<string, { name: string; display: string }>();
-  for (const name of ingredientNames(catalog))
-    if (!byKey.has(norm(name)))
-      byKey.set(norm(name), { name, display: reference[norm(name)]?.name || name });
-  return byKey;
-}
-
-/** An ingredient by its record or display name (any case or spacing). */
-function findIngredientOption(
-  options: Map<string, { name: string; display: string }>,
-  name: string,
-): { name: string; display: string } | undefined {
-  const n = norm(name);
-  return options.get(n) ?? [...options.values()].find((o) => norm(o.display) === n);
 }
 
 /** A real calendar date in YYYY-MM-DD form. */
@@ -412,10 +390,9 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
-    const options = urlOptions(catalog).dialog;
-    const option = findIngredientOption(options, state.dialog.name);
-    const displays = [...options.values()].map((o) => o.display);
-    if (option) add('ingredient', writeOption(option.display, displays));
+    // Written by display name; the dialog may hold either name (`ingredient-identity.ts`).
+    const ingredient = findIngredient(catalog, state.dialog.name);
+    if (ingredient) add('ingredient', writeOption(ingredient.display, urlOptions(catalog).dialog));
   }
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join('&');
 }
@@ -435,13 +412,9 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
   let dialog: DialogContent = null;
   const productId = get('product');
-  const ingredients = urlOptions(catalog).dialog;
-  const display = readOption(
-    get('ingredient'),
-    [...ingredients.values()].map((o) => o.display),
-  );
-  // The dialog names the ingredient as the records do (its key), not by its display name.
-  const ingredient = display && findIngredientOption(ingredients, display)?.name;
+  const display = readOption(get('ingredient'), urlOptions(catalog).dialog);
+  // The dialog names the ingredient as the records do, not by its display name.
+  const ingredient = display && findIngredient(catalog, display)?.name;
   if (productId && ids.has(productId)) dialog = { kind: 'product', id: productId };
   else if (ingredient) dialog = { kind: 'ingredient', name: ingredient };
 

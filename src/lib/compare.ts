@@ -1,6 +1,7 @@
 // Comparison selection (at most MAX_COMPARE, insertion order) and the matrix picker search.
 
 import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
+import { findIngredient } from './ingredient-identity';
 import { shortIngredientName } from './ingredient-names';
 import { readStored, writeStored } from './preferences';
 import { ref } from './product-facts';
@@ -153,11 +154,13 @@ export function pickerStatus(
  * Neutral suggestions, not recommendations.
  */
 export function commonIngredients(catalog: Catalog, n = 4, maxLength = 30): string[] {
-  const reference = catalog.ingredient_reference || {};
   const counts = new Map<string, number>();
   for (const p of catalog.products) {
     const names = new Set(
-      p.ingredients.map((a) => reference[norm(a.name)]?.name).filter((x) => x !== undefined),
+      p.ingredients
+        .map((a) => findIngredient(catalog, a.name))
+        .filter((i) => i?.reviewed)
+        .map((i) => i!.display),
     );
     for (const name of names)
       if (name.length <= maxLength) counts.set(name, (counts.get(name) ?? 0) + 1);
