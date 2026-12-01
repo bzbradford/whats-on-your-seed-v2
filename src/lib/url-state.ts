@@ -294,6 +294,31 @@ function readOption(
 }
 
 /**
+ * The option lists the URL is written and read against, built once per catalog: the
+ * URL is rebuilt on every state change, and `categoryOptions` alone takes ~20 ms.
+ */
+const optionCache = new WeakMap<
+  Catalog,
+  {
+    products: ReturnType<typeof filterOptions>;
+    ingredients: ReturnType<typeof ingredientFilterOptions>;
+    dialog: ReturnType<typeof ingredientOptions>;
+  }
+>();
+function urlOptions(catalog: Catalog) {
+  let options = optionCache.get(catalog);
+  if (!options) {
+    options = {
+      products: filterOptions(categoryOptions(catalog)),
+      ingredients: ingredientFilterOptions(catalog),
+      dialog: ingredientOptions(catalog),
+    };
+    optionCache.set(catalog, options);
+  }
+  return options;
+}
+
+/**
  * Ingredients by their reference key (`norm(name)`): the name as written in the records
  * (the dialog's identity, what `ref()` and the guide look up) and one display name, the
  * reviewed reference name when there is one. A link may name either.
@@ -354,7 +379,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab !== 'products') add('tab', state.tab);
   if (state.tab === 'products') {
     const f = state.filters;
-    const options = filterOptions(categoryOptions(catalog));
+    const options = urlOptions(catalog).products;
     add('q', f.query.trim());
     for (const field of LIST_FILTERS) {
       const opts = options[field];
@@ -378,7 +403,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab === 'matrix') add('compare', state.compare.join(','));
   if (state.tab === 'ingredients' && state.ingredients) {
     const { filters: f, view } = state.ingredients;
-    const options = ingredientFilterOptions(catalog);
+    const options = urlOptions(catalog).ingredients;
     add('q', f.query.trim());
     for (const field of INGREDIENT_FILTERS) {
       const opts = options[field];
@@ -397,7 +422,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
-    const options = ingredientOptions(catalog);
+    const options = urlOptions(catalog).dialog;
     const option = findIngredientOption(options, state.dialog.name);
     const displays = [...options.values()].map((o) => o.display);
     if (option) add('ingredient', writeOption(option.display, displays));
@@ -420,7 +445,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
   let dialog: DialogContent = null;
   const productId = get('product');
-  const ingredients = ingredientOptions(catalog);
+  const ingredients = urlOptions(catalog).dialog;
   const display = readOption(
     get('ingredient'),
     [...ingredients.values()].map((o) => o.display),
@@ -435,7 +460,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
   // Tab-scoped: Explore's parameters describe Explore on any tab but the guide's, whose
   // links use the same names for its own filters.
   if (tab === 'products' || (tab !== 'ingredients' && PRODUCTS_PARAMS.some((k) => params.has(k)))) {
-    const options = filterOptions(categoryOptions(catalog));
+    const options = urlOptions(catalog).products;
     const pick = <F extends ListFilter>(field: F) =>
       readList(pieces(params, LIST_PARAM[field]), options[field], listLabel(field)) as Filters[F];
     const from = get('from');
@@ -473,7 +498,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
       tab === 'ingredients' && params.has(key) ? key : params.has('ing-' + key) ? 'ing-' + key : '';
     const value = (key: string) => (name(key) ? params.get(name(key))?.trim() || '' : '');
     const listOf = (key: string) => (name(key) ? pieces(params, name(key)) : []);
-    const options = ingredientFilterOptions(catalog);
+    const options = urlOptions(catalog).ingredients;
     const filters = emptyIngredientFilters();
     filters.query = name('q') ? (params.get(name('q'))?.slice(0, 200) ?? '') : '';
     for (const field of INGREDIENT_FILTERS)
