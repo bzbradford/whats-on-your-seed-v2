@@ -2,7 +2,17 @@
   import { getApp } from '../lib/context';
   import { fmt } from '../lib/format';
   import { EPA_LABEL_SEARCH, labelAccess, workbookLabelFile } from '../lib/labels';
-  import { coverageText, detailWarning, recordTypeText, ref, rupText } from '../lib/product-facts';
+  import {
+    baseRegistration,
+    coverageText,
+    detailWarning,
+    documentTypeText,
+    epaSpelling,
+    epaTypeText,
+    recordTypeText,
+    ref,
+    rupText,
+  } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import Icon from './Icon.svelte';
@@ -15,12 +25,10 @@
   const warning = $derived(detailWarning(p));
   const x = $derived(labelAccess(p));
   const workbookLabel = $derived(workbookLabelFile(p));
-  const docLabel = (type: string) =>
-    type === 'sds'
-      ? 'Safety data sheet'
-      : type === 'supplemental_label'
-        ? 'Supplemental label'
-        : 'Specimen label';
+  const epaName = $derived(epaSpelling(p.name, p.name_raw));
+  const epaRegistrant = $derived(epaSpelling(p.registrant, p.registrant_raw));
+  /** EPA's own type of a distributor record that took its base registration's type. */
+  const epaType = $derived(epaTypeText(p));
 </script>
 
 {#if warning}<div class="notice">{warning}</div>{/if}
@@ -161,8 +169,20 @@
       <dd>{p.registration_number}</dd>
       <dt>Registrant / manufacturer</dt>
       <dd>{p.registrant}</dd>
+      {#if epaName}<dt>EPA lists the name as</dt>
+        <dd class="epa-spelling">{epaName}</dd>{/if}
+      {#if epaRegistrant}<dt>EPA lists the registrant as</dt>
+        <dd class="epa-spelling">{epaRegistrant}</dd>{/if}
       <dt>Record type</dt>
       <dd>{recordTypeText(p.record_type)}</dd>
+      {#if p.pesticide_type}<dt>Technology (EPA pesticide type)</dt>
+        <dd>{p.pesticide_type}</dd>{/if}
+      {#if epaType}<dt>EPA lists the type as</dt>
+        <dd class="epa-type">
+          {epaType}<br /><span class="small muted">
+            The type shown is its base registration’s (EPA {baseRegistration(p.id)}).
+          </span>
+        </dd>{/if}
       <dt>Ingredient basis</dt>
       <dd>
         {p.ingredient_basis || 'Source record'}{p.base_registration
@@ -197,7 +217,7 @@
       <p class="small">
         {#each p.cdms.documents as d, i (i)}{#if i}<br />{/if}<ExtLink
             url={d.url}
-            text={docLabel(d.type) + (d.revision ? ' · ' + d.revision : '')}
+            text={documentTypeText(d.type) + (d.revision ? ' · ' + d.revision : '')}
           />{/each}
       </p>
     {/if}

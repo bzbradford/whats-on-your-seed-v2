@@ -42,6 +42,19 @@ def column(i):
     return s
 
 
+class _FixedTimes:
+    """Write entries with a fixed timestamp: the same rows give the same file (and sha256),
+    even when two writes straddle a clock tick."""
+
+    def __init__(self, archive):
+        self.archive = archive
+
+    def writestr(self, name, data):
+        info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        self.archive.writestr(info, data)
+
+
 def fixture(path, records, headers=HEADERS, created='2026-09-21T11:58:19Z', declared_rows=None):
     rows = [dict(zip(headers, headers, strict=True))] + records
     content = []
@@ -51,7 +64,8 @@ def fixture(path, records, headers=HEADERS, created='2026-09-21T11:58:19Z', decl
             for i, h in enumerate(headers, 1)
         )
         content.append(f'<row r="{rowno}">{cells}</row>')
-    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        z = _FixedTimes(archive)
         z.writestr(
             'xl/workbook.xml',
             '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="false"/><sheets><sheet name="ACTIVE_REGISTRATIONS5_PUBLIC_V" r:id="rId1"/></sheets></workbook>',
@@ -168,7 +182,7 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(len(only['supplemental_labels']), 1)
 
     def test_reviewed_supplemental_list_is_well_formed(self):
-        from catalog import LABEL_FILES
+        from reference import LABEL_FILES
 
         self.assertEqual(LABEL_FILES['schema_version'], 1)
         for name, entry in LABEL_FILES['supplemental_only'].items():
@@ -195,6 +209,25 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(a['row_count'], 4)
         self.assertEqual(a['active_matching_site_rows'], 2)
         self.assertEqual(len(a['excluded_records']), 1)
+
+    def test_display_names_keep_the_epa_values(self):
+        p, _ = self.parse(
+            [
+                record(PRODUCT_NAME='Maxim 4fs ', COMPANY_NAME='Albaugh, Llc.'),
+                record(REG_NUM='100-2', PRODUCT_NAME='Apron Xl', COMPANY_NAME='Albaugh, Llc'),
+                record(REG_NUM='100-3', COMPANY_NAME=''),
+            ]
+        )
+        byid = {x['id']: x for x in p}
+        self.assertEqual(byid['100-1']['name'], 'Maxim 4FS')
+        self.assertEqual(byid['100-1']['name_raw'], 'Maxim 4fs ')
+        self.assertEqual(byid['100-1']['registrant'], 'Albaugh, LLC')
+        self.assertEqual(byid['100-1']['registrant_raw'], 'Albaugh, Llc.')
+        self.assertEqual(byid['100-2']['registrant'], 'Albaugh, LLC')
+        self.assertEqual(byid['100-3']['registrant'], 'Not supplied')
+        self.assertEqual(byid['100-3']['registrant_raw'], '')
+        # Sorted by the display name.
+        self.assertEqual([x['id'] for x in p], ['100-2', '100-1', '100-3'])
 
     def test_edible_soybeans_comma_and_no_group_expansion(self):
         self.assertEqual(
@@ -224,6 +257,82 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(r['ingredient_quality'], 'base-linked')
         self.assertEqual(r['base_source_row'], 2)
 
+    def test_distributor_takes_its_published_base_type(self):
+        trait = record(
+            REG_NUM='524-489', PESTICIDE_TYPE='Plant-Incorp. Protectant', PEST_CAT='Insecticide'
+        )
+        p, a = self.parse(
+            [
+                trait,
+                record(REG_NUM='524-489-1', REG_TYPE='DP', AIS='', PESTICIDE_TYPE='Biochemical'),
+                # Same type as its base: unchanged, no raw field.
+                record(
+                    REG_NUM='524-489-2', REG_TYPE='DP', PESTICIDE_TYPE='Plant-Incorp. Protectant'
+                ),
+                # Base not published (no seed-treatment site): EPA's value stays.
+                record(REG_NUM='100-5', PESTICIDE_TYPE='Microbial', SITES='Apples'),
+                record(REG_NUM='100-5-3', REG_TYPE='DP', PESTICIDE_TYPE='Biochemical'),
+            ]
+        )
+        by = {x['id']: x for x in p}
+        r = by['524-489-1']
+        self.assertEqual(r['pesticide_type'], 'Plant-Incorp. Protectant')
+        self.assertEqual(r['pesticide_type_raw'], 'Biochemical')
+        self.assertIn('EPA lists this distributor record as Biochemical', r['notes'])
+        self.assertIn('base registration 524-489', r['notes'])
+        self.assertNotIn('pesticide_type_raw', by['524-489-2'])
+        self.assertNotIn('pesticide_type_raw', by['524-489'])
+        self.assertEqual(by['100-5-3']['pesticide_type'], 'Biochemical')
+        self.assertNotIn('pesticide_type_raw', by['100-5-3'])
+        self.assertEqual(a['inherited_pesticide_types'], 1)
+
+    def test_purpose_basis_says_where_purposes_came_from(self):
+        p, _ = self.parse(
+            [
+                record(REG_NUM='100-1'),
+                # No EPA pest category: purposes from the reviewed ingredient reference.
+                record(REG_NUM='100-2', PEST_CAT=''),
+                # Neither: Unclassified, and the basis says nothing was supplied.
+                record(
+                    REG_NUM='100-3', PEST_CAT='', AIS='Unreviewed thing (999999/1-1-1) - (5%), '
+                ),
+                # A distributor without ingredients or category: its base's, said so.
+                record(REG_NUM='100-1-7', REG_TYPE='DP', AIS='', PEST_CAT=''),
+                # A distributor with its own category but its base's ingredients: its own row.
+                record(REG_NUM='100-1-8', REG_TYPE='DP', AIS='', PEST_CAT='Insecticide'),
+                # Nothing at all (no base, no ingredients): never an empty purpose list.
+                record(REG_NUM='100-9-1', REG_TYPE='DP', AIS='', PEST_CAT=''),
+            ]
+        )
+        by = {x['id']: x for x in p}
+        self.assertEqual(by['100-1']['purpose_basis'], 'EPA product row')
+        self.assertEqual(by['100-2']['purposes'], ['Fungicide'])
+        self.assertEqual(by['100-2']['pest_categories'], [])
+        self.assertIn('Reviewed ingredient reference', by['100-2']['purpose_basis'])
+        self.assertEqual(by['100-3']['purposes'], ['Unclassified'])
+        self.assertTrue(by['100-3']['purpose_basis'].startswith('Not supplied'))
+        self.assertEqual(by['100-1-7']['purposes'], ['Fungicide'])
+        self.assertEqual(by['100-1-7']['purpose_basis'], 'Related EPA base registration')
+        self.assertEqual(by['100-1-8']['purpose_basis'], 'EPA product row')
+        self.assertEqual(by['100-1-8']['ingredient_basis'], 'Related EPA base registration')
+        self.assertEqual(by['100-9-1']['purposes'], ['Unclassified'])
+        self.assertTrue(by['100-9-1']['purpose_basis'].startswith('Not supplied'))
+
+    def test_distributor_blank_type_from_its_base_is_marked(self):
+        p, _ = self.parse(
+            [
+                # Base not published (no seed-treatment site), so inherit_base_types()
+                # doesn't apply; the row is read with the base's ingredients and type.
+                record(REG_NUM='100-5', PESTICIDE_TYPE='Microbial', SITES='Apples'),
+                record(REG_NUM='100-5-3', REG_TYPE='DP', AIS='', PESTICIDE_TYPE=''),
+            ]
+        )
+        r = p[0]
+        self.assertEqual(r['pesticide_type'], 'Microbial')
+        self.assertEqual(r['pesticide_type_raw'], '')
+        self.assertIn('EPA lists this distributor record as blank', r['notes'])
+        self.assertIn('base registration 100-5 (Microbial)', r['notes'])
+
     def test_unavailable_formulation_retained_with_visible_uncertainty(self):
         p, a = self.parse([record(REG_NUM='100-8-99', REG_TYPE='DP', AIS='')])
         self.assertEqual(len(p), 1)
@@ -243,6 +352,18 @@ class WorkbookTests(unittest.TestCase):
         )
         self.assertEqual(len(p), 1)
         self.assertEqual(a['excluded_records'][0]['registration_number'], '100-9-99')
+
+    def test_excluded_names_come_from_the_scope(self):
+        rows = [record(), record(REG_NUM='100-2', AIS='Ipconazole (125700/125225-28-7) - (1%), ')]
+        p, a = self.parse(rows)
+        self.assertEqual(len(p), 2)
+        with (
+            patch('appril_workbook.EXCLUDED_NAMES', ['ipconazole']),
+            patch('appril_workbook.EXCLUDED_LABEL', 'ipconazole'),
+        ):
+            p, a = self.parse(rows)
+        self.assertEqual([x['id'] for x in p], ['100-1'])
+        self.assertEqual(a['excluded_records'][0]['reason'], 'Ipconazole excluded')
 
     def test_missing_percentage_not_zero_or_dropped(self):
         p, a = self.parse([record(AIS='Clothianidin (044309/210880-92-5) - (%), ')])

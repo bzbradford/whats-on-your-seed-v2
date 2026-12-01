@@ -1,13 +1,6 @@
 {
-  "71532-22-7969": {
-    "greenbook": {
-      "name": "Acquire Fungicide Seed Treatment",
-      "source_url": "https://www.greenbook.net/products/46194/acquire-fungicide-seed-treatment",
-      "source_updated": "2023-01-04",
-      "retrieved_at": "2026-10-16",
-      "warnings": []
-    }
-  },
+  "_about": "Hand-saved Greenbook and CDMS links, keyed by EPA registration number; this file is their only source (no live feed). Each provider block needs source_url on that provider's site and retrieved_at (YYYY-MM-DD); entries for registrations not in the catalog are not published and are named on stderr. Checked by reference.load_source_references().",
+  "schema_version": 1,
   "100-1508": {
     "greenbook": {
       "name": "CruiserMaxx Vibrance",
@@ -88,22 +81,6 @@
       "warnings": [
         "Ingredient percentages not extracted; inspect the specimen label."
       ]
-    }
-  },
-  "7969-418": {
-    "greenbook": {
-      "name": "Teraxxa Seed Treatment",
-      "source_url": "https://www.greenbook.net/products/64948/teraxxa-seed-treatment",
-      "source_updated": "2025-12-31",
-      "retrieved_at": "2026-10-16",
-      "warnings": []
-    },
-    "cdms": {
-      "source_url": "https://www.cdms.net/labelsSDS/home/prodidx?key=19404",
-      "retrieved_at": "2026-10-16",
-      "source_updated": null,
-      "documents": [],
-      "warnings": []
     }
   }
 }

@@ -5,6 +5,7 @@
   import { AppState, type View } from './lib/app-state.svelte';
   import { setApp } from './lib/context';
   import { heroModeText, updateWarning } from './lib/currency';
+  import { scopeSitesText } from './lib/format';
   import IconSprite from './components/IconSprite.svelte';
   import Icon, { type IconName } from './components/Icon.svelte';
   import ProductsTab from './components/ProductsTab.svelte';
@@ -13,6 +14,7 @@
   import GuideTab from './components/GuideTab.svelte';
   import DataTab from './components/DataTab.svelte';
   import Disclaimer from './components/Disclaimer.svelte';
+  import PreviewBanner from './components/PreviewBanner.svelte';
   import CompareBar from './components/CompareBar.svelte';
   import DetailDialog from './components/DetailDialog.svelte';
 
@@ -41,7 +43,10 @@
   });
 
   onMount(() => {
+    // URL state (url-state.ts): links reproduce the view; Back/Forward follow tabs and dialogs.
+    const stopUrlSync = app.startUrlSync();
     void app.load();
+    return stopUrlSync;
   });
 
   const TABS: { id: View; label: string; icon: IconName }[] = [
@@ -82,6 +87,7 @@
 
 <IconSprite />
 <a href="#main" class="jump" onclick={skipToMain}>Skip to database</a>
+<PreviewBanner />
 <header>
   <div class="shell top">
     <a
@@ -123,7 +129,7 @@
         </button>
       </div>
       <div class="hero-bottom">
-        <span>14 seed-treatment sites</span><span>
+        <span>{scopeSitesText(app.catalog.scope.sites.length)}</span><span>
           EPA APPRIL data · saved Greenbook &amp; CDMS references
         </span><span id="hero-mode">
           {heroModeText(app.loadState, app.catalog)}
@@ -157,7 +163,8 @@
       </button>
     {/each}
   </div>
-  <div class="notice" class:quiet-notice={quietNotice} id="notice" role="status" aria-atomic="true">
+  <!-- Nothing to say: keep the live region in the page but take no space (.sr-only). -->
+  <div class="notice" class:sr-only={quietNotice} id="notice" role="status" aria-atomic="true">
     {#if app.loadState === 'loading'}
       Loading the database…
     {:else if app.loadState === 'unavailable'}
@@ -174,8 +181,8 @@
   <IngredientsTab />
   <GuideTab />
   <DataTab />
-  <Disclaimer />
 </main>
+<Disclaimer />
 <CompareBar />
 <DetailDialog />
 <div class="toast" id="toast" aria-hidden="true" hidden={!app.toast.visible}>
@@ -243,17 +250,6 @@
       grid-column: auto;
       justify-content: center;
     }
-  }
-  /* Empty notice: keep the live region in the page but take no space. */
-  .notice.quiet-notice {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    border: 0;
   }
   /* ?embed: the hero shrinks to a slim banner (title and data line only). */
   :global(html[data-view='embed']) .hero .shell {

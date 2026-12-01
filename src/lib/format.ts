@@ -8,6 +8,68 @@ export function norm(value: unknown): string {
     .toLowerCase();
 }
 
+/**
+ * Locale-independent text order for sorting: English rules, case- and accent-insensitive,
+ * digits by value ("Product 2" before "Product 10"). Never depends on the browser's locale.
+ */
+const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+export const compareText = (a: string, b: string): number => collator.compare(a, b);
+
+/**
+ * The same order with digits compared character by character, not by value: names A–Z
+ * in option lists, the Ingredient guide's orders and group headings (Bt protein names
+ * such as "Cry34Ab1" keep the order these lists have always had).
+ */
+const baseCollator = new Intl.Collator('en', { sensitivity: 'base' });
+export const compareBase = (a: string, b: string): number => baseCollator.compare(a, b);
+
+/** Distinct values A–Z (`compareBase`). */
+export function aToZ(values: Iterable<string>): string[] {
+  return [...new Set(values)].sort(compareBase);
+}
+
+/**
+ * Lowercase ASCII words joined by hyphens, accents dropped: "Corn (field)" -> "corn-field",
+ * "Café" -> "cafe". '' when nothing is left. URL values and element ids.
+ */
+export function slug(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const NUMBER_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
+
+/** A small count in words for prose ("four"); digits from 11 up. */
+export function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? n.toLocaleString();
+}
+
+/** First letter upper-cased ("Four"). */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The hero's scope line: "14 seed-treatment sites" (no number before the catalog loads). */
+export function scopeSitesText(sites: number): string {
+  return sites ? count(sites, 'seed-treatment site') : 'Seed-treatment sites';
+}
+
 /** Today's date (YYYY-MM-DD) in America/Chicago, the catalog's reference time zone. */
 export function localDate(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -45,12 +107,14 @@ export function shortSite(site: string): string {
  * EPA sites stay in the card and dialog.
  */
 export function cropFamilies(sites: string[]): string[] {
-  const family = (site: string) => {
-    const short = shortSite(site);
-    const match = short.match(/^(Corn|Cotton|Soybeans)\b/);
-    return match ? match[1] : short;
-  };
-  return [...new Set(sites.map(family))];
+  return [...new Set(sites.map(cropFamily))];
+}
+
+/** A site's crop family: "Corn (field) (seed treatment)" -> "Corn"; others their short name. */
+export function cropFamily(site: string): string {
+  const short = shortSite(site);
+  const match = short.match(/^(Corn|Cotton|Soybeans)\b/);
+  return match ? match[1] : short;
 }
 
 /** Only https URLs are linked; anything else becomes '#'. */

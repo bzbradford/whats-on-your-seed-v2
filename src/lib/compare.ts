@@ -1,12 +1,14 @@
-// Comparison selection (max four, insertion order) and the matrix picker search.
+// Comparison selection (at most MAX_COMPARE, insertion order) and the matrix picker search.
 
-import { count as countOf, norm } from './format';
-import { ref } from './product-facts';
+import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
+import { findIngredient } from './ingredient-identity';
+import { haystack, matchesQuery } from './filters';
+import { readStored, writeStored } from './preferences';
 import type { Catalog, Product } from './types';
 
 export const MAX_COMPARE = 4;
 export const STORAGE_KEY = 'cpn-seed-compare';
-export const CAP_MESSAGE = 'Compare up to four formulations. Remove one to add another.';
+export const CAP_MESSAGE = `Compare up to ${numberWord(MAX_COMPARE)} formulations. Remove one to add another.`;
 
 export type SelectResult = 'ok' | 'unknown' | 'full';
 
@@ -42,63 +44,113 @@ export function selectedInCatalogOrder(catalog: Catalog, selected: readonly stri
   return catalog.products.filter((p) => set.has(p.id));
 }
 
-/** Keep only ids present in the catalog, capped at four. */
+/** Keep only ids present in the catalog, each once, capped at `MAX_COMPARE`. */
 export function sanitizeSelection(ids: unknown, products: readonly Product[]): string[] {
   if (!Array.isArray(ids)) return [];
-  return ids.filter((id): id is string => products.some((p) => p.id === id)).slice(0, MAX_COMPARE);
+  return [...new Set(ids)]
+    .filter((id): id is string => products.some((p) => p.id === id))
+    .slice(0, MAX_COMPARE);
 }
 
 /** Read the saved selection. Storage may be unavailable in a cross-origin iframe. */
 export function loadSelection(products: readonly Product[], storage?: Storage | null): string[] {
   try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    return sanitizeSelection(JSON.parse(store?.getItem(STORAGE_KEY) || '[]'), products);
+    return sanitizeSelection(JSON.parse(readStored(STORAGE_KEY, storage) || '[]'), products);
   } catch {
     return [];
   }
 }
 
 export function saveSelection(selected: readonly string[], storage?: Storage | null): void {
-  try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    store?.setItem(STORAGE_KEY, JSON.stringify(selected));
-  } catch {
-    // Storage blocked: the selection simply isn't remembered.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(selected), storage);
 }
 
-/** Unselected products matching every term of the matrix search. */
+/**
+ * Unselected products matching every term of the matrix search: the product search's
+ * text (`haystack`) without the FRAC / IRAC group text.
+ */
 export function matrixMatches(
   catalog: Catalog,
   selected: readonly string[],
   query: string,
 ): Product[] {
   const reference = catalog.ingredient_reference || {};
-  const terms = norm(query).split(/\s+/);
   const set = new Set(selected);
-  return catalog.products.filter((p) => {
-    if (set.has(p.id)) return false;
-    const hay = norm(
-      [
-        p.name,
-        p.registration_number,
-        p.registrant,
-        p.alternate_names_raw,
-        ...(p.aliases || []),
-        ...p.ingredients.flatMap((a) => [a.name, ...(ref(reference, a).synonyms || [])]),
-      ].join(' '),
+  return catalog.products.filter(
+    (p) => !set.has(p.id) && matchesQuery(haystack(reference, p, { groups: false }), query),
+  );
+}
+
+/** The picker's list: matches for the typed text, best first, at most `limit` of them. */
+export interface PickerMatches {
+  products: Product[];
+  /** All matches (the list may show fewer). */
+  total: number;
+}
+
+/**
+ * The product picker's suggestions: unselected products matching every typed word
+ * (`matrixMatches`), an exact EPA number first, then names starting with the text, then
+ * names containing it, then the rest (ingredient, registrant or alternate-name matches),
+ * each group by name. Blank text suggests nothing.
+ */
+export function pickerMatches(
+  catalog: Catalog,
+  selected: readonly string[],
+  query: string,
+  limit = 50,
+): PickerMatches {
+  const q = norm(query);
+  if (!q) return { products: [], total: 0 };
+  const rank = (p: Product) => {
+    const name = norm(p.name);
+    if (p.registration_number.toLowerCase() === q) return 0;
+    if (name.startsWith(q)) return 1;
+    if (name.includes(q)) return 2;
+    return 3;
+  };
+  const matches = matrixMatches(catalog, selected, query)
+    .map((p) => ({ p, rank: rank(p) }))
+    .sort((a, b) => a.rank - b.rank || compareText(a.p.name, b.p.name))
+    .map((x) => x.p);
+  return { products: matches.slice(0, limit), total: matches.length };
+}
+
+/** The picker's status line (also read out): matches, the cap, or a prompt. */
+export function pickerStatus(
+  shown: number,
+  total: number,
+  selectedCount: number,
+  query: string,
+): string {
+  if (selectedCount >= MAX_COMPARE)
+    return `${capitalize(numberWord(MAX_COMPARE))} products selected. Remove one to add another.`;
+  if (!norm(query)) return 'Search by product name, active ingredient, company or EPA number.';
+  if (!total) return 'No products match. Try a product name, an ingredient or an EPA number.';
+  if (shown < total)
+    return `Showing the first ${shown} of ${countOf(total, 'match', 'matches')}. Keep typing to narrow the list.`;
+  return countOf(total, 'match', 'matches') + '.';
+}
+
+/**
+ * Starting points for an empty comparison: the reviewed active ingredients (with a short
+ * name; not the long Bt protein names) in the most products, most products first.
+ * Neutral suggestions, not recommendations.
+ */
+export function commonIngredients(catalog: Catalog, n = 4, maxLength = 30): string[] {
+  const counts = new Map<string, number>();
+  for (const p of catalog.products) {
+    const names = new Set(
+      p.ingredients
+        .map((a) => findIngredient(catalog, a.name))
+        .filter((i) => i?.reviewed)
+        .map((i) => i!.display),
     );
-    return terms.every((t) => hay.includes(t));
-  });
-}
-
-export function matrixMatchesText(count: number, selectedCount: number): string {
-  return selectedCount >= MAX_COMPARE
-    ? 'Four formulations selected. Remove one to add another.'
-    : `${countOf(count, 'available match', 'available matches')}. Search names, ingredients, alternate names or EPA numbers.`;
-}
-
-/** Keep the picked id if it is still a match, else the first match, else ''. */
-export function pickerValue(matches: readonly Product[], before: string): string {
-  return matches.some((p) => p.id === before) ? before : matches[0]?.id || '';
+    for (const name of names)
+      if (name.length <= maxLength) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || compareText(a[0], b[0]))
+    .slice(0, n)
+    .map(([name]) => name);
 }

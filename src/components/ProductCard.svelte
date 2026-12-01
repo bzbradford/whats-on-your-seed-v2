@@ -10,25 +10,29 @@
   } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
+  import FilterTag from './FilterTag.svelte';
+  import IngredientPill from './IngredientPill.svelte';
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
 
-  let { product: p }: { product: Product } = $props();
+  // `level`: the name's heading level (4 inside Group by sections; the element stays an
+  // h3 for the legacy styles, aria-level says the level).
+  let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
   const selected = $derived(app.selected.includes(p.id));
   const shown = $derived(shownIngredientCount(p.ingredients.length));
   /** FRAC / IRAC codes, only when the ingredients have reviewed assignments. */
   const groups = $derived(
-    [
-      ['FRAC', moaGroups(reference, p, 'frac')],
-      ['IRAC', moaGroups(reference, p, 'irac')],
-    ]
-      .filter(([, codes]) => codes.length)
-      .map(([scheme, codes]) => `${scheme} ${(codes as string[]).join(', ')}`)
-      .join(' · '),
+    (['frac', 'irac'] as const)
+      .map((field) => ({
+        field,
+        scheme: field.toUpperCase(),
+        codes: moaGroups(reference, p, field),
+      }))
+      .filter((g) => g.codes.length),
   );
 
   function onCompareChange(event: Event) {
@@ -40,7 +44,7 @@
 <article class="product {selected ? 'selected' : ''}">
   <div class="product-top">
     <div>
-      <h3>
+      <h3 aria-level={level === 3 ? undefined : level}>
         <button
           class="product-name"
           aria-haspopup="dialog"
@@ -51,12 +55,20 @@
         </button>
       </h3>
       <div class="product-sub">
-        {p.registrant} <span aria-hidden="true">·</span> EPA {p.registration_number}
+        <FilterTag
+          field="manufacturer"
+          values={[p.registrant]}
+          label={p.registrant}
+          variant="subtle"
+        >
+          {p.registrant}
+        </FilterTag>
+        <span aria-hidden="true">·</span> EPA {p.registration_number}
       </div>
       <RecordFlag product={p} />
     </div>
     <div class="chips">
-      {#each p.purposes as purpose, i (i)}{i ? ' ' : ''}<PurposeBadge {purpose} />{/each}
+      {#each p.purposes as purpose, i (i)}{i ? ' ' : ''}<PurposeBadge {purpose} filter />{/each}
     </div>
   </div>
   <div class="product-main">
@@ -64,14 +76,7 @@
       <div class="eyebrow">{ingredientsEyebrow(p)}</div>
       <div class="ingredients">
         {#each p.ingredients.slice(0, shown) as a, i (i)}
-          <button
-            class="ingredient-pill"
-            aria-haspopup="dialog"
-            data-ingredient={a.name}
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
-          >
-            {a.name}{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
-          </button>
+          <IngredientPill ingredient={a} />
         {:else}
           <span class="small muted">Not available in source entry</span>
         {/each}
@@ -79,22 +84,34 @@
             class="more-ingredients"
             aria-haspopup="dialog"
             data-detail={p.id}
-            aria-label="All {p.ingredients.length} ingredients of {p.name}"
             onclick={() => app.openDialog({ kind: 'product', id: p.id })}
           >
-            +{p.ingredients.length - shown} more
+            +{p.ingredients.length - shown} more<span class="sr-only">
+              ingredients of {p.name} (all {p.ingredients.length})
+            </span>
           </button>{/if}
       </div>
     </div>
     <div>
       <div class="eyebrow">Matching crop sites</div>
       <div class="crop-text">
-        {#each p.sites as site (site)}<span class="crop-site">{shortSite(site)}</span>{/each}
+        {#each p.sites as site (site)}<span class="crop-site">
+            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="subtle">
+              {shortSite(site)}
+            </FilterTag>
+          </span>{/each}
       </div>
     </div>
   </div>
   <div class="safety-strip">
-    <SafetyBadges product={p} />{#if groups}<span class="groups">{groups}</span>{/if}
+    <SafetyBadges product={p} filter />{#if groups.length}<span class="groups">
+        {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
+          {#each g.codes as code, ci (code)}<span class="tag-item">
+              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
+                {code}
+              </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
+            </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
+      </span>{/if}
   </div>
   <div class="product-labels">
     <LabelAction product={p} />{#each labelAccess(p).supplemental as s (s.url)}<span
@@ -151,14 +168,18 @@
   .product .product-bottom {
     padding: 6px 20px;
   }
+  /* A tag keeps its comma: lines break between tags, never before a comma. */
+  .tag-item {
+    white-space: nowrap;
+  }
   .groups {
     font-weight: 600;
-    color: #354936;
+    color: var(--ink-soft);
   }
   .label-supplemental {
     font-size: 0.8125rem;
   }
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     .product .product-top {
       padding: 14px 16px 6px;
     }

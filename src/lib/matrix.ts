@@ -2,15 +2,20 @@
 // label-extract guards. Ported from legacy `labelSpec` / `matrixRows`.
 // The matrix deliberately carries no efficacy content.
 
+import type { ListFilter } from './filters';
 import { fmt, localDate, shortSite } from './format';
 import { labelAccess, type LabelAccess } from './labels';
 import {
   coverageText,
   groupText,
+  moaGroups,
   quality,
   recordTypeText,
   ref,
+  rupKey,
   rupText,
+  signalClass,
+  signalKey,
   signalText,
 } from './product-facts';
 import type { Catalog, IngredientReference, LabelSpecRecord, Product } from './types';
@@ -62,9 +67,38 @@ export interface CellLink {
   label: string;
 }
 
+/**
+ * A value in a cell that opens Explore products filtered to it (purpose, FRAC/IRAC code,
+ * crop site, company, signal word, restricted-use flag).
+ */
+export interface CellTag {
+  field: ListFilter;
+  /** The filter value. */
+  value: string;
+  /** What the tag says. */
+  text: string;
+  /** What it stands for, read out ("Fungicide", "FRAC 4", "EPA signal: DANGER"). */
+  label: string;
+  /** `purpose` / `safety`: the Explore badge looks; `text`: an inline value. */
+  look: 'purpose' | 'safety' | 'text';
+  /** Safety badges: DANGER and WARNING (or a Yes restricted-use flag) stand out. */
+  tone?: '' | 'danger' | 'warning';
+}
+
+/** An ingredient line: the name opens the ingredient's details. */
+export interface CellIngredient {
+  name: string;
+  /** "1.04% · EPA PC 071503" */
+  detail: string;
+}
+
 /** How a cell renders on screen. `text` on the cell is the CSV value. */
 export type CellView =
   | { kind: 'text'; text: string }
+  /** Said once per product in "Label extract coverage"; a short pointer to the label here. */
+  | { kind: 'muted'; text: string }
+  | { kind: 'tags'; tags: CellTag[]; empty: string; note?: string }
+  | { kind: 'ingredients'; items: CellIngredient[]; empty: string }
   | { kind: 'links'; links: CellLink[]; empty: string }
   | { kind: 'pests'; pests: string | null }
   | { kind: 'label'; product: Product; access: LabelAccess };
@@ -77,13 +111,38 @@ export interface MatrixCell {
 export type MatrixRow =
   { section: string } | { section?: undefined; label: string; get: (p: Product) => MatrixCell };
 
-export const MATRIX_NOTE =
-  'Dates are separate: first registration, status change and label version. EPA percentages are not application rates. The EPA pest index spans the whole product, not a specific crop use. Label extracts cover only their stated crop and label version; consult the current container label and seed tag. Missing information means not reviewed or not supplied. Provider availability does not establish state approval.';
+/** The comparison notes, one point each (shown as a list; joined in the CSV). */
+export const MATRIX_NOTES = [
+  'Dates are separate: first registration, status change and label version.',
+  'EPA percentages are not application rates.',
+  'The EPA pest index spans the whole product, not a specific crop use.',
+  'Label extracts cover only their stated crop and label version; consult the current container label and seed tag.',
+  'Missing information means not reviewed or not supplied.',
+  'Provider availability does not establish state approval.',
+] as const;
+
+export const MATRIX_NOTE = MATRIX_NOTES.join(' ');
+
+/** On screen, a label-specification cell without a usable reviewed extract. */
+export const SPEC_NOT_SUMMARIZED = 'Not summarized here; consult the full product label.';
 
 const textCell = (text: string | null | undefined): MatrixCell => {
   const t = String(text ?? 'Not supplied');
   return { text: t, view: { kind: 'text', text: t } };
 };
+
+/** "Soybeans: …", unless the reviewed text already starts with its crop. */
+export function cropPrefixed(crop: string, text: string): string {
+  const prefix = shortSite(crop) + ':';
+  return text.startsWith(prefix) ? text : prefix + ' ' + text;
+}
+
+const tagCell = (
+  text: string,
+  tags: CellTag[],
+  empty = 'Not supplied',
+  note?: string,
+): MatrixCell => ({ text, view: { kind: 'tags', tags, empty, ...(note && { note }) } });
 
 export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
   const reference = catalog.ingredient_reference || {};
@@ -92,41 +151,72 @@ export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
   const row = (label: string, get: (p: Product) => MatrixCell) => rows.push({ label, get });
   const plain = (label: string, get: (p: Product) => string | null | undefined) =>
     row(label, (p) => textCell(get(p) || 'Not supplied'));
-  const spec =
-    (field: 'targets' | 'rate' | 'application' | 'rei' | 'ppe' | 'restrictions') =>
-    (p: Product) => {
+  // Without a usable extract the CSV keeps the reason in every cell; on screen the reason
+  // is said once ("Label extract coverage") and these cells point to the label.
+  const spec = (
+    label: string,
+    field: 'targets' | 'rate' | 'application' | 'rei' | 'ppe' | 'restrictions',
+  ) =>
+    row(label, (p) => {
       const x = labelSpec(catalog, p, today);
-      return x.ready && x.record
-        ? shortSite(x.record.crop) + ': ' + x.record[field]
-        : x.reason + '; consult the full product label.';
-    };
+      if (x.ready && x.record) return textCell(cropPrefixed(x.record.crop, x.record[field]));
+      return {
+        text: x.reason + '; consult the full product label.',
+        view: { kind: 'muted', text: SPEC_NOT_SUMMARIZED },
+      };
+    });
+  const groupTags = (scheme: 'frac' | 'irac') => (p: Product) =>
+    tagCell(
+      groupText(reference, p, scheme),
+      moaGroups(reference, p, scheme).map((code) => ({
+        field: scheme,
+        value: code,
+        text: code,
+        label: `${scheme.toUpperCase()} ${code}`,
+        look: 'safety' as const,
+        tone: '' as const,
+      })),
+      'No reviewed assignment',
+    );
 
   section('Registration & formulation');
   plain(
     'EPA registration / record type',
     (p) => p.registration_number + ' · ' + recordTypeText(p.record_type, true),
   );
-  plain('Registrant / manufacturer', (p) => p.registrant);
+  row('Registrant / manufacturer', (p) =>
+    p.registrant
+      ? tagCell(p.registrant, [
+          {
+            field: 'manufacturer',
+            value: p.registrant,
+            text: p.registrant,
+            label: p.registrant,
+            look: 'text',
+          },
+        ])
+      : textCell('Not supplied'),
+  );
   plain('First EPA registration date', (p) => fmt(p.first_registration_date));
   plain(
     'EPA status date',
     (p) => fmt(p.status_date) + ' · ' + (p.epa_status_description || p.status),
   );
   plain('Latest label date in EPA export', (p) => fmt(p.latest_label_date));
-  plain('Active ingredients / EPA percentages', (p) =>
-    p.ingredients.length
-      ? p.ingredients
-          .map(
-            (a) =>
-              a.name +
-              ' · ' +
-              (a.percent == null ? 'Percentage not supplied' : a.percent + '%') +
-              ' · EPA PC ' +
-              (a.pc_code || 'not supplied'),
-          )
-          .join('\n')
-      : 'Ingredients not supplied',
-  );
+  row('Active ingredients / EPA percentages', (p) => {
+    const items = p.ingredients.map((a) => ({
+      name: a.name,
+      detail:
+        (a.percent == null ? 'Percentage not supplied' : a.percent + '%') +
+        ' · EPA PC ' +
+        (a.pc_code || 'not supplied'),
+    }));
+    const empty = 'Ingredients not supplied';
+    return {
+      text: items.map((a) => a.name + ' · ' + a.detail).join('\n') || empty,
+      view: { kind: 'ingredients', items, empty },
+    };
+  });
   plain(
     'Ingredient evidence',
     (p) =>
@@ -135,10 +225,21 @@ export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
       '\n' +
       quality(p),
   );
-  plain('EPA product categories', (p) => p.purposes.join('; '));
+  row('EPA product categories', (p) =>
+    tagCell(
+      p.purposes.join('; ') || 'Not supplied',
+      p.purposes.map((purpose) => ({
+        field: 'purpose',
+        value: purpose,
+        text: purpose,
+        label: purpose,
+        look: 'purpose',
+      })),
+    ),
+  );
   plain('Formulation / physical form', (p) => p.physical_form);
-  plain('FRAC fungicide groups', (p) => groupText(reference, p, 'frac'));
-  plain('IRAC insecticide groups', (p) => groupText(reference, p, 'irac'));
+  row('FRAC fungicide groups', groupTags('frac'));
+  row('IRAC insecticide groups', groupTags('irac'));
   plain('Ingredient mode of action', (p) =>
     p.ingredients
       .map(
@@ -174,8 +275,19 @@ export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
   });
 
   section('Crops & target pests');
-  plain('Matching seed-treatment sites', (p) => p.sites.join('\n'));
-  plain('Crop-specific labeled targets — reviewed extract', spec('targets'));
+  row('Matching seed-treatment sites', (p) =>
+    tagCell(
+      p.sites.join('\n') || 'Not supplied',
+      p.sites.map((site) => ({
+        field: 'sites',
+        value: site,
+        text: shortSite(site),
+        label: shortSite(site),
+        look: 'text',
+      })),
+    ),
+  );
+  spec('Crop-specific labeled targets — reviewed extract', 'targets');
   row('EPA product-wide pest index', (p) => {
     const text = p.target_pests_raw || 'Not supplied';
     return {
@@ -188,17 +300,47 @@ export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
 
   section('Label specifications & warnings');
   plain('Label extract coverage', (p) => labelSpec(catalog, p, today).reason);
-  plain('Application rate / units', spec('rate'));
-  plain('Application method / equipment', spec('application'));
-  plain('Restricted-entry interval (REI)', spec('rei'));
-  plain('Personal protective equipment (PPE)', spec('ppe'));
-  plain('Selected label restrictions', spec('restrictions'));
-  plain('EPA signal word', (p) => signalText(p) + '\n' + (p.safety?.basis || 'EPA source row'));
-  plain(
-    'EPA restricted-use flag',
-    (p) =>
-      rupText(p) + (p.safety?.restricted_use_reason ? ' · ' + p.safety.restricted_use_reason : ''),
-  );
+  spec('Application rate / units', 'rate');
+  spec('Application method / equipment', 'application');
+  spec('Restricted-entry interval (REI)', 'rei');
+  spec('Personal protective equipment (PPE)', 'ppe');
+  spec('Selected label restrictions', 'restrictions');
+  row('EPA signal word', (p) => {
+    const basis = p.safety?.basis || 'EPA source row';
+    return tagCell(
+      signalText(p) + '\n' + basis,
+      [
+        {
+          field: 'signal',
+          value: signalKey(p),
+          text: signalText(p),
+          label: 'EPA signal: ' + signalText(p),
+          look: 'safety',
+          tone: signalClass(p),
+        },
+      ],
+      '',
+      basis,
+    );
+  });
+  row('EPA restricted-use flag', (p) => {
+    const reason = p.safety?.restricted_use_reason || '';
+    return tagCell(
+      rupText(p) + (reason ? ' · ' + reason : ''),
+      [
+        {
+          field: 'rup',
+          value: rupKey(p),
+          text: rupText(p),
+          label: 'Restricted-use flag: ' + rupText(p),
+          look: 'safety',
+          tone: rupKey(p) === 'yes' ? 'warning' : '',
+        },
+      ],
+      '',
+      reason,
+    );
+  });
   row('Reviewed label source / version', (p) => {
     const x = labelSpec(catalog, p, today);
     const r = x.record;

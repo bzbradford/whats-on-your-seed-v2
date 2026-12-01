@@ -1,27 +1,22 @@
 // Browser behaviour of the Pages build, ported from the legacy ui_test.cjs (the Oct 19
 // version, upstream 435c0bf, and the later one in legacy/tests/).
 // Uses the frozen 2026-10-19 fixture and clock so counts stay stable.
-
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { fixtureCatalog, freezeClock, serveFixture } from './fixture';
+import type { Catalog } from '../../src/lib/types';
+import {
+  choose,
+  counted,
+  download,
+  downloadText,
+  fixtureCatalog,
+  freezeClock,
+  openApp,
+  pick,
+  rect,
+} from './fixture';
 
 const fixture = fixtureCatalog();
 const labelProduct = fixture.products.find((p) => p.safety?.label_url)!;
-
-async function open(page: Page, url = './') {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await page.locator('.product').first().waitFor();
-}
-
-/** Pick an option in a Bits UI Select (a combobox button and a listbox). */
-async function choose(page: Page, id: string, option: string) {
-  await page.locator('#' + id).click();
-  await page.getByRole('option', { name: option, exact: true }).click();
-  await expect(page.getByRole('listbox')).toHaveCount(0);
-}
 
 /** Open the products toolbar's Download menu. */
 async function openDownloads(page: Page) {
@@ -38,15 +33,8 @@ async function closeMenu(page: Page) {
 const isFocused = (page: Page, selector: string) =>
   page.locator(selector).evaluate((e) => e === document.activeElement);
 
-async function downloadText(page: Page, click: () => Promise<void>) {
-  const download = page.waitForEvent('download');
-  await click();
-  const path = await (await download).path();
-  return readFileSync(path!, 'utf8');
-}
-
 test.describe('products', () => {
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
   test('pages 25 products, each with label access', async ({ page }) => {
     await expect(page.locator('.product')).toHaveCount(25);
@@ -82,33 +70,55 @@ test.describe('products', () => {
   }) => {
     await expect(page.locator('#filters')).toBeVisible();
     await expect(page.locator('#filters details[open]')).toHaveCount(0);
-    await page.locator('.site-picker summary').click();
-    await page.getByRole('checkbox', { name: 'Barley (seed treatment)', exact: true }).check();
+    await pick(page, 'crop', 'Barley (seed treatment)');
     await expect(page.locator('#count')).toHaveText('299 products');
-    await expect(page.locator('#site-summary')).toHaveText('1 site selected');
+    await expect(page.locator('#crop')).toHaveText('Barley');
     await expect(page.locator('#applied .chip')).toHaveText(['Barley×']);
     await page.locator('#reset').click();
     await expect(page.locator('#count')).toHaveText('880 products');
-    await choose(page, 'technology', 'Plant-Incorp. Protectant');
+    await expect(page.locator('#crop')).toHaveText('All crops');
+    await pick(page, 'technology', 'Plant-Incorp. Protectant');
     await expect(page.locator('#count')).toHaveText('85 products');
     await page.locator('#reset').click();
-    await page.getByRole('button', { name: 'Company & ingredient evidence' }).click();
-    await choose(page, 'quality', 'Related base formulation');
-    await expect(page.locator('#count')).toHaveText('185 products');
+    // The × beside a changed filter clears just that filter and returns focus to it.
+    await pick(page, 'purpose', 'Fungicide');
+    await pick(page, 'crop', 'Barley (seed treatment)');
+    await expect(page.locator('#purpose-clear')).toHaveAccessibleName('Clear Purpose filter');
+    await page.locator('#purpose-clear').click();
+    await expect(page.locator('#purpose')).toHaveText('All purposes');
+    await expect(page.locator('#purpose')).toBeFocused();
+    await expect(page.locator('#purpose-clear')).toHaveCount(0);
+    await expect(page.locator('#count')).toHaveText('299 products');
     await page.locator('#reset').click();
-    await page.getByText('Groups & EPA hazards', { exact: true }).click();
-    await choose(page, 'signal', 'None reported by EPA');
+    // Distributor products: hidden on request (the fixture has 187 DP records).
+    await page.locator('#hide-distributors').check();
+    await expect(page.locator('#count')).toHaveText('693 products');
+    await expect(page.locator('#applied .chip')).toHaveText(['Distributor products hidden×']);
+    await page.locator('#reset').click();
+    await expect(page.locator('#hide-distributors')).not.toBeChecked();
+    // Active ingredient: any of the chosen ones.
+    await pick(page, 'ingredient-filter', 'Thiram');
+    await expect(page.locator('#applied .chip')).toHaveText(['Ingredient: Thiram×']);
+    await expect(page.locator('#ingredient-filter')).toHaveClass(/active/);
+    await page.locator('#reset').click();
+    await expect(page.locator('#ingredient-filter')).not.toHaveClass(/active/);
+    await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('25 products');
-    await choose(page, 'signal', 'Not supplied / needs review');
+    // Any of the chosen signal words.
+    await pick(page, 'signal', 'Not supplied / needs review');
+    await expect(page.locator('#count')).toHaveText('212 products');
+    await expect(page.locator('#signal')).toHaveText('2 selected');
+    await pick(page, 'signal', 'None reported by EPA');
     await expect(page.locator('#count')).toHaveText('187 products');
     await page.locator('#reset').click();
-    await choose(page, 'rup', 'Yes');
+    await pick(page, 'rup', 'Yes');
     await expect(page.locator('#count')).toHaveText('19 products');
     // Oct 19 cards show a restricted-use badge only when the flag is Yes.
     await expect(page.locator('.product').first().locator('.safety-badge.warning')).toHaveText(
       'Restricted-use flag: Yes',
     );
-    await choose(page, 'rup', 'No');
+    await pick(page, 'rup', 'Yes', 'No');
+    await expect(page.locator('#rup')).toHaveText('No');
     await expect(page.locator('.product .safety-badge', { hasText: 'Restricted-use' })).toHaveCount(
       0,
     );
@@ -119,11 +129,9 @@ test.describe('products', () => {
   test('applied filters include search and dates, and each chip removes its filter', async ({
     page,
   }) => {
-    await page.locator('#query').fill('fludioxonil');
-    await page.getByText('Groups & EPA hazards', { exact: true }).click();
-    await choose(page, 'rup', 'No');
-    await page.getByText('Registration status & dates', { exact: true }).click();
-    await page.locator('#start').fill('2020-01-01');
+    // The date range is no longer in the sidebar; a link can still carry it.
+    await page.goto('./?q=fludioxonil&rup=no&from=2020-01-01');
+    await page.locator('.product').first().waitFor();
     await expect(page.locator('#applied .chip')).toHaveText([
       'Search: “fludioxonil”×',
       'Restricted-use flag: No×',
@@ -135,34 +143,23 @@ test.describe('products', () => {
     await expect(page.locator('#count')).not.toHaveText(before!);
     await expect(page.locator('#applied .chip').first()).toBeFocused();
     await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
-    await expect(page.locator('#start')).toHaveValue('');
-    await expect(page.locator('#end')).toHaveValue('2026-10-19');
+    expect(new URL(page.url()).searchParams.get('from')).toBeNull();
     await page.getByRole('button', { name: /Remove filter: Restricted-use/ }).click();
     await expect(page.locator('#applied .chip')).toHaveCount(0);
     await expect(page.locator('#count')).toBeFocused();
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 
-  test('date range validation', async ({ page }) => {
-    await page.getByText('Registration status & dates', { exact: true }).click();
-    await expect(page.locator('#end')).toHaveValue('2026-10-19');
-    await page.locator('#start').fill('2099-01-01');
+  test('an invalid date range from a link says so', async ({ page }) => {
+    await page.goto('./?from=2099-01-01');
     await expect(page.locator('#count')).toHaveText('Check your dates');
-    await expect(page.locator('#date-error')).toHaveText(
-      'Start date must be on or before the end date.',
-    );
-    await expect(page.locator('#start')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#results')).toContainText('Start date is after end date.');
     await expect(page.locator('#pager')).toBeHidden();
     await openDownloads(page);
     await expect(page.locator('#export-labels')).toBeDisabled();
     await closeMenu(page);
-    await expect(page.locator('#a11y-alert')).toHaveText(
-      'Start date must be on or before the end date.',
-    );
-    await page.locator('#start').fill('2026-01-01');
-    await expect(page.locator('#date-error')).toBeHidden();
-    await expect(page.locator('#start')).not.toHaveAttribute('aria-invalid');
+    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
+    await expect(page.locator('#count')).toHaveText('880 products');
   });
 
   test('empty results', async ({ page }) => {
@@ -240,9 +237,9 @@ test.describe('products', () => {
     await expect(page.locator('.product .label-action')).toContainText('Find product label');
     // The per-product note is in the dialog; the cards share one explanation.
     await expect(page.locator('.product .label-meta')).toHaveCount(0);
-    await expect(page.locator('#label-help')).toBeHidden();
-    await page.getByText('About label links', { exact: true }).click();
-    await expect(page.locator('#label-help')).toContainText('acceptance letter');
+    // Explained once, in the footer (no disclosure).
+    await expect(page.locator('footer.disclaimer #label-help')).toContainText('acceptance letter');
+    await expect(page.locator('#label-links-title')).toHaveText('About label links');
     await page.locator('.product-name').click();
     await expect(page.locator('#dialog-body .label-panel')).toContainText('5905-491-38167');
     await page.keyboard.press('Escape');
@@ -289,6 +286,63 @@ test.describe('products', () => {
     await expect(page.locator('.product-name')).toBeFocused();
   });
 
+  test("product dialog: EPA's spelling when a typo was corrected", async ({ page }) => {
+    const c = fixtureCatalog();
+    const corrected = c.products.find((p) => p.id === '100-1508')!;
+    const plain = c.products.find((p) => p.id === '264-968')!;
+    Object.assign(corrected, {
+      name_raw: corrected.name.replace(/\w+$/, 'Typpo'),
+      registrant_raw: 'Porter Hybrios, Inc.',
+    });
+    Object.assign(plain, { name_raw: plain.name.toUpperCase() + ' ' });
+    await openApp(page, './', { catalog: c, ready: false });
+    for (const [p, shown] of [
+      [corrected, 2],
+      [plain, 0],
+    ] as const) {
+      await page.locator('#query').fill(p.id);
+      await expect(page.locator('.product')).toHaveCount(1);
+      await page.locator('.product-name').click();
+      await expect(page.locator('#dialog-title')).toHaveText(p.name);
+      const rows = page.locator('#dialog-body .epa-spelling');
+      await expect(rows).toHaveCount(shown);
+      if (shown) {
+        await expect(rows.first()).toHaveText(corrected.name.replace(/\w+$/, 'Typpo'));
+        await expect(rows.last()).toHaveText('Porter Hybrios, Inc.');
+        await expect(page.locator('#dialog-body')).toContainText('EPA lists the registrant as');
+      }
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test("product dialog: EPA's type of a distributor record that took its base's", async ({
+    page,
+  }) => {
+    const c = fixtureCatalog() as unknown as Catalog;
+    const dp = c.products.find((p) => p.record_type === 'DP' && p.base_registration)!;
+    dp.pesticide_type_raw = 'Biochemical';
+    dp.pesticide_type = 'Plant-Incorp. Protectant';
+    const plain = c.products.find((p) => p.id === '264-968')!;
+    await openApp(page, './', { catalog: c, ready: false });
+    await page.locator('#query').fill(dp.id);
+    await page.locator('.product-name').first().click();
+    const body = page.locator('#dialog-body');
+    await expect(body).toContainText(
+      /Technology \(EPA pesticide type\)\s*Plant-Incorp\. Protectant/,
+    );
+    await expect(body.locator('.epa-type')).toContainText('Biochemical');
+    await expect(body.locator('.epa-type')).toContainText(
+      `its base registration’s (EPA ${dp.base_registration})`,
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('#query').fill(plain.id);
+    await page.locator('.product-name').first().click();
+    await expect(body).toContainText(
+      new RegExp('Technology \\(EPA pesticide type\\)\\s*' + plain.pesticide_type),
+    );
+    await expect(body.locator('.epa-type')).toHaveCount(0);
+  });
+
   test('ingredient dialog links to products', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
     await page.locator('.ingredient-pill[data-ingredient="Sedaxane"]').click();
@@ -317,7 +371,7 @@ test.describe('products', () => {
 
 test.describe('filters stay at hand', () => {
   test('desktop: the sidebar stays in view while scrolling the results', async ({ page }) => {
-    await open(page);
+    await openApp(page);
     await page.evaluate(() => window.scrollTo(0, 4000));
     // It pins beside the search + toolbar row (which spans only the results column),
     // level with the search box, just under the pinned tab bar.
@@ -332,67 +386,175 @@ test.describe('filters stay at hand', () => {
     );
   });
 
-  test('phones: Show filters is pinned to the bottom, above the compare tray', async ({ page }) => {
+  test('phones: the Filters button in the toolbar opens the filters under the toolbar', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
-    await page.evaluate(() => window.scrollTo(0, 3000));
+    await openApp(page, './?crop=corn&purpose=fungicide&frac=4');
     const button = page.locator('#mobile-filter');
-    const box = await button.boundingBox();
-    expect(box!.y + box!.height).toBeGreaterThan(844 - 80);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
-    await page.locator('[data-select]').first().check();
-    await expect(page.locator('#comparebar')).toBeVisible();
-    await expect
-      .poll(async () => {
-        const b = (await button.boundingBox())!;
-        const bar = (await page.locator('#comparebar').boundingBox())!;
-        return b.y + b.height <= bar.y;
-      })
-      .toBe(true);
+    // The badge counts filters in use: crop, purpose and FRAC group.
+    await expect(button).toHaveText(/^Filters\s*3\s*\(3 in use\)$/);
+    await expect(page.locator('#filters')).toBeHidden();
     await button.click();
     await expect(page.locator('#filters')).toBeVisible();
     await expect(page.locator('#filter-title')).toBeFocused();
-    await expect(button).toHaveText('Hide filters');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    // Under the toolbar, above the applied chips and the count.
+    const [b, panel, chips, count] = await Promise.all(
+      ['#mobile-filter', '#filters', '#applied', '#count'].map(
+        async (sel) => (await page.locator(sel).boundingBox())!,
+      ),
+    );
+    expect(panel.y).toBeGreaterThanOrEqual(b.y + b.height);
+    expect(chips.y).toBeGreaterThanOrEqual(panel.y + panel.height);
+    expect(count.y).toBeGreaterThan(chips.y);
+    // On desktop the sidebar is back and the button is gone.
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect(button).toHaveCount(0);
+    await expect(page.locator('.workspace > #filters')).toBeVisible();
   });
 });
 
 test.describe('filter controls: keyboard and screen readers', () => {
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
-  test('filter groups are accordion buttons with aria-expanded', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: 'Groups & EPA hazards' });
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('combobox', { name: 'EPA signal word' })).toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('selects are labelled comboboxes operable from the keyboard', async ({ page }) => {
-    await page.getByRole('button', { name: 'Groups & EPA hazards' }).click();
-    const signal = page.getByRole('combobox', { name: 'EPA signal word' });
-    await expect(signal).toHaveText('All signal words');
+  test('filters are labelled multi-selects operable from the keyboard', async ({ page }) => {
+    // Name: the label, then the current choice; it opens a dialog with a filterable list.
+    const signal = page.locator('#signal');
+    await expect(signal).toHaveAccessibleName('EPA signal word All signal words');
+    await expect(signal).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(signal).toHaveAttribute('aria-expanded', 'false');
     await signal.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(signal).toHaveAttribute('aria-expanded', 'true');
+    const dialog = page.getByRole('dialog', { name: 'EPA signal word' });
+    const box = dialog.getByRole('combobox', { name: 'EPA signal word' });
+    const list = dialog.getByRole('listbox', { name: 'EPA signal word' });
+    await expect(box).toBeFocused();
+    await expect(box).toHaveAttribute('aria-controls', (await list.getAttribute('id'))!);
+    await expect(list).toHaveAttribute('aria-multiselectable', 'true');
+    await expect(list.getByRole('option')).toHaveCount(5);
+    // End, then Enter checks the last option; the list stays open for more.
     await page.keyboard.press('End');
+    const last = list.getByRole('option', { name: counted('Not supplied / needs review') });
+    await expect(box).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(signal).toHaveText('Not supplied / needs review');
-    await expect(signal).toBeFocused();
+    await expect(last).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#count')).toHaveText('187 products');
-    // Escape closes without changing the choice.
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('listbox')).toBeVisible();
+    // Arrow up, Space checks a second one (any of them matches).
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    await expect(list.getByRole('option', { selected: true })).toHaveCount(2);
+    await expect(page.locator('#count')).toHaveText('212 products');
+    // Typing narrows the list; Enter toggles the first match; Space then types.
+    await page.keyboard.type('dan');
+    await expect(list.getByRole('option')).toHaveCount(1);
+    await expect(dialog.getByRole('status')).toHaveText('1 of 5 options');
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('option', { name: counted('DANGER') })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.keyboard.press('Space');
+    await expect(box).toHaveValue('dan ');
+    await page.keyboard.type('zzz');
+    await expect(list.getByRole('option')).toHaveCount(0);
+    await expect(dialog).toContainText('No options match');
+    // Escape closes and returns focus to the button, which summarises the choice.
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(signal).toBeFocused();
-    await expect(page.locator('#count')).toHaveText('187 products');
-    // Choosing "All signal words" clears the filter again.
-    await choose(page, 'signal', 'All signal words');
-    await expect(page.locator('#count')).toHaveText('880 products');
+    await expect(signal).toHaveText('3 selected');
+    await expect(signal).toHaveAccessibleName('EPA signal word 3 selected');
+    await expect(signal).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Signal: DANGER×',
+      'Signal: None reported×',
+      'Signal: Not supplied×',
+    ]);
+    // Reopening starts unfiltered, at the first checked option; unchecking works the same.
+    await page.keyboard.press('ArrowDown');
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('');
+    await expect(list.getByRole('option')).toHaveCount(5);
+    await expect(box).toHaveAttribute(
+      'aria-activedescendant',
+      (await list.getByRole('option', { name: counted('DANGER') }).getAttribute('id'))!,
+    );
+    await page.keyboard.press('Space');
+    await expect(list.getByRole('option', { selected: true })).toHaveCount(2);
+    // Tab closes and moves on to the next control: this filter's clear button, then the next.
+    await page.keyboard.press('Tab');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#signal-clear')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#rup')).toBeFocused();
+    // A click on an option toggles it and keeps the list open.
+    await page.locator('#rup').click();
+    await page.getByRole('option', { name: counted('Yes') }).click();
+    await expect(page.getByRole('option', { name: counted('Yes') })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByRole('listbox')).toBeVisible();
+    // A click outside closes it (the page ignores the pointer while a list is open).
+    const outside = (await page.locator('#count').boundingBox())!;
+    await page.mouse.click(outside.x + 5, outside.y + 5);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  });
+
+  test('the crop list is an overlay that doesn’t move the sidebar', async ({ page }) => {
+    /** The purpose control's offset below the crop control. */
+    const gap = async () =>
+      (await page.locator('#purpose').boundingBox())!.y -
+      (await page.locator('#crop').boundingBox())!.y;
+    const before = await gap();
+    await page.locator('#crop').click();
+    const list = page.getByRole('listbox', { name: 'Crop' });
+    await expect(list.getByRole('option')).toHaveCount(14);
+    expect(await gap()).toBe(before);
+    // It is portalled out of the sidebar, over the page.
+    await expect(page.locator('#filters .multi-content')).toHaveCount(0);
+    await page.keyboard.type('corn');
+    await expect(list.getByRole('option')).toHaveCount(2);
+    // The first match is highlighted as you type.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#crop')).toHaveText('Corn, Corn (field)');
+    await expect(page.locator('#applied .chip')).toHaveText(['Corn×', 'Corn (field)×']);
+    // A chip removes just its value.
+    await page.getByRole('button', { name: 'Remove filter: Corn (field)' }).click();
+    await expect(page.locator('#crop')).toHaveText('Corn');
+  });
+
+  test('scrolling a popup list never scrolls the page behind it', async ({ page }) => {
+    /** Wheel well past the end of the open list; the page and the list must stay put. */
+    const wheelPast = async (list: ReturnType<Page['getByRole']>) => {
+      await expect(list).toBeVisible();
+      const before = await page.evaluate(() => scrollY);
+      const box = (await list.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 60));
+      for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 400);
+      await page.mouse.wheel(0, -100);
+      expect(await page.evaluate(() => scrollY)).toBe(before);
+      expect((await list.boundingBox())!.y).toBeCloseTo(box.y, 0);
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+    };
+    // A long list (it scrolls inside itself), a short one, the Sort menu, the Download menu.
+    await page.locator('#manufacturer').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.locator('#crop').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.locator('#signal').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.evaluate(() => scrollTo(0, 1500));
+    await page.locator('#sort').click();
+    await wheelPast(page.getByRole('listbox'));
+    await page.locator('#download-menu').click();
+    await wheelPast(page.getByRole('menu'));
   });
 
   test('the sort menu offers every order, including the list columns', async ({ page }) => {
@@ -402,6 +564,22 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await page.getByRole('option', { name: 'Signal word, most severe first' }).click();
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.locator('thead th.col-signal')).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  test('Sort: the label above names the control, and clicking it opens the list', async ({
+    page,
+  }) => {
+    const sort = page.locator('#sort');
+    await expect(sort).toHaveAccessibleName('Sort Product name A–Z');
+    const label = page.locator('#sort-label');
+    const [labelBox, sortBox] = [await label.boundingBox(), await sort.boundingBox()];
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(sortBox!.y + 1);
+    await label.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(sort).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(sort).toBeFocused();
   });
 
   test('the Download menu works from the keyboard', async ({ page }) => {
@@ -414,9 +592,8 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await expect(menu.getByRole('menuitem')).toHaveCount(3);
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#export-labels')).toHaveAttribute('data-highlighted', '');
-    const download = page.waitForEvent('download');
-    await page.keyboard.press('Enter');
-    expect((await download).suggestedFilename()).toMatch(/^CPN-label-links-/);
+    const file = await download(page, () => page.keyboard.press('Enter'));
+    expect(file.name).toMatch(/^CPN-label-links-/);
     await expect(menu).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
@@ -431,15 +608,9 @@ test.describe('filter controls: keyboard and screen readers', () => {
 });
 
 test.describe('sticky stack (4a follow-up 4)', () => {
-  const rect = (page: Page, sel: string) =>
-    page.locator(sel).evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, height: r.height, left: r.left, right: r.right };
-    });
-
   test('desktop: the tab bar and the search + toolbar row stay pinned', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openApp(page);
     for (const view of ['Cards', 'List']) {
       await page.getByRole('radio', { name: view }).click();
       // Mid-page (the List is short; at its end the sidebar's container pushes it up).
@@ -451,7 +622,8 @@ test.describe('sticky stack (4a follow-up 4)', () => {
       const filters = await rect(page, '#filters');
       expect(tabs.top).toBe(0);
       expect(head.top).toBeCloseTo(tabs.bottom, 0);
-      expect(head.bottom).toBeLessThanOrEqual(120);
+      // Tab bar + one row of controls + the result-count line.
+      expect(head.bottom).toBeLessThanOrEqual(145);
       // The sidebar sits beside the pinned row, level with the search box.
       expect(Math.abs(filters.top - (tabs.bottom + 6))).toBeLessThanOrEqual(2);
       expect(filters.right).toBeLessThanOrEqual(head.left);
@@ -469,18 +641,17 @@ test.describe('sticky stack (4a follow-up 4)', () => {
 
   test('phones: only the tab bar is pinned', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
+    await openApp(page);
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(page.locator('.tabs')).toHaveClass(/stuck/);
     expect((await rect(page, '.tabs')).top).toBe(0);
     await expect(page.locator('.results-head')).not.toHaveClass(/pinned/);
     await expect(page.locator('#query')).not.toBeInViewport();
-    await expect(page.locator('#mobile-filter')).toBeInViewport();
   });
 
   test('focus returns below the pinned header', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openApp(page);
     const button = page.locator('.product-name').nth(12);
     await button.click();
     await expect(page.locator('#dialog[open]')).toBeVisible();
@@ -493,7 +664,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
 });
 
 test.describe('list view', () => {
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
   test('the Cards / List pill switches views and is remembered', async ({ page }) => {
     const pill = page.getByRole('group', { name: 'Results view' });
@@ -511,6 +682,15 @@ test.describe('list view', () => {
     await page.reload();
     await page.locator('.product-row').first().waitFor();
     await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('grouped: the List stays a list through the last page', async ({ page }) => {
+    // Grouped paging counts listings (a product under each crop), so there are more pages
+    // than the ungrouped results fill; the late pages used to fall back to cards.
+    await openApp(page, './?group=crop&view=list&page=999');
+    await expect(page.locator('#page-label')).toContainText(/Page (\d+) of \1/);
+    await expect(page.locator('.product-row').first()).toBeVisible();
+    await expect(page.locator('.product')).toHaveCount(0);
   });
 
   test('rows show the key facts, open the dialog, and compare', async ({ page }) => {
@@ -605,7 +785,7 @@ test.describe('list view', () => {
 });
 
 test.describe('comparison', () => {
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
   test('select from products, fill the matrix to four, export and print', async ({ page }) => {
     for (const reg of ['100-1648', '7969-441']) {
@@ -622,16 +802,27 @@ test.describe('comparison', () => {
     await expect(page.locator('#comparebar')).toBeHidden();
     await expect(page.locator('#matrix-body')).toContainText('FRAC fungicide groups');
     await expect(page.locator('#dialog')).toBeHidden();
+    // The picker: type, Enter adds the best match (an exact EPA number first); the box
+    // clears for the next one and keeps focus.
     for (const reg of ['352-937', '100-1508']) {
       await page.locator('#matrix-search').fill(reg);
-      await page.locator('#matrix-add').click();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#matrix-search')).toHaveValue('');
+      await expect(page.locator('#matrix-search')).toBeFocused();
     }
-    await expect(page.locator('#matrix-count')).toHaveText('4 of 4 formulations selected');
+    await expect(page.locator('#matrix-count')).toHaveText('4 of 4 products selected');
     await expect(page.locator('#matrix-body .label-action')).toHaveCount(4);
-    await expect(page.locator('#matrix-add')).toBeDisabled();
     await expect(page.locator('#matrix-matches')).toHaveText(
-      'Four formulations selected. Remove one to add another.',
+      'Four products selected. Remove one to add another.',
     );
+    await page.locator('#matrix-search').fill('cruiser');
+    await expect(page.locator('#matrix-picker-list [role=option]')).toHaveCount(0);
+    await expect(page.locator('.picker-note')).toHaveText(
+      'Four products selected. Remove one to add another.',
+    );
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#matrix-search')).toHaveValue('');
     expect(await page.locator('#matrix').innerText()).not.toMatch(/efficacy/i);
     await expect(page.locator('#matrix-body')).toContainText('0.25 fl oz');
     await expect(page.locator('.matrix-table tbody')).toHaveCount(4);
@@ -643,6 +834,7 @@ test.describe('comparison', () => {
         }),
       ),
     ).toBe(true);
+    await page.locator('#matrix-download').click();
     const csv = await downloadText(page, () => page.locator('#matrix-export').click());
     expect(csv).toContain('First EPA registration date');
     expect(csv).toContain('EPA 352-937');
@@ -662,32 +854,46 @@ test.describe('comparison', () => {
     );
     await page.setViewportSize({ width: 1440, height: 1100 });
 
-    // Print: no clipping, pest lists expanded during printing only.
+    // Print: no clipping; product names stay (the legacy print CSS hides buttons); pest
+    // lists expanded during printing only.
     await page.emulateMedia({ media: 'print' });
     expect(
       await page.locator('.matrix-scroll').evaluate((e) => getComputedStyle(e).maxHeight),
     ).toBe('none');
     await expect(page.locator('#matrix-body')).toBeVisible();
-    const openedDuringPrint = await page.evaluate(() => {
-      let opened = false;
+    await expect(page.locator('.matrix-table .col-name').first()).toBeVisible();
+    await expect(page.locator('.matrix-table .col-remove').first()).toBeHidden();
+    await expect(page.locator('.matrix-head')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => {
+      const w = window as unknown as { printedOpen: boolean | null };
+      w.printedOpen = null;
       window.print = () => {
-        opened = [...document.querySelectorAll('#matrix-body details')].every(
+        w.printedOpen = [...document.querySelectorAll('#matrix-body details')].every(
           (d) => (d as HTMLDetailsElement).open,
         );
       };
-      (document.getElementById('matrix-print') as HTMLButtonElement).click();
-      return opened;
     });
-    expect(openedDuringPrint).toBe(true);
+    await page.locator('#matrix-download').click();
+    await page.locator('#matrix-print').click();
+    expect(
+      await page.evaluate(() => (window as unknown as { printedOpen: boolean | null }).printedOpen),
+    ).toBe(true);
     expect(await page.locator('#matrix-body details[open]').count()).toBe(0);
-    await page.emulateMedia({ media: 'screen' });
 
+    // Removing a column moves focus to the next column's remove button.
     await page.locator('[data-matrix-remove="352-937"]').click();
-    await expect(page.locator('#matrix-count')).toHaveText('3 of 4 formulations selected');
-    await expect(page.locator('#matrix-search')).toBeFocused();
+    await expect(page.locator('#matrix-count')).toHaveText('3 of 4 products selected');
+    await expect(page.locator('[data-matrix-remove="100-1508"]')).toBeFocused();
     await page.locator('#matrix-clear').click();
-    await expect(page.locator('#matrix-body')).toContainText('Build your side-by-side comparison.');
+    await expect(page.locator('#matrix-body')).toContainText('Build your side-by-side comparison');
+    await expect(page.locator('#matrix-search')).toBeFocused();
+    // No products: the Download button stays reachable; its items are disabled.
+    await expect(page.locator('#matrix-download')).toBeEnabled();
+    await page.locator('#matrix-download').click();
     await expect(page.locator('#matrix-export')).toBeDisabled();
+    await expect(page.locator('#matrix-print')).toBeDisabled();
+    await page.keyboard.press('Escape');
   });
 
   test('a fifth product is refused from the product list', async ({ page }) => {
@@ -712,8 +918,162 @@ test.describe('comparison', () => {
   });
 });
 
+test.describe('comparison matrix (4f)', () => {
+  const FOUR = './?tab=matrix&compare=100-1648,352-937,100-1508,7969-441';
+  /** Open a matrix link (the products tab, which `openApp` waits for, is hidden). */
+  const openMatrix = (page: Page, url: string) =>
+    openApp(page, url, {
+      ready: async () => {
+        await page.locator('#matrix-search').waitFor();
+        await expect(page.locator('#matrix-count')).not.toHaveText('');
+      },
+    });
+
+  test('the picker: type to search, keys move, Enter or a click adds', async ({ page }) => {
+    await openMatrix(page, './?tab=matrix');
+    const box = page.locator('#matrix-search');
+    await expect(box).toHaveAttribute('role', 'combobox');
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    await box.fill('cruiser');
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    const options = page.locator('#matrix-picker-list [role=option]');
+    expect(await options.count()).toBeGreaterThan(2);
+    // Names starting with the text come first; the first is highlighted.
+    expect((await options.locator('.picker-name').first().innerText()).toLowerCase()).toMatch(
+      /^cruiser/,
+    );
+    const first = await options.nth(0).getAttribute('id');
+    await expect(box).toHaveAttribute('aria-activedescendant', first!);
+    await page.keyboard.press('ArrowDown');
+    const second = await options.nth(1).getAttribute('id');
+    await expect(box).toHaveAttribute('aria-activedescendant', second!);
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+    const secondId = await options.nth(1).getAttribute('data-pick');
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`[data-matrix-remove="${secondId}"]`)).toHaveCount(1);
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('');
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    // Selected products leave the list; Escape closes, a second Escape clears.
+    await box.fill('cruiser');
+    await expect(page.locator(`[data-pick="${secondId}"]`)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    await expect(box).toHaveValue('cruiser');
+    await page.keyboard.press('ArrowDown');
+    await expect(box).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveValue('');
+    // No match: a message, nothing to add.
+    await box.fill('no-such-product-xyz');
+    await expect(page.locator('.picker-note')).toContainText('No products match');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#matrix-count')).toHaveText('1 of 4 products selected');
+    // A click adds too, and Tab closes the list.
+    await box.fill('100-1648');
+    await page.locator('[data-pick="100-1648"]').click();
+    await expect(page.locator('#matrix-count')).toHaveText('2 of 4 products selected');
+    await expect(box).toBeFocused();
+    await box.fill('sedaxane');
+    await page.keyboard.press('Tab');
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('empty state: how to add products and ingredient starting points', async ({ page }) => {
+    await openMatrix(page, './?tab=matrix');
+    await expect(page.locator('#matrix-body')).toContainText('Search above');
+    await expect(page.locator('#matrix-note')).toBeHidden();
+    const suggestion = page.locator('[data-suggest]').first();
+    const name = (await suggestion.getAttribute('data-suggest'))!;
+    await suggestion.click();
+    await expect(page.locator('#matrix-search')).toBeFocused();
+    await expect(page.locator('#matrix-search')).toHaveValue(name);
+    await expect(page.locator('#matrix-picker-list [role=option]').first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.matrix-table')).toBeVisible();
+    await expect(page.locator('#matrix-note li')).toHaveCount(6);
+  });
+
+  test('column headers: the name opens the product; tags open Explore filtered', async ({
+    page,
+  }) => {
+    await openMatrix(page, FOUR);
+    await expect(page.locator('#matrix-col-100-1648')).toContainText('EPA 100-1648');
+    await page.locator('#matrix-col-100-1648 .col-name').click();
+    await expect(page.locator('#dialog[open]')).toBeVisible();
+    await expect(page.locator('#dialog-title')).toHaveText(
+      fixture.products.find((p) => p.id === '100-1648')!.name,
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#matrix-col-100-1648 .col-name')).toBeFocused();
+    // An ingredient opens its dialog.
+    await page.locator('#matrix-body .ingredient-pill').first().click();
+    await expect(page.locator('#dialog[open]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // A FRAC code: Explore with just that filter.
+    const frac = page.locator(
+      '#matrix-body td[headers^="matrix-col-100-1648 "] [data-explore=frac]',
+    );
+    await expect(frac).toHaveAccessibleName('Explore products with FRAC 7');
+    await frac.click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(page.locator('#applied .chip')).toContainText('FRAC 7');
+    await expect(page.locator('#count')).toBeFocused();
+  });
+
+  for (const width of [1440, 1024])
+    test(`column headers stay under the tab bar while scrolling (${width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openMatrix(page, FOUR);
+      const head = page.locator('.matrix-table thead th').nth(1);
+      // 1440: the table fits (no sideways scrolling); 1024: it scrolls sideways.
+      const sideways = await page
+        .locator('.matrix-scroll')
+        .evaluate((e) => e.scrollWidth > e.clientWidth);
+      expect(sideways).toBe(width < 1100);
+      // Only a table that scrolls sideways is a tab stop (arrow keys scroll it).
+      if (sideways) await expect(page.locator('.matrix-scroll')).toHaveAttribute('tabindex', '0');
+      else await expect(page.locator('.matrix-scroll')).not.toHaveAttribute('tabindex');
+      for (const y of [1500, 3000]) {
+        await page.evaluate((top) => scrollTo(0, top), y);
+        await expect
+          .poll(async () => {
+            const tabs = await page.locator('.tabs').boundingBox();
+            const box = await head.boundingBox();
+            return Math.round(box!.y - (tabs!.y + tabs!.height));
+          })
+          .toBe(0);
+      }
+      // Focus in the body lands below the pinned header.
+      const link = page.locator('#matrix-body td a').last();
+      await link.focus();
+      const headBox = (await head.boundingBox())!;
+      const linkBox = (await link.boundingBox())!;
+      expect(linkBox.y).toBeGreaterThanOrEqual(headBox.y + headBox.height - 1);
+      // The page itself never scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    });
+
+  test('phones pin only the tab bar: the column headers scroll away', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openMatrix(page, FOUR);
+    await page.evaluate(() => scrollTo(0, 2500));
+    const box = await page.locator('.matrix-table thead th').nth(1).boundingBox();
+    expect(box!.y + box!.height).toBeLessThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  });
+});
+
 test.describe('guides and sources', () => {
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
   test('the hero names EPA as the live source and the others as saved references', async ({
     page,
@@ -749,10 +1109,8 @@ test.describe('guides and sources', () => {
     for (const term of ['DANGER', 'WARNING', 'CAUTION', 'Not supplied'])
       await expect(page.locator('#guide')).toContainText(term);
     await expect(page.locator('#guide')).toContainText('Keep treated seed out of food');
-    const download = page.waitForEvent('download');
-    await page.locator('#guide a.guide-action').click();
-    const path = await (await download).path();
-    expect(readFileSync(path!).subarray(0, 4).toString()).toBe('%PDF');
+    const file = await download(page, () => page.locator('#guide a.guide-action').click());
+    expect(file.bytes.subarray(0, 4).toString()).toBe('%PDF');
     await page.locator('#guide [data-tab="ingredients"]').click();
     await expect(page.locator('#tab-ingredients')).toBeFocused();
     await expect(page.locator('#ingredients')).toBeVisible();
@@ -760,10 +1118,10 @@ test.describe('guides and sources', () => {
 
   test('abbreviations guide (brought forward) sits in the treatment guide', async ({ page }) => {
     await page.locator('#tab-guide').click();
-    await expect(page.locator('#guide #abbreviations h3')).toHaveText('Abbreviations & terms');
-    await expect(page.locator('#abbreviations dt')).toHaveCount(23);
+    await expect(page.locator('#guide #guide-terms h3')).toHaveText('Abbreviations & terms');
+    await expect(page.locator('#guide-terms dt')).toHaveCount(23);
     for (const term of ['PPE', 'SDS', 'RUP'])
-      await expect(page.locator('#abbreviations dt', { hasText: term })).toHaveCount(1);
+      await expect(page.locator('#guide-terms dt', { hasText: term })).toHaveCount(1);
   });
 
   for (const view of ['products', 'ingredients', 'guide', 'data'])
@@ -773,8 +1131,7 @@ test.describe('guides and sources', () => {
       await page.evaluate(() => {
         window.print = () => {
           (window as unknown as { printState: unknown }).printState = {
-            disclaimerOpen: (document.getElementById('tool-disclaimer') as HTMLDetailsElement).open,
-            labelAboutOpen: (document.querySelector('.label-about') as HTMLDetailsElement).open,
+            openDetails: [...document.querySelectorAll('details')].filter((d) => d.open).length,
           };
         };
       });
@@ -782,13 +1139,15 @@ test.describe('guides and sources', () => {
       if (view === 'products') {
         await openDownloads(page);
         await page.locator('#print-results').click();
+      } else if (view === 'ingredients') {
+        await page.locator('#ingredient-download').click();
+        await page.locator('#ingredient-print').click();
       } else await page.locator(`#${view} .print-view`).click();
       expect(
         await page.evaluate(() => (window as unknown as { printState: unknown }).printState),
-      ).toEqual({ disclaimerOpen: true, labelAboutOpen: view === 'products' });
-      expect(
-        await page.locator('#tool-disclaimer').evaluate((e) => (e as HTMLDetailsElement).open),
-      ).toBe(false);
+      ).toMatchObject({ openDetails: expect.any(Number) });
+      // Restored afterwards: nothing left open that wasn't.
+      expect(await page.locator('details[open]').count()).toBe(0);
       // The print layout shows this view's content and hides the controls.
       await page.emulateMedia({ media: 'print' });
       const shown = (sel: string) =>
@@ -799,14 +1158,22 @@ test.describe('guides and sources', () => {
       const content = {
         products: '.workspace',
         ingredients: '.ingredient-grid',
-        guide: '.guide-grid',
-        data: '.data-grid',
+        guide: '#guide .doc-body',
+        data: '#data .doc-body',
       }[view]!;
       expect(await shown(`#${view}`)).toBe(true);
       expect(await shown(content)).toBe(true);
       expect(await shown('#filters')).toBe(false);
       expect(await shown('footer.disclaimer')).toBe(true);
-      expect(await shown(view === 'products' ? '.download' : `#${view} .print-view`)).toBe(false);
+      expect(
+        await shown(
+          view === 'products'
+            ? '.download'
+            : view === 'ingredients'
+              ? '#ingredients .download'
+              : `#${view} .print-view`,
+        ),
+      ).toBe(false);
       await page.emulateMedia({ media: 'screen' });
     });
 
@@ -823,18 +1190,19 @@ test.describe('guides and sources', () => {
     page,
   }) => {
     await expect(page.locator('#hero-mode')).toHaveText('EPA data as of Sep 21, 2026');
-    // 4a.5: no notice when all is well; the date sits by the count, details in the footer.
+    // 4a.5: no notice when all is well; details in the hero and the footer (the result
+    // count line carries only the count and any grouping note).
     await expect(page.locator('#notice')).toHaveText('');
-    await expect(page.locator('#notice')).toHaveClass(/quiet-notice/);
-    await expect(page.locator('.result-meta')).toHaveText('· EPA data as of Sep 21, 2026');
+    await expect(page.locator('#notice')).toHaveClass(/\bsr-only\b/);
+    await expect(page.locator('#products .result-status')).not.toContainText('EPA data as of');
     await expect(page.locator('#catalog-details')).toContainText('EPA workbook loaded');
     await expect(page.locator('#catalog-details')).toContainText('Catalog last changed');
     await expect(page.locator('#catalog-details')).not.toContainText('retrieval');
     await page.locator('#tab-data').click();
-    const panels = page.locator('#data-grid > article');
-    await expect(panels.nth(1).locator('h3')).toHaveText('Data currency & update history');
-    expect(await panels.nth(1).locator('tbody tr').count()).toBeGreaterThan(0);
-    await expect(panels.nth(1)).toContainText('weekly, on Mondays at 6:30 a.m.');
+    const currency = page.locator('#sources-currency');
+    await expect(currency.locator('h3')).toHaveText('Data currency & update history');
+    expect(await currency.locator('tbody tr').count()).toBeGreaterThan(0);
+    await expect(currency).toContainText('weekly, on Mondays at 6:30 a.m.');
     await expect(page.locator('#data')).not.toContainText('Latest official retrieval');
     await expect(page.locator('#data')).not.toContainText('daily');
     await expect(page.locator('#data')).not.toContainText('State registration');
@@ -842,20 +1210,24 @@ test.describe('guides and sources', () => {
 
   test('about, citation and draft disclaimer (brought forward)', async ({ page }) => {
     await page.locator('#tab-data').click();
-    await expect(page.locator('#data-grid > article').first().locator('h3')).toHaveText(
-      'About this tool and how to use it',
-    );
+    await expect(page.locator('#sources-about h3')).toHaveText('About this tool and how to use it');
     await expect(page.locator('#tool-citation')).toContainText('Catalog imported Oct 19, 2026');
-    await expect(page.locator('#tool-citation')).toContainText('bzbradford/whats-on-your-seed-v2');
+    await expect(page.locator('#tool-citation')).toContainText(
+      'https://bzbradford.github.io/whats-on-your-seed-v2/',
+    );
     await expect(page.locator('footer.disclaimer')).toContainText('Educational reference only.');
-    await page.locator('#tool-disclaimer > summary').click();
+    await expect(page.locator('footer.disclaimer')).not.toContainText('not been reviewed');
+    await expect(page.locator('#tool-disclaimer-title')).toHaveText(
+      'Draft disclaimer & limitation of liability',
+    );
+    await expect(page.locator('#tool-disclaimer')).toBeVisible();
     await expect(page.locator('#tool-disclaimer')).toContainText('pending CPN legal review');
   });
 });
 
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => openApp(page));
 
   test('filter drawer, focus and reflow', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
@@ -864,11 +1236,26 @@ test.describe('mobile', () => {
     await expect(page.locator('#filters')).toBeHidden();
     await page.locator('#mobile-filter').click();
     await expect(page.locator('#filters')).toBeVisible();
-    await expect(page.locator('#mobile-filter')).toHaveText('Hide filters');
+    await expect(page.locator('#mobile-filter')).toHaveAttribute('aria-expanded', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
     await expect(page.locator('#filter-title')).toBeFocused();
+    // A filter list opens over the drawer, within the screen; Escape closes just the list.
+    await page.locator('#crop').click();
+    const list = page.getByRole('listbox', { name: 'Crop' });
+    await expect(list).toBeVisible();
+    const box = (await page.locator('.multi-content').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await list.getByRole('option', { name: counted('Wheat (seed treatment)') }).click();
+    await expect(page.locator('#count')).toHaveText(/^\d+ products$/);
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await expect(page.locator('#filters')).toBeVisible();
+    await expect(page.locator('#crop')).toBeFocused();
+    await expect(page.locator('#crop')).toHaveText('Wheat');
+    await page.locator('#filter-title').focus();
     await page.keyboard.press('Escape');
     await expect(page.locator('#mobile-filter')).toBeFocused();
     await expect(page.locator('#mobile-filter')).toHaveAttribute('aria-expanded', 'false');
@@ -938,7 +1325,7 @@ test.describe('before the catalog loads', () => {
 test.describe('hero and tabs (4a.4)', () => {
   test('the title is on one line and the step strip is gone', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openApp(page);
     await expect(page.locator('.start-strip')).toHaveCount(0);
     const lines = await page.locator('.hero h1').evaluate((h) => {
       const r = document.createRange();
@@ -951,7 +1338,7 @@ test.describe('hero and tabs (4a.4)', () => {
 
   test('phones: the tabs are one row that scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
+    await openApp(page);
     const tops = await page
       .locator('[role=tab]')
       .evaluateAll(
@@ -965,7 +1352,7 @@ test.describe('hero and tabs (4a.4)', () => {
   });
 
   test('?embed shows a slim banner instead of the full hero', async ({ page }) => {
-    await open(page, './?embed');
+    await openApp(page, './?embed');
     await expect(page.locator('.hero h1')).toBeVisible();
     await expect(page.locator('.hero p')).toBeHidden();
     await expect(page.locator('.hero-actions')).toBeHidden();
@@ -977,7 +1364,7 @@ test.describe('hero', () => {
   for (const width of [1280, 390])
     test(`uses the full width without the removed art (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await open(page);
+      await openApp(page);
       const sizes = await page.evaluate(() => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect().width;
         const shell = document.querySelector('.hero .shell')!;
@@ -994,10 +1381,362 @@ test.describe('hero', () => {
     });
 });
 
+test('site counts come from the catalog scope, not hard-coded copy', async ({ page }) => {
+  const catalog = fixtureCatalog() as ReturnType<typeof fixtureCatalog> & {
+    scope: { sites: string[] };
+  };
+  const used = new Set(catalog.products.flatMap((p) => (p as { sites?: string[] }).sites ?? []));
+  catalog.scope.sites = catalog.scope.sites.filter((site) => used.has(site)).slice(0, 13);
+  catalog.products = catalog.products.filter((p) =>
+    ((p as { sites?: string[] }).sites ?? []).every((s) => catalog.scope.sites.includes(s)),
+  );
+  await openApp(page, './', { catalog, ready: '.product' });
+  await expect(page.locator('.hero-bottom')).toContainText('13 seed-treatment sites');
+  await page.getByRole('tab', { name: /Sources/ }).click();
+  await expect(page.getByText('All 13 site names are matched exactly')).toBeVisible();
+});
+
+test('the full page shows the CPN review banner above the header', async ({ page }) => {
+  await openApp(page);
+  const banner = page.locator('#preview-banner');
+  await expect(banner).toContainText('Preview for CPN review.');
+  const [b, h] = await Promise.all([banner.boundingBox(), page.locator('header').boundingBox()]);
+  expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
+});
+
+test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openApp(page);
+  // Same order at every width (and in the page, so focus follows it).
+  const ids = ['#query', '#sort', '#group', '#products .view-toggle', '#download-menu'];
+  const boxes = () =>
+    page.evaluate(
+      (sels) =>
+        sels.map((s) => {
+          const r = document.querySelector(s)!.getBoundingClientRect();
+          return { h: Math.round(r.height), bottom: Math.round(r.bottom) };
+        }),
+      ids,
+    );
+  for (const [scroll, h] of [
+    [0, 44],
+    [2000, 40],
+  ] as const) {
+    await page.evaluate((y) => scrollTo(0, y), scroll);
+    if (scroll) await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const b = await boxes();
+    expect(b.map((x) => x.h)).toEqual(ids.map(() => h));
+    expect(new Set(b.map((x) => x.bottom)).size).toBe(1);
+    const xs = await page.evaluate(
+      (sels) => sels.map((s) => document.querySelector(s)!.getBoundingClientRect().x),
+      ids,
+    );
+    expect(xs).toEqual([...xs].sort((a, c) => a - c));
+  }
+});
+
+test('Group by looks like a filter in use when set, with a × that clears it', async ({ page }) => {
+  await openApp(page, './?group=signal');
+  await expect(page.locator('#group')).toHaveClass(/active/);
+  await expect(page.locator('#group-clear')).toHaveAccessibleName('Clear Group by');
+  await page.locator('#group-clear').click();
+  await expect(page.locator('#group')).toContainText('None');
+  await expect(page.locator('#group')).not.toHaveClass(/active/);
+  await expect(page.locator('#group')).toBeFocused();
+  await expect(page.locator('#group-clear')).toHaveCount(0);
+  await expect(page.locator('#results .group-heading')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('group')).toBeNull();
+  // The Sort select has no default-clear: never shaded.
+  await expect(page.locator('#sort')).not.toHaveClass(/active/);
+});
+
+test('phones (390 px): Sort and Group by share a row, then the view pill, Filters and Download', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Group by in use: its × must fit too.
+  await openApp(page, './?group=signal');
+  const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  const [sort, group, clear, pill, filters, download] = await Promise.all(
+    [
+      '#sort',
+      '#group',
+      '#group-clear',
+      '.results-head .view-toggle',
+      '#mobile-filter',
+      '#download-menu',
+    ].map(box),
+  );
+  const row = (a: { y: number; height: number }, b: { y: number }) =>
+    Math.abs(a.y - b.y) < a.height / 2;
+  // Sort and Group by: one row, each a fair share of it, not overlapping.
+  expect(row(sort, group)).toBe(true);
+  expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
+  expect(sort.width).toBeGreaterThan(130);
+  expect(group.width + clear.width).toBeGreaterThan(130);
+  expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
+  // The pill (left), Filters and Download (right, icon only) share the next row.
+  expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(row(pill, filters)).toBe(true);
+  expect(row(pill, download)).toBe(true);
+  expect(pill.x).toBeLessThanOrEqual(sort.x + 1);
+  expect(pill.x + pill.width).toBeLessThan(filters.x);
+  expect(filters.x + filters.width).toBeLessThan(download.x);
+  await expect(page.locator('#download-menu')).toHaveAccessibleName('Download');
+  expect(download.x + download.width).toBeCloseTo(group.x + group.width, 0);
+});
+
+test('applied filters stay in view in the pinned search row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openApp(page, './?purpose=fungicide');
+  const head = page.locator('.results-head');
+  await expect(head.locator('#applied .chip')).toHaveText(['Fungicide×']);
+  await page.evaluate(() => scrollTo(0, 3000));
+  await expect(head).toHaveClass(/pinned/);
+  const chip = head.locator('#applied .chip').first();
+  await expect(chip).toBeInViewport();
+  const [h, c] = [(await head.boundingBox())!, (await chip.boundingBox())!];
+  expect(c.y + c.height).toBeLessThanOrEqual(h.y + h.height);
+  // Removing it from the pinned row works and the row closes up.
+  await chip.click();
+  await expect(page.locator('#applied')).toBeHidden();
+});
+
+test('pinning the search row never changes the page height (short list pages)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openApp(page, './?q=maxim&view=list');
+  const state = () =>
+    page.evaluate(() => ({
+      pinned: document.querySelector('.results-head')!.classList.contains('pinned'),
+      height: document.documentElement.scrollHeight,
+    }));
+  const before = await state();
+  expect(before.pinned).toBe(false);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => (await state()).pinned).toBe(true);
+  // Within sub-pixel rounding (heights are fractional; scrollHeight is whole pixels).
+  expect(Math.abs((await state()).height - before.height)).toBeLessThanOrEqual(1);
+});
+
+test.describe('detail dialog', () => {
+  test('a click on the backdrop closes it; a click inside does not', async ({ page }) => {
+    await openApp(page);
+    await page.locator('.product .ingredient-pill').first().click();
+    const dialog = page.locator('#dialog');
+    await expect(dialog).toBeVisible();
+    // Clicking the title: no focus ring (mouse), dialog stays open.
+    await page.locator('#dialog-title').click();
+    await expect(dialog).toBeVisible();
+    expect(
+      await page.locator('#dialog-title').evaluate((el) => getComputedStyle(el).outlineStyle),
+    ).toBe('none');
+    // Drag from inside to outside: stays open.
+    const box = (await dialog.boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    // Backdrop click: closes.
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+  });
+
+  test('ingredient pills and the dialog tags show purpose icons, aligned', async ({ page }) => {
+    await openApp(page);
+    const pill = page.locator('.product .ingredient-pill').first();
+    await expect(pill.locator('svg.icon use')).toHaveAttribute(
+      'href',
+      /#icon-(fungus|bug|worm|seed|flask)/,
+    );
+    await pill.click();
+    const tags = page.locator('#dialog-body .ingredient-tags > *');
+    const [a, b] = [(await tags.nth(0).boundingBox())!, (await tags.nth(1).boundingBox())!];
+    expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(1.5);
+  });
+});
+
+test.describe('clickable tags filter the products', () => {
+  test.beforeEach(async ({ page }) => openApp(page));
+
+  test('cards: a purpose tag toggles its filter, looks pressed, and is announced', async ({
+    page,
+  }) => {
+    // First card with a Fungicide badge.
+    const first = page
+      .locator('.product', {
+        has: page.getByRole('button', { name: 'Filter by Fungicide', exact: true }),
+      })
+      .first();
+    const fungicide = first.getByRole('button', { name: 'Filter by Fungicide', exact: true });
+    await expect(fungicide).toHaveAttribute('aria-pressed', 'false');
+    await fungicide.click();
+    await expect(page.locator('#count')).toHaveText('386 products');
+    await expect(page.locator('#applied .chip')).toHaveText(['Fungicide×']);
+    await expect(page.locator('#purpose')).toHaveText('Fungicide');
+    await expect(page.locator('#a11y-status')).toContainText('386 products');
+    // Every Fungicide tag now looks pressed; clicking one again removes the filter.
+    const pressed = page.getByRole('button', { name: 'Filter by Fungicide', exact: true });
+    await expect(pressed.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(pressed.first()).toHaveAttribute('title', 'Remove the Fungicide filter');
+    await pressed.first().click();
+    await expect(page.locator('#count')).toHaveText('880 products');
+    await expect(page.locator('#applied .chip')).toHaveCount(0);
+  });
+
+  test('cards: signal word, restricted use, registrant, FRAC code and crop site tags', async ({
+    page,
+  }) => {
+    await page.locator('#query').fill('100-1508');
+    const card = page.locator('.product').first();
+    await card.getByRole('button', { name: 'Filter by EPA signal: CAUTION' }).click();
+    await page.locator('#query').fill('');
+    await expect(page.locator('#applied .chip')).toHaveText(['Signal: CAUTION×']);
+    await expect(page.locator('#signal')).toHaveText('CAUTION');
+    await page.locator('#reset').click();
+    await page.locator('#query').fill('100-1508');
+    // From the keyboard too (Enter on a focused tag).
+    for (const name of ['Syngenta Crop Protection, Llc', 'FRAC 4', 'Soybeans']) {
+      await card.getByRole('button', { name: 'Filter by ' + name }).focus();
+      await page.keyboard.press('Enter');
+      await expect(card.getByRole('button', { name: 'Filter by ' + name })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    await page.locator('#query').fill('');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Soybeans×',
+      'Syngenta Crop Protection, Llc×',
+      'FRAC 4×',
+    ]);
+    await page.locator('#reset').click();
+    // Restricted use: only shown (and clickable) when the flag is Yes.
+    await pick(page, 'rup', 'Yes');
+    const rup = page
+      .locator('.product')
+      .first()
+      .getByRole('button', { name: 'Filter by Restricted-use flag: Yes' });
+    await expect(rup).toHaveAttribute('aria-pressed', 'true');
+    await rup.click();
+    await expect(page.locator('#count')).toHaveText('880 products');
+  });
+
+  test('list: tags filter without opening the dialog; a crop family is all its sites', async ({
+    page,
+  }) => {
+    await page.getByRole('radio', { name: 'List' }).click();
+    await page.locator('#query').fill('100-1508');
+    const row = page.locator('.product-row').first();
+    await row.getByRole('button', { name: 'Filter by Corn', exact: true }).click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await page.locator('#query').fill('');
+    // "Corn" in the List is the crop family: every corn site.
+    await expect(page.locator('#applied .chip')).toHaveText(['Corn×', 'Corn (field)×']);
+    await expect(page.locator('#crop')).toHaveText('Corn, Corn (field)');
+    // Pressed on every row with corn; another click removes the whole family.
+    const corn = page
+      .locator('.product-row')
+      .first()
+      .getByRole('button', { name: 'Filter by Corn', exact: true });
+    await expect(corn).toHaveAttribute('aria-pressed', 'true');
+    await corn.click();
+    await expect(page.locator('#applied .chip')).toHaveCount(0);
+    await expect(page.locator('#dialog')).toBeHidden();
+    // Purpose and signal word cells.
+    await page.locator('.product-row').first().locator('.col-signal button').first().click();
+    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(page.locator('#applied .chip')).toContainText(/^Signal: /);
+    await page.locator('.product-row').first().locator('.col-purpose button').first().click();
+    await expect(page.locator('#applied .chip')).toHaveCount(2);
+    await expect(page.locator('#dialog')).toBeHidden();
+    // The row still opens the dialog elsewhere.
+    await page.locator('.product-row').first().locator('.col-ingredients').click();
+    await expect(page.locator('#dialog')).toBeVisible();
+  });
+});
+
+test.describe('filter counts and ingredient links', () => {
+  test('options show product counts that follow the other filters', async ({ page }) => {
+    await openApp(page);
+    /** The product count an open list shows for an option. */
+    const optionCount = async (name: string) => {
+      const option = page.getByRole('option', { name: counted(name) });
+      return Number((await option.locator('.multi-count').innerText()).replace(/\D/g, ''));
+    };
+    await page.locator('#crop').click();
+    const cornBefore = await optionCount('Corn (seed treatment)');
+    expect(cornBefore).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await page.locator('#purpose').click();
+    const n = await optionCount('Fungicide');
+    await page.getByRole('option', { name: counted('Fungicide') }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#count')).toHaveText(`${n} products`);
+    // The crop counts now count within fungicides.
+    await page.locator('#crop').click();
+    const cornAfter = await optionCount('Corn (seed treatment)');
+    expect(cornAfter).toBeLessThan(cornBefore);
+    await page.getByRole('option', { name: counted('Corn (seed treatment)') }).click();
+    await expect(page.locator('#count')).toHaveText(`${cornAfter} products`);
+  });
+
+  test('an ingredient dialog shows its products in Explore products; Back returns', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.locator('.product .ingredient-pill').first().click();
+    const heading = page.locator('#dialog-body h3', { hasText: /^Listed in \d+ catalog product/ });
+    const n = Number((await heading.innerText()).match(/\d+/)![0]);
+    const name = (await page.locator('#dialog-title').innerText()).trim();
+    await page.locator('#show-ingredient-products').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(page.locator('#count')).toHaveText(`${n} product${n === 1 ? '' : 's'}`);
+    await expect(page.locator('#count')).toBeFocused();
+    await expect(page.locator('#applied .chip').first()).toContainText('Ingredient: ');
+    expect(new URL(page.url()).searchParams.get('ai')).toBeTruthy();
+    expect(name.length).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(page.locator('#count')).toHaveText('880 products');
+    expect(new URL(page.url()).searchParams.get('ai')).toBeNull();
+  });
+
+  test('the ingredient guide links each ingredient to its products', async ({ page }) => {
+    await openApp(page, './?tab=ingredients', { ready: false });
+    const button = page.locator('.ingredient-products').first();
+    const n = Number((await button.innerText()).match(/\d+/)![0]);
+    await button.click();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#count')).toHaveText(`${n} product${n === 1 ? '' : 's'}`);
+    await page.goBack();
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test('the CPN badge is the favicon (32 px and a 180 px touch icon)', async ({ page }) => {
+  await openApp(page);
+  for (const [rel, size] of [
+    ['icon', 32],
+    ['apple-touch-icon', 180],
+  ] as const) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href');
+    const res = await page.request.get(new URL(href!, page.url()).href);
+    expect(res.ok()).toBe(true);
+    expect(res.headers()['content-type']).toBe('image/png');
+    const png = await res.body();
+    expect(png.readUInt32BE(16)).toBe(size); // IHDR width
+  }
+});
+
 test.describe('embedding', () => {
-  test('?embed hides the page header', async ({ page }) => {
-    await open(page, './?embed');
+  test('?embed hides the page header and the preview banner', async ({ page }) => {
+    await openApp(page, './?embed');
     await expect(page.locator('header')).toBeHidden();
+    await expect(page.locator('#preview-banner')).toBeHidden();
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 
@@ -1011,7 +1750,7 @@ test.describe('embedding', () => {
     });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await open(page);
+    await openApp(page);
     await page.locator('#query').fill('100-1508');
     await page.locator('[data-select="100-1508"]').check();
     await expect(page.locator('#selected-count')).toHaveText('1 of 4 products selected');
@@ -1019,7 +1758,7 @@ test.describe('embedding', () => {
   });
 
   test('outbound links open in a new tab', async ({ page }) => {
-    await open(page);
+    await openApp(page);
     const sameTab = await page
       .locator('a[href^="http"]')
       .evaluateAll((links) =>
@@ -1040,9 +1779,7 @@ test('newer supplemental-only labeling is linked next to the full label', async 
   Object.assign(product.safety, {
     supplemental_labels: [{ url, date: '2026-01-01', description: 'Supplemental label: new use' }],
   });
-  await freezeClock(page);
-  await serveFixture(page, catalog);
-  await page.goto('./');
+  await openApp(page, './', { catalog, ready: false });
   await page.locator('#query').fill(product.id);
   await expect(page.locator('.product')).toHaveCount(1);
   const card = page.locator('.product .label-supplemental a');
@@ -1060,7 +1797,7 @@ test('newer supplemental-only labeling is linked next to the full label', async 
 });
 
 test('switching tabs starts at the top of the new tab, not mid-page', async ({ page }) => {
-  await open(page);
+  await openApp(page);
   // The new tab's content must start just under the tab bar, inside the viewport.
   const gap = (id: string) =>
     page.evaluate((panel) => {
@@ -1091,4 +1828,337 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.gap).toBeGreaterThanOrEqual(0);
   expect(g.gap).toBeLessThan(40);
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
+});
+
+test('?embed (the body scrolls): switching tabs starts at the top of the new tab', async ({
+  page,
+}) => {
+  await openApp(page, './?embed');
+  const body = () => page.evaluate(() => document.body.scrollTop);
+  await page.evaluate(() => document.body.scrollTo(0, 4000));
+  expect(await body()).toBeGreaterThan(1000);
+  const box = (await page.locator('#tab-matrix').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const gap = await page.evaluate(
+    () =>
+      document.getElementById('matrix')!.getBoundingClientRect().top -
+      document.querySelector('.tabs')!.getBoundingClientRect().bottom,
+  );
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(40);
+});
+
+test.describe('Group by (4i)', () => {
+  test('sections with counts, paged as listings; continued headings; Cards and List', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await choose(page, 'group', 'Crop');
+    await expect.poll(() => page.evaluate(() => location.search)).toBe('?group=crop');
+    const headings = page.locator('#results h3.group-heading');
+    await expect(headings.first()).toHaveText(/^Alfalfa\s*\d+ products$/);
+    await expect(page.locator('#group-note')).toHaveText(
+      /^· [\d,]+ listings: products with several crops appear under each$/,
+    );
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of [\d,]+ listings · Page 1 of/);
+    // Sections are labelled regions; product names sit one level below their heading
+    // (aria-level: the element stays an h3 for the legacy styles).
+    const first = page.getByRole('region', { name: /^Alfalfa/ });
+    await expect(first.locator('.product h3').first()).toHaveAttribute('aria-level', '4');
+    await expect(page.locator('#results .product')).toHaveCount(25);
+    // Page 2 starts in the middle of a section: its heading repeats as "(continued)".
+    await page.locator('#page-next').click();
+    await expect(headings.first()).toHaveText(/^Alfalfa\s\(continued\)\s*\d+ products$/);
+    // The List: a heading row per section; Reset keeps the grouping.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.product-list h3.group-heading').first()).toHaveText(/continued/);
+    await page.locator('#query').fill('thiram');
+    await page.locator('#reset').click();
+    await expect(page.locator('#group')).toHaveText(/Crop/);
+    await choose(page, 'group', 'None');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#results h3.group-heading')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of 880 · Page 1 of 36$/);
+  });
+
+  test('MOA group: FRAC then IRAC with the shared labels; signal word: one listing each', async ({
+    page,
+  }) => {
+    await openApp(page, './?group=moa');
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^FRAC 1 · MBC/);
+    await choose(page, 'group', 'Signal word');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/ of 880 · /);
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^DANGER/);
+  });
+});
+
+test.describe('Group by: sticky, navigable headings (4i)', () => {
+  const stackBottom = (page: Page) =>
+    page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      return (
+        parseFloat(css.getPropertyValue('--tabs-h')) + parseFloat(css.getPropertyValue('--head-h'))
+      );
+    });
+
+  test('the current heading sticks below the pinned head; ↑ / ↓ move between groups across pages', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openApp(page, './?group=crop');
+    const alfalfa = page.locator('#results .group-head').first();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const top = (await alfalfa.boundingBox())!.y;
+    expect(Math.abs(top - (await stackBottom(page)))).toBeLessThanOrEqual(1);
+    // One tab stop per heading: ↑ is disabled on the first group, ↓ holds the stop.
+    const up = alfalfa.getByRole('button', { name: 'Previous group' });
+    const down = alfalfa.getByRole('button', { name: /^Next group: Barley$/ });
+    await expect(up).toBeDisabled();
+    await expect(down).toHaveAttribute('tabindex', '0');
+    // Each heading's toolbar is named after its group.
+    await expect(alfalfa.getByRole('toolbar')).toHaveAccessibleName('Alfalfa: other groups');
+    await expect(page.getByRole('toolbar', { name: 'Groups', exact: true })).toHaveCount(0);
+    // Barley starts on a later page: ↓ goes there and focuses its heading below the stack.
+    await down.click();
+    await expect(page.locator('#page-label')).toHaveText(/Page 4 of/);
+    const barley = page.locator('h3.group-heading', { hasText: /^Barley/ });
+    await expect(barley).toBeFocused();
+    // Its section starts just below the stack (scroll-padding's 1rem).
+    const gap = (await barley.boundingBox())!.y - (await stackBottom(page));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(30);
+    // Keyboard: the toolbar's stop, arrows between ↑ and ↓, Enter jumps back.
+    const bar = page.locator('#results .group-head', { has: barley }).getByRole('toolbar');
+    await page.keyboard.press('Tab');
+    await expect(bar.getByRole('button', { name: /^Next group/ })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(bar.getByRole('button', { name: /^Previous group: Alfalfa$/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#page-label')).toHaveText(/Page 1 of/);
+    await expect(page.locator('h3.group-heading', { hasText: /^Alfalfa/ })).toBeFocused();
+  });
+
+  test('the List: heading rows stick below the column headers', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openApp(page, './?group=signal&view=list');
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    const th = (await page.locator('thead th.col-product').boundingBox())!;
+    const cells = page.locator('.product-list .group-row > td');
+    const tops = await cells.evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
+    expect(tops.some((t) => Math.abs(t - (th.y + th.height)) <= 1)).toBe(true);
+  });
+
+  test('phones: headings stick below the tab bar; no sideways scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openApp(page, './?group=crop');
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    const tabs = (await page.locator('.tabs').boundingBox())!;
+    const head = (await page.locator('#results .group-head').first().boundingBox())!;
+    expect(Math.abs(head.y - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
+    for (const view of ['List', 'Cards']) {
+      await page.getByRole('radio', { name: view }).click();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe('shareable links (4b)', () => {
+  /** The query string, decoded for readable assertions. */
+  const search = (page: Page) => decodeURIComponent(new URL(page.url()).search);
+
+  test('a link reproduces the search, filters, sort, view and page', async ({ page }) => {
+    await openApp(
+      page,
+      './?q=fludioxonil&crop=soybeans,corn&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
+    );
+    await expect(page.locator('#query')).toHaveValue('fludioxonil');
+    await page.locator('#crop').click();
+    await expect(
+      page.getByRole('option', { name: counted('Soybeans (seed treatment)') }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page.getByRole('option', { name: counted('Corn (seed treatment)') }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#crop')).toHaveText('Corn, Soybeans');
+    await expect(page.locator('#purpose')).toHaveText('Fungicide');
+    await expect(page.locator('#sort')).toContainText('Status date, newest');
+    await expect(page.locator('#applied .chip')).toHaveText([
+      'Search: “fludioxonil”×',
+      'Corn×',
+      'Soybeans×',
+      'Fungicide×',
+      'Restricted-use flag: No×',
+      'Status date: Jan 1, 2015 – Oct 19, 2026×',
+    ]);
+    await expect(page.locator('.product-row').first()).toBeVisible();
+    await expect(page.locator('#page-label')).toContainText('Page 2 of');
+    // More than one page of results, so page 2 is real.
+    const count = await page.locator('#count').textContent();
+    expect(count).toMatch(/^\d+ products$/);
+    expect(Number(count!.split(' ')[0])).toBeGreaterThan(25);
+    // The link is already canonical, so it stays as it was.
+    expect(search(page)).toBe(
+      '?q=fludioxonil&crop=corn,soybeans&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
+    );
+  });
+
+  test('invalid values are dropped and the link tidied', async ({ page }) => {
+    await openApp(page, './?crop=moon,wheat&sort=price&page=-1&tab=admin&product=nope&utm=x');
+    await expect(page.locator('#crop')).toHaveText('Wheat');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => search(page)).toBe('?utm=x&crop=wheat');
+  });
+
+  test('changing filters updates the link without adding history', async ({ page }) => {
+    await openApp(page);
+    expect(new URL(page.url()).search).toBe('');
+    const length = await page.evaluate(() => history.length);
+    await pick(page, 'crop', 'Barley (seed treatment)');
+    await expect.poll(() => search(page)).toBe('?crop=barley');
+    await pick(page, 'technology', 'Plant-Incorp. Protectant');
+    await expect.poll(() => search(page)).toBe('?crop=barley&technology=plant-incorp-protectant');
+    await page.locator('#query').fill('corn rootworm');
+    await expect
+      .poll(() => search(page))
+      .toBe('?q=corn+rootworm&crop=barley&technology=plant-incorp-protectant');
+    await choose(page, 'sort', 'Registrant A–Z');
+    await expect.poll(() => search(page)).toContain('&sort=registrant');
+    await page
+      .getByRole('group', { name: 'Results view' })
+      .getByRole('radio', { name: 'List' })
+      .click();
+    await expect.poll(() => search(page)).toContain('&view=list');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+    // Clearing the filters keeps the sort and view.
+    await page.locator('#reset').click();
+    await expect.poll(() => search(page)).toBe('?sort=registrant&view=list');
+    // Pages.
+    await page.locator('#page-next').click();
+    await expect.poll(() => search(page)).toBe('?sort=registrant&view=list&page=2');
+    // A reload shows the same thing.
+    await page.reload();
+    await page.locator('.product-row').first().waitFor();
+    await expect(page.locator('#page-label')).toContainText('Page 2');
+    await expect(page.locator('#sort')).toContainText('Registrant A–Z');
+  });
+
+  test('Back closes a dialog and returns to the previous tab', async ({ page }) => {
+    await openApp(page, './?q=100-1508');
+    await page.locator('.product-name').click();
+    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
+    await expect.poll(() => search(page)).toBe('?q=100-1508&product=100-1508');
+    // Moving to an ingredient inside the dialog doesn't add a step.
+    await page.locator('#dialog-body [data-ingredient="Sedaxane"]').first().click();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expect.poll(() => search(page)).toBe('?q=100-1508&ingredient=sedaxane');
+    await page.goBack();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Forward reopens it.
+    await page.goForward();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await page.goBack();
+    await expect(page.locator('#dialog')).toBeHidden();
+
+    // Tabs.
+    await page.locator('#tab-ingredients').click();
+    await expect.poll(() => search(page)).toBe('?tab=ingredients');
+    await page.locator('#tab-guide').click();
+    await expect.poll(() => search(page)).toBe('?tab=guide');
+    await page.goBack();
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
+    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#query')).toHaveValue('100-1508');
+    await expect(page.locator('#tab-products')).toBeFocused();
+  });
+
+  test('closing a dialog from the page leaves no stale entry behind', async ({ page }) => {
+    await openApp(page, './?q=100-1508');
+    // History: products, data, products.
+    await page.locator('#tab-data').click();
+    await page.locator('#tab-products').click();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await page.locator('.product-name').click();
+    await expect.poll(() => search(page)).toContain('product=100-1508');
+    await page.locator('#close-dialog').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Escape too.
+    await page.locator('.product-name').click();
+    await expect(page.locator('#dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?q=100-1508');
+    await expect(page.locator('.product-name')).toBeFocused();
+    // Back goes to the previous tab; it doesn't reopen the dialog.
+    await page.goBack();
+    await expect(page.locator('#tab-data')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => search(page)).toBe('?tab=data');
+  });
+
+  test('a product link opens its dialog; closing it cleans the link', async ({ page }) => {
+    await openApp(page, './?product=100-1508');
+    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
+    await expect(page.locator('#dialog-title')).toBeFocused();
+    await page.locator('#close-dialog').click();
+    await expect(page.locator('#dialog')).toBeHidden();
+    await expect.poll(() => new URL(page.url()).search).toBe('');
+    // An ingredient link on another tab.
+    await page.goto('./?tab=ingredients&ingredient=SEDAXANE');
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => search(page)).toBe('?tab=ingredients&ingredient=sedaxane');
+  });
+
+  test('a matrix link shows its comparison without replacing the saved one', async ({ page }) => {
+    await openApp(page);
+    await page.locator('#query').fill('7969-441');
+    await page.locator('[data-select="7969-441"]').check();
+    await page.goto('./?tab=matrix&compare=100-1648,352-937');
+    await expect(page.locator('#matrix-count')).toHaveText('2 of 4 products selected');
+    await expect(page.locator('#matrix-body .label-action')).toHaveCount(2);
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
+      '["7969-441"]',
+    );
+    // A change of the viewer's own is saved.
+    await page.locator('#matrix-search').fill('100-1508');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => search(page)).toBe('?tab=matrix&compare=100-1648,352-937,100-1508');
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
+      '["100-1648","352-937","100-1508"]',
+    );
+  });
+
+  test('a link view wins over the remembered one, without replacing it', async ({ page }) => {
+    await openApp(page, './?view=list');
+    await expect(page.locator('.product-row')).toHaveCount(25);
+    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-view'))).toBeNull();
+    await page.goto('./');
+    await page.locator('.product').first().waitFor();
+    await expect(page.locator('.product-row')).toHaveCount(0);
+  });
+
+  test('?embed is kept, and nothing is pushed onto the host page history', async ({ page }) => {
+    await openApp(page, './?embed&crop=soybeans');
+    await expect(page.locator('#crop')).toHaveText('Soybeans');
+    const length = await page.evaluate(() => history.length);
+    await page.locator('.product-name').first().click();
+    await expect(page.locator('#dialog')).toBeVisible();
+    await expect.poll(() => search(page)).toMatch(/^\?embed&crop=soybeans&product=[\w-]+$/);
+    await page.keyboard.press('Escape');
+    await page.locator('#tab-guide').click();
+    await expect.poll(() => search(page)).toBe('?embed&tab=guide');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+  });
 });

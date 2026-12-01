@@ -37,6 +37,10 @@ export function parseCatalog(raw: unknown): Catalog {
         ['id', 'registration_number', 'name', 'registrant'].every(
           (key) => typeof p[key] === 'string',
         ) &&
+        // EPA's spellings, kept since name cleaning (older catalogs lack them).
+        ['name_raw', 'registrant_raw'].every(
+          (key) => p[key] === undefined || typeof p[key] === 'string',
+        ) &&
         strings(p.sites) &&
         strings(p.purposes) &&
         Array.isArray(p.ingredients) &&
@@ -86,11 +90,6 @@ export async function fetchJson(
   } finally {
     clearTimeout(timer);
   }
-}
-
-/** Fetch and validate a catalog JSON file. `fetchFn` is injectable for tests. */
-export async function fetchCatalog(url: string, fetchFn: typeof fetch = fetch): Promise<Catalog> {
-  return parseCatalog(await fetchJson(url, fetchFn));
 }
 
 export interface EmbeddedData {

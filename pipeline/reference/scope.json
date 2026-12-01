@@ -1,4 +1,6 @@
 {
+  "_about": "Catalog scope, published as the catalog's `scope` (without `_about` and `schema_version`): the EPA SITES names that count as seed treatment uses (matched exactly, never expanded by inference), excluded ingredients (by CAS number and PC code), and the timezone of the run date. Checked by reference.load_scope(). A forced data run is needed to republish (see CLAUDE.md).",
+  "schema_version": 1,
   "status_group": "Active Products",
   "status_date_start": null,
   "status_date_end": "today",

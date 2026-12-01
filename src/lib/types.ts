@@ -56,8 +56,14 @@ export type IngredientQuality = 'verified' | 'base-linked' | 'missing' | 'partia
 export interface Product {
   id: string;
   registration_number: string;
+  /** Display name, cleaned by the pipeline (casing, spacing); `name_raw` is EPA's. */
   name: string;
+  /** EPA's PRODUCT_NAME as published. Absent in catalogs from before name cleaning. */
+  name_raw?: string;
+  /** Display name, cleaned and grouped by the pipeline; `registrant_raw` is EPA's. */
   registrant: string;
+  /** EPA's COMPANY_NAME as published ('' if blank). Absent before name cleaning. */
+  registrant_raw?: string;
   aliases: string[];
   alternate_names_raw: string;
   /** 'Sec3' | 'DP' in current data. */
@@ -66,7 +72,14 @@ export interface Product {
   ingredients: Ingredient[];
   purposes: string[];
   pest_categories: string[];
+  /** EPA pesticide type (Explore's Technology). A distributor record takes its base's. */
   pesticide_type: string;
+  /**
+   * EPA's own pesticide type, only where the pipeline replaced it: a distributor (DP)
+   * record whose published base registration has another type (pipeline/appril_workbook.py
+   * `inherit_base_types`). Absent: `pesticide_type` is EPA's value.
+   */
+  pesticide_type_raw?: string;
   use_type: string;
   purpose_basis: string;
   ingredient_basis: string;
@@ -106,7 +119,10 @@ export interface Product {
 
 export interface IngredientReference {
   name: string;
+  /** The purposes joined with " / " (kept for older app copies); read `purposes`. */
   purpose: string;
+  /** Reviewed purposes ("Fungicide", "Nematicide"). Absent before 2026-11-30. */
+  purposes?: string[];
   group: string;
   classification: string;
   explanation: string;
@@ -117,6 +133,16 @@ export interface IngredientReference {
   reviewed_on?: string;
   synonyms?: string[];
   identity_source_url?: string;
+}
+
+/** Kinds of active ingredient (pipeline/ingredient_types.py), independent of products. */
+export type IngredientTypeName =
+  'Conventional chemical' | 'Biochemical' | 'Microbial' | 'Plant-incorporated protectant';
+
+export interface IngredientTypeEntry {
+  type: IngredientTypeName;
+  /** "Rule: …" or "Reviewed: <reason>" (pipeline/reference/ingredient-types.json). */
+  basis: string;
 }
 
 export interface Scope {
@@ -242,6 +268,11 @@ export interface Catalog {
   mode: string;
   scope: Scope;
   ingredient_reference: Record<string, IngredientReference>;
+  /**
+   * The type of every ingredient a product names, keyed by normalised EPA name like
+   * `ingredient_reference`. Absent in catalogs before 2026-11-30 (the frozen fixture).
+   */
+  ingredient_types?: Record<string, IngredientTypeEntry>;
   education?: Education;
   label_specs?: LabelSpecs;
   products: Product[];
@@ -283,6 +314,8 @@ export interface UpdateHistoryEntry {
     action: 'added' | 'changed' | 'removed';
     fields: string[];
   }[];
+  /** Changes left out of `records` (the pipeline keeps the first 100). */
+  records_omitted?: number;
 }
 
 /** public/data/update-history.json */

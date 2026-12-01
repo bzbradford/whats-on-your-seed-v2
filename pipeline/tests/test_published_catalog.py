@@ -7,7 +7,17 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from catalog import SCOPE, regno, valid_date
+from ingredient_types import ingredient_types
+from reference import (
+    INGREDIENT_TYPES,
+    SCOPE,
+    base_regno,
+    load_education,
+    load_ingredient_reference,
+    norm,
+    regno,
+    valid_date,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -49,15 +59,31 @@ class PublishedCatalogTests(unittest.TestCase):
         for p in self.products:
             self.assertNotIn(p['id'], excluded)
             for ai in p['ingredients']:
-                self.assertNotIn('deltamethrin', ai['name'].lower())
+                for name in SCOPE['excluded_ingredient_names']:
+                    self.assertNotIn(name.lower(), ai['name'].lower())
                 self.assertNotIn(ai.get('pc_code'), SCOPE['excluded_pc_codes'])
                 self.assertNotIn(ai.get('cas'), SCOPE['excluded_cas'])
             if not p['ingredients']:
                 self.assertEqual(p['ingredient_quality'], 'missing')
                 self.assertIn('cannot be independently confirmed', p['notes'])
             if p['ingredient_quality'] == 'base-linked':
-                self.assertEqual(p['base_registration'], '-'.join(p['id'].split('-')[:2]))
+                self.assertEqual(p['base_registration'], base_regno(p['id']))
                 self.assertIsInstance(p['base_source_row'], int)
+
+    def test_display_names_are_the_cleaned_epa_names(self):
+        from names import display_names
+
+        shown, _ = display_names(self.products)
+        for p, (name, registrant) in zip(self.products, shown, strict=True):
+            self.assertIsInstance(p['name_raw'], str)
+            self.assertIsInstance(p['registrant_raw'], str)
+            self.assertEqual(p['name'], name, p['id'])
+            self.assertEqual(p['registrant'], registrant, p['id'])
+            self.assertEqual(p['name'], p['name'].strip())
+        # The reviewed punctuation-only duplicates are gone from the filter.
+        shown = {p['registrant'] for p in self.products}
+        self.assertNotIn('Albaugh, Llc.', shown)
+        self.assertEqual(sum(r.startswith('BASF Agricultural') for r in shown), 1)
 
     def test_provenance_agrees_between_files(self):
         self.assertEqual(self.catalog['meta']['audit'], self.audit)
@@ -66,6 +92,47 @@ class PublishedCatalogTests(unittest.TestCase):
         )
         self.assertEqual(len(self.audit['sha256']), 64)
         self.assertEqual(self.catalog['scope']['sites'], SCOPE['sites'])
+
+    def test_status_audit_and_history_describe_the_same_publication(self):
+        status = json.loads((ROOT.parent / 'public/data/sync-status.json').read_text())
+        history = json.loads((ROOT.parent / 'public/data/update-history.json').read_text())
+        latest = history['updates'][0]
+        self.assertEqual(status['workbook_sha256'], self.audit['sha256'])
+        self.assertEqual(latest['workbook_sha256'], status['workbook_sha256'])
+        self.assertEqual(latest['published_at'], status['last_publication_at'])
+        self.assertEqual(status['last_publication_at'], self.catalog['meta']['imported_at'])
+        for key in ('outcome', 'publication_reasons', 'message'):
+            self.assertEqual(latest[key], status[key], key)
+        self.assertEqual(latest['counts'], status['changes'])
+
+    def test_label_links_follow_the_label_file_review(self):
+        from reference import LABEL_FILES
+
+        supplemental = LABEL_FILES['supplemental_only']
+        for p in self.products:
+            s = p['safety']
+            if s['label_url']:
+                self.assertNotIn(s['label_url'].rsplit('/', 1)[1], supplemental, p['id'])
+            for x in s.get('supplemental_labels', []):
+                name = x['url'].rsplit('/', 1)[1]
+                self.assertIn(name, supplemental, p['id'])
+                self.assertEqual(
+                    x['description'],
+                    supplemental[name].get('description', 'Supplemental labeling'),
+                )
+
+    def test_saved_links_are_the_source_reference_file(self):
+        from reference import load_source_references
+
+        refs = load_source_references()
+        for p in self.products:
+            for key in ('greenbook', 'cdms'):
+                saved = refs.get(p['id'], {}).get(key)
+                if saved:
+                    expected = dict(saved, state='Saved reference; not automatically refreshed')
+                    self.assertEqual(p[key], expected, p['id'])
+                else:
+                    self.assertFalse(p.get(key), p['id'])
 
     def test_product_hazard_counts_and_no_distributor_label_guess(self):
         counts = collections.Counter(
@@ -93,7 +160,7 @@ class PublishedCatalogTests(unittest.TestCase):
                 )
 
     def test_matrix_source_fields_and_label_specs(self):
-        from comparison_evidence import load_label_specs
+        from reference import load_label_specs
 
         self.assertEqual(self.catalog['label_specs'], load_label_specs())
         self.assertEqual(
@@ -111,12 +178,31 @@ class PublishedCatalogTests(unittest.TestCase):
             self.assertTrue(r['composition'])
             self.assertTrue(r['source_url'].startswith('https://www3.epa.gov/'))
 
+    def test_ingredient_types_cover_every_ingredient(self):
+        names = [a['name'] for p in self.products for a in p['ingredients']]
+        published = self.catalog['ingredient_types']
+        self.assertEqual(set(published), {norm(n) for n in names})
+        self.assertEqual(published, ingredient_types(names))
+        self.assertTrue(all(v['type'] in INGREDIENT_TYPES for v in published.values()))
+
+    def test_distributor_records_take_their_published_base_type(self):
+        by_id = {p['id']: p for p in self.products}
+        inherited = 0
+        for p in self.products:
+            base = by_id.get(base_regno(p['id']))
+            if 'pesticide_type_raw' in p:
+                inherited += 1
+                self.assertEqual(p['record_type'], 'DP')
+                self.assertNotEqual(p['pesticide_type_raw'], p['pesticide_type'])
+                self.assertIn('EPA lists this distributor record as', p['notes'])
+            if p['record_type'] == 'DP' and base and base['record_type'] == 'Sec3':
+                self.assertEqual(p['pesticide_type'], base['pesticide_type'], p['id'])
+        self.assertEqual(self.audit['inherited_pesticide_types'], inherited)
+
     def test_classification_sources_and_published_guide(self):
-        refs = json.loads((ROOT / 'reference/ingredients.json').read_text())
+        refs = load_ingredient_reference()
         self.assertEqual(self.catalog['ingredient_reference'], refs)
-        self.assertEqual(
-            self.catalog['education'], json.loads((ROOT / 'reference/education.json').read_text())
-        )
+        self.assertEqual(self.catalog['education'], load_education())
         for key, r in refs.items():
             self.assertEqual(key, ' '.join(key.lower().split()))
             scheme = 'FRAC' if r.get('frac_code') else 'IRAC'

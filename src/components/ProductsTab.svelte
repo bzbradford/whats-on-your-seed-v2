@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { focusById } from '../lib/app-state.svelte';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import {
     downloadCsv,
@@ -11,86 +12,59 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
-    RUP_LABELS,
+    PAGE_SIZE,
+    distributorCount,
     SORTS,
     appliedFilters,
     clearChip,
     defaultEnd,
-    siteSummary,
-    type AppliedChip,
+    filterOptions,
+    PRODUCT_FILTER_CONTROLS,
+    productChoices,
+    productFilterCount,
+    type ListFilter,
   } from '../lib/filters';
-  import { epaDataAsOf } from '../lib/currency';
-  import { fmt, localDate } from '../lib/format';
+  import { revealGroup } from '../lib/group-nav';
+  import { sectionPage } from '../lib/grouping';
   import { printCurrentView } from '../lib/print';
-  import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
-  import { Accordion } from 'bits-ui';
+  import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
+  import { sortOptions } from '../lib/sorts';
+  import { PHONE } from '../lib/sticky';
+  import AppliedChips from './AppliedChips.svelte';
+  import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import FiltersButton from './FiltersButton.svelte';
+  import GroupHeading from './GroupHeading.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
-  import Icon from './Icon.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import ProductCard from './ProductCard.svelte';
+  import PinnedHead from './PinnedHead.svelte';
   import ProductList from './ProductList.svelte';
+  import ResultStatus from './ResultStatus.svelte';
+  import SearchBox from './SearchBox.svelte';
   import ViewToggle from './ViewToggle.svelte';
 
   const app = getApp();
 
-  // Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
-  // compact row while pinned. Phones pin only the tab bar.
-  let headEl: HTMLElement | undefined = $state();
-  let headSentinel: HTMLElement | undefined = $state();
-  let headPinned = $state(false);
-  $effect(() => {
-    if (!headEl || !headSentinel) return;
-    const sentinel = headSentinel;
-    const desktop = matchMedia(DESKTOP);
-    const tabsBottom = () =>
-      document.querySelector('.tabs.stuck')?.getBoundingClientRect().bottom ?? 0;
-    const stopKeeper = flowKeeper(headEl, 'pinned');
-    const height = publishPinnedHeight(headEl, '--head-h', 'pinned', () => desktop.matches);
-    headHeight = height;
-    const stopScroll = onScrollFrame(
-      () =>
-        (headPinned =
-          desktop.matches &&
-          sentinel.offsetParent !== null &&
-          sentinel.getBoundingClientRect().top < tabsBottom()),
+  /** A list filter's options, with their product counts (given the other filters) once the catalog is in. */
+  const allOptions = $derived(filterOptions(app.options));
+  const choices = (field: ListFilter) =>
+    productChoices(
+      field,
+      allOptions[field],
+      app.catalog.ingredient_reference,
+      ready ? app.facets[field] : null,
     );
-    return () => {
-      stopKeeper();
-      height.destroy();
-      stopScroll();
-    };
-  });
-  let headHeight: ReturnType<typeof publishPinnedHeight> | undefined;
-  $effect(() => {
-    // Leaving or returning to the products tab: the head stops or starts counting.
-    void app.view;
-    queueMicrotask(() => headHeight?.update());
-  });
-
-  const opts = (values: string[]): SelectOption[] => values.map((v) => ({ value: v, label: v }));
-  const SIGNAL_OPTIONS: SelectOption[] = [
-    { value: 'DANGER', label: 'DANGER' },
-    { value: 'WARNING', label: 'WARNING' },
-    { value: 'CAUTION', label: 'CAUTION' },
-    { value: 'NONE', label: 'None reported by EPA' },
-    { value: 'NOT_SUPPLIED', label: 'Not supplied / needs review' },
-  ];
-  const RUP_OPTIONS: SelectOption[] = Object.entries(RUP_LABELS).map(([value, label]) => ({
+  const SORT_OPTIONS: SelectOption[] = sortOptions(SORTS);
+  const GROUP_OPTIONS: SelectOption[] = Object.entries(PRODUCT_GROUPS).map(([value, label]) => ({
     value,
     label,
   }));
-  const QUALITY_OPTIONS: SelectOption[] = [
-    { value: 'verified', label: 'EPA row · complete percentages' },
-    { value: 'base-linked', label: 'Related base formulation' },
-    { value: 'needs-review', label: 'Needs review / missing fields' },
-  ];
-  const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
-    value,
-    label: sort.label,
-  }));
   const ready = $derived(app.loadState === 'ready');
   const n = $derived(app.result.products.length);
-  const today = localDate();
+  const distributors = $derived(ready ? distributorCount(app.catalog, app.filters) : 0);
+  const note = $derived(
+    ready ? groupNote(app.filters.group, app.result.products.length, app.productSections) : null,
+  );
 
   let resultsEl: HTMLDivElement | undefined = $state();
   let filtersEl: HTMLElement | undefined = $state();
@@ -129,13 +103,15 @@
 
   // ---- handlers --------------------------------------------------------------
 
-  function onSiteChange(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const current = app.filters.sites;
-    app.filters.sites = app.catalog.scope.sites.filter((site) =>
-      site === input.value ? input.checked : current.includes(site),
-    );
-  }
+  /**
+   * Phones: the filters fold away behind a Filters button in the toolbar (as on the
+   * Ingredient guide) and open below the toolbar, so the panel is rendered there; on wider
+   * screens it is the sidebar.
+   */
+  const phone = new MediaQuery(PHONE, false);
+  const filterCount = $derived(
+    ready ? productFilterCount(app.filters, defaultEnd(app.catalog)) : 0,
+  );
 
   function setFiltersOpen(open: boolean) {
     app.filtersOpen = open;
@@ -145,17 +121,21 @@
 
   function onFiltersKeydown(event: KeyboardEvent) {
     // Oct 19: Escape closes the filter drawer only at mobile widths, where it is a drawer.
-    if (event.key === 'Escape' && matchMedia('(max-width:700px)').matches && app.filtersOpen) {
+    if (event.key === 'Escape' && matchMedia(PHONE).matches && app.filtersOpen) {
       event.preventDefault();
       setFiltersOpen(false);
     }
   }
 
+  // Crossing the phone width moves the panel (and drops the Filters button): keep focus
+  // that was in it on the panel's title, or on the Filters button if the panel is folded.
   $effect(() => {
-    const query = matchMedia('(max-width:700px)');
+    const query = matchMedia(PHONE);
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches && !app.filtersOpen && filtersEl?.contains(document.activeElement))
-        focusById('mobile-filter');
+      if (!filtersEl?.contains(document.activeElement)) return;
+      void tick().then(() =>
+        focusById(event.matches && !app.filtersOpen ? 'mobile-filter' : 'filter-title'),
+      );
     };
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
@@ -174,12 +154,20 @@
 
   const chips = $derived(appliedFilters(app.filters, defaultEnd(app.catalog)));
 
-  /** Clear one applied filter; keep keyboard focus in the chip row (or the result count). */
-  async function removeChip(chip: AppliedChip, index: number) {
-    app.filters = clearChip(app.filters, chip.key, defaultEnd(app.catalog));
-    await tick();
-    const remaining = document.querySelectorAll<HTMLButtonElement>('#applied .chip');
-    (remaining[Math.min(index, remaining.length - 1)] ?? document.getElementById('count'))?.focus();
+  /**
+   * A section heading's ↑ / ↓: the page where that section starts (sections run across
+   * pages), then show it and focus its heading.
+   */
+  async function jumpTo(index: number) {
+    const sections = app.productSections;
+    const section = sections?.[index];
+    if (!sections || !section) return;
+    const page = sectionPage(sections, index, PAGE_SIZE);
+    if (page !== app.pageInfo.page) {
+      app.page = page;
+      await tick();
+    }
+    revealGroup(section.id);
   }
 
   function goToPage(page: number) {
@@ -187,6 +175,73 @@
     focusById('count');
   }
 </script>
+
+<!-- The filters: the sidebar on wider screens; on phones, a panel under the toolbar. -->
+{#snippet filterPanel()}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <aside
+    class="filter {app.filtersOpen ? 'open' : ''}"
+    id="filters"
+    aria-label="Product filters"
+    bind:this={filtersEl}
+    onkeydown={onFiltersKeydown}
+  >
+    <div class="filter-title">
+      <h2 id="filter-title" tabindex="-1">Refine your search</h2>
+      <button
+        class="quiet small"
+        id="reset"
+        aria-label="Reset all product filters and search"
+        onclick={() => app.reset()}
+      >
+        Reset
+      </button>
+    </div>
+    <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
+    <div class="filter-body">
+      {#each PRODUCT_FILTER_CONTROLS as spec (spec.id)}
+        <FilterMultiSelect
+          id={spec.id}
+          label={spec.label}
+          allLabel={spec.all}
+          options={choices(spec.field)}
+          bind:value={() => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)}
+        />
+      {/each}
+      <!-- On: `in-use`, the light green of a filter with choices (field-controls.css). -->
+      <label class="check distributors" class:in-use={app.filters.hideDistributors}>
+        <input
+          type="checkbox"
+          id="hide-distributors"
+          aria-describedby="distributors-help"
+          bind:checked={app.filters.hideDistributors}
+        /><span>
+          Hide distributor products{#if ready}<span class="distributor-count">
+              ({distributors.toLocaleString()})
+            </span>{/if}
+        </span>
+      </label>
+      <p class="small muted" id="distributors-help">
+        Another company’s registered product sold under a distributor’s name (EPA supplemental
+        distributor registrations).
+      </p>
+      <div class="side-note">
+        <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
+        are excluded. Crop groups are not expanded into unverified uses.
+      </div>
+    </div>
+    <button
+      id="apply-filters"
+      class="solid mobile-filters"
+      onclick={() => {
+        app.filtersOpen = false;
+        focusById('count');
+      }}
+    >
+      Show results
+    </button>
+  </aside>
+{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <section
@@ -203,255 +258,105 @@
       side-by-side view.
     </p>
   </div>
-  <details class="label-about">
-    <summary>About label links</summary>
-    <p id="label-help" class="small muted label-help">
-      <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration: EPA’s
-      acceptance letter first, then the EPA-accepted master label, which can differ from the label
-      on the container. <strong>Find product label</strong> opens EPA’s label search where there is
-      no direct file (distributor products: search the full EPA number, or ask the registrant for
-      the marketed label). Newer supplemental labeling is linked separately. Each product’s details
-      give its file date. PDFs need an internet connection.
-      <strong>Export label links</strong> saves a CSV for all matching products across every page.
-    </p>
-  </details>
-  <button
-    id="mobile-filter"
-    class="mobile-filters"
-    aria-expanded={app.filtersOpen}
-    aria-controls="filters"
-    onclick={() => setFiltersOpen(!app.filtersOpen)}
-  >
-    {app.filtersOpen ? 'Hide filters' : 'Show filters'}
-  </button>
   <div class="workspace">
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <aside
-      class="filter {app.filtersOpen ? 'open' : ''}"
-      id="filters"
-      aria-label="Product filters"
-      bind:this={filtersEl}
-      onkeydown={onFiltersKeydown}
-    >
-      <div class="filter-title">
-        <h2 id="filter-title" tabindex="-1">Refine your search</h2>
-        <button
-          class="quiet small"
-          id="reset"
-          aria-label="Reset all product filters and search"
-          onclick={() => app.reset()}
-        >
-          Reset
-        </button>
-      </div>
-      <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
-      <fieldset class="filter-group">
-        <legend>Crop &amp; location</legend>
-        <div class="field">
-          <span id="crop-label">Crop / EPA site</span>
-          <details class="site-picker">
-            <summary id="site-summary" aria-describedby="crop-label">
-              {siteSummary(app.filters.sites)}
-            </summary>
-            <div class="site-options" id="site-options" role="group" aria-labelledby="crop-label">
-              {#each app.catalog.scope.sites as site (site)}
-                <label class="check">
-                  <input
-                    type="checkbox"
-                    value={site}
-                    checked={app.filters.sites.includes(site)}
-                    onchange={onSiteChange}
-                  /><span>{site}</span>
-                </label>
-              {/each}
-            </div>
-          </details>
-        </div>
-      </fieldset>
-      <fieldset class="filter-group">
-        <legend>Treatment purpose</legend>
-        <FilterSelect
-          id="purpose"
-          label="EPA product purpose"
-          allLabel="All purposes"
-          options={opts(ready ? app.options.purpose : [])}
-          bind:value={app.filters.purpose}
-        />
-        <FilterSelect
-          id="technology"
-          label="Technology type"
-          allLabel="All technologies"
-          options={opts(app.options.technology)}
-          bind:value={app.filters.technology}
-        />
-      </fieldset>
-      <Accordion.Root type="multiple" class="filter-accordion">
-        <Accordion.Item value="groups" class="filter-section">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Groups &amp; EPA hazards
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            <FilterSelect
-              id="frac"
-              label="FRAC fungicide group"
-              allLabel="All FRAC groups"
-              options={opts(app.options.frac)}
-              bind:value={app.filters.frac}
-            />
-            <FilterSelect
-              id="irac"
-              label="IRAC insecticide group"
-              allLabel="All IRAC groups"
-              options={opts(app.options.irac)}
-              bind:value={app.filters.irac}
-            />
-            <FilterSelect
-              id="signal"
-              label="EPA signal word"
-              allLabel="All signal words"
-              options={SIGNAL_OPTIONS}
-              bind:value={app.filters.signal}
-            />
-            <FilterSelect
-              id="rup"
-              label="EPA restricted-use flag"
-              allLabel="All flags"
-              options={RUP_OPTIONS}
-              bind:value={app.filters.rup}
-            />
-          </Accordion.Content>
-        </Accordion.Item>
-        <Accordion.Item value="records" class="filter-section record-filters">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Company &amp; ingredient evidence
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            <FilterSelect
-              id="manufacturer"
-              label="Registrant / manufacturer"
-              allLabel="All companies"
-              options={opts(app.options.manufacturer)}
-              bind:value={app.filters.manufacturer}
-            />
-            <FilterSelect
-              id="quality"
-              label="Ingredient data"
-              allLabel="All records"
-              options={QUALITY_OPTIONS}
-              bind:value={app.filters.quality}
-            />
-          </Accordion.Content>
-        </Accordion.Item>
-        <Accordion.Item value="dates" class="filter-section">
-          <Accordion.Header level={3}>
-            <Accordion.Trigger class="filter-section-trigger">
-              Registration status &amp; dates
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content class="filter-section-content">
-            <label class="field">
-              <span>Status group</span><input value="Active Products" disabled />
-            </label><label class="field">
-              <span>Status date – start</span><input
-                type="date"
-                id="start"
-                max={today}
-                aria-describedby="date-help date-error"
-                aria-invalid={app.result.invalidDates ? 'true' : undefined}
-                bind:value={app.filters.start}
-              />
-            </label><label class="field">
-              <span>Status date – end</span><input
-                type="date"
-                id="end"
-                max={today}
-                aria-describedby="date-help date-error"
-                aria-invalid={app.result.invalidDates ? 'true' : undefined}
-                bind:value={app.filters.end}
-              />
-            </label>
-            <p class="small muted" id="date-help">
-              {ready
-                ? 'Uses EPA STATUS_DT. Blank start; end is the import cutoff. Changing this filter does not retrieve newer EPA records.'
-                : 'Start is blank; end defaults to today. Uses EPA status dates.'}
-            </p>
-            <p id="date-error" class="field-error" hidden={!app.result.invalidDates}>
-              {app.result.invalidDates ? DATE_ERROR : ''}
-            </p>
-          </Accordion.Content>
-        </Accordion.Item>
-      </Accordion.Root>
-      <div class="side-note">
-        <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
-        are excluded. Crop groups are not expanded into unverified uses.
-      </div>
-      <button
-        id="apply-filters"
-        class="solid mobile-filters"
-        onclick={() => {
-          app.filtersOpen = false;
-          focusById('count');
-        }}
-      >
-        Show results
-      </button>
-    </aside>
+    {#if !phone.current}{@render filterPanel()}{/if}
     <div class="results-column">
-      <div class="head-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
-      <div class="results-head" class:pinned={headPinned} bind:this={headEl}>
-        <div class="toolbar">
-          <div class="search">
-            <label for="query">Search products and ingredients</label><span aria-hidden="true">
-              <Icon name="search" />
-            </span><input
+      <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
+           compact row while pinned. Phones pin only the tab bar. -->
+      <PinnedHead
+        class="results-head"
+        sentinelClass="head-sentinel"
+        visible={app.view === 'products'}
+      >
+        <!-- One row of controls; then the applied filters; then the result count with any
+             grouping note (always shown, pinned too). -->
+        <div class="controls-row">
+          <div class="toolbar">
+            <SearchBox
               id="query"
-              type="search"
-              placeholder="Search a product, active ingredient, or EPA number…"
+              label="Search products and ingredients"
+              placeholder="Product, ingredient or EPA no."
+              sized
               bind:value={app.filters.query}
             />
           </div>
-        </div>
-        <div class="result-heading">
-          <h3 id="count" tabindex="-1">
-            {app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
-          </h3>
-          {#if ready && !app.result.invalidDates}<span class="result-meta">
-              · EPA data as of {fmt(epaDataAsOf(app.catalog))}
-            </span>{/if}
           <div class="result-controls">
-            <ViewToggle />
             <FilterSelect
+              class="control-sort"
               id="sort"
               label="Sort"
-              inline
+              compact
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
             />
+            <FilterSelect
+              class="control-group"
+              id="group"
+              label="Group by"
+              compact
+              clearTo="none"
+              minWidth="8rem"
+              options={GROUP_OPTIONS}
+              bind:value={app.filters.group as string}
+            />
+            <ViewToggle class="control-view" />
+            {#if phone.current}
+              <FiltersButton
+                id="mobile-filter"
+                class="control-filters"
+                open={app.filtersOpen}
+                count={filterCount}
+                controls="filters"
+                onclick={() => setFiltersOpen(!app.filtersOpen)}
+              />
+            {/if}
             <DownloadMenu
+              class="control-download"
+              triggerId="download-menu"
+              iconOnPhone
               canExport={ready && n > 0}
-              onResults={exportResults}
-              onLabels={exportLabels}
-              onPrint={() => printCurrentView(app.view)}
+              items={[
+                {
+                  id: 'export',
+                  label: 'Results (CSV)',
+                  hint: 'All matching products, with sources',
+                  onSelect: exportResults,
+                },
+                {
+                  id: 'export-labels',
+                  label: 'Label links (CSV)',
+                  hint: 'EPA label PDF or lookup for every match',
+                  onSelect: exportLabels,
+                  describedby: 'label-help',
+                },
+              ]}
+              print={{
+                id: 'print-results',
+                label: 'Print this view',
+                onSelect: () => printCurrentView(app.view),
+              }}
             />
           </div>
         </div>
-      </div>
-      <div id="applied" class="applied" role="group" aria-label="Applied product filters">
-        {#if ready && !app.result.invalidDates}
-          {#each chips as chip, i (chip.label)}<button
-              type="button"
-              class="chip removable"
-              aria-label="Remove filter: {chip.label}"
-              onclick={() => removeChip(chip, i)}
-            >
-              {chip.label}<span aria-hidden="true">×</span>
-            </button>{/each}
-        {/if}
-      </div>
+        {#if phone.current}{@render filterPanel()}{/if}
+        <!-- Shown with an invalid date range too: its chip is the way to clear it now that
+             the sidebar has no date fields. -->
+        <AppliedChips
+          id="applied"
+          label="Applied product filters"
+          chips={ready ? chips : []}
+          countId="count"
+          onremove={(chip) =>
+            (app.filters = clearChip(app.filters, chip.key, defaultEnd(app.catalog)))}
+        />
+        <ResultStatus
+          id="count"
+          count={app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
+          {note}
+          noteId="group-note"
+          noteClass="group-note"
+        />
+      </PinnedHead>
       <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
         {#if app.loadState === 'unavailable'}
           <div class="empty">
@@ -463,11 +368,31 @@
         {:else if app.result.invalidDates}
           <div class="empty">
             <h3>Start date is after end date.</h3>
-            <p>Choose a valid status-date range.</p>
+            <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
-          {#if app.pageProducts.length && app.productView === 'list'}
-            <ProductList products={app.pageProducts} />
+          {#if app.productView === 'list' && app.pageProducts.length}
+            <ProductList
+              products={app.pageProducts}
+              sections={app.pageGroups}
+              all={app.productSections ?? []}
+              onjump={jumpTo}
+            />
+          {:else if app.pageGroups?.length}
+            {#each app.pageGroups as part (part.section.id)}
+              <section class="product-section" aria-labelledby={part.section.id}>
+                <GroupHeading
+                  id={part.section.id}
+                  label={part.section.label}
+                  count={sectionCountText(part.section.count)}
+                  continued={part.continued}
+                  prev={app.productSections?.[part.index - 1]?.label}
+                  next={app.productSections?.[part.index + 1]?.label}
+                  onjump={(d) => jumpTo(part.index + d)}
+                />
+                {#each part.items as p (p.id)}<ProductCard product={p} level={4} />{/each}
+              </section>
+            {/each}
           {:else}
             {#each app.pageProducts as p (p.id)}
               <ProductCard product={p} />
@@ -526,223 +451,205 @@
     }
     .filter,
     .toolbar,
-    .label-help,
+    .result-controls,
     .pager,
     .mobile-filters {
       display: none !important;
     }
   }
 
-  /* Applied-filter chips are buttons that remove their filter; keep the Oct 19 chip look. */
-  .applied .chip.removable {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    font-weight: 400;
-    color: #354936;
-    background: #edf1e8;
-    border: 1px solid #d0dbc7;
-    border-radius: 5px;
-  }
-  .applied .chip.removable:hover {
-    background: #e2eadb;
-    border-color: #99b59e;
-  }
-  .applied .chip.removable span {
-    font-size: 1rem;
-    line-height: 1;
-  }
-  @media print {
-    .applied .chip.removable span {
-      display: none;
-    }
-  }
   .result-controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px 16px;
+  }
+  /* Row 1: search, then the view pill, Sort, Group by and Download; labels above, so the
+     fields line up at the bottom. */
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .controls-row .toolbar {
+    flex: 1 1 11rem;
+    min-width: 0;
+    margin: 0;
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
-   * taller than the window, and clear of the compare tray); on phones the "Show filters"
-   * button is pinned to the bottom of the screen, above the compare tray.
+   * taller than the window, and clear of the compare tray). On phones it is a panel under
+   * the toolbar, opened by the toolbar's Filters button.
    */
   @media screen and (min-width: 701px) {
     /* The pinned search/toolbar row spans only the results column, so the sidebar pins
        beside it, level with the search box (the row's 6px top padding), not below it. */
+    /* The title row stays put; the filters scroll beneath it. */
     .filter {
       position: sticky;
       top: calc(var(--tabs-h, 51px) + 6px);
+      display: flex;
+      flex-direction: column;
       max-height: calc(100vh - var(--tabs-h, 51px) - 18px - var(--comparison-clearance, 0px));
+      padding: 0;
+      overflow: hidden;
+    }
+    .filter .filter-title {
+      flex: none;
+      margin: 0;
+      padding: 12px 14px 10px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .filter .filter-title h2 {
+      font-size: 1.25rem;
+      white-space: nowrap;
+    }
+    .filter-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 16px 20px 20px;
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    /* Search + toolbar row: pinned under the tab bar. */
-    .results-head {
-      position: sticky;
-      top: var(--tabs-h, 51px);
-      z-index: 20;
-      background: var(--paper);
+    /* Search + toolbar row: pinned under the tab bar (PinnedHead). Contain the last
+       child's bottom margin (it escaped this block, but not the pinned flex row), so
+       flowKeeper's height measure covers it and pinning can't shrink the page by that
+       margin (which made short pages flip between pinned and unpinned). */
+    :global(.results-head) {
+      display: flow-root;
     }
-    .results-head.pinned {
-      display: flex;
-      flex-wrap: wrap;
+    :global(.results-head.pinned) {
+      padding: 6px 0 4px;
+    }
+    :global(.results-head.pinned) .controls-row,
+    :global(.results-head.pinned) .result-controls {
       align-items: center;
-      gap: 8px 14px;
-      padding: 6px 0 8px;
-      box-shadow: 0 8px 10px -10px #233b2d40;
+      margin-bottom: 6px;
     }
-    .results-head.pinned .toolbar {
-      flex: 1 1 13rem;
-      min-width: 0;
+    :global(.results-head.pinned) .result-controls {
+      margin-bottom: 0;
     }
-    .results-head.pinned .toolbar label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    :global(.results-head.pinned) .controls-row .toolbar {
+      flex-basis: 11rem;
     }
-    .results-head.pinned .toolbar input {
-      min-height: 40px;
-      padding-block: 6px;
+    :global(.results-head.pinned) .controls-row ~ :global(.result-status) {
+      margin-bottom: 4px;
     }
-    .results-head.pinned .toolbar :global(.icon) {
-      margin-bottom: -3px;
-    }
-    .results-head.pinned .result-heading {
-      flex: 0 1 auto;
-      margin: 0;
-    }
-    .results-head.pinned .result-meta {
-      display: none;
-    }
-    .results-head.pinned :global(.select-trigger) {
-      min-width: 10rem;
-      min-height: 40px;
+    :global(.results-head.pinned) .result-controls {
+      gap: 10px;
     }
   }
   @media screen and (max-width: 700px) {
-    #mobile-filter {
-      position: fixed;
-      z-index: 9;
-      left: 16px;
-      right: 16px;
-      bottom: calc(12px + var(--comparison-clearance, 0px));
-      width: auto;
-      margin: 0;
-      background: var(--green-dark);
-      border-color: var(--green-dark);
-      color: #fff;
-      box-shadow: 0 4px 16px #122b3340;
-    }
-    /* Phones: the view pill on its own line, then Sort and Download side by side. */
+    /* Phones: Sort and Group by share the first row; the view pill, Filters (filling the
+       rest) and Download (icon only) the second. Laid out by name (the controls'
+       classes), not position. */
     .result-controls {
       flex-wrap: wrap;
       width: 100%;
+      gap: 10px 8px;
     }
-    .result-controls > :global(:first-child) {
-      flex: 1 0 100%;
-    }
-    .result-controls > :global(:nth-child(2)) {
-      flex: 1 1 0;
+    .result-controls > :global(.control-sort),
+    .result-controls > :global(.control-group) {
+      flex: 1 1 40%;
       min-width: 0;
     }
-    .result-controls > :global(:nth-child(3)) {
+    .result-controls > :global(.control-view),
+    .result-controls > :global(.control-download) {
       flex: 0 0 auto;
     }
+    .result-controls > :global(.control-filters) {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    /* The filter panel under the toolbar: the filters in two columns. */
+    .filter {
+      margin: 0 0 12px;
+      padding: 12px;
+    }
+    .filter .filter-title {
+      margin-bottom: 10px;
+    }
+    .filter .filter-title h2 {
+      font-size: 1.25rem;
+    }
+    /* Compact fields, as in the Ingredient guide's filter panel. */
+    .filter-body :global(.multi-label) {
+      margin-bottom: 4px;
+      font-size: 0.875rem;
+    }
+    .filter-body :global(.multi-trigger) {
+      min-height: 40px;
+      padding-block: 7px;
+      font-size: 0.875rem;
+    }
+    .filter-body {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: 10px 12px;
+    }
+    .filter-body > :not(:global(.multi-field)) {
+      grid-column: 1 / -1;
+    }
+    .filter .filter-body :global(.multi-field) {
+      margin: 0;
+    }
+    #apply-filters {
+      margin-top: 16px;
+    }
+    /* Sort and Group by share a row: let their buttons fill it and shrink. */
+    .result-controls :global(.select-field.compact .select-trigger) {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
   }
-  .result-meta {
-    margin-right: auto;
+  /* The panel's title takes focus when it opens: a ring for keyboard users only. */
+  #filter-title:focus:not(:focus-visible) {
+    outline: none;
+  }
+  /* Focused controls in a section scroll clear of its stuck heading. */
+  .product-section :global(.product *) {
+    scroll-margin-top: var(--group-head-h, 0px);
+  }
+  .product-section + .product-section {
+    margin-top: 24px;
+  }
+  /* Filters: one flat list, no group headings or separators; even spacing. */
+  .filter-body :global(.multi-field) {
+    margin: 0 0 14px;
+  }
+  .distributors {
+    align-items: flex-start;
+    margin: 4px -8px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .distributors input {
+    margin-top: 1px;
+  }
+  .distributor-count {
+    margin-left: 0.3em;
     color: var(--muted);
-    font-size: 0.875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
-  /* Filter groups (Bits UI Accordion), styled like the legacy disclosures they replace. */
-  .filter :global(.filter-section) {
-    margin-top: 16px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-  }
-  .filter :global(.filter-section h3) {
-    margin: 0;
-    font: inherit;
-  }
-  .filter :global(.filter-section-trigger) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.9375rem;
-    font-weight: 600;
+  #distributors-help {
+    margin: 2px 0 0;
+    font-size: 0.8125rem;
     line-height: 1.5;
-    text-align: left;
   }
-  .filter :global(.filter-section-trigger:hover:not(:disabled)) {
-    background: transparent;
-    color: var(--green-dark);
+  .filter-body .side-note {
+    margin-top: 16px;
   }
-  .filter :global(.filter-section-trigger)::before {
-    content: '';
-    flex: none;
-    width: 0;
-    height: 0;
-    border-block: 5px solid transparent;
-    border-left: 7px solid currentColor;
-    transition: transform 0.15s;
-  }
-  .filter :global(.filter-section-trigger[data-state='open'])::before {
-    transform: rotate(90deg);
-  }
-  .filter :global(.filter-section-content) {
-    padding-bottom: 6px;
-  }
-  .filter :global(.select-field) {
-    margin: 12px 0;
-  }
-  /* 4a follow-up 2: the label explanation is a one-line disclosure (open when printing). */
-  .label-about {
-    margin: -6px 0 14px;
-  }
-  .label-about summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    list-style: none;
-    min-height: 44px;
-    color: var(--green-dark);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .label-about summary::-webkit-details-marker {
-    display: none;
-  }
-  .label-about summary::before {
-    content: '';
-    border-block: 5px solid transparent;
-    border-left: 7px solid currentColor;
-    transition: transform 0.15s;
-  }
-  .label-about[open] summary::before {
-    transform: rotate(90deg);
-  }
-  .label-about .label-help {
-    max-width: 80ch;
-    margin: 0 0 8px;
-  }
-  @media print {
-    .label-about .label-help {
-      display: block !important;
+  /* Applied-filter chips sit in the search/toolbar head, so they stay in view while it is
+     pinned. */
+  @media screen and (min-width: 701px) {
+    :global(.results-head.pinned) .controls-row + :global(.applied.has-chips) {
+      margin: 0 0 6px;
     }
   }
 </style>

@@ -1,0 +1,83 @@
+<script lang="ts" generics="C extends { key: unknown; label: string }">
+  import { tick, type Snippet } from 'svelte';
+  import { chipToFocus } from '../lib/page-dom';
+
+  // The applied-filter chips in a tab's head: each a button that removes its filter.
+  // Hidden when there are none (no empty row in the pinned head). Removing one keeps
+  // keyboard focus in the row (the chip now in its place, else the last), or on the result
+  // count once the row is empty. `trailing` (Reset) follows the chips while there are any.
+  let {
+    id,
+    label,
+    chips,
+    countId,
+    onremove,
+    trailing,
+  }: {
+    id: string;
+    /** The group's name ("Applied product filters"). */
+    label: string;
+    /** The chips to show ([] until the catalog is in). */
+    chips: readonly C[];
+    /** The result count heading, focused when the last chip goes. */
+    countId: string;
+    /** Clear the chip's filter (synchronously). */
+    onremove: (chip: C) => void;
+    trailing?: Snippet;
+  } = $props();
+
+  async function remove(chip: C, index: number) {
+    onremove(chip);
+    await tick();
+    const remaining = document.querySelectorAll<HTMLButtonElement>(`#${id} .chip`);
+    const next = chipToFocus(index, remaining.length);
+    (next === null ? document.getElementById(countId) : remaining[next])?.focus();
+  }
+</script>
+
+<div {id} class="applied" class:has-chips={chips.length > 0} role="group" aria-label={label}>
+  {#each chips as chip, i (JSON.stringify(chip.key))}<button
+      type="button"
+      class="chip removable"
+      aria-label="Remove filter: {chip.label}"
+      onclick={() => remove(chip, i)}
+    >
+      {chip.label}<span aria-hidden="true">×</span>
+    </button>{/each}{#if chips.length && trailing}{@render trailing()}{/if}
+</div>
+
+<style>
+  .applied {
+    display: none;
+  }
+  .applied.has-chips {
+    display: flex;
+    margin: 0 0 12px;
+  }
+  /* Chips are buttons that remove their filter; keep the Oct 19 chip look. */
+  .applied .chip.removable {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    background: var(--hover-tint);
+    border: 1px solid #d0dbc7;
+    border-radius: 5px;
+  }
+  .applied .chip.removable:hover {
+    background: var(--hover-tint-strong);
+    border-color: #99b59e;
+  }
+  .applied .chip.removable span {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  @media print {
+    .applied .chip.removable span {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "_about": "Hand-reviewed typo corrections for display names (pipeline/names.py), applied after the casing cleanup (name-casing.json) and registrant grouping (registrant-aliases.json). `field` is \"name\" (product name) or \"registrant\". `match` is display text (cleaned casing), matched case-sensitively as whole words and replaced by `replace`, in file order; with `whole: true` it must be the entire display value. Only fix clear misspellings, confirmed where possible by EPA's own spelling elsewhere (the registrant, another record, an alternate brand name). Brand and coined names are not typos, and names EPA cut off at its old 70-character limit are left as published. Display only: products keep EPA's text in name_raw / registrant_raw, and search matches both. Entries that no longer match anything are reported by `uv run python name_audit.py` and never fail the data job. `not_typos`: words the audit's typo checks flag that were reviewed and are correct (brand, company and coined names, plural forms); the audit stops listing them. A forced data run is needed to republish (see CLAUDE.md).",
+  "corrections": [
+    {
+      "field": "registrant",
+      "match": "Generic Crop Science, LCC",
+      "replace": "Generic Crop Science, LLC",
+      "reason": "Legal-suffix typo, \"LCC\" for \"LLC\" (EPA company 87290). Reviewed 2026-11-30."
+    },
+    {
+      "field": "registrant",
+      "match": "Pierson Seed Producrs",
+      "replace": "Pierson Seed Producers",
+      "reason": "Misspelling; EPA's product name for the same record (524-489-72498) has \"Pierson Seed Producers, Inc.\" Reviewed 2026-11-30."
+    },
+    {
+      "field": "registrant",
+      "match": "Porter Hybrios",
+      "replace": "Porter Hybrids",
+      "reason": "Misspelling; the company's product is \"Porter Hybrids Containing YieldGard\" (524-489-56945). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Monsnato's",
+      "replace": "Monsanto's",
+      "reason": "Misspelling of Monsanto in a YieldGard distributor record (524-489-*). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Mossanto's",
+      "replace": "Monsanto's",
+      "reason": "Misspelling of Monsanto in a YieldGard distributor record (524-489-*). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Monsant's",
+      "replace": "Monsanto's",
+      "reason": "Misspelling of Monsanto in YieldGard distributor record (524-489-*)s. Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Monsantos YieldGard",
+      "replace": "Monsanto's YieldGard",
+      "reason": "Missing apostrophe; the other YieldGard distributor record (524-489-*)s read \"Monsanto's YieldGard\". Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Monsanto' YieldGard",
+      "replace": "Monsanto's YieldGard",
+      "reason": "Missing \"s\"; the other YieldGard distributor record (524-489-*)s read \"Monsanto's YieldGard\". Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Yeldgard",
+      "replace": "YieldGard",
+      "reason": "Misspelling of the YieldGard trait name. Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Yielgard",
+      "replace": "YieldGard",
+      "reason": "Misspelling of the YieldGard trait name. Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Yieldguard",
+      "replace": "YieldGard",
+      "reason": "Misspelling of the YieldGard trait name. Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Hydrids",
+      "replace": "Hybrids",
+      "reason": "Misspelling of \"Hybrids\" (524-489-72394). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Jacobsen Hyrbid",
+      "replace": "Jacobsen Hybrid",
+      "reason": "Misspelling; the registrant is \"Jacobsen Hybrid Corn Company\" (524-489-23698). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Corn Co., In.",
+      "replace": "Corn Co., Inc.",
+      "reason": "Legal-suffix typo, \"In.\" for \"Inc.\" (524-489-23698). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Kinsely Hybrids",
+      "replace": "Knisely Hybrids",
+      "reason": "Misspelling; the registrant is \"Knisely Hybrids Company\" (524-489-24915). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Steyer Rarms",
+      "replace": "Steyer Farms",
+      "reason": "Misspelling; the registrant is \"Steyer Farms Inc.\" (524-489-72610). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Alder Seeds",
+      "replace": "Adler Seeds",
+      "reason": "Transposed letters; the registrant is \"Adler's Seeds Inc.\" (524-489-15826). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Prime Farm Seed,S Inc",
+      "replace": "Prime Farm Seeds, Inc",
+      "reason": "Misplaced comma; the registrant is \"Prime Farm Seeds, Inc.\" (524-489-72395). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Clarks's",
+      "replace": "Clark's",
+      "reason": "Doubled possessive \"Clarks'S\" (524-489-73089; registrant \"Clark Seeds, Inc.\"). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Treatmentt",
+      "replace": "Treatment",
+      "reason": "Doubled letter (\"Rgof0064 Seed Treatmentt …\", 264-1235). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Bi0-Trek",
+      "replace": "Bio-Trek",
+      "reason": "Digit zero for the letter O; EPA's alternate brand name for the same registration is \"Bio-Trek Nursery Drench\" (68539-4-2935). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "FS_",
+      "replace": "FS",
+      "reason": "Stray trailing underscore (\"Sharda Clothianidin 48% FS_\", 83529-241). Reviewed 2026-11-30."
+    },
+    {
+      "field": "name",
+      "match": "Bifenthrin ST (Seed Treatment",
+      "replace": "Bifenthrin ST (Seed Treatment)",
+      "whole": true,
+      "reason": "Unclosed parenthesis (279-3245). Whole-name match, so it stops applying if EPA adds the parenthesis. Reviewed 2026-11-30."
+    }
+  ],
+  "not_typos": [
+    "agrosciences",
+    "anderson",
+    "farmers",
+    "gharda",
+    "icorn",
+    "obrien",
+    "producers",
+    "speed"
+  ]
+}

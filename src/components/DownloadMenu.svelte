@@ -1,55 +1,89 @@
+<script lang="ts" module>
+  export interface DownloadItem {
+    id: string;
+    label: string;
+    /** A second line under the label. */
+    hint?: string;
+    onSelect: () => void;
+    describedby?: string;
+  }
+</script>
+
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
   import Icon from './Icon.svelte';
 
-  // "Download ▾" (Bits UI DropdownMenu): the results CSV, the label-links CSV and printing,
-  // in one compact control on the results toolbar row. The items keep the ids the old
-  // buttons had (#export, #export-labels, #print-results).
+  // "Download ▾" (Bits UI DropdownMenu) on a tab's toolbar: its CSV files, then printing.
+  // Each tab passes its items; they keep the ids the old buttons had (Explore: #export,
+  // #export-labels, #print-results; the Ingredient guide: #ingredient-export,
+  // #ingredient-print; the matrix: #matrix-export, #matrix-print). The button itself is
+  // never disabled, so keyboard and screen-reader users can always find what it offers;
+  // items that can't run yet are disabled in the list.
   let {
-    canExport,
-    onResults,
-    onLabels,
-    onPrint,
+    triggerId,
+    items,
+    print,
+    canExport = true,
+    canPrint = true,
+    iconOnPhone = false,
+    class: className = '',
   }: {
-    /** False before the catalog loads and when nothing matches. */
-    canExport: boolean;
-    onResults: () => void;
-    onLabels: () => void;
-    onPrint: () => void;
+    triggerId: string;
+    /** The CSV files. */
+    items: DownloadItem[];
+    /** The print item, after a separator. */
+    print: DownloadItem;
+    /** False disables the CSV items (before the catalog loads, when nothing matches). */
+    canExport?: boolean;
+    /** False disables the print item (the matrix with no products). */
+    canPrint?: boolean;
+    /** On phones, the button shows only its icon and chevron ("Download" is read out). */
+    iconOnPhone?: boolean;
+    /** A class on the root, so a toolbar can lay its controls out by name. */
+    class?: string;
   } = $props();
 </script>
 
-<span class="download">
+{#snippet itemText(item: DownloadItem)}
+  <span>
+    {item.label}{#if item.hint}<small>{item.hint}</small>{/if}
+  </span>
+{/snippet}
+
+<span class="download {className}" class:icon-on-phone={iconOnPhone}>
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger id="download-menu" class="download-trigger">
-      <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>
+    <DropdownMenu.Trigger id={triggerId} class="tool-button download-trigger">
+      <Icon name="download" /><span class="download-label">Download</span><span
+        class="chevron"
+        aria-hidden="true"
+      ></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
-      <DropdownMenu.Content class="download-content" align="end" sideOffset={4}>
-        <DropdownMenu.Item
-          id="export"
-          class="download-item"
-          disabled={!canExport}
-          onSelect={onResults}
-        >
-          <Icon name="download" /><span>
-            Results (CSV)<small>All matching products, with sources</small>
-          </span>
-        </DropdownMenu.Item>
-        <DropdownMenu.Item
-          id="export-labels"
-          class="download-item"
-          disabled={!canExport}
-          aria-describedby="label-help"
-          onSelect={onLabels}
-        >
-          <Icon name="download" /><span>
-            Label links (CSV)<small>EPA label PDF or lookup for every match</small>
-          </span>
-        </DropdownMenu.Item>
+      <DropdownMenu.Content
+        class="popup-panel download-content"
+        align="end"
+        sideOffset={4}
+        preventScroll
+      >
+        {#each items as item (item.id)}
+          <DropdownMenu.Item
+            id={item.id}
+            class="download-item"
+            disabled={!canExport}
+            aria-describedby={item.describedby}
+            onSelect={item.onSelect}
+          >
+            <Icon name="download" />{@render itemText(item)}
+          </DropdownMenu.Item>
+        {/each}
         <DropdownMenu.Separator class="download-separator" />
-        <DropdownMenu.Item id="print-results" class="download-item" onSelect={onPrint}>
-          <Icon name="print" /><span>Print this view</span>
+        <DropdownMenu.Item
+          id={print.id}
+          class="download-item"
+          disabled={!canPrint}
+          onSelect={print.onSelect}
+        >
+          <Icon name="print" />{@render itemText(print)}
         </DropdownMenu.Item>
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
@@ -57,27 +91,6 @@
 </span>
 
 <style>
-  .download :global(.download-trigger) {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 6px 12px;
-    border: 1px solid #87967f;
-    border-radius: 6px;
-    background: #fff;
-    color: var(--green-dark);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .download :global(.download-trigger:hover:not(:disabled)),
-  .download :global(.download-trigger[data-state='open']) {
-    background: #edf1e8;
-  }
-  .download :global(.download-trigger .icon) {
-    width: 18px;
-    height: 18px;
-  }
   .chevron {
     width: 7px;
     height: 7px;
@@ -86,17 +99,21 @@
     border-bottom: 2px solid currentColor;
     transform: rotate(45deg);
   }
+  /* A crowded phone toolbar: icon and chevron only; the label stays for screen readers. */
+  @media screen and (max-width: 700px) {
+    .icon-on-phone .download-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
   /* Portalled to <body>: global, uniquely named. */
   :global(.download-content) {
-    z-index: 60;
     min-width: 15rem;
     padding: 4px;
-    border: 1px solid #b7c8af;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
-    font: 0.9375rem/1.4 var(--font-body);
-    color: var(--ink);
   }
   :global(.download-item) {
     display: flex;
@@ -121,7 +138,7 @@
     font-size: 0.8125rem;
   }
   :global(.download-item[data-highlighted]) {
-    background: #e7efdf;
+    background: var(--highlight);
     color: var(--green-dark);
   }
   :global(.download-item[data-disabled]) {

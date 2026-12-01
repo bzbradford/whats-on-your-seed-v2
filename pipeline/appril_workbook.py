@@ -13,7 +13,9 @@ import zipfile
 from contextlib import closing
 from xml.etree import ElementTree as ET
 
-from catalog import INGREDIENTS, LABEL_FILES, SCOPE, norm, now, regno, valid_date
+from catalog import now
+from names import NOT_SUPPLIED, clean_products
+from reference import INGREDIENTS, LABEL_FILES, SCOPE, base_regno, norm, regno, valid_date
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 SOURCE_URL = 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx'
@@ -35,6 +37,10 @@ SITE_PATTERNS = [
     (s, re.compile(r'(?:^|,\s*)' + re.escape(s).replace(r'\ ', r'\s+') + r'(?=,|$)', re.I))
     for s in SCOPE['sites']
 ]
+# Ingredients the scope excludes by name (a match anywhere in the EPA name), besides
+# its excluded CAS numbers and PC codes; the label names them in notes and reasons.
+EXCLUDED_NAMES = [norm(n) for n in SCOPE['excluded_ingredient_names']]
+EXCLUDED_LABEL = ' / '.join(SCOPE['excluded_ingredient_names'])
 AI_END = re.compile(r'\s+\((\d{6})/([^)]*)\)\s*-\s*\(([\d.]*)%\)\s*(?:,\s*|$)')
 
 
@@ -228,8 +234,76 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
     return fields
 
 
-def read_workbook(path, date_end, progress=False, tracked=()):
+PURPOSE_FROM_ROW = 'EPA product row'
+PURPOSE_FROM_BASE = 'Related EPA base registration'
+PURPOSE_FROM_REFERENCE = 'Reviewed ingredient reference; EPA lists no pest category'
+PURPOSE_NOT_SUPPLIED = (
+    'Not supplied: EPA lists no pest category and no ingredient has a reviewed purpose'
+)
+
+
+def product_purposes(raw, base, ais):
+    """A product's EPA pest categories, its purposes and where the purposes came from.
+
+    EPA's PEST_CAT on the row, else (a distributor row read with its base's ingredients)
+    the base's; when EPA lists none, the reviewed purposes of its ingredients
+    (`Unclassified` for an ingredient without one), else just `Unclassified`. The basis
+    says which, so a purpose is never presented as EPA's when it isn't."""
+
+    def split(text):
+        return [x.strip() for x in (text or '').split(',') if x.strip()]
+
+    own = split(raw.get('PEST_CAT'))
+    if own:
+        return own, list(own), PURPOSE_FROM_ROW
+    inherited = split((base or {}).get('PEST_CAT'))
+    if inherited:
+        return inherited, list(inherited), PURPOSE_FROM_BASE
+    reviewed = [INGREDIENTS.get(norm(a['name']), {}).get('purposes') for a in ais]
+    if any(reviewed):
+        purposes = sorted({x for r in reviewed for x in (r or ['Unclassified'])})
+        return [], purposes, PURPOSE_FROM_REFERENCE
+    return [], ['Unclassified'], PURPOSE_NOT_SUPPLIED
+
+
+def inherit_base_types(products):
+    """A distributor (DP) record takes the pesticide type of its base registration when
+    that base is a published product too. EPA's typing of distributor records is
+    unreliable (most Bt-corn seed distributor records say "Biochemical" while their
+    base registration is a plant-incorporated protectant). EPA's own value is kept in
+    `pesticide_type_raw` (only on the records that differ) and the notes say so.
+    Returns how many records inherited a type."""
+    by_id = {p['id']: p for p in products}
+    inherited = 0
+    for p in products:
+        if p['record_type'] != 'DP':
+            continue
+        base = by_id.get(base_regno(p['id']))
+        if not base or base['record_type'] != 'Sec3' or not base['pesticide_type']:
+            continue
+        if base['pesticide_type'] == p['pesticide_type']:
+            continue
+        raw = p['pesticide_type']
+        p['pesticide_type_raw'] = raw
+        p['pesticide_type'] = base['pesticide_type']
+        p['notes'] += (
+            ' Pesticide type: EPA lists this distributor record as '
+            + (raw or 'blank')
+            + '; the type shown is that of its base registration '
+            + base['id']
+            + ' ('
+            + base['pesticide_type']
+            + ').'
+        )
+        inherited += 1
+    return inherited
+
+
+def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
+    """(products, audit) from an EPA workbook. `imported_at` is the run's timestamp,
+    stamped on every product (default: now)."""
     valid_date(date_end)
+    imported_at = imported_at or now()
     path = pathlib.Path(path)
     with path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
@@ -340,7 +414,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         base = None
         ai_text = raw.get('AIS', '')
         if not ai_text and raw['REG_TYPE'] == 'DP':
-            base = bases.get('-'.join(rid.split('-')[:2]))
+            base = bases.get(base_regno(rid))
             if base and base['AIS']:
                 ai_text = base['AIS']
                 basis = 'Related EPA base registration'
@@ -350,7 +424,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         if not complete:
             basis = 'Not supplied'
         if any(
-            'deltamethrin' in norm(a['name'])
+            any(n in norm(a['name']) for n in EXCLUDED_NAMES)
             or a['cas'] in SCOPE['excluded_cas']
             or a['pc_code'] in SCOPE['excluded_pc_codes']
             for a in ais
@@ -359,28 +433,26 @@ def read_workbook(path, date_end, progress=False, tracked=()):
                 {
                     'registration_number': rid,
                     'name': raw['PRODUCT_NAME'],
-                    'reason': 'Deltamethrin excluded',
+                    'reason': EXCLUDED_LABEL[:1].upper() + EXCLUDED_LABEL[1:] + ' excluded',
                     'source_row': rownum,
                 }
             )
             continue
         if not raw.get('PRODUCT_NAME', '').strip():
             raise ValueError('Missing product name: ' + rid)
-        categories = [
-            x.strip()
-            for x in (raw.get('PEST_CAT') or (base or {}).get('PEST_CAT', '')).split(',')
-            if x.strip()
-        ]
-        purposes = list(categories)
-        if not purposes:
-            purposes = sorted(
-                {INGREDIENTS.get(norm(a['name']), {}).get('purpose', 'Unclassified') for a in ais}
-            )
+        categories, purposes, purpose_basis = product_purposes(raw, base, ais)
+        # A distributor row with a blank type, read with its base's ingredients, shows
+        # the base's type; mark it as inherit_base_types() does.
+        type_from_base = not raw.get('PESTICIDE_TYPE') and bool((base or {}).get('PESTICIDE_TYPE'))
         p = {
             'id': rid,
             'registration_number': rid,
+            # Display names are set by names.clean_products() below; the EPA
+            # values are kept as provenance (and searched).
             'name': raw['PRODUCT_NAME'],
-            'registrant': raw.get('COMPANY_NAME') or 'Not supplied',
+            'name_raw': raw['PRODUCT_NAME'],
+            'registrant': raw.get('COMPANY_NAME') or NOT_SUPPLIED,
+            'registrant_raw': raw.get('COMPANY_NAME') or '',
             'aliases': [],
             'alternate_names_raw': raw.get('ABNS', ''),
             'record_type': raw['REG_TYPE'],
@@ -390,7 +462,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             'pest_categories': categories,
             'pesticide_type': raw.get('PESTICIDE_TYPE') or (base or {}).get('PESTICIDE_TYPE', ''),
             'use_type': raw.get('USE_TYPE') or 'Not supplied',
-            'purpose_basis': basis,
+            'purpose_basis': purpose_basis,
             'ingredient_basis': basis,
             'base_registration': base['REG_NUM'] if base else None,
             'base_product_name': base['PRODUCT_NAME'] if base else None,
@@ -421,7 +493,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             'latest_label_date': excel_date(raw.get('MAX_LABEL_DT', ''), meta['date1904']),
             'source_snapshot_date': created[:10] if created else None,
             'retrieved_at': None,
-            'imported_at': now(),
+            'imported_at': imported_at,
             'source_row': rownum,
             'source_sites_note': 'Exact matches in the EPA export SITES column. The export does not provide individual site approval dates or status flags.',
             'greenbook': None,
@@ -430,7 +502,9 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         }
         if basis == 'Not supplied':
             p['notes'] += (
-                ' Active ingredients are missing; the deltamethrin exclusion cannot be independently confirmed for this record.'
+                ' Active ingredients are missing; the '
+                + EXCLUDED_LABEL
+                + ' exclusion cannot be independently confirmed for this record.'
             )
         if base and ais:
             p['notes'] += (
@@ -444,6 +518,16 @@ def read_workbook(path, date_end, progress=False, tracked=()):
                 )
         if any(a['percent'] is None for a in ais):
             p['notes'] += ' EPA did not supply all ingredient percentages.'
+        if type_from_base:
+            p['pesticide_type_raw'] = ''
+            p['notes'] += (
+                ' Pesticide type: EPA lists this distributor record as blank; the type shown'
+                ' is that of its base registration '
+                + base['REG_NUM']
+                + ' ('
+                + p['pesticide_type']
+                + ').'
+            )
         products.append(p)
         site_counts.update(sites)
         types[p['record_type']] += 1
@@ -455,6 +539,8 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             )
     if not products:
         raise ValueError('No in-scope active products; prior catalog retained')
+    clean_products(products)
+    inherited_types = inherit_base_types(products)
     products.sort(key=lambda p: (norm(p['name']), p['id']))
     published_ids = {p['id'] for p in products}
     exclusions = {p['registration_number']: p['reason'] for p in excluded}
@@ -492,6 +578,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         'base_linked_formulations': sum(
             p['ingredient_basis'] == 'Related EPA base registration' for p in products
         ),
+        'inherited_pesticide_types': inherited_types,
         'base_status_conflicts': sum(
             bool(p['base_registration']) and p['base_status_group'] != 'Active' for p in products
         ),

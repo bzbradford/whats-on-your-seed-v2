@@ -27,3 +27,4 @@ __pycache__/
 
 # Local scratch: session logs, notes (never committed)
 tmp/
+.claude/worktrees/

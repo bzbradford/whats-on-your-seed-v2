@@ -1,7 +1,11 @@
 {
+  "_about": "Reviewed FRAC/IRAC classification and purposes per active ingredient, keyed by the normalised EPA ingredient name (lower case, single spaces); published as the catalog's `ingredient_reference` (without `_about` and `schema_version`), each entry with `purpose` (its purposes joined with \" / \") added for older app copies. Products whose EPA row lists no pest category take their purposes from here. Checked by reference.load_ingredient_reference(). A forced data run is needed to republish (see CLAUDE.md).",
+  "schema_version": 1,
   "thiabendazole": {
     "name": "Thiabendazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 1",
     "classification": "MBC fungicides; tubulin assembly",
     "explanation": "FRAC 1 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -13,7 +17,9 @@
   },
   "thiophanate-methyl": {
     "name": "Thiophanate-methyl",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 1",
     "classification": "MBC fungicides; tubulin assembly",
     "explanation": "FRAC 1 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -25,7 +31,9 @@
   },
   "iprodione": {
     "name": "Iprodione",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 2",
     "classification": "Dicarboximides; osmotic signaling",
     "explanation": "FRAC 2 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -37,7 +45,9 @@
   },
   "tebuconazole": {
     "name": "Tebuconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -49,7 +59,9 @@
   },
   "difenoconazole": {
     "name": "Difenoconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -61,7 +73,9 @@
   },
   "ipconazole": {
     "name": "Ipconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -73,7 +87,9 @@
   },
   "myclobutanil": {
     "name": "Myclobutanil",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -85,7 +101,9 @@
   },
   "prothioconazole": {
     "name": "Prothioconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -97,7 +115,9 @@
   },
   "metconazole": {
     "name": "Metconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -109,7 +129,9 @@
   },
   "triticonazole": {
     "name": "Triticonazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -121,7 +143,9 @@
   },
   "imazalil": {
     "name": "Imazalil",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -133,7 +157,9 @@
   },
   "mefentrifluconazole": {
     "name": "Mefentrifluconazole",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 3",
     "classification": "DMI fungicides; sterol biosynthesis",
     "explanation": "FRAC 3 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -145,7 +171,9 @@
   },
   "metalaxyl": {
     "name": "Metalaxyl",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 4",
     "classification": "Phenylamides; RNA synthesis",
     "explanation": "FRAC 4 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -157,7 +185,9 @@
   },
   "metalaxyl-m": {
     "name": "Metalaxyl-M",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 4",
     "classification": "Phenylamides; RNA synthesis",
     "explanation": "FRAC 4 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -171,21 +201,11 @@
     ],
     "identity_source_url": "https://www.epa.gov/system/files/documents/2022-10/DSLChem.pdf"
   },
-  "mefenoxam": {
-    "name": "Mefenoxam",
-    "purpose": "Fungicide",
-    "group": "FRAC 4",
-    "classification": "Phenylamides; RNA synthesis",
-    "explanation": "FRAC 4 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
-    "frac_code": "4",
-    "irac_code": null,
-    "source_url": "https://www.frac.info/media/bfjnhtl5/frac-code-list-2026.pdf",
-    "source_version": "FRAC Code List 2026",
-    "reviewed_on": "2026-10-19"
-  },
   "carboxin": {
     "name": "Carboxin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -197,7 +217,9 @@
   },
   "sedaxane": {
     "name": "Sedaxane",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -209,7 +231,10 @@
   },
   "fluopyram": {
     "name": "Fluopyram",
-    "purpose": "Fungicide / nematicide",
+    "purposes": [
+      "Fungicide",
+      "Nematicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -221,7 +246,9 @@
   },
   "fluxapyroxad": {
     "name": "Fluxapyroxad",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -233,7 +260,9 @@
   },
   "penflufen": {
     "name": "Penflufen",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -245,7 +274,9 @@
   },
   "inpyrfluxam": {
     "name": "Inpyrfluxam",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -257,7 +288,9 @@
   },
   "pydiflumetofen": {
     "name": "Pydiflumetofen",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -269,7 +302,9 @@
   },
   "penthiopyrad": {
     "name": "Penthiopyrad",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -281,7 +316,9 @@
   },
   "boscalid": {
     "name": "boscalid",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -293,7 +330,9 @@
   },
   "flutolanil": {
     "name": "Flutolanil",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 7",
     "classification": "SDHI fungicides; respiration complex II",
     "explanation": "FRAC 7 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -305,7 +344,9 @@
   },
   "azoxystrobin": {
     "name": "Azoxystrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -317,7 +358,9 @@
   },
   "pyraclostrobin": {
     "name": "Pyraclostrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -329,7 +372,9 @@
   },
   "trifloxystrobin": {
     "name": "Trifloxystrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -341,7 +386,9 @@
   },
   "fluoxastrobin": {
     "name": "Fluoxastrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -353,7 +400,9 @@
   },
   "picoxystrobin": {
     "name": "Picoxystrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -365,7 +414,9 @@
   },
   "mandestrobin": {
     "name": "Mandestrobin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -377,7 +428,9 @@
   },
   "fenamidone": {
     "name": "Fenamidone",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 11",
     "classification": "QoI fungicides; respiration complex III",
     "explanation": "FRAC 11 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -389,7 +442,9 @@
   },
   "fludioxonil": {
     "name": "Fludioxonil",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 12",
     "classification": "Phenylpyrroles; osmotic signaling",
     "explanation": "FRAC 12 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -401,7 +456,9 @@
   },
   "tolclofos-methyl": {
     "name": "Tolclofos-methyl",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 14",
     "classification": "Aromatic hydrocarbons; membrane processes",
     "explanation": "FRAC 14 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -413,7 +470,9 @@
   },
   "ethaboxam": {
     "name": "Ethaboxam",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 22",
     "classification": "Benzamides; tubulin assembly",
     "explanation": "FRAC 22 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -425,7 +484,9 @@
   },
   "natamycin": {
     "name": "Natamycin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 48",
     "classification": "Polyene; membrane ergosterol binding",
     "explanation": "FRAC 48 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -437,7 +498,9 @@
   },
   "oxathiapiprolin": {
     "name": "Oxathiapiprolin",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC 49",
     "classification": "OSBPI; oxysterol-binding protein",
     "explanation": "FRAC 49 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -449,7 +512,9 @@
   },
   "copper hydroxide": {
     "name": "Copper hydroxide",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M01",
     "classification": "Copper compounds; multiple sites",
     "explanation": "FRAC M01 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -461,7 +526,9 @@
   },
   "basic copper sulfate": {
     "name": "Basic copper sulfate",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M01",
     "classification": "Copper compounds; multiple sites",
     "explanation": "FRAC M01 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -473,7 +540,9 @@
   },
   "copper sulfate pentahydrate": {
     "name": "Copper sulfate pentahydrate",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M01",
     "classification": "Copper compounds; multiple sites",
     "explanation": "FRAC M01 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -485,7 +554,9 @@
   },
   "sulfur": {
     "name": "Sulfur",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M02",
     "classification": "Sulfur; multiple sites",
     "explanation": "FRAC M02 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -497,7 +568,9 @@
   },
   "mancozeb": {
     "name": "Mancozeb",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M03",
     "classification": "Dithiocarbamates; multiple sites",
     "explanation": "FRAC M03 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -509,7 +582,9 @@
   },
   "thiram": {
     "name": "Thiram",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M03",
     "classification": "Dithiocarbamates; multiple sites",
     "explanation": "FRAC M03 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -521,7 +596,9 @@
   },
   "captan": {
     "name": "Captan",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC M04",
     "classification": "Phthalimides; multiple sites",
     "explanation": "FRAC M04 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -533,7 +610,9 @@
   },
   "acibenzolar-s-methyl": {
     "name": "Acibenzolar-s-methyl",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC P01",
     "classification": "Host defense induction",
     "explanation": "FRAC P01 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -545,7 +624,9 @@
   },
   "extract of reynoutria sachalinensis": {
     "name": "Extract of Reynoutria sachalinensis",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC P05",
     "classification": "Plant extract; host defense induction",
     "explanation": "FRAC P05 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -557,7 +638,9 @@
   },
   "dipotassium phosphite (k2hpo3)": {
     "name": "Dipotassium phosphite (K2HPO3)",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC P07",
     "classification": "Phosphonates",
     "explanation": "FRAC P07 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -569,7 +652,9 @@
   },
   "flg22-bt peptide": {
     "name": "Flg22-Bt Peptide",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC P09",
     "classification": "Peptide elicitor; host defense induction",
     "explanation": "FRAC P09 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -581,7 +666,9 @@
   },
   "picarbutrazox": {
     "name": "Picarbutrazox",
-    "purpose": "Fungicide",
+    "purposes": [
+      "Fungicide"
+    ],
     "group": "FRAC U17",
     "classification": "Unknown mode of action",
     "explanation": "FRAC U17 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -593,7 +680,9 @@
   },
   "thiodicarb": {
     "name": "Thiodicarb",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 1A",
     "classification": "Carbamates; acetylcholinesterase inhibition",
     "explanation": "IRAC 1A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -605,7 +694,9 @@
   },
   "acephate": {
     "name": "Acephate",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 1B",
     "classification": "Organophosphates; acetylcholinesterase inhibition",
     "explanation": "IRAC 1B describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -617,7 +708,9 @@
   },
   "chlorpyrifos": {
     "name": "Chlorpyrifos",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 1B",
     "classification": "Organophosphates; acetylcholinesterase inhibition",
     "explanation": "IRAC 1B describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -629,7 +722,9 @@
   },
   "fipronil": {
     "name": "Fipronil",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 2B",
     "classification": "Phenylpyrazoles; GABA channel blocking",
     "explanation": "IRAC 2B describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -641,7 +736,9 @@
   },
   "bifenthrin": {
     "name": "Bifenthrin",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 3A",
     "classification": "Pyrethroids / pyrethrins; sodium channels",
     "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -653,7 +750,9 @@
   },
   "permethrin": {
     "name": "Permethrin",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 3A",
     "classification": "Pyrethroids / pyrethrins; sodium channels",
     "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -665,7 +764,9 @@
   },
   "pyrethrins": {
     "name": "Pyrethrins",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 3A",
     "classification": "Pyrethroids / pyrethrins; sodium channels",
     "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -677,7 +778,9 @@
   },
   "tefluthrin": {
     "name": "Tefluthrin",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 3A",
     "classification": "Pyrethroids / pyrethrins; sodium channels",
     "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -689,7 +792,9 @@
   },
   "lambda-cyhalothrin": {
     "name": "lambda-Cyhalothrin",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 3A",
     "classification": "Pyrethroids / pyrethrins; sodium channels",
     "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -701,7 +806,9 @@
   },
   "imidacloprid": {
     "name": "Imidacloprid",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 4A",
     "classification": "Neonicotinoids; nicotinic acetylcholine receptors",
     "explanation": "IRAC 4A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -713,7 +820,9 @@
   },
   "clothianidin": {
     "name": "Clothianidin",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 4A",
     "classification": "Neonicotinoids; nicotinic acetylcholine receptors",
     "explanation": "IRAC 4A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -725,7 +834,9 @@
   },
   "thiamethoxam": {
     "name": "Thiamethoxam",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 4A",
     "classification": "Neonicotinoids; nicotinic acetylcholine receptors",
     "explanation": "IRAC 4A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -737,7 +848,9 @@
   },
   "flupyradifurone": {
     "name": "Flupyradifurone",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 4D",
     "classification": "Butenolides; nicotinic acetylcholine receptors",
     "explanation": "IRAC 4D describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -749,7 +862,9 @@
   },
   "spinosad": {
     "name": "Spinosad",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 5",
     "classification": "Spinosyns; nicotinic acetylcholine receptors",
     "explanation": "IRAC 5 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -761,7 +876,10 @@
   },
   "abamectin": {
     "name": "Abamectin",
-    "purpose": "Insecticide / nematicide",
+    "purposes": [
+      "Insecticide",
+      "Nematicide"
+    ],
     "group": "IRAC 6",
     "classification": "Avermectins; glutamate-gated chloride channels",
     "explanation": "IRAC 6 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -773,7 +891,9 @@
   },
   "methyl bromide (no inert use)": {
     "name": "Methyl bromide    (NO INERT USE)",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 8A",
     "classification": "Alkyl halides; multiple sites",
     "explanation": "IRAC 8A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -785,7 +905,9 @@
   },
   "sulfuryl fluoride": {
     "name": "Sulfuryl fluoride",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 8C",
     "classification": "Fluorides; multiple sites",
     "explanation": "IRAC 8C describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -797,7 +919,9 @@
   },
   "chlorantraniliprole": {
     "name": "Chlorantraniliprole",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 28",
     "classification": "Diamides; ryanodine receptors",
     "explanation": "IRAC 28 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -809,7 +933,9 @@
   },
   "cyantraniliprole": {
     "name": "Cyantraniliprole",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 28",
     "classification": "Diamides; ryanodine receptors",
     "explanation": "IRAC 28 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -821,7 +947,9 @@
   },
   "tetraniliprole": {
     "name": "Tetraniliprole",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 28",
     "classification": "Diamides; ryanodine receptors",
     "explanation": "IRAC 28 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
@@ -833,7 +961,9 @@
   },
   "broflanilide": {
     "name": "Broflanilide",
-    "purpose": "Insecticide",
+    "purposes": [
+      "Insecticide"
+    ],
     "group": "IRAC 30",
     "classification": "GABA channel allosteric modulation",
     "explanation": "IRAC 30 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",

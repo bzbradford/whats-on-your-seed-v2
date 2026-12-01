@@ -1,0 +1,35 @@
+/*
+ * Colours the components share (legacy.css keeps its own :root tokens: --ink, --green,
+ * --line, --muted …). Use these in scoped styles instead of repeating the hex value.
+ *
+ * Breakpoints (media queries can't read custom properties, so they are written out):
+ *   phone   (max-width: 700px) / desktop (min-width: 701px): Explore's filter sidebar
+ *           (a panel under the toolbar on phones), the List cards; script uses PHONE /
+ *           DESKTOP from sticky.ts.
+ *   pinned heads (min-width: 960px): the tab heads pin under the tab bar (PIN_HEADS).
+ *   reading (max-width: 959px) / (min-width: 960px): DocLayout's "On this page" column.
+ *   small   (max-width: 420px): the narrowest phones.
+ */
+:root {
+  /* Text */
+  --ink-soft: #354936; /* secondary text: crops/groups columns, chips, plain badges */
+
+  /* Fills */
+  --paper-soft: #fafbf7; /* quiet panel and table-header fill */
+  --row-hover: #f4f6ef; /* list row hover; group heading band */
+  --hover-tint: #edf1e8; /* hover on outlined tool buttons, chips */
+  --hover-tint-strong: #e2eadb; /* pressed tool button, chip hover */
+  --link-hover: #edf3df; /* hover behind text-like buttons (tags, links) */
+  --highlight: #e7efdf; /* highlighted option in a list; selected row */
+  --in-use: #e9f2dd; /* a filter or choice changed from its default */
+  --in-use-hover: #dfeccf;
+  --thead: #25472f; /* list column headers */
+
+  /* Borders */
+  --border-soft: #d5ded0; /* list tables and their phone cards */
+  --tool-border: #87967f; /* outlined tool buttons: Download, Filters, view pill */
+  --popup-border: #b7c8af;
+
+  /* Popups (lists, menus) */
+  --popup-shadow: 0 8px 28px #122b3330;
+}

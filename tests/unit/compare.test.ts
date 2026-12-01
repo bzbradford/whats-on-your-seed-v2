@@ -5,12 +5,15 @@ import {
   comparisonProducts,
   loadSelection,
   matrixMatches,
-  matrixMatchesText,
-  pickerValue,
+  pickerMatches,
+  pickerStatus,
+  commonIngredients,
   saveSelection,
   selectedInCatalogOrder,
   setSelection,
 } from '../../src/lib/compare';
+import { haystack } from '../../src/lib/filters';
+import { ref } from '../../src/lib/product-facts';
 import { fixtureCatalog } from './fixtures';
 
 const catalog = fixtureCatalog();
@@ -73,6 +76,11 @@ describe('saved selection', () => {
     expect(storage.getItem(STORAGE_KEY)).toBe('["100-1508"]');
   });
 
+  it('drops duplicate ids (a duplicate would break the keyed matrix columns)', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(['100-1508', '100-1508']) });
+    expect(loadSelection(catalog.products, storage)).toEqual(['100-1508']);
+  });
+
   it('survives blocked or broken storage (cross-origin iframes)', () => {
     const throwing = {
       getItem() {
@@ -101,18 +109,73 @@ describe('matrix picker', () => {
     expect(matrixMatches(catalog, ids, '')).toHaveLength(catalog.products.length - 4);
   });
 
-  it('describes matches and the cap', () => {
-    expect(matrixMatchesText(3, 1)).toBe(
-      '3 available matches. Search names, ingredients, alternate names or EPA numbers.',
-    );
-    expect(matrixMatchesText(1, 1)).toMatch(/^1 available match\. /);
-    expect(matrixMatchesText(3, 4)).toBe('Four formulations selected. Remove one to add another.');
+  it("uses the product search's text without the FRAC / IRAC group text", () => {
+    const reference = catalog.ingredient_reference;
+    const p = catalog.products.find((x) => x.ingredients.some((a) => ref(reference, a).group))!;
+    const names = haystack(reference, p, { groups: false });
+    const all = haystack(reference, p);
+    expect(all.startsWith(names + ' ')).toBe(true);
+    expect(all).toContain(ref(reference, p.ingredients[0]).group.toLowerCase());
+    // Spaces and case don't matter to the picker's terms.
+    expect(matrixMatches(catalog, [], `  ${p.registration_number.toUpperCase()} `)).toContain(p);
   });
 
-  it('keeps the picked product while it still matches', () => {
-    const matches = catalog.products.slice(0, 3);
-    expect(pickerValue(matches, matches[1].id)).toBe(matches[1].id);
-    expect(pickerValue(matches, 'gone')).toBe(matches[0].id);
-    expect(pickerValue([], 'gone')).toBe('');
+  it('ranks picker matches: exact EPA number, name start, name contains, then others', () => {
+    const products = [
+      { name: 'Zeta Seed', registration_number: '1-1', ingredients: [] },
+      { name: 'Alpha Max', registration_number: '1-2', ingredients: [] },
+      { name: 'Max Guard', registration_number: '1-3', ingredients: [] },
+      { name: 'Other', registration_number: 'max', ingredients: [] },
+      { name: 'Unrelated', registration_number: '1-5', ingredients: [] },
+    ].map((p, i) => ({
+      ...catalog.products[0],
+      ...p,
+      id: 'p' + i,
+      registrant: p.name === 'Zeta Seed' ? 'Maxwell Co' : 'Acme',
+      name_raw: '',
+      registrant_raw: '',
+      alternate_names_raw: '',
+      aliases: [],
+    }));
+    const small = { ...catalog, products };
+    const { products: found, total } = pickerMatches(small, [], 'max');
+    expect(found.map((p) => p.name)).toEqual(['Other', 'Max Guard', 'Alpha Max', 'Zeta Seed']);
+    expect(total).toBe(4);
+    expect(pickerMatches(small, ['p2'], 'max').products.map((p) => p.name)).not.toContain(
+      'Max Guard',
+    );
+    expect(pickerMatches(small, [], 'max', 2)).toEqual({
+      products: found.slice(0, 2),
+      total: 4,
+    });
+    expect(pickerMatches(small, [], '  ')).toEqual({ products: [], total: 0 });
+  });
+
+  it('finds a product by EPA number first in the real catalog', () => {
+    expect(pickerMatches(catalog, [], '100-1508').products[0].id).toBe('100-1508');
+  });
+
+  it('describes matches, the cap and the prompt', () => {
+    expect(pickerStatus(0, 0, 1, '')).toBe(
+      'Search by product name, active ingredient, company or EPA number.',
+    );
+    expect(pickerStatus(3, 3, 1, 'max')).toBe('3 matches.');
+    expect(pickerStatus(1, 1, 1, 'max')).toBe('1 match.');
+    expect(pickerStatus(50, 120, 0, 'a')).toBe(
+      'Showing the first 50 of 120 matches. Keep typing to narrow the list.',
+    );
+    expect(pickerStatus(0, 0, 2, 'zzz')).toMatch(/^No products match/);
+    expect(pickerStatus(3, 3, 4, 'max')).toBe('Four products selected. Remove one to add another.');
+  });
+
+  it('suggests the most common active ingredients', () => {
+    const top = commonIngredients(catalog, 3);
+    expect(top).toHaveLength(3);
+    const count = (name: string) =>
+      catalog.products.filter((p) =>
+        p.ingredients.some((a) => a.name.toLowerCase() === name.toLowerCase()),
+      ).length;
+    expect(count(top[0])).toBeGreaterThanOrEqual(count(top[1]));
+    expect(count(top[1])).toBeGreaterThanOrEqual(count(top[2]));
   });
 });

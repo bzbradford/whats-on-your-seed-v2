@@ -3,7 +3,7 @@
 
 import { fetchJson, parseCatalog, parseSyncStatus, parseUpdateHistory } from './catalog';
 import { sanitizeSelection } from './compare';
-import { categoryOptions, keepValidSelections, type Filters } from './filters';
+import { categoryOptions, defaultEnd, keepValidSelections, type Filters } from './filters';
 import { localDate } from './format';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
 
@@ -87,8 +87,9 @@ export function catalogChanged(current: Catalog | null, next: Catalog): boolean 
 
 /**
  * Carry the user's filters and comparison over to a newer catalog: an end date
- * that was following the import cutoff moves to today, select values that no
- * longer exist are cleared, and removed products leave the comparison.
+ * that was following the import cutoff follows the new catalog's cutoff (today if it
+ * has none), filter values that no longer exist (an option or a site gone from the
+ * new catalog) are dropped, and removed products leave the comparison.
  */
 export function carryOver(
   previous: Catalog,
@@ -97,10 +98,10 @@ export function carryOver(
   selected: readonly string[],
   today = localDate(),
 ): { filters: Filters; selected: string[] } {
-  const followToday = filters.end === previous.meta.status_date_end;
+  const followCutoff = filters.end === defaultEnd(previous, today);
   const kept = keepValidSelections(filters, categoryOptions(next));
   return {
-    filters: { ...kept, end: followToday ? today : filters.end },
+    filters: { ...kept, end: followCutoff ? defaultEnd(next, today) : filters.end },
     selected: sanitizeSelection([...selected], next.products),
   };
 }

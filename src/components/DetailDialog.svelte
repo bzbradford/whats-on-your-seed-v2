@@ -2,11 +2,11 @@
   import { tick } from 'svelte';
   import { getApp } from '../lib/context';
   import { fmt } from '../lib/format';
+  import { shortIngredientName } from '../lib/ingredient-names';
   import { ref } from '../lib/product-facts';
   import IngredientDetail from './IngredientDetail.svelte';
   import ProductDetail from './ProductDetail.svelte';
 
-  const DEFAULT_NOTE = 'Product facts, not efficacy rankings.';
   const app = getApp();
   let dialog: HTMLDialogElement | undefined = $state();
   let title: HTMLHeadingElement | undefined = $state();
@@ -22,8 +22,18 @@
       : undefined,
   );
 
+  // A click on the backdrop (outside the dialog box) closes it. Both press and release must
+  // be outside, so a text selection dragged out of the dialog doesn't close it.
+  let pressedOutside = false;
+  const outside = (event: MouseEvent) => {
+    if (event.target !== dialog || !dialog) return false;
+    const r = dialog.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    return x < r.left || x > r.right || y < r.top || y > r.bottom;
+  };
+
   // Keep the last content while closed, as legacy did (the closed dialog isn't shown).
-  let shown = $state<{ title: string; note: string }>({ title: '', note: DEFAULT_NOTE });
+  let shown = $state<{ title: string; note: string }>({ title: '', note: '' });
 
   $effect(() => {
     const content = app.dialog;
@@ -40,7 +50,7 @@
           fmt(product.source_snapshot_date) +
           '. Follow the current product label.',
       };
-    else if (ingredient) shown = { title: ingredient.name, note: DEFAULT_NOTE };
+    else if (ingredient) shown = { title: shortIngredientName(ingredient.name), note: '' };
     else return;
     if (!dialog.open) dialog.showModal();
     void tick().then(() => {
@@ -54,6 +64,11 @@
   id="dialog"
   aria-labelledby="dialog-title"
   bind:this={dialog}
+  onmousedown={(event) => (pressedOutside = outside(event))}
+  onclick={(event) => {
+    if (pressedOutside && outside(event)) app.closeDialog();
+    pressedOutside = false;
+  }}
   oncancel={(event) => {
     event.preventDefault();
     app.closeDialog();
@@ -76,3 +91,11 @@
     </button>
   </div>
 </dialog>
+
+<style>
+  /* The title takes focus when the dialog opens (for screen readers); show the legacy focus
+     ring only for keyboard focus, not when the title is clicked. */
+  #dialog-title:focus:not(:focus-visible) {
+    outline: none;
+  }
+</style>

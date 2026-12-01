@@ -73,21 +73,44 @@ describe('catalog refresh', () => {
     expect(catalogChanged(null, current)).toBe(true);
   });
 
-  it('keeps search, dates and comparison; an end date following the cutoff moves to today', () => {
+  it('keeps search, dates, filter values and comparison; an end date following the cutoff follows the new one', () => {
     const next = fixtureCatalog();
+    next.meta.status_date_end = '2026-10-26';
     next.products = next.products.filter((p) => p.id !== '352-937');
     const filters = {
       ...resetFilters({ sort: 'name' }, current, '2026-10-19'),
       query: '100-1508',
       start: '2020-01-01',
+      purpose: ['Fungicide', 'Gone'],
+      sites: ['Wheat (seed treatment)', 'Moon (seed treatment)'],
     };
     const kept = carryOver(current, next, filters, ['100-1508', '352-937'], '2026-10-20');
     expect(kept.filters).toMatchObject({
       query: '100-1508',
       start: '2020-01-01',
-      end: '2026-10-20',
+      end: '2026-10-26',
+      // Values the new catalog no longer has are dropped; the rest stay.
+      purpose: ['Fungicide'],
+      sites: ['Wheat (seed treatment)'],
     });
     expect(kept.selected).toEqual(['100-1508']);
+  });
+
+  it('moves a cutoff-following end date to today when the new catalog has no cutoff', () => {
+    const next = fixtureCatalog();
+    delete (next.meta as { status_date_end?: string }).status_date_end;
+    const filters = resetFilters({ sort: 'name' }, current, '2026-10-19');
+    expect(carryOver(current, next, filters, [], '2026-10-20').filters.end).toBe('2026-10-20');
+  });
+
+  it('follows the next cutoff when the previous catalog had none (end = that day)', () => {
+    const previous = fixtureCatalog();
+    delete (previous.meta as { status_date_end?: string }).status_date_end;
+    const next = fixtureCatalog();
+    next.meta.status_date_end = '2026-10-26';
+    const filters = resetFilters({ sort: 'name' }, previous, '2026-10-20');
+    expect(filters.end).toBe('2026-10-20');
+    expect(carryOver(previous, next, filters, [], '2026-10-20').filters.end).toBe('2026-10-26');
   });
 
   it('keeps a user-chosen end date', () => {
