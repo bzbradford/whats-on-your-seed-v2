@@ -3,7 +3,17 @@
 // the pinned head (and its share of --head-h with Explore's) and the phone layout.
 
 import { expect, test, type Page } from '@playwright/test';
-import { counted, download, fixtureCatalog, headH, openApp, pick, rect, search } from './fixture';
+import {
+  counted,
+  download,
+  fixtureCatalog,
+  frames,
+  headH,
+  openApp,
+  pick,
+  rect,
+  search,
+} from './fixture';
 
 const fixture = fixtureCatalog() as unknown as {
   products: { ingredients: { name: string }[]; sites: string[] }[];
@@ -460,7 +470,8 @@ test.describe('ingredient guide layout', () => {
     // reset Explore's value.
     await page.setViewportSize({ width: 1400, height: 820 });
     await page.evaluate(() => window.scrollTo(0, 1500));
-    await page.waitForTimeout(200);
+    // Let the resize event and the size observers run (both heads' updates) first.
+    await frames(page);
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreResized = (await rect(page, '.results-head')).height;
     expect(await headH(page)).toBe(`${Math.round(exploreResized)}px`);
@@ -480,11 +491,27 @@ test.describe('ingredient guide layout', () => {
     expect(before.pinned).toBe(false);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(async () => (await state()).pinned).toBe(true);
-    // Stays pinned (no pin/unpin loop), within sub-pixel rounding of the height.
-    await page.waitForTimeout(300);
-    const after = await state();
-    expect(after.pinned).toBe(true);
-    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+    // Stays pinned (no pin/unpin loop), within sub-pixel rounding of the height, in every
+    // one of the next 20 frames (a loop would flip it frame by frame).
+    const samples = await page.evaluate(
+      () =>
+        new Promise<{ pinned: boolean; height: number }[]>((done) => {
+          const out: { pinned: boolean; height: number }[] = [];
+          const sample = () => {
+            out.push({
+              pinned: document.querySelector('.ingredient-head')!.classList.contains('pinned'),
+              height: document.documentElement.scrollHeight,
+            });
+            if (out.length < 20) requestAnimationFrame(sample);
+            else done(out);
+          };
+          requestAnimationFrame(sample);
+        }),
+    );
+    for (const after of samples) {
+      expect(after.pinned).toBe(true);
+      expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+    }
   });
 
   test('phones: filters fold behind a button, only the tab bar pins, no sideways scroll', async ({
