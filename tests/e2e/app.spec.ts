@@ -883,8 +883,13 @@ test.describe('comparison', () => {
     await expect(page.locator('[data-matrix-remove="100-1508"]')).toBeFocused();
     await page.locator('#matrix-clear').click();
     await expect(page.locator('#matrix-body')).toContainText('Build your side-by-side comparison');
-    await expect(page.locator('#matrix-download')).toBeDisabled();
     await expect(page.locator('#matrix-search')).toBeFocused();
+    // No products: the Download button stays reachable; its items are disabled.
+    await expect(page.locator('#matrix-download')).toBeEnabled();
+    await page.locator('#matrix-download').click();
+    await expect(page.locator('#matrix-export')).toBeDisabled();
+    await expect(page.locator('#matrix-print')).toBeDisabled();
+    await page.keyboard.press('Escape');
   });
 
   test('a fifth product is refused from the product list', async ({ page }) => {

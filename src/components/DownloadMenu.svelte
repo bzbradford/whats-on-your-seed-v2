@@ -16,13 +16,15 @@
   // "Download ▾" (Bits UI DropdownMenu) on a tab's toolbar: its CSV files, then printing.
   // Each tab passes its items; they keep the ids the old buttons had (Explore: #export,
   // #export-labels, #print-results; the Ingredient guide: #ingredient-export,
-  // #ingredient-print; the matrix: #matrix-export, #matrix-print).
+  // #ingredient-print; the matrix: #matrix-export, #matrix-print). The button itself is
+  // never disabled, so keyboard and screen-reader users can always find what it offers;
+  // items that can't run yet are disabled in the list.
   let {
     triggerId,
     items,
     print,
     canExport = true,
-    disabled = false,
+    canPrint = true,
     class: className = '',
   }: {
     triggerId: string;
@@ -32,8 +34,8 @@
     print: DownloadItem;
     /** False disables the CSV items (before the catalog loads, when nothing matches). */
     canExport?: boolean;
-    /** Disables the whole menu button. */
-    disabled?: boolean;
+    /** False disables the print item (the matrix with no products). */
+    canPrint?: boolean;
     /** A class on the root, so a toolbar can lay its controls out by name. */
     class?: string;
   } = $props();
@@ -47,7 +49,7 @@
 
 <span class="download {className}">
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger id={triggerId} class="tool-button download-trigger" {disabled}>
+    <DropdownMenu.Trigger id={triggerId} class="tool-button download-trigger">
       <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
@@ -69,7 +71,12 @@
           </DropdownMenu.Item>
         {/each}
         <DropdownMenu.Separator class="download-separator" />
-        <DropdownMenu.Item id={print.id} class="download-item" onSelect={print.onSelect}>
+        <DropdownMenu.Item
+          id={print.id}
+          class="download-item"
+          disabled={!canPrint}
+          onSelect={print.onSelect}
+        >
           <Icon name="print" />{@render itemText(print)}
         </DropdownMenu.Item>
       </DropdownMenu.Content>
@@ -81,9 +88,6 @@
   /* Keeps its border on hover (the legacy button hover recolours it). */
   .download :global(.download-trigger:hover:not(:disabled)) {
     border-color: var(--tool-border);
-  }
-  .download :global(.download-trigger:disabled) {
-    opacity: 0.55;
   }
   .chevron {
     width: 7px;

@@ -110,7 +110,8 @@
       <div class="matrix-toolbar-actions">
         <DownloadMenu
           triggerId="matrix-download"
-          disabled={!ps.length}
+          canExport={ps.length > 0}
+          canPrint={ps.length > 0}
           items={[
             {
               id: 'matrix-export',
@@ -123,7 +124,7 @@
             id: 'matrix-print',
             label: 'Print / Save PDF',
             hint: 'The matrix with every pest list expanded',
-            onSelect: () => ps.length && printMatrix(),
+            onSelect: printMatrix,
           }}
         />
         {#if ps.length}<button
