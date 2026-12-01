@@ -150,6 +150,7 @@
             id="ingredient-sort"
             label="Sort"
             compact
+            minWidth="11rem"
             options={SORT_OPTIONS}
             bind:value={app.ingredientFilters.sort as string}
           />
@@ -158,6 +159,7 @@
             id="ingredient-group"
             label="Group by"
             compact
+            minWidth="9.5rem"
             clearTo="none"
             options={GROUP_OPTIONS}
             bind:value={app.ingredientFilters.group as string}
@@ -323,15 +325,6 @@
   }
   .ingredient-controls :global(.select-label) {
     white-space: nowrap;
-  }
-  /* Group by's choices are short: a narrower button keeps the head on one row. */
-  @media screen and (min-width: 701px) {
-    .ingredient-controls :global(#ingredient-group) {
-      min-width: 9.5rem;
-    }
-    .ingredient-controls :global(#ingredient-sort) {
-      min-width: 11rem;
-    }
   }
   /* The filter bar: one row of compact multi-selects on wide screens. */
   .ingredient-filters {

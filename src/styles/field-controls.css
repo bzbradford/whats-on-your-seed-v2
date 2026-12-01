@@ -1,0 +1,119 @@
+/*
+ * The CPN field controls: FilterSelect (Sort, Group by) and FilterMultiSelect (the
+ * filters) share the label, the button (the legacy `.field select` look: border, radius,
+ * chevron), the "in use" look, the popup panel and its options. Global, with uniquely
+ * named classes: the buttons are Bits UI parts and the panels are portalled to <body>.
+ * Sizing, the multi-select's text box and checkboxes stay in the components.
+ */
+
+/* Label above the button. */
+.field .field-label {
+  display: block;
+  margin-bottom: 7px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Positions the clear × (ClearButton) over the button's right end. */
+.field-control {
+  position: relative;
+}
+
+.field .field-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: left;
+}
+.field .field-trigger:hover:not(:disabled) {
+  background: #f7f9f3;
+  border-color: #4f6b4d;
+}
+
+/* In use (a filter with choices, a Group by other than None, the distributor toggle on):
+   a light green fill with a green bar on the left, so changed controls stand out from
+   the ones left at their default (the text says what was chosen). */
+.field .field-trigger.active,
+.in-use {
+  background: var(--in-use);
+  box-shadow: inset 3px 0 0 var(--green);
+  color: var(--green-dark);
+}
+.field .field-trigger.active {
+  border-color: var(--green);
+  font-weight: 600;
+}
+.field .field-trigger.active:hover:not(:disabled) {
+  background: var(--in-use-hover);
+  border-color: var(--green-dark);
+}
+
+.field-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Room for the clear button between the text and the chevron. */
+.field-trigger.active .field-value {
+  margin-right: 30px;
+}
+
+.field-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* Popup panel (select list, filter list, Download menu). */
+.popup-panel {
+  z-index: 60;
+  border: 1px solid var(--popup-border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--popup-shadow);
+  font: 0.9375rem/1.4 var(--font-body);
+  color: var(--ink);
+}
+
+/* An option row; highlighted by the pointer or the arrow keys. */
+.field-option {
+  display: flex;
+  align-items: baseline;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.field-option[data-highlighted] {
+  background: var(--highlight);
+  color: var(--green-dark);
+}
+.field-option[data-selected],
+.field-option[aria-selected='true'] {
+  font-weight: 700;
+}
+
+/* Products the option would show. */
+.field-count {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.field-option[data-highlighted] .field-count {
+  color: inherit;
+}
