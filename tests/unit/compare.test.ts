@@ -12,6 +12,8 @@ import {
   selectedInCatalogOrder,
   setSelection,
 } from '../../src/lib/compare';
+import { haystack } from '../../src/lib/filters';
+import { ref } from '../../src/lib/product-facts';
 import { fixtureCatalog } from './fixtures';
 
 const catalog = fixtureCatalog();
@@ -105,6 +107,17 @@ describe('matrix picker', () => {
     );
     expect(matrixMatches(catalog, [], 'no-such-product-xyz')).toHaveLength(0);
     expect(matrixMatches(catalog, ids, '')).toHaveLength(catalog.products.length - 4);
+  });
+
+  it("uses the product search's text without the FRAC / IRAC group text", () => {
+    const reference = catalog.ingredient_reference;
+    const p = catalog.products.find((x) => x.ingredients.some((a) => ref(reference, a).group))!;
+    const names = haystack(reference, p, { groups: false });
+    const all = haystack(reference, p);
+    expect(all.startsWith(names + ' ')).toBe(true);
+    expect(all).toContain(ref(reference, p.ingredients[0]).group.toLowerCase());
+    // Spaces and case don't matter to the picker's terms.
+    expect(matrixMatches(catalog, [], `  ${p.registration_number.toUpperCase()} `)).toContain(p);
   });
 
   it('ranks picker matches: exact EPA number, name start, name contains, then others', () => {

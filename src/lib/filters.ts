@@ -212,13 +212,22 @@ export function invalidDateRange(f: Pick<Filters, 'start' | 'end'>): boolean {
 
 export const DATE_ERROR = 'Start date must be on or before the end date.';
 
-const haystacks = new WeakMap<Product, string>();
+const haystacks = new WeakMap<Product, { names: string; all: string }>();
 
-/** Lowercased text searched by the product search box. */
-export function haystack(reference: ReferenceMap, p: Product): string {
+/**
+ * Lowercased text searched by the product search box: names, EPA number, registrant,
+ * ingredients (record, short and synonym names) and, unless `groups` is false, the
+ * ingredients' FRAC / IRAC group text. The matrix's product picker leaves the groups out.
+ * Cached per product.
+ */
+export function haystack(
+  reference: ReferenceMap,
+  p: Product,
+  { groups = true }: { groups?: boolean } = {},
+): string {
   let hay = haystacks.get(p);
   if (hay === undefined) {
-    hay = [
+    const names = [
       p.name,
       p.name_raw || '',
       p.registration_number,
@@ -231,13 +240,17 @@ export function haystack(reference: ReferenceMap, p: Product): string {
         shortIngredientName(a.name),
         ...(ref(reference, a).synonyms || []),
       ]),
-      ...p.ingredients.map((a) => ref(reference, a).group),
     ]
       .join(' ')
       .toLowerCase();
+    const groupText = p.ingredients.map((a) => ref(reference, a).group);
+    hay = {
+      names,
+      all: groupText.length ? names + ' ' + groupText.join(' ').toLowerCase() : names,
+    };
     haystacks.set(p, hay);
   }
-  return hay;
+  return groups ? hay.all : hay.names;
 }
 
 /** Every whitespace-separated term of the (normalised) query must appear in the haystack. */

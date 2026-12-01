@@ -2,9 +2,8 @@
 
 import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
 import { findIngredient } from './ingredient-identity';
-import { shortIngredientName } from './ingredient-names';
+import { haystack, matchesQuery } from './filters';
 import { readStored, writeStored } from './preferences';
-import { ref } from './product-facts';
 import type { Catalog, Product } from './types';
 
 export const MAX_COMPARE = 4;
@@ -66,35 +65,20 @@ export function saveSelection(selected: readonly string[], storage?: Storage | n
   writeStored(STORAGE_KEY, JSON.stringify(selected), storage);
 }
 
-/** Unselected products matching every term of the matrix search. */
+/**
+ * Unselected products matching every term of the matrix search: the product search's
+ * text (`haystack`) without the FRAC / IRAC group text.
+ */
 export function matrixMatches(
   catalog: Catalog,
   selected: readonly string[],
   query: string,
 ): Product[] {
   const reference = catalog.ingredient_reference || {};
-  const terms = norm(query).split(/\s+/);
   const set = new Set(selected);
-  return catalog.products.filter((p) => {
-    if (set.has(p.id)) return false;
-    const hay = norm(
-      [
-        p.name,
-        p.name_raw || '',
-        p.registration_number,
-        p.registrant,
-        p.registrant_raw || '',
-        p.alternate_names_raw,
-        ...(p.aliases || []),
-        ...p.ingredients.flatMap((a) => [
-          a.name,
-          shortIngredientName(a.name),
-          ...(ref(reference, a).synonyms || []),
-        ]),
-      ].join(' '),
-    );
-    return terms.every((t) => hay.includes(t));
-  });
+  return catalog.products.filter(
+    (p) => !set.has(p.id) && matchesQuery(haystack(reference, p, { groups: false }), query),
+  );
 }
 
 /** The picker's list: matches for the typed text, best first, at most `limit` of them. */
