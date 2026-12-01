@@ -244,6 +244,16 @@ describe('parseState', () => {
     });
   });
 
+  it("reads and writes Explore's grouping (group=), the same name as the guide's", () => {
+    expect(ser({ filters: filters({ group: 'crop', sort: 'updated' }) })).toBe(
+      'sort=updated&group=crop',
+    );
+    expect(parse('?group=MOA').products!.filters.group).toBe('moa');
+    expect(parse('?group=zzz').products!.filters.group).toBe('none');
+    expect(parse('?tab=ingredients&group=type').products).toBeUndefined();
+    expect(parse('?group=crop').ingredients).toBeUndefined();
+  });
+
   it('describes products only for the products tab or when products values are given', () => {
     expect(parse('?tab=matrix').products).toBeUndefined();
     expect(parse('?tab=data&crop=wheat').products!.filters.sites).toEqual([

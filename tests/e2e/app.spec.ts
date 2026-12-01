@@ -1763,6 +1763,51 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
 });
 
+test.describe('Group by (4i)', () => {
+  test('sections with counts, paged as listings; continued headings; Cards and List', async ({
+    page,
+  }) => {
+    await open(page);
+    await choose(page, 'group', 'Crop');
+    await expect.poll(() => page.evaluate(() => location.search)).toBe('?group=crop');
+    const headings = page.locator('#results h3.group-heading');
+    await expect(headings.first()).toHaveText(/^Alfalfa\s*\d+ products$/);
+    await expect(page.locator('#group-note')).toHaveText(
+      /^Products with several crops are listed under each: 880 products, [\d,]+ listings\.$/,
+    );
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of [\d,]+ listings · Page 1 of/);
+    // Sections are labelled regions; product names sit one level below their heading
+    // (aria-level: the element stays an h3 for the legacy styles).
+    const first = page.getByRole('region', { name: /^Alfalfa/ });
+    await expect(first.locator('.product h3').first()).toHaveAttribute('aria-level', '4');
+    await expect(page.locator('#results .product')).toHaveCount(25);
+    // Page 2 starts in the middle of a section: its heading repeats as "(continued)".
+    await page.locator('#page-next').click();
+    await expect(headings.first()).toHaveText(/^Alfalfa\s\(continued\)\s*\d+ products$/);
+    // The List: a heading row per section; Reset keeps the grouping.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.product-list h3.group-heading').first()).toHaveText(/continued/);
+    await page.locator('#query').fill('thiram');
+    await page.locator('#reset').click();
+    await expect(page.locator('#group')).toHaveText(/Crop/);
+    await choose(page, 'group', 'None');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#results h3.group-heading')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of 880 · Page 1 of 36$/);
+  });
+
+  test('MOA group: FRAC then IRAC with the shared labels; signal word: one listing each', async ({
+    page,
+  }) => {
+    await open(page, './?group=moa');
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^FRAC 1 · MBC/);
+    await choose(page, 'group', 'Signal word');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/ of 880 · /);
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^DANGER/);
+  });
+});
+
 test.describe('shareable links (4b)', () => {
   /** The query string, decoded for readable assertions. */
   const search = (page: Page) => decodeURIComponent(new URL(page.url()).search);

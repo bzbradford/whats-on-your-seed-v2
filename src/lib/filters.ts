@@ -12,6 +12,7 @@ import {
   signalKey,
   type ReferenceMap,
 } from './product-facts';
+import type { ProductGroupBy } from './product-groups';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
@@ -131,6 +132,8 @@ export interface Filters {
   start: string;
   end: string;
   sort: SortKey;
+  /** Sections of the results (`PRODUCT_GROUPS`); not a filter (Reset keeps it). */
+  group: ProductGroupBy;
 }
 
 /** Default end date: the catalog's import cutoff, else today (America/Chicago). */
@@ -138,9 +141,12 @@ export function defaultEnd(catalog: Pick<Catalog, 'meta'>, today = localDate()):
   return catalog.meta.status_date_end || today;
 }
 
-/** Filters after "Clear filters": everything blank except the end date. Sort is kept. */
+/**
+ * Filters after "Clear filters": everything blank except the end date. The sort and the
+ * grouping are kept.
+ */
 export function resetFilters(
-  current: Pick<Filters, 'sort'>,
+  current: Pick<Filters, 'sort'> & Partial<Pick<Filters, 'group'>>,
   catalog: Pick<Catalog, 'meta'>,
   today = localDate(),
 ): Filters {
@@ -160,6 +166,7 @@ export function resetFilters(
     start: '',
     end: defaultEnd(catalog, today),
     sort: current.sort,
+    group: current.group ?? 'none',
   };
 }
 
@@ -458,8 +465,11 @@ export interface PageInfo {
   label: string;
 }
 
-/** Clamp the page to the available range and describe it. */
-export function pageInfo(total: number, requested: number): PageInfo {
+/**
+ * Clamp the page to the available range and describe it. `unit` names what is counted
+ * when it isn't products ("listings": a grouped list with products under several groups).
+ */
+export function pageInfo(total: number, requested: number, unit = ''): PageInfo {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requested, pages);
   const start = (page - 1) * PAGE_SIZE;
@@ -469,7 +479,7 @@ export function pageInfo(total: number, requested: number): PageInfo {
     pages,
     start,
     end,
-    label: `${start + 1}–${end} of ${total} · Page ${page} of ${pages}`,
+    label: `${start + 1}–${end} of ${total.toLocaleString()}${unit ? ' ' + unit : ''} · Page ${page} of ${pages}`,
   };
 }
 

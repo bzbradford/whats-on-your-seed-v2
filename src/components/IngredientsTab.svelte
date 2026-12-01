@@ -26,6 +26,7 @@
   import DownloadMenu from './DownloadMenu.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
+  import GroupHeading from './GroupHeading.svelte';
   import Icon from './Icon.svelte';
   import IngredientCard from './IngredientCard.svelte';
   import IngredientList from './IngredientList.svelte';
@@ -316,9 +317,11 @@
     {:else if ready && n && grouped}
       {#each groups as group (group.id)}
         <section class="ingredient-section" aria-labelledby="ig-group-{group.id}">
-          <h3 class="group-heading" id="ig-group-{group.id}">
-            {group.label}<span class="group-count">{ingredientCountText(group.count)}</span>
-          </h3>
+          <GroupHeading
+            id="ig-group-{group.id}"
+            label={group.label}
+            count={ingredientCountText(group.count)}
+          />
           <div class="ingredient-grid">
             {#each group.items as row (row.key)}<IngredientCard {row} level={4} />{/each}
           </div>
@@ -495,21 +498,6 @@
   /* Group-by sections: a heading with its count over each grid. */
   .ingredient-section + .ingredient-section {
     margin-top: 28px;
-  }
-  .group-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    margin: 0 0 12px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
-    color: var(--green-dark);
-    font: 700 1.375rem/1.3 var(--font-heading);
-  }
-  .group-count {
-    color: var(--muted);
-    font: 400 0.875rem/1.3 var(--font-body);
   }
 
   @media screen and (min-width: 701px) {

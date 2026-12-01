@@ -25,8 +25,10 @@
   import { epaDataAsOf } from '../lib/currency';
   import { fmt, shortSite } from '../lib/format';
   import { printCurrentView } from '../lib/print';
+  import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import GroupHeading from './GroupHeading.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import Icon from './Icon.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -107,9 +109,16 @@
     value,
     label: sort.label,
   }));
+  const GROUP_OPTIONS: SelectOption[] = Object.entries(PRODUCT_GROUPS).map(([value, label]) => ({
+    value,
+    label,
+  }));
   const ready = $derived(app.loadState === 'ready');
   const n = $derived(app.result.products.length);
   const distributors = $derived(ready ? distributorCount(app.catalog, app.filters) : 0);
+  const note = $derived(
+    ready ? groupNote(app.filters.group, app.result.products.length, app.productSections) : null,
+  );
 
   let resultsEl: HTMLDivElement | undefined = $state();
   let filtersEl: HTMLElement | undefined = $state();
@@ -319,6 +328,13 @@
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
             />
+            <FilterSelect
+              id="group"
+              label="Group by"
+              compact
+              options={GROUP_OPTIONS}
+              bind:value={app.filters.group as string}
+            />
             <DownloadMenu
               canExport={ready && n > 0}
               onResults={exportResults}
@@ -362,8 +378,21 @@
             <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
+          {#if note}<p class="small muted group-note" id="group-note">{note}</p>{/if}
           {#if app.pageProducts.length && app.productView === 'list'}
-            <ProductList products={app.pageProducts} />
+            <ProductList products={app.pageProducts} sections={app.pageGroups} />
+          {:else if app.pageGroups?.length}
+            {#each app.pageGroups as part (part.section.id)}
+              <section class="product-section" aria-labelledby={part.section.id}>
+                <GroupHeading
+                  id={part.section.id}
+                  label={part.section.label}
+                  count={sectionCountText(part.section.count)}
+                  continued={part.continued}
+                />
+                {#each part.items as p (p.id)}<ProductCard product={p} level={4} />{/each}
+              </section>
+            {/each}
           {:else}
             {#each app.pageProducts as p (p.id)}
               <ProductCard product={p} />
@@ -519,7 +548,7 @@
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
     .results-head.pinned .toolbar {
-      flex: 1 1 13rem;
+      flex: 1 1 11rem;
       min-width: 0;
     }
     .results-head.pinned .result-heading,
@@ -549,9 +578,16 @@
     .results-head.pinned .result-meta {
       display: none;
     }
+    /* One row at 1440 px with Sort and Group by: narrower fields and gaps. */
     .results-head.pinned :global(.select-trigger) {
-      min-width: 10rem;
+      min-width: 9.5rem;
       min-height: 40px;
+    }
+    .results-head.pinned :global(#group) {
+      min-width: 8rem;
+    }
+    .results-head.pinned .result-controls {
+      gap: 10px;
     }
   }
   @media screen and (max-width: 700px) {
@@ -583,6 +619,12 @@
     .result-controls > :global(:nth-child(3)) {
       flex: 0 0 auto;
     }
+  }
+  .product-section + .product-section {
+    margin-top: 24px;
+  }
+  .group-note {
+    margin: 0 0 12px;
   }
   .result-meta {
     margin-right: auto;

@@ -12,17 +12,23 @@
     signalKey,
     signalText,
   } from '../lib/product-facts';
+  import type { PageSection } from '../lib/grouping';
+  import { sectionCountText } from '../lib/product-groups';
   import type { Product } from '../lib/types';
   import { Tooltip } from 'bits-ui';
   import ExtLink from './ExtLink.svelte';
   import FilterTag from './FilterTag.svelte';
+  import GroupHeading from './GroupHeading.svelte';
   import HeaderTip from './HeaderTip.svelte';
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
 
   // List view: one dense row per product. The product name button is the keyboard path
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
-  let { products }: { products: Product[] } = $props();
+  // Grouped (`sections`), each section of the page is a <tbody> led by a row holding its
+  // heading (h3), as in the guide's List.
+  let { products, sections }: { products: Product[]; sections?: PageSection<Product>[] | null } =
+    $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
   const shown = (p: Product) => shownIngredientCount(p.ingredients.length);
@@ -77,6 +83,113 @@
   }
 </script>
 
+{#snippet productRow(p: Product)}
+  {@const selected = app.selected.includes(p.id)}
+  {@const access = labelAccess(p)}
+  {@const g = groups(p)}
+  <tr class="product-row" class:selected onclick={(e) => onRowClick(e, p)}>
+    <th scope="row" class="col-product">
+      <button
+        class="row-name"
+        aria-haspopup="dialog"
+        data-detail={p.id}
+        onclick={() => app.openDialog({ kind: 'product', id: p.id })}
+      >
+        {p.name}
+      </button>
+      <span class="row-sub">
+        <FilterTag field="manufacturer" values={[p.registrant]} label={p.registrant} variant="text">
+          {p.registrant}
+        </FilterTag> · EPA {p.registration_number}
+      </span>
+      <RecordFlag product={p} />
+    </th>
+    <td class="col-ingredients">
+      {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
+        <span class="row-ingredient">
+          <span class="row-ingredient-name" title={a.name}>
+            {shortIngredientName(a.name)}
+          </span>{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
+        </span>
+      {:else}
+        <span class="muted">Not in source entry</span>
+      {/each}
+      {#if p.ingredients.length > shown(p)}<span class="row-more">
+          +{p.ingredients.length - shown(p)} more
+        </span>{/if}
+    </td>
+    <td class="col-purpose">
+      {#each p.purposes as purpose (purpose)}<span class="row-purpose">
+          <FilterTag field="purpose" values={[purpose]} label={purpose} variant="text">
+            {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
+          </FilterTag>
+        </span>{/each}
+    </td>
+    <td class="col-signal">
+      <span class="row-signal {signalClass(p)}">
+        <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="text">
+          {signalText(p)}
+        </FilterTag>
+      </span>
+      {#if p.safety?.restricted_use === true}<FilterTag
+          field="rup"
+          values={['yes']}
+          label="Restricted use"
+          class="row-rup warning"
+        >
+          Restricted use
+        </FilterTag>{/if}
+    </td>
+    <td class="col-groups" data-label="FRAC/IRAC">
+      {#each g as group, gi (group.field)}{gi ? ' · ' : ''}{group.scheme}
+        {#each group.codes as code, ci (code)}<span class="tag-item">
+            <FilterTag
+              field={group.field}
+              values={[code]}
+              label="{group.scheme} {code}"
+              variant="text"
+            >
+              {code}
+            </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
+          </span>{ci < group.codes.length - 1 ? ' ' : ''}{/each}{:else}<span
+          class="none"
+          aria-label="None assigned"
+        >
+          —
+        </span>{/each}
+    </td>
+    <td class="col-crops" data-label="Crops" title={p.sites.map(shortSite).join('; ')}>
+      {#each cropFamilies(p.sites) as family, fi (family)}<span class="tag-item">
+          <FilterTag
+            field="sites"
+            values={familySites(app.catalog.scope.sites, family)}
+            label={family}
+            variant="text"
+          >
+            {family}
+          </FilterTag>{fi < cropFamilies(p.sites).length - 1 ? ',' : ''}
+        </span>{fi < cropFamilies(p.sites).length - 1 ? ' ' : ''}{/each}
+    </td>
+    <td class="col-label">
+      <LabelAction product={p} compact />
+      {#each access.supplemental as s (s.url)}<span class="label-supplemental">
+          <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
+        </span>{/each}
+    </td>
+    <td class="col-compare">
+      <label class="row-compare">
+        <input
+          type="checkbox"
+          data-select={p.id}
+          checked={selected}
+          aria-label="Compare {p.name}, EPA {p.registration_number}"
+          onchange={(e) => onCompareChange(e, p)}
+        /><span>Compare</span>
+      </label>
+    </td>
+  </tr>
+{/snippet}
+
 <Tooltip.Provider>
   <table class="product-list">
     <caption class="sr-only">
@@ -124,124 +237,28 @@
         {/each}
       </tr>
     </thead>
-    <tbody>
-      {#each products as p (p.id)}
-        {@const selected = app.selected.includes(p.id)}
-        {@const access = labelAccess(p)}
-        {@const g = groups(p)}
-        <tr class="product-row" class:selected onclick={(e) => onRowClick(e, p)}>
-          <th scope="row" class="col-product">
-            <button
-              class="row-name"
-              aria-haspopup="dialog"
-              data-detail={p.id}
-              onclick={() => app.openDialog({ kind: 'product', id: p.id })}
-            >
-              {p.name}
-            </button>
-            <span class="row-sub">
-              <FilterTag
-                field="manufacturer"
-                values={[p.registrant]}
-                label={p.registrant}
-                variant="text"
-              >
-                {p.registrant}
-              </FilterTag> · EPA {p.registration_number}
-            </span>
-            <RecordFlag product={p} />
-          </th>
-          <td class="col-ingredients">
-            {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
-              <span class="row-ingredient">
-                <span class="row-ingredient-name" title={a.name}>
-                  {shortIngredientName(a.name)}
-                </span>{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
-              </span>
-            {:else}
-              <span class="muted">Not in source entry</span>
-            {/each}
-            {#if p.ingredients.length > shown(p)}<span class="row-more">
-                +{p.ingredients.length - shown(p)} more
-              </span>{/if}
-          </td>
-          <td class="col-purpose">
-            {#each p.purposes as purpose (purpose)}<span class="row-purpose">
-                <FilterTag field="purpose" values={[purpose]} label={purpose} variant="text">
-                  {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
-                </FilterTag>
-              </span>{/each}
-          </td>
-          <td class="col-signal">
-            <span class="row-signal {signalClass(p)}">
-              <FilterTag
-                field="signal"
-                values={[signalKey(p)]}
-                label={signalText(p)}
-                variant="text"
-              >
-                {signalText(p)}
-              </FilterTag>
-            </span>
-            {#if p.safety?.restricted_use === true}<FilterTag
-                field="rup"
-                values={['yes']}
-                label="Restricted use"
-                class="row-rup warning"
-              >
-                Restricted use
-              </FilterTag>{/if}
-          </td>
-          <td class="col-groups" data-label="FRAC/IRAC">
-            {#each g as group, gi (group.field)}{gi ? ' · ' : ''}{group.scheme}
-              {#each group.codes as code, ci (code)}<span class="tag-item">
-                  <FilterTag
-                    field={group.field}
-                    values={[code]}
-                    label="{group.scheme} {code}"
-                    variant="text"
-                  >
-                    {code}
-                  </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
-                </span>{ci < group.codes.length - 1 ? ' ' : ''}{/each}{:else}<span
-                class="none"
-                aria-label="None assigned"
-              >
-                —
-              </span>{/each}
-          </td>
-          <td class="col-crops" data-label="Crops" title={p.sites.map(shortSite).join('; ')}>
-            {#each cropFamilies(p.sites) as family, fi (family)}<span class="tag-item">
-                <FilterTag
-                  field="sites"
-                  values={familySites(app.catalog.scope.sites, family)}
-                  label={family}
-                  variant="text"
-                >
-                  {family}
-                </FilterTag>{fi < cropFamilies(p.sites).length - 1 ? ',' : ''}
-              </span>{fi < cropFamilies(p.sites).length - 1 ? ' ' : ''}{/each}
-          </td>
-          <td class="col-label">
-            <LabelAction product={p} compact />
-            {#each access.supplemental as s (s.url)}<span class="label-supplemental">
-                <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
-              </span>{/each}
-          </td>
-          <td class="col-compare">
-            <label class="row-compare">
-              <input
-                type="checkbox"
-                data-select={p.id}
-                checked={selected}
-                aria-label="Compare {p.name}, EPA {p.registration_number}"
-                onchange={(e) => onCompareChange(e, p)}
-              /><span>Compare</span>
-            </label>
-          </td>
-        </tr>
+    {#if sections}
+      {#each sections as part (part.section.id)}
+        <tbody class="product-group" data-group={part.section.id}>
+          <tr class="group-row">
+            <td colspan={COLUMNS.length}>
+              <GroupHeading
+                row
+                id={part.section.id}
+                label={part.section.label}
+                count={sectionCountText(part.section.count)}
+                continued={part.continued}
+              />
+            </td>
+          </tr>
+          {#each part.items as p (p.id)}{@render productRow(p)}{/each}
+        </tbody>
       {/each}
-    </tbody>
+    {:else}
+      <tbody>
+        {#each products as p (p.id)}{@render productRow(p)}{/each}
+      </tbody>
+    {/if}
   </table>
 </Tooltip.Provider>
 
@@ -464,6 +481,20 @@
   }
 
   /* Phones: each row becomes a compact stacked block; sort with the Sort menu. */
+  /* Group by: a heading row per section, a quiet band across the table (as the guide's). */
+  .group-row td {
+    padding: 14px 10px 8px;
+    background: #f4f6ef;
+    border-bottom-color: #d5ded0;
+  }
+  @media (max-width: 700px) {
+    .product-list .group-row td {
+      margin: 16px 0 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+  }
   @media (max-width: 700px) {
     .product-list,
     .product-list tbody,

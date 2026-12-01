@@ -335,22 +335,22 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
     expect(cards).toBe(187);
     // The List view: a heading row per section; traits sub-grouped by protein.
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.ingredient-list h3.group-title')).toHaveCount(4);
+    await expect(page.locator('.ingredient-list h3.group-heading')).toHaveCount(4);
     await expect(
-      page.locator('.ingredient-list h4.group-title', { hasText: /^Cry1F/ }),
+      page.locator('.ingredient-list h4.group-heading', { hasText: /^Cry1F/ }),
     ).toBeVisible();
     await expect(page.locator('.ingredient-row')).toHaveCount(187);
     // Purpose grouping lists a two-purpose ingredient under each of its purposes.
     await page.locator('#ingredient-group').click();
     await page.getByRole('option', { name: 'Purpose' }).click();
     await expect(page.locator('.ingredient-row')).toHaveCount(189);
-    await expect(page.locator('.ingredient-list h3.group-title').last()).toHaveText(
+    await expect(page.locator('.ingredient-list h3.group-heading').last()).toHaveText(
       /^Unclassified/,
     );
     // MOA groups: FRAC in code order first.
     await page.locator('#ingredient-group').click();
     await page.getByRole('option', { name: 'MOA group' }).click();
-    await expect(page.locator('.ingredient-list h3.group-title').first()).toHaveText(
+    await expect(page.locator('.ingredient-list h3.group-heading').first()).toHaveText(
       /^FRAC 1 · MBC/,
     );
     // Reset keeps the grouping, as it keeps the order.

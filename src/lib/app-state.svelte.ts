@@ -13,6 +13,8 @@ import {
   setSelection,
 } from './compare';
 import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency';
+import { listedRows, pageSections } from './grouping';
+import { groupProducts } from './product-groups';
 import {
   PAGE_SIZE,
   categoryOptions,
@@ -186,10 +188,17 @@ export class AppState {
   count = $derived(countText(this.result));
   /** Any filter or catalog change returns to page 1 (legacy `render()`). */
   #pageKey = $derived(JSON.stringify(this.filters) + this.catalog.meta.last_successful_sync);
+  /** The results in sections (Group by), or null when not grouped. */
+  productSections = $derived(groupProducts(this.catalog, this.result.products, this.filters.group));
+  /** Rows the results list: products, or (grouped) a product under each of its groups. */
+  #listed = $derived(
+    this.productSections ? listedRows(this.productSections) : this.result.products.length,
+  );
   pageInfo = $derived(
     pageInfo(
-      this.result.products.length,
+      this.#listed,
       this.#pageState.key === this.#pageKey ? this.#pageState.page : 1,
+      this.#listed > this.result.products.length ? 'listings' : '',
     ),
   );
   pageProducts = $derived(
@@ -197,6 +206,10 @@ export class AppState {
       (this.pageInfo.page - 1) * PAGE_SIZE,
       this.pageInfo.page * PAGE_SIZE,
     ),
+  );
+  /** Grouped: the sections (or parts of them) the current page shows. */
+  pageGroups = $derived(
+    this.productSections ? pageSections(this.productSections, this.pageInfo.page, PAGE_SIZE) : null,
   );
   /** Every ingredient of the catalog, its classification and products. */
   ingredients = $derived(ingredientEntries(this.catalog));

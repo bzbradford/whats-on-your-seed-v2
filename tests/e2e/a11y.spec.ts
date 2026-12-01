@@ -185,13 +185,26 @@ test.describe('axe: Ingredient guide states', () => {
     await expect(page.locator('h3.group-heading')).toHaveCount(4);
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.ingredient-list h3.group-title')).toHaveCount(4);
+    await expect(page.locator('.ingredient-list h3.group-heading')).toHaveCount(4);
     await expectNoViolations(page);
   });
 
   test('no matches', async ({ page }) => {
     await page.locator('#ingredient-search').fill('zzzz');
     await expect(page.locator('#ingredients .empty')).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
+test.describe('axe: Explore grouped', () => {
+  test.beforeEach(async ({ page }) => open(page, './?group=crop&page=2'));
+
+  test('cards, then the List, with continued sections', async ({ page }) => {
+    test.slow();
+    await expect(page.locator('#results h3.group-heading').first()).toContainText('(continued)');
+    await expectNoViolations(page);
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.product-list h3.group-heading').first()).toBeVisible();
     await expectNoViolations(page);
   });
 });

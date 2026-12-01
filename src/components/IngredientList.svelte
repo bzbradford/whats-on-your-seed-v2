@@ -14,6 +14,7 @@
     type IngredientSortColumn,
   } from '../lib/ingredients';
   import FilterTag from './FilterTag.svelte';
+  import GroupHeading from './GroupHeading.svelte';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
@@ -165,9 +166,12 @@
       {#if group.label}
         <tr class="group-row">
           <td colspan={COLUMNS.length}>
-            <h3 class="group-title" id="ig-group-{group.id}">
-              {group.label}<span class="group-count">{ingredientCountText(group.count)}</span>
-            </h3>
+            <GroupHeading
+              row
+              id="ig-group-{group.id}"
+              label={group.label}
+              count={ingredientCountText(group.count)}
+            />
           </td>
         </tr>
       {/if}
@@ -175,9 +179,13 @@
         {#each group.subsections as sub (sub.id)}
           <tr class="group-row subgroup-row">
             <td colspan={COLUMNS.length}>
-              <h4 class="group-title" id="ig-group-{sub.id}">
-                {sub.label}<span class="group-count">{ingredientCountText(sub.count)}</span>
-              </h4>
+              <GroupHeading
+                row
+                level={4}
+                id="ig-group-{sub.id}"
+                label={sub.label}
+                count={ingredientCountText(sub.count)}
+              />
             </td>
           </tr>
           {#each sub.items as row (row.key)}{@render rowView(row)}{/each}
@@ -272,22 +280,6 @@
   .subgroup-row td {
     padding: 8px 10px 6px 22px;
     background: #fafbf7;
-  }
-  .group-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-    margin: 0;
-    color: var(--green-dark);
-    font: 700 1.125rem/1.3 var(--font-heading);
-  }
-  .subgroup-row .group-title {
-    font-size: 1rem;
-  }
-  .group-count {
-    color: var(--muted);
-    font: 400 0.8125rem/1.3 var(--font-body);
   }
   .ingredient-row {
     cursor: pointer;

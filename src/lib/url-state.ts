@@ -27,6 +27,7 @@
 //   to=2025-12-31           status date to; omitted when it is the catalog's default end
 //                           date (`defaultEnd`); `to=none` means a cleared end date
 //   sort=updated            any key of SORTS except the default `name`
+//   group=crop              sections (PRODUCT_GROUPS) other than the default `none`
 //   view=list               List view (Cards is the default)
 //   page=3                  results page (> 1)
 //
@@ -90,6 +91,7 @@ import {
   type IngredientSortKey,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
+import { PRODUCT_GROUPS, type ProductGroupBy } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';
 
@@ -165,6 +167,7 @@ const PRODUCTS_PARAMS = [
   'from',
   'to',
   'sort',
+  'group',
   'view',
   'page',
 ] as const;
@@ -358,6 +361,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
     if (f.sort !== 'name') add('sort', f.sort);
+    if (f.group !== 'none') add('group', f.group);
     if (state.productView !== 'cards') add('view', state.productView);
     if (state.page > 1) add('page', String(state.page));
   }
@@ -436,6 +440,9 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
       start: isDate(from) ? from : '',
       end: isDate(to) ? to : to.toLowerCase() === NO_END ? '' : defaultEnd(catalog),
       sort: (readOption(get('sort'), Object.keys(SORTS)) as SortKey | undefined) ?? 'name',
+      group:
+        (readOption(get('group'), Object.keys(PRODUCT_GROUPS)) as ProductGroupBy | undefined) ??
+        'none',
     };
     const page = /^\d{1,5}$/.test(get('page')) ? Math.max(1, Number(get('page'))) : 1;
     const view = readOption(get('view'), ['cards', 'list']) as ProductView | undefined;
