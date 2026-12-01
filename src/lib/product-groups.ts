@@ -119,7 +119,7 @@ export function groupNote(
   if (!sections || !MULTI.includes(by)) return null;
   const listed = listedRows(sections);
   if (listed <= products) return null;
-  return `Products with several ${PLURAL[by]} are listed under each: ${count(products, 'product')}, ${listed.toLocaleString()} listings.`;
+  return `${listed.toLocaleString()} listings: products with several ${PLURAL[by]} appear under each`;
 }
 
 /** A section heading's count ("412 products"). */

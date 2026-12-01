@@ -23,8 +23,7 @@
     type ListFilter,
   } from '../lib/filters';
   import type { MultiOption } from '../lib/multi-select';
-  import { epaDataAsOf } from '../lib/currency';
-  import { fmt, shortSite } from '../lib/format';
+  import { shortSite } from '../lib/format';
   import { revealGroup } from '../lib/group-nav';
   import { sectionPage } from '../lib/grouping';
   import { printCurrentView } from '../lib/print';
@@ -319,25 +318,21 @@
     <div class="results-column">
       <div class="head-sentinel" aria-hidden="true" bind:this={headSentinel}></div>
       <div class="results-head" class:pinned={headPinned} bind:this={headEl}>
-        <div class="toolbar">
-          <div class="search">
-            <label for="query">Search products and ingredients</label><span aria-hidden="true">
-              <Icon name="search" />
-            </span><input
-              id="query"
-              type="search"
-              placeholder="Search a product, active ingredient, or EPA number…"
-              bind:value={app.filters.query}
-            />
+        <!-- One row of controls; then the applied filters; then the result count with any
+             grouping note (always shown, pinned too). -->
+        <div class="controls-row">
+          <div class="toolbar">
+            <div class="search">
+              <label for="query">Search products and ingredients</label><span aria-hidden="true">
+                <Icon name="search" />
+              </span><input
+                id="query"
+                type="search"
+                placeholder="Search a product, active ingredient, or EPA number…"
+                bind:value={app.filters.query}
+              />
+            </div>
           </div>
-        </div>
-        <div class="result-heading">
-          <h3 id="count" tabindex="-1">
-            {app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
-          </h3>
-          {#if ready && !app.result.invalidDates}<span class="result-meta">
-              · EPA data as of {fmt(epaDataAsOf(app.catalog))}
-            </span>{/if}
           <div class="result-controls">
             <ViewToggle />
             <FilterSelect
@@ -382,6 +377,12 @@
               </button>{/each}
           {/if}
         </div>
+        <div class="result-status">
+          <h3 id="count" tabindex="-1">
+            {app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
+          </h3>
+          {#if note}<span class="group-note" id="group-note">· {note}</span>{/if}
+        </div>
       </div>
       <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
         {#if app.loadState === 'unavailable'}
@@ -397,7 +398,6 @@
             <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
-          {#if note}<p class="small muted group-note" id="group-note">{note}</p>{/if}
           {#if app.pageProducts.length && app.productView === 'list'}
             <ProductList
               products={app.pageProducts}
@@ -516,9 +516,36 @@
     align-items: flex-end;
     gap: 10px 16px;
   }
-  /* Sort's label sits above it: the count and the other controls line up at the bottom. */
-  .results-head .result-heading {
+  /* Row 1: search, then the view pill, Sort, Group by and Download; labels above, so the
+     fields line up at the bottom. */
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
+    gap: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .controls-row .toolbar {
+    flex: 1 1 11rem;
+    min-width: 0;
+    margin: 0;
+  }
+  /* The result count (and the grouping note) on its own line under the controls. */
+  .result-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 0 0 12px;
+  }
+  .result-status h3 {
+    margin: 0;
+    font: 700 1.25rem/1.3 var(--font-heading);
+    color: var(--ink);
+  }
+  .group-note {
+    color: var(--muted);
+    font-size: 0.875rem;
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
@@ -567,20 +594,25 @@
       display: flow-root;
     }
     .results-head.pinned {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-      padding: 6px 0 8px;
+      padding: 6px 0 4px;
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
-    .results-head.pinned .toolbar {
-      flex: 1 1 11rem;
-      min-width: 0;
-    }
-    .results-head.pinned .result-heading,
+    .results-head.pinned .controls-row,
     .results-head.pinned .result-controls {
       align-items: center;
+      margin-bottom: 6px;
+    }
+    .results-head.pinned .result-controls {
+      margin-bottom: 0;
+    }
+    .results-head.pinned .controls-row .toolbar {
+      flex-basis: 11rem;
+    }
+    .results-head.pinned .result-status {
+      margin-bottom: 4px;
+    }
+    .results-head.pinned .result-status h3 {
+      font-size: 1rem;
     }
     .results-head.pinned .toolbar label,
     .results-head.pinned :global(.select-label) {
@@ -598,20 +630,15 @@
     .results-head.pinned .toolbar :global(.icon) {
       margin-bottom: -3px;
     }
-    .results-head.pinned .result-heading {
-      flex: 0 1 auto;
-      margin: 0;
-    }
-    .results-head.pinned .result-meta {
-      display: none;
-    }
-    /* One row at 1440 px with Sort and Group by: narrower fields and gaps. */
-    .results-head.pinned :global(.select-trigger) {
+    /* One row with Sort and Group by (pinned or not): narrower fields. */
+    .results-head :global(.select-trigger) {
       min-width: 9.5rem;
-      min-height: 40px;
     }
-    .results-head.pinned :global(#group) {
+    .results-head :global(#group) {
       min-width: 8rem;
+    }
+    .results-head.pinned :global(.select-trigger) {
+      min-height: 40px;
     }
     .results-head.pinned .result-controls {
       gap: 10px;
@@ -653,14 +680,6 @@
   }
   .product-section + .product-section {
     margin-top: 24px;
-  }
-  .group-note {
-    margin: 0 0 12px;
-  }
-  .result-meta {
-    margin-right: auto;
-    color: var(--muted);
-    font-size: 0.875rem;
   }
   /* Filters: one flat list, no group headings or separators; even spacing. */
   .filter-body :global(.multi-field) {
@@ -709,8 +728,7 @@
   }
   @media screen and (min-width: 701px) {
     .results-head.pinned .applied.has-chips {
-      flex: 1 0 100%;
-      margin: 0;
+      margin: 0 0 6px;
     }
   }
 </style>

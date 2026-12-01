@@ -423,7 +423,7 @@ test.describe('ingredient guide layout', () => {
     await page.evaluate(() => window.scrollTo(0, 1500));
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreH = (await rect(page, '.results-head')).height;
-    await expect.poll(() => headH(page)).toBe(`${exploreH}px`);
+    await expect.poll(() => headH(page)).toBe(`${Math.round(exploreH)}px`);
     // Switch tab while scrolled: the guide starts at the top of its content.
     await page.locator('#tab-ingredients').click();
     await expect(page.locator('.ingredient-card').first()).toBeVisible();
@@ -434,8 +434,8 @@ test.describe('ingredient guide layout', () => {
     const tabs = await rect(page, '.tabs');
     expect(tabs.top).toBe(0);
     expect(head.top).toBeCloseTo(tabs.bottom, 0);
-    expect(head.bottom).toBeLessThanOrEqual(170);
-    await expect.poll(() => headH(page)).toBe(`${head.height}px`);
+    expect(head.bottom).toBeLessThanOrEqual(190); // controls + open filter row + count line
+    await expect.poll(() => headH(page)).toBe(`${Math.round(head.height)}px`);
     await expect(page.locator('#ingredient-search')).toBeInViewport();
     await expect(page.locator('#ig-crop')).toBeInViewport();
     // A resize makes the hidden Explore head re-measure: it must not reset the value.
@@ -443,7 +443,7 @@ test.describe('ingredient guide layout', () => {
     await page.evaluate(() => window.scrollTo(0, 2500));
     await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
     const resized = (await rect(page, '.ingredient-head')).height;
-    await expect.poll(() => headH(page)).toBe(`${resized}px`);
+    await expect.poll(() => headH(page)).toBe(`${Math.round(resized)}px`);
     // The List's column headers stick below the pinned head.
     await page.getByRole('radio', { name: 'List' }).click();
     await page.evaluate(() => window.scrollTo(0, 2500));
@@ -456,7 +456,7 @@ test.describe('ingredient guide layout', () => {
     await page.evaluate(() => window.scrollTo(0, 1500));
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreAgain = (await rect(page, '.results-head')).height;
-    await expect.poll(() => headH(page)).toBe(`${exploreAgain}px`);
+    await expect.poll(() => headH(page)).toBe(`${Math.round(exploreAgain)}px`);
     await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);
     // The hidden guide head re-measures on a resize too (after Explore's): it must not
     // reset Explore's value.
@@ -465,7 +465,7 @@ test.describe('ingredient guide layout', () => {
     await page.waitForTimeout(200);
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreResized = (await rect(page, '.results-head')).height;
-    expect(await headH(page)).toBe(`${exploreResized}px`);
+    expect(await headH(page)).toBe(`${Math.round(exploreResized)}px`);
   });
 
   test('desktop: the page height stays put while the head pins (short result)', async ({

@@ -652,7 +652,8 @@ test.describe('sticky stack (4a follow-up 4)', () => {
       const filters = await rect(page, '#filters');
       expect(tabs.top).toBe(0);
       expect(head.top).toBeCloseTo(tabs.bottom, 0);
-      expect(head.bottom).toBeLessThanOrEqual(120);
+      // Tab bar + one row of controls + the result-count line.
+      expect(head.bottom).toBeLessThanOrEqual(145);
       // The sidebar sits beside the pinned row, level with the search box.
       expect(Math.abs(filters.top - (tabs.bottom + 6))).toBeLessThanOrEqual(2);
       expect(filters.right).toBeLessThanOrEqual(head.left);
@@ -1208,10 +1209,11 @@ test.describe('guides and sources', () => {
     page,
   }) => {
     await expect(page.locator('#hero-mode')).toHaveText('EPA data as of Sep 21, 2026');
-    // 4a.5: no notice when all is well; the date sits by the count, details in the footer.
+    // 4a.5: no notice when all is well; details in the hero and the footer (the result
+    // count line carries only the count and any grouping note).
     await expect(page.locator('#notice')).toHaveText('');
     await expect(page.locator('#notice')).toHaveClass(/quiet-notice/);
-    await expect(page.locator('.result-meta')).toHaveText('· EPA data as of Sep 21, 2026');
+    await expect(page.locator('#products .result-status')).not.toContainText('EPA data as of');
     await expect(page.locator('#catalog-details')).toContainText('EPA workbook loaded');
     await expect(page.locator('#catalog-details')).toContainText('Catalog last changed');
     await expect(page.locator('#catalog-details')).not.toContainText('retrieval');
@@ -1773,7 +1775,7 @@ test.describe('Group by (4i)', () => {
     const headings = page.locator('#results h3.group-heading');
     await expect(headings.first()).toHaveText(/^Alfalfa\s*\d+ products$/);
     await expect(page.locator('#group-note')).toHaveText(
-      /^Products with several crops are listed under each: 880 products, [\d,]+ listings\.$/,
+      /^· [\d,]+ listings: products with several crops appear under each$/,
     );
     await expect(page.locator('#page-label')).toHaveText(/^1–25 of [\d,]+ listings · Page 1 of/);
     // Sections are labelled regions; product names sit one level below their heading

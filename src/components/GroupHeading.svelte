@@ -85,7 +85,7 @@
         onclick={() => onjump?.(-1)}
         onfocus={() => (active = -1)}
       >
-        <span aria-hidden="true">↑</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5 11 9.5H1z" /></svg>
       </button><button
         type="button"
         data-direction="1"
@@ -96,7 +96,7 @@
         onclick={() => onjump?.(1)}
         onfocus={() => (active = 1)}
       >
-        <span aria-hidden="true">↓</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5 1 2.5h10z" /></svg>
       </button>
     </div>
   {/if}
@@ -129,11 +129,14 @@
     flex: none;
     gap: 4px;
   }
+  /* Square buttons (the legacy 44 px button min-height would stretch them) with solid
+     triangles. */
   .group-nav button {
     display: inline-grid;
     place-items: center;
     width: 32px;
     height: 32px;
+    min-height: 32px;
     padding: 0;
     border: 1px solid #b7c8af;
     border-radius: 6px;
@@ -142,6 +145,11 @@
     font-size: 1rem;
     font-weight: 700;
     line-height: 1;
+  }
+  .group-nav svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
   }
   .group-nav button:hover:not(:disabled) {
     background: #edf1e8;

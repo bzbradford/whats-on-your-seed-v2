@@ -68,7 +68,7 @@ describe('Explore Group by', () => {
   it('the note says when products are listed more than once', () => {
     const crops = groupProducts(catalog, products, 'crop')!;
     expect(groupNote('crop', products.length, crops)).toMatch(
-      /^Products with several crops are listed under each: [\d,]+ products, [\d,]+ listings\.$/,
+      /^[\d,]+ listings: products with several crops appear under each$/,
     );
     const signal = groupProducts(catalog, products, 'signal')!;
     expect(groupNote('signal', products.length, signal)).toBeNull();

@@ -208,7 +208,6 @@
         />
       </div>
       <div class="ingredient-heading">
-        <h3 id="ingredient-count" tabindex="-1">{ready ? ingredientCountText(n) : ''}</h3>
         <div class="ingredient-controls">
           <ViewToggle
             label="Ingredient guide view"
@@ -307,12 +306,17 @@
           </button>{/if}
       {/if}
     </div>
+    <!-- The result count on its own line under the controls (pinned too). -->
+    <div class="result-status">
+      <h3 id="ingredient-count" tabindex="-1">{ready ? ingredientCountText(n) : ''}</h3>
+      {#if ready && app.ingredientResult.narrowed && n}<span
+          class="status-note"
+          id="ingredient-narrowed"
+        >
+          · Product counts are for the chosen crops
+        </span>{/if}
+    </div>
   </div>
-  {#if ready && app.ingredientResult.narrowed && n}
-    <p class="small muted narrowed" id="ingredient-narrowed">
-      Product counts are for the chosen crops.
-    </p>
-  {/if}
   <div
     id="ingredient-results"
     role="region"
@@ -374,10 +378,22 @@
     align-items: flex-end;
     gap: 10px 16px;
   }
-  .ingredient-heading h3 {
+  /* The result count (and any note) on its own line under the controls. */
+  .result-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 12px 0;
+  }
+  .result-status h3 {
     margin: 0;
-    font: 700 1.3125rem/1.3 var(--font-heading);
-    white-space: nowrap;
+    font: 700 1.25rem/1.3 var(--font-heading);
+    color: var(--ink);
+  }
+  .status-note {
+    color: var(--muted);
+    font-size: 0.875rem;
   }
   .ingredient-controls {
     display: flex;
@@ -502,9 +518,6 @@
     min-height: 32px;
     padding: 4px 10px;
   }
-  .narrowed {
-    margin: 0 0 12px;
-  }
   /* Group-by sections: a heading with its count over each grid. */
   /* Focused controls in a section scroll clear of its stuck heading. */
   .ingredient-section .ingredient-grid :global(*) {
@@ -554,6 +567,12 @@
     }
     .ingredient-head.pinned .applied.has-chips {
       margin: 8px 0 0;
+    }
+    .ingredient-head.pinned .result-status {
+      margin: 6px 0 0;
+    }
+    .ingredient-head.pinned .result-status h3 {
+      font-size: 1rem;
     }
     .ingredient-head.pinned :global(.select-trigger) {
       min-height: 40px;

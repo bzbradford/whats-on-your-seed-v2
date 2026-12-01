@@ -246,6 +246,11 @@ Findings: 174 of the 187 distributor (DP) records are Bt-corn seed that EPA type
 - [x] **Shared URL names**: the guide uses Explore's names where the meaning matches (`q`, `purpose`, `frac`, `irac`, `crop`, `sort`, `group`, `view`), guide-only `chem`, `type`, `review`; Explore gains `group`. Parsing is tab-scoped (on `tab=ingredients` they're the guide's; elsewhere Explore's). Old `ing-*` links are read (whatever the tab; a new name wins) and rewritten on load.
 - Open: Explore's results heading (count, data date, controls) now takes two lines on desktop, the controls under the count, since Group by sits beside Sort (the pinned row still fits on one at 1440 px); Company grouping makes ~270 small sections; does "listed under each" read well to reviewers, or should multi-valued groupings (Crop) list a product once under its first value?
 
+### 4j. Toolbar and count line (user review, 2026-11-30)
+
+- [x] Explore and the Ingredient guide: one row of controls (search, Cards/List, Sort, Group by, [Filters,] Download), then the applied-filter chips, then the result count on its own line (pinned too). Explore's grouping note joins the count line ("· 1,067 listings: products with several crops appear under each"); the "EPA data as of" date left the results head (it's in the hero and the footer).
+- [x] Group headings' previous/next buttons: square, with solid triangles.
+
 ### 4. Embed and polish
 
 - [ ] Compact embed layout (`?embed`), test inside an iframe on a page from a different origin
