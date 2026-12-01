@@ -3,7 +3,8 @@
  * this base. `badge` keeps the look of the class it is given (purpose-badge, chip,
  * safety-badge …) with a slightly darker hover; `subtle` reads as text with a dotted
  * underline. Each component adds its own states (FilterTag: pressed; ExploreTag: the
- * count, a plain badge, the link-like `text`).
+ * count, a plain badge, the link-like `text`). A tag that leads nowhere is
+ * aria-disabled (ExploreTag with a count of 0): no hover look.
  */
 
 /* Undo the legacy button look (size, centring); badges keep their class's border.
@@ -25,15 +26,15 @@ button.tag-button.badge {
     border-color 0.12s;
 }
 /* Hover: a slightly darker badge (the legacy button hover would turn every badge green). */
-button.tag-button.badge:hover:not(:disabled) {
+button.tag-button.badge:hover:not(:disabled, [aria-disabled='true']) {
   border-color: #6f8f68;
   background: #e6ecdf;
 }
-button.tag-button.badge.danger:hover:not(:disabled) {
+button.tag-button.badge.danger:hover:not(:disabled, [aria-disabled='true']) {
   border-color: #a8483f;
   background: #ffe2dc;
 }
-button.tag-button.badge.warning:hover:not(:disabled) {
+button.tag-button.badge.warning:hover:not(:disabled, [aria-disabled='true']) {
   border-color: #9a7436;
   background: #ffecc6;
 }
@@ -48,7 +49,7 @@ button.tag-button.subtle {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-button.tag-button.subtle:hover:not(:disabled) {
+button.tag-button.subtle:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--link-hover);
   text-decoration: underline solid currentColor;
 }

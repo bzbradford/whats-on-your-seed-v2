@@ -10,6 +10,8 @@
   // FilterTag. `badge` looks like Explore's tags (give it their class, e.g. purpose-badge
   // or safety-badge); `text` reads as a link; `subtle` is text with a dotted underline
   // (matrix cells). The base, badge hover and `subtle` are shared with FilterTag (tags.css).
+  // With a count of 0 it is aria-disabled, not disabled: it stays focusable and hoverable,
+  // so its name and title ("Show 0 products …") can still be read; a click does nothing.
   let {
     label,
     patch,
@@ -49,8 +51,10 @@
   {title}
   aria-label={ariaLabel}
   data-explore={field}
-  disabled={count === 0}
-  onclick={() => app.showProducts(filters)}
+  aria-disabled={count === 0 ? 'true' : undefined}
+  onclick={() => {
+    if (count !== 0) app.showProducts(filters);
+  }}
 >
   {#if children}{@render children()}{:else}{label}{/if}{#if count !== undefined}<span class="n">
       · {count.toLocaleString()}
@@ -58,7 +62,7 @@
 </button>
 
 <style>
-  .explore-tag:disabled {
+  .explore-tag[aria-disabled='true'] {
     cursor: default;
     opacity: 0.6;
   }
@@ -90,7 +94,7 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
-  .explore-tag.text:hover:not(:disabled) {
+  .explore-tag.text:hover:not([aria-disabled='true']) {
     background: var(--link-hover);
     color: var(--green-dark);
   }
