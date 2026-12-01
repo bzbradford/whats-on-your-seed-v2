@@ -178,6 +178,61 @@ describe('AppState loading and refresh', () => {
   });
 });
 
+describe('AppState refresh while grouped or with a dialog open', () => {
+  it('a new catalog while grouped keeps the grouping and starts again at page 1', async () => {
+    const app = await started();
+    app.filters.group = 'crop';
+    flushSync();
+    app.page = 3;
+    flushSync();
+    expect(app.page).toBe(3);
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    await app.poll();
+    flushSync();
+    expect(app.filters.group).toBe('crop');
+    expect(app.page).toBe(1);
+    expect(app.pageInfo.pages).toBeGreaterThan(Math.ceil(app.result.products.length / 25));
+    const shown = app.pageGroups!.flatMap((part) => part.items);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(app.pageProducts).toEqual([...new Set(shown)]);
+    // The sections hold the new catalog's records, not the old ones.
+    const all = app.productSections!.flatMap((s) => s.items);
+    expect(all.every((p) => app.catalog.products.includes(p))).toBe(true);
+    expect(all.find((p) => p.id === '100-1508')?.name).toBe('Updated fixture product');
+  });
+
+  it('a status-only refresh while grouped keeps the page', async () => {
+    const app = await started();
+    app.filters.group = 'purpose';
+    flushSync();
+    app.page = 2;
+    flushSync();
+    files['sync-status.json'] = { ...status('failed', 'Source check failed fixture.') };
+    await app.poll();
+    flushSync();
+    expect(app.filters.group).toBe('purpose');
+    expect(app.page).toBe(2);
+  });
+
+  it('a new catalog closes an open dialog (its record may have changed) and says so', async () => {
+    const app = await started();
+    app.openDialog({ kind: 'product', id: '100-1508' });
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    await app.poll();
+    flushSync();
+    expect(app.dialog).toBeNull();
+    expect(app.toast.message).toBe('The published catalog has been updated.');
+  });
+
+  it('a status-only refresh leaves an open dialog alone', async () => {
+    const app = await started();
+    app.openDialog({ kind: 'ingredient', name: 'Thiram' });
+    await app.poll();
+    flushSync();
+    expect(app.dialog).toEqual({ kind: 'ingredient', name: 'Thiram' });
+  });
+});
+
 describe('AppState date', () => {
   it("moves today on when the open page crosses midnight (the matrix's date)", async () => {
     vi.useFakeTimers({
@@ -539,6 +594,22 @@ describe('AppState URL state', () => {
       sort: 'updated',
     });
     expect(history.search).toBe('?q=thiram&crop=wheat&to=2026-10-01&sort=updated');
+  });
+
+  it('a catalog refresh with a dialog open steps back over its entry', async () => {
+    const { app, history } = await startedAt('?crop=wheat&group=crop');
+    app.openDialog({ kind: 'product', id: '100-1508' });
+    flushSync();
+    expect(history.entries).toHaveLength(2);
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    await app.poll();
+    flushSync();
+    await Promise.resolve();
+    flushSync();
+    expect(app.dialog).toBeNull();
+    expect(history.index).toBe(0);
+    expect(history.search).toBe('?crop=wheat&group=crop');
+    expect(app.filters.group).toBe('crop');
   });
 
   it('stops listening when stopped', async () => {
