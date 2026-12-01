@@ -442,10 +442,24 @@ test.describe('ingredient guide layout', () => {
     const tabs = await rect(page, '.tabs');
     expect(tabs.top).toBe(0);
     expect(head.top).toBeCloseTo(tabs.bottom, 0);
-    expect(head.bottom).toBeLessThanOrEqual(190); // controls + open filter row + count line
+    expect(head.bottom).toBeLessThanOrEqual(180); // controls, chips row, count line
     await expect.poll(() => headH(page)).toBe(`${Math.round(head.height)}px`);
     await expect(page.locator('#ingredient-search')).toBeInViewport();
+    // The open filter row folds away while pinned; Filters goes back to the full head.
+    const toggle = page.locator('#ingredient-filters-toggle');
+    await expect(page.locator('#ingredient-filters')).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#ig-crop')).toBeInViewport();
+    await expect(page.locator('#ingredient-search')).toBeInViewport();
+    await expect(toggle).toBeFocused();
+    // Focus in the row when it folds away stays on the Filters button.
+    await page.locator('#ig-crop').focus();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    await expect(toggle).toBeFocused();
     // A resize makes the hidden Explore head re-measure: it must not reset the value.
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.evaluate(() => window.scrollTo(0, 2500));
@@ -475,6 +489,22 @@ test.describe('ingredient guide layout', () => {
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreResized = (await rect(page, '.results-head')).height;
     expect(await headH(page)).toBe(`${Math.round(exploreResized)}px`);
+  });
+
+  test('narrower windows (701–959 px): only the tab bar pins, on both tabs', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await open(page);
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.tabs')).toHaveClass(/stuck/);
+    await expect(page.locator('.ingredient-head')).not.toHaveClass(/pinned/);
+    await expect(page.locator('#ingredient-search')).not.toBeInViewport();
+    expect(await headH(page)).toBe('0px');
+    await page.locator('#tab-products').click();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.results-head')).not.toHaveClass(/pinned/);
+    expect(await headH(page)).toBe('0px');
+    // Explore's sidebar still sticks beside the results, under the tab bar.
+    await expect(page.locator('#filters')).toBeInViewport();
   });
 
   test('desktop: the page height stays put while the head pins (short result)', async ({

@@ -3,15 +3,16 @@
   import { pinnedHead } from '../lib/sticky';
 
   // A tab's head (Explore's search + toolbar row, the Ingredient guide's controls): on
-  // desktop it pins under the stuck tab bar and turns compact (class `pinned`: controls
-  // --control-h 40px, field labels read out only, a smaller result count); phones pin
-  // only the tab bar. The sticky-stack rules (sentinel, flowKeeper, --head-h) are in
+  // wide screens (`PIN_HEADS`, 960px) it pins under the stuck tab bar and turns compact
+  // (class `pinned`: controls --control-h 40px, field labels read out only, a smaller
+  // result count); narrower windows and phones pin only the tab bar. The sticky-stack rules (sentinel, flowKeeper, --head-h) are in
   // `pinnedHead()` (sticky.ts). The tab styles its own rows, through
   // `:global(.its-class.pinned) .row`.
   let {
     class: className,
     sentinelClass,
     visible,
+    pinned = $bindable(false),
     children,
   }: {
     /** The head's own class (`results-head`, `ingredient-head`), for the tab's styles. */
@@ -20,12 +21,13 @@
     sentinelClass: string;
     /** The tab is showing (the head starts or stops publishing --head-h). */
     visible: boolean;
+    /** Whether it is pinned now (read-only for the tab). */
+    pinned?: boolean;
     children: Snippet;
   } = $props();
 
   let head: HTMLElement | undefined = $state();
   let sentinel: HTMLElement | undefined = $state();
-  let pinned = $state(false);
   let control: ReturnType<typeof pinnedHead> | undefined;
   $effect(() => {
     if (!head || !sentinel) return;
@@ -46,7 +48,8 @@
 </div>
 
 <style>
-  @media screen and (min-width: 701px) {
+  /* PIN_HEADS (sticky.ts) */
+  @media screen and (min-width: 960px) {
     .tab-head {
       position: sticky;
       top: var(--tabs-h, 51px);

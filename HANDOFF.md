@@ -4,7 +4,7 @@ _Last updated: 2026-12-01 (early morning)_
 
 ## For Ben to check (start here)
 
-**2026-12-01 (branch `phone-toolbars`, off `pre-review`, not merged):** phone toolbar round from the review of items 1–4 below (items 1 and 3 approved; Tailwind removed per item 4). Look in `pnpm dev` at 390 px: Explore's Filters button + panel under the toolbar (the floating button is gone), both toolbars on two rows (Download icon-only), shorter placeholders, the guide's half-width actions. PLAN.md 4k. Then merge into `pre-review`.
+**2026-12-01 (merged into `pre-review`):** phone toolbar round (PLAN.md 4k): Explore's Filters button + panel under the toolbar on phones, two-row phone toolbars (Download icon-only), shorter placeholders, half-width reading-tab actions; Tailwind removed; #5 kept (+ a guard test); #6 done (heads pin from 960 px; the guide's filter row folds away while pinned). Items 1–6 below are settled; next is 7 (push, PR #4).
 
 The R1–R7 refactor is done and merged into `pre-review` (not pushed: PR #4 still shows the older head). Everything passes locally on `decf83c`: `pnpm verify` (485 unit), `pnpm test:e2e` (174), pytest (137).
 

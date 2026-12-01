@@ -3,8 +3,10 @@
  * --line, --muted …). Use these in scoped styles instead of repeating the hex value.
  *
  * Breakpoints (media queries can't read custom properties, so they are written out):
- *   phone   (max-width: 700px) / desktop (min-width: 701px): the sticky stack, Explore's
- *           filter drawer, the List cards; script uses PHONE / DESKTOP from sticky.ts.
+ *   phone   (max-width: 700px) / desktop (min-width: 701px): Explore's filter sidebar
+ *           (a panel under the toolbar on phones), the List cards; script uses PHONE /
+ *           DESKTOP from sticky.ts.
+ *   pinned heads (min-width: 960px): the tab heads pin under the tab bar (PIN_HEADS).
  *   reading (max-width: 959px) / (min-width: 960px): DocLayout's "On this page" column.
  *   small   (max-width: 420px): the narrowest phones.
  */

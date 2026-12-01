@@ -1,9 +1,10 @@
 // The sticky stack (4a follow-up 4): the tab bar pins at the top at every width; on
-// desktop the products search + toolbar row pins under it. Their pinned heights are
+// wide screens (`PIN_HEADS`) the products search + toolbar row pins under it. Their pinned heights are
 // published as CSS custom properties on <html> so other parts can sit below them:
 //   --tabs-h  height of the stuck tab bar (CSS fallbacks until it first sticks)
 //   --head-h  height of the pinned head of the visible tab (Explore's search + toolbar
-//             row, or the Ingredient guide's controls; 0 on phones and other tabs)
+//             row, or the Ingredient guide's controls; 0 below `PIN_HEADS` and on
+//             other tabs)
 // Group by section headings (GroupHeading) stick below both, and in the List views below
 // the column headers too (`--list-head-h`, set on the table); they never change the
 // pinned parts' heights.
@@ -96,8 +97,15 @@ export function onScrollFrame(update: () => void) {
   };
 }
 
-/** Desktop layout (where the tab heads pin too). */
+/** Desktop layout (Explore's filter sidebar, sticky beside the results). */
 export const DESKTOP = '(min-width: 701px)';
+
+/**
+ * Where the tab heads pin under the tab bar: wide enough that their toolbar is one or
+ * two rows. Narrower, the wrapped head would take a third of the window or more, so
+ * only the tab bar pins (as on phones). Matches PinnedHead's CSS.
+ */
+export const PIN_HEADS = '(min-width: 960px)';
 
 /** Phone layout: the complement of `DESKTOP` (Explore's filter sidebar becomes a panel under its toolbar). */
 export const PHONE = '(max-width: 700px)';
@@ -129,7 +137,7 @@ export function headPinned(
 
 /**
  * A tab's pinned head (Explore's search + toolbar row, the Ingredient guide's controls):
- * pins under the stuck tab bar on desktop, judged from the zero-height `sentinel` just
+ * pins under the stuck tab bar on wide screens (`PIN_HEADS`), judged from the zero-height `sentinel` just
  * above it, and reports the state through `onPin` (the component sets the `pinned`
  * class). While pinned, `flowKeeper` holds its share of the page height and its height is
  * published as `--head-h`. Call `update()` when the tab is shown or hidden.
@@ -139,7 +147,7 @@ export function pinnedHead(
   sentinel: HTMLElement,
   onPin: (pinned: boolean) => void,
 ) {
-  const desktop = matchMedia(DESKTOP);
+  const desktop = matchMedia(PIN_HEADS);
   const stopKeeper = flowKeeper(head, 'pinned');
   const height = publishPinnedHeight(head, '--head-h', 'pinned', () => desktop.matches);
   const stopScroll = onScrollFrame(() =>

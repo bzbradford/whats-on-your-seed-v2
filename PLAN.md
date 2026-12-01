@@ -258,6 +258,8 @@ Findings: 174 of the 187 distributor (DP) records are Bt-corn seed that EPA type
 - [x] Shorter search placeholders that fit a phone: "Product, ingredient or EPA no.", "Ingredient, group or chemistry…".
 - [x] Treatment guide / Sources on phones: the tab actions are half width, side by side ("Download fact sheet" drops "comparison" on phones).
 - [x] Tailwind removed (plain scoped CSS).
+- [x] Tall pinned heads (HANDOFF #6): the tab heads pin only from 960 px (`PIN_HEADS` in `sticky.ts`; 701–959 px pins just the tab bar, where the wrapped head took 30–45 % of the window); the guide's filter row folds away while its head is pinned (`aria-expanded` false), and Filters then scrolls back to the full head with the row open; focus in the row moves to the button.
+- [x] `catalog_metadata` publication reason (HANDOFF #5) kept; a pipeline test checks that rebuilding the meta for another run of the same workbook isn't a metadata change (guards `RUN_META`).
 
 ### 4. Embed and polish
 
