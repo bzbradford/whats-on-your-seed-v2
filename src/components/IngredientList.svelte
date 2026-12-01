@@ -7,10 +7,10 @@
     INGREDIENT_SORTS,
     moaCode,
     type IngredientFilter,
-    type IngredientGroup,
     type IngredientRow,
     type IngredientSortColumn,
   } from '../lib/ingredients';
+  import type { IngredientGroup } from '../lib/ingredient-groups';
   import FilterTag from './FilterTag.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import { ariaSort, columnSort } from '../lib/sorts';

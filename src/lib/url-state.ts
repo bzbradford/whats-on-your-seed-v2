@@ -84,13 +84,13 @@ import {
   emptyIngredientFilters,
   EPA_TYPE_TO_INGREDIENT_TYPE,
   INGREDIENT_FILTERS,
-  INGREDIENT_GROUPS,
   INGREDIENT_SORTS,
   ingredientFilterOptions,
   type IngredientFilter,
   type IngredientFilters,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
+import { INGREDIENT_GROUPS } from './ingredient-groups';
 import { findIngredient, ingredientIdentities } from './ingredient-identity';
 import { PRODUCT_GROUPS } from './product-groups';
 import type { ProductView } from './preferences';

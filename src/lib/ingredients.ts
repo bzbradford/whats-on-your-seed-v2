@@ -1,6 +1,7 @@
 // Ingredient guide: every ingredient named in the catalog with its reviewed
-// classification and the products listing it; search, filters (with counts), sorting,
-// the applied-filter chips and the CSV export of the guide tab (PLAN 4e). Framework-free.
+// classification and the products listing it; search, filters (with counts), sorting and
+// the applied-filter chips of the guide tab (PLAN 4e). Group by is in
+// `ingredient-groups.ts`, the CSV export in `ingredient-csv.ts`. Framework-free.
 //
 // Three kinds of facts, kept apart in the wording:
 //   - from the reviewed classification (`ingredient_reference`): purposes, FRAC / IRAC
@@ -12,7 +13,6 @@
 // Ingredients show by their short name (`shortIngredientName`); the full EPA name stays
 // the key and is searched.
 
-import { DATA_USE_NOTICE, toCsv } from './csv';
 import {
   matchesFacets,
   searchChipLabel,
@@ -22,7 +22,7 @@ import {
   type ValueChip,
 } from './facets';
 import { matchesQuery } from './filters';
-import { aToZ, compareBase, compareText, count, localDate, norm, shortSite } from './format';
+import { aToZ, compareBase, compareText, norm, shortSite } from './format';
 import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import {
@@ -33,8 +33,7 @@ import {
   moaLabel,
   ref,
 } from './product-facts';
-import { groupRows, moaGroupKey, NO_MOA_KEY, type GroupKey, type Section } from './grouping';
-import type { ReferenceMap } from './product-facts';
+import type { IngredientGroupBy } from './ingredient-groups';
 import { byTextKey, type SortTable } from './sorts';
 import type { Catalog, IngredientReference, IngredientTypeName, Product } from './types';
 
@@ -446,91 +445,6 @@ export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
   return rows.sort(compare[sort] ?? byName);
 }
 
-// ---- grouping ----------------------------------------------------------------
-
-/** How the guide can be divided into headed sections. */
-export const INGREDIENT_GROUPS = {
-  none: 'None',
-  purpose: 'Purpose',
-  type: 'Type',
-  moa: 'MOA group',
-  chemistry: 'Chemical group',
-} as const;
-export type IngredientGroupBy = keyof typeof INGREDIENT_GROUPS;
-
-export type IngredientGroup<T extends IngredientEntry = IngredientRow> = Section<T>;
-
-/** The sections an entry is listed under (`groupRows`). */
-function ingredientGroupKeys(
-  row: IngredientEntry,
-  by: Exclude<IngredientGroupBy, 'none'>,
-  reference: ReferenceMap,
-): GroupKey[] {
-  switch (by) {
-    case 'purpose':
-      return row.purposes.map((p) => ({ key: p, label: p, rank: p === 'Unclassified' ? 1 : 0 }));
-    case 'type':
-      return [{ key: row.type, label: row.type, rank: INGREDIENT_TYPES.indexOf(row.type) }];
-    case 'moa': {
-      const code = moaCode(row);
-      if (code)
-        return [
-          moaGroupKey(reference, code.field, code.value, moaGroupName(row.info.classification)),
-        ];
-      return row.reviewed
-        ? [NO_MOA_KEY]
-        : [{ key: 'awaiting', label: 'Not classified (awaiting review)', rank: 3 }];
-    }
-    case 'chemistry': {
-      if (!row.reviewed) return [{ key: 'awaiting', label: 'Awaiting review', rank: 1 }];
-      const group = chemicalGroup(row.info.classification);
-      return [{ key: group, label: group, rank: 0 }];
-    }
-  }
-}
-
-/**
- * Divide the (filtered, sorted) rows into sections (`groupRows`: the sort applies within
- * sections; an ingredient with several purposes is listed under each). Section order:
- * purposes A–Z, "Unclassified" last; types in `INGREDIENT_TYPES` order; FRAC then IRAC
- * groups in code order, then those without a group, then those awaiting review;
- * chemical groups A–Z, "Awaiting review" last. `traits` (the List view) sub-groups
- * plant-incorporated protectants by trait protein. `none` gives one section without a
- * label.
- */
-export function groupIngredients<T extends IngredientEntry>(
-  rows: readonly T[],
-  by: IngredientGroupBy,
-  { reference = {}, traits = false }: { reference?: ReferenceMap; traits?: boolean } = {},
-): IngredientGroup<T>[] {
-  if (by === 'none')
-    return [{ id: 'all', key: 'all', label: '', count: rows.length, items: [...rows] }];
-  const sections = groupRows(
-    rows,
-    (row) => ingredientGroupKeys(row, by, reference),
-    by,
-    by === 'moa' ? compareMoaCodes : undefined,
-  );
-  if (by === 'type' && traits)
-    for (const section of sections)
-      if (section.key === 'Plant-incorporated protectant')
-        section.subsections = traitGroups(section.items, section.id);
-  return sections;
-}
-
-/** Trait sub-sections: one per protein combination ("Cry1F", "Cry34Ab1/Cry35Ab1"), A–Z. */
-function traitGroups<T extends IngredientEntry>(rows: readonly T[], parent: string) {
-  return groupRows(
-    rows,
-    (row) => {
-      const key = row.traits.join('/') || 'Other';
-      return [{ key, label: key, rank: key === 'Other' ? 1 : 0 }];
-    },
-    parent,
-    (a, b) => a.localeCompare(b, 'en', { numeric: true }),
-  );
-}
-
 // ---- options, counts, chips -------------------------------------------------
 
 export type IngredientOptions = Record<IngredientFilter, readonly string[]>;
@@ -643,68 +557,4 @@ export function clearIngredientChip(
 ): IngredientFilters {
   if (key.field === 'query') return { ...f, query: '' };
   return withoutValue(f, key.field, key.value);
-}
-
-// ---- export -----------------------------------------------------------------
-
-export const INGREDIENT_CSV_HEADERS = [
-  'Ingredient',
-  'Short name',
-  'Name in EPA product records',
-  'Purpose',
-  'Ingredient type',
-  'Ingredient type basis',
-  'Mode-of-action group',
-  'FRAC fungicide group',
-  'IRAC insecticide group',
-  'Chemical group / mode of action',
-  'Classification status',
-  'Classification reference version',
-  'Classification reviewed',
-  'Classification source URL',
-  'Catalog products listing it',
-  'Products for the chosen crops',
-  'Crops (EPA sites of those products)',
-  'Technology (EPA types of those products)',
-  'Explanation',
-  'Data-use notice',
-];
-
-/** The guide as shown (filtered and sorted), one row per ingredient; injection-safe cells. */
-export function ingredientCsv(rows: readonly IngredientRow[]): string {
-  const out: unknown[][] = [INGREDIENT_CSV_HEADERS];
-  for (const e of rows) {
-    const i = e.info;
-    out.push([
-      i.name,
-      e.short,
-      e.key,
-      e.purposes.join('; '),
-      e.type,
-      e.typeBasis,
-      i.group,
-      i.frac_code || (e.reviewed ? 'None' : 'Not reviewed'),
-      i.irac_code || (e.reviewed ? 'None' : 'Not reviewed'),
-      e.reviewed ? i.classification : 'Awaiting review',
-      REVIEW_LABELS[e.reviewed ? 'reviewed' : 'awaiting'],
-      i.source_version,
-      i.reviewed_on,
-      i.source_url,
-      e.count,
-      e.shown,
-      e.sites.map(shortSite).join('; '),
-      e.technologies.join('; '),
-      i.explanation,
-      DATA_USE_NOTICE,
-    ]);
-  }
-  return toCsv(out);
-}
-
-export function ingredientExportFileName(today = localDate()): string {
-  return 'CPN-ingredient-guide-' + today + '.csv';
-}
-
-export function ingredientExportToast(n: number): string {
-  return `${count(n, 'ingredient')} exported with classification and source fields.`;
 }

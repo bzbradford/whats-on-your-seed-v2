@@ -5,19 +5,20 @@
   import { downloadCsv } from '../lib/csv';
   import { count as countOf, shortSite } from '../lib/format';
   import {
-    INGREDIENT_GROUPS,
     INGREDIENT_SORTS,
     appliedIngredientFilters,
     clearIngredientChip,
-    groupIngredients,
-    ingredientCsv,
-    ingredientExportFileName,
-    ingredientExportToast,
     ingredientFilterCount,
     ingredientOptionLabel,
     type IngredientChip,
     type IngredientFilter,
   } from '../lib/ingredients';
+  import {
+    ingredientCsv,
+    ingredientExportFileName,
+    ingredientExportToast,
+  } from '../lib/ingredient-csv';
+  import { INGREDIENT_GROUPS, groupIngredients } from '../lib/ingredient-groups';
   import type { MultiOption } from '../lib/multi-select';
   import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';

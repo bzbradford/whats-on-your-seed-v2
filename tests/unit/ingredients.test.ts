@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { csvCell } from '../../src/lib/csv';
 import { norm } from '../../src/lib/format';
 import {
-  INGREDIENT_CSV_HEADERS,
   INGREDIENT_FILTERS,
   appliedIngredientFilters,
   chemicalGroup,
@@ -10,9 +9,7 @@ import {
   emptyIngredientFilters,
   filterIngredients,
   findIngredientEntry,
-  groupIngredients,
   INGREDIENT_TYPES,
-  ingredientCsv,
   ingredientEntries,
   INGREDIENT_FACETS,
   INGREDIENT_SORTS,
@@ -29,6 +26,8 @@ import {
   shownProducts,
   type IngredientFilters,
 } from '../../src/lib/ingredients';
+import { INGREDIENT_CSV_HEADERS, ingredientCsv } from '../../src/lib/ingredient-csv';
+import { groupIngredients } from '../../src/lib/ingredient-groups';
 import { compareMoaCodes, ingredientPurposes } from '../../src/lib/product-facts';
 import { countFacets, keepValid, toggleValues } from '../../src/lib/facets';
 import { ariaSort, columnSort } from '../../src/lib/sorts';
