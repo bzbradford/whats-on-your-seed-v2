@@ -13,6 +13,34 @@ export interface MultiOption {
 }
 
 /**
+ * A filter control on a tab: the filter's field, the control's element id (its label's
+ * target and the tests' handle; the URL parameter is set in `url-state.ts`), its label
+ * and the "All …" text it shows when nothing is chosen.
+ */
+export interface FilterControl<F extends string> {
+  field: F;
+  id: string;
+  label: string;
+  all: string;
+}
+
+/**
+ * A filter's options: each value with its label and short name (`describe`), and its
+ * count when counts are given (none while the catalog loads).
+ */
+export function filterChoices(
+  values: readonly string[],
+  describe: (value: string) => { label: string; short?: string },
+  counts?: ReadonlyMap<string, number> | null,
+): MultiOption[] {
+  return values.map((value) => ({
+    value,
+    ...describe(value),
+    ...(counts && { count: counts.get(value) ?? 0 }),
+  }));
+}
+
+/**
  * The options whose label (or short label, or value) contains every typed word, in
  * their original order. Case is ignored; blank text keeps them all.
  */

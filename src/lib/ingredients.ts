@@ -25,6 +25,7 @@ import { matchesQuery } from './filters';
 import { aToZ, compareBase, compareText, norm, shortSite } from './format';
 import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
+import { filterChoices, type FilterControl, type MultiOption } from './multi-select';
 import {
   chemicalGroup,
   compareMoaCodes,
@@ -512,6 +513,40 @@ function chemistryClassifications(catalog: Catalog): Map<string, string> {
     classificationCache.set(catalog, texts);
   }
   return texts;
+}
+
+/** The guide's filter bar, in order. */
+export const INGREDIENT_FILTER_CONTROLS: readonly FilterControl<IngredientFilter>[] = [
+  { field: 'purpose', id: 'ig-purpose', label: 'Purpose', all: 'All purposes' },
+  { field: 'frac', id: 'ig-frac', label: 'FRAC group', all: 'All FRAC groups' },
+  { field: 'irac', id: 'ig-irac', label: 'IRAC group', all: 'All IRAC groups' },
+  { field: 'chemistry', id: 'ig-chem', label: 'Chemical group', all: 'All chemical groups' },
+  { field: 'type', id: 'ig-type', label: 'Type', all: 'All types' },
+  { field: 'sites', id: 'ig-crop', label: 'Crop', all: 'All crops' },
+  { field: 'review', id: 'ig-review', label: 'Classification', all: 'All ingredients' },
+];
+
+/**
+ * A guide filter's options as its control lists them (`ingredientOptionLabel`; crops,
+ * chemical groups and FRAC / IRAC groups summarised by their short name), with ingredient
+ * counts when given.
+ */
+export function ingredientChoices(
+  catalog: Catalog,
+  field: IngredientFilter,
+  values: readonly string[],
+  counts?: ReadonlyMap<string, number> | null,
+): MultiOption[] {
+  return filterChoices(
+    values,
+    (value) => ({
+      label: ingredientOptionLabel(catalog, field, value),
+      ...(field === 'sites' && { short: shortSite(value) }),
+      ...(field === 'chemistry' && { short: value }),
+      ...((field === 'frac' || field === 'irac') && { short: value }),
+    }),
+    counts,
+  );
 }
 
 /** How an applied value reads in the chip row ("FRAC 3", "Chemical group: SDHI fungicides"). */

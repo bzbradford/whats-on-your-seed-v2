@@ -18,16 +18,16 @@
     clearChip,
     defaultEnd,
     filterOptions,
-    optionLabel,
+    PRODUCT_FILTER_CONTROLS,
+    productChoices,
     type AppliedChip,
     type ListFilter,
   } from '../lib/filters';
-  import type { MultiOption } from '../lib/multi-select';
-  import { shortSite } from '../lib/format';
   import { revealGroup } from '../lib/group-nav';
   import { sectionPage } from '../lib/grouping';
   import { printCurrentView } from '../lib/print';
   import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
+  import { sortOptions } from '../lib/sorts';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
   import GroupHeading from './GroupHeading.svelte';
@@ -76,41 +76,14 @@
 
   /** A list filter's options, with their product counts (given the other filters) once the catalog is in. */
   const allOptions = $derived(filterOptions(app.options));
-  function choices(field: ListFilter): MultiOption[] {
-    return allOptions[field].map((value) => ({
-      value,
-      label: optionLabel(field, value, app.catalog.ingredient_reference),
-      ...(field === 'sites' && { short: shortSite(value) }),
-      ...((field === 'frac' || field === 'irac') && { short: value }),
-      ...(ready && { count: app.facets[field].get(value) ?? 0 }),
-    }));
-  }
-
-  /**
-   * The sidebar's list filters, most used first (no group headings): id (= URL parameter),
-   * label, "All …" text.
-   */
-  type FilterSpec = { field: ListFilter; id: string; label: string; all: string };
-  const FILTERS: FilterSpec[] = [
-    { field: 'sites', id: 'crop', label: 'Crop', all: 'All crops' },
-    {
-      field: 'ingredient',
-      id: 'ingredient-filter',
-      label: 'Active ingredient',
-      all: 'All active ingredients',
-    },
-    { field: 'purpose', id: 'purpose', label: 'Purpose', all: 'All purposes' },
-    { field: 'frac', id: 'frac', label: 'FRAC group (fungicides)', all: 'All FRAC groups' },
-    { field: 'irac', id: 'irac', label: 'IRAC group (insecticides)', all: 'All IRAC groups' },
-    { field: 'manufacturer', id: 'manufacturer', label: 'Company', all: 'All companies' },
-    { field: 'technology', id: 'technology', label: 'Technology', all: 'All technologies' },
-    { field: 'signal', id: 'signal', label: 'EPA signal word', all: 'All signal words' },
-    { field: 'rup', id: 'rup', label: 'Restricted use', all: 'All products' },
-  ];
-  const SORT_OPTIONS: SelectOption[] = Object.entries(SORTS).map(([value, sort]) => ({
-    value,
-    label: sort.label,
-  }));
+  const choices = (field: ListFilter) =>
+    productChoices(
+      field,
+      allOptions[field],
+      app.catalog.ingredient_reference,
+      ready ? app.facets[field] : null,
+    );
+  const SORT_OPTIONS: SelectOption[] = sortOptions(SORTS);
   const GROUP_OPTIONS: SelectOption[] = Object.entries(PRODUCT_GROUPS).map(([value, label]) => ({
     value,
     label,
@@ -272,7 +245,7 @@
       </div>
       <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
       <div class="filter-body">
-        {#each FILTERS as spec (spec.id)}
+        {#each PRODUCT_FILTER_CONTROLS as spec (spec.id)}
           <FilterMultiSelect
             id={spec.id}
             label={spec.label}

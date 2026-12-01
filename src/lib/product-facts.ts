@@ -260,6 +260,31 @@ export function ingredientsEyebrow(p: Product): string {
       : 'Active ingredients listed';
 }
 
+/**
+ * EPA's own pesticide type of a distributor record that shows its base registration's
+ * type instead ("Blank" when EPA left it empty); null when the type shown is EPA's.
+ */
+export function epaTypeText(
+  p: Pick<Product, 'pesticide_type' | 'pesticide_type_raw'>,
+): string | null {
+  if (p.pesticide_type_raw === undefined || p.pesticide_type_raw === p.pesticide_type) return null;
+  return p.pesticide_type_raw || 'Blank';
+}
+
+/** The base registration of a record: "264-968-123" (a distributor product) → "264-968". */
+export function baseRegistration(id: string): string {
+  return id.split('-').slice(0, 2).join('-');
+}
+
+/** How a label document's type reads in the dialog's document list. */
+export function documentTypeText(type: string): string {
+  return type === 'sds'
+    ? 'Safety data sheet'
+    : type === 'supplemental_label'
+      ? 'Supplemental label'
+      : 'Specimen label';
+}
+
 export function recordTypeText(recordType: string, short = false): string {
   return recordType === 'DP'
     ? 'Distributor product'

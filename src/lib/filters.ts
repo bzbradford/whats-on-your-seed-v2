@@ -31,6 +31,7 @@ import {
   ingredientKey,
 } from './ingredient-identity';
 import { shortIngredientName } from './ingredient-names';
+import { filterChoices, type FilterControl, type MultiOption } from './multi-select';
 import {
   compareMoaCodes,
   moaGroups,
@@ -357,6 +358,45 @@ export function optionLabel(
   if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
   if (field === 'ingredient') return shortIngredientName(value);
   return value;
+}
+
+/** Explore's sidebar filters, most used first (no group headings). */
+export const PRODUCT_FILTER_CONTROLS: readonly FilterControl<ListFilter>[] = [
+  { field: 'sites', id: 'crop', label: 'Crop', all: 'All crops' },
+  {
+    field: 'ingredient',
+    id: 'ingredient-filter',
+    label: 'Active ingredient',
+    all: 'All active ingredients',
+  },
+  { field: 'purpose', id: 'purpose', label: 'Purpose', all: 'All purposes' },
+  { field: 'frac', id: 'frac', label: 'FRAC group (fungicides)', all: 'All FRAC groups' },
+  { field: 'irac', id: 'irac', label: 'IRAC group (insecticides)', all: 'All IRAC groups' },
+  { field: 'manufacturer', id: 'manufacturer', label: 'Company', all: 'All companies' },
+  { field: 'technology', id: 'technology', label: 'Technology', all: 'All technologies' },
+  { field: 'signal', id: 'signal', label: 'EPA signal word', all: 'All signal words' },
+  { field: 'rup', id: 'rup', label: 'Restricted use', all: 'All products' },
+];
+
+/**
+ * A list filter's options as its control lists them (`optionLabel`; crops and FRAC / IRAC
+ * groups summarised by their short name or code), with product counts when given.
+ */
+export function productChoices(
+  field: ListFilter,
+  values: readonly string[],
+  reference: ReferenceMap,
+  counts?: ReadonlyMap<string, number> | null,
+): MultiOption[] {
+  return filterChoices(
+    values,
+    (value) => ({
+      label: optionLabel(field, value, reference),
+      ...(field === 'sites' && { short: shortSite(value) }),
+      ...((field === 'frac' || field === 'irac') && { short: value }),
+    }),
+    counts,
+  );
 }
 
 /** How an applied value reads in the chip row ("FRAC 4", "Signal: DANGER", "Corn"). */

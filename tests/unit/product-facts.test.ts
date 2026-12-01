@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  baseRegistration,
+  documentTypeText,
+  epaTypeText,
   compareMoaCodes,
   coverageText,
   epaSpelling,
@@ -244,5 +247,29 @@ describe("EPA's spelling of corrected names", () => {
   it('is absent without an EPA value (older catalogs, blank registrant)', () => {
     expect(epaSpelling('Maxim 4FS', undefined)).toBeNull();
     expect(epaSpelling('Not supplied', '')).toBeNull();
+  });
+});
+
+describe('product dialog facts', () => {
+  it("EPA's own type of a distributor record that shows its base registration's", () => {
+    expect(epaTypeText({ pesticide_type: 'Microbial' })).toBeNull();
+    expect(
+      epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: 'Microbial' }),
+    ).toBeNull();
+    expect(epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: 'Biochemical' })).toBe(
+      'Biochemical',
+    );
+    expect(epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: '' })).toBe('Blank');
+  });
+
+  it('the base registration of a record', () => {
+    expect(baseRegistration('264-968-59639')).toBe('264-968');
+    expect(baseRegistration('264-968')).toBe('264-968');
+  });
+
+  it('label document types', () => {
+    expect(documentTypeText('sds')).toBe('Safety data sheet');
+    expect(documentTypeText('supplemental_label')).toBe('Supplemental label');
+    expect(documentTypeText('label')).toBe('Specimen label');
   });
 });
