@@ -1184,7 +1184,7 @@ test.describe('guides and sources', () => {
     // 4a.5: no notice when all is well; details in the hero and the footer (the result
     // count line carries only the count and any grouping note).
     await expect(page.locator('#notice')).toHaveText('');
-    await expect(page.locator('#notice')).toHaveClass(/quiet-notice/);
+    await expect(page.locator('#notice')).toHaveClass(/\bsr-only\b/);
     await expect(page.locator('#products .result-status')).not.toContainText('EPA data as of');
     await expect(page.locator('#catalog-details')).toContainText('EPA workbook loaded');
     await expect(page.locator('#catalog-details')).toContainText('Catalog last changed');

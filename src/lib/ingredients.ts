@@ -280,8 +280,6 @@ export function resetIngredientFilters(
   return { ...emptyIngredientFilters(), sort: f.sort, group: f.group };
 }
 
-export { chemicalGroup };
-
 /** An entry's FRAC or IRAC code, as a filter field and value, or null. */
 export function moaCode(
   e: Pick<IngredientEntry, 'info'>,

@@ -414,14 +414,6 @@
     :global(.ingredient-head.pinned) {
       padding: 6px 0 8px;
     }
-    :global(.ingredient-head.pinned) .ingredient-filters :global(.multi-label) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
     :global(.ingredient-head.pinned) .ingredient-toolbar,
     :global(.ingredient-head.pinned) .ingredient-heading,
     :global(.ingredient-head.pinned) .ingredient-controls {

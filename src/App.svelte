@@ -163,7 +163,8 @@
       </button>
     {/each}
   </div>
-  <div class="notice" class:quiet-notice={quietNotice} id="notice" role="status" aria-atomic="true">
+  <!-- Nothing to say: keep the live region in the page but take no space (.sr-only). -->
+  <div class="notice" class:sr-only={quietNotice} id="notice" role="status" aria-atomic="true">
     {#if app.loadState === 'loading'}
       Loading the database…
     {:else if app.loadState === 'unavailable'}
@@ -249,17 +250,6 @@
       grid-column: auto;
       justify-content: center;
     }
-  }
-  /* Empty notice: keep the live region in the page but take no space. */
-  .notice.quiet-notice {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    border: 0;
   }
   /* ?embed: the hero shrinks to a slim banner (title and data line only). */
   :global(html[data-view='embed']) .hero .shell {

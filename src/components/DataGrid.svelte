@@ -161,7 +161,7 @@
     aria-label="Catalog update history; scroll to view all columns"
     tabindex="0"
   >
-    <table class="data-table history">
+    <table class="doc-table history">
       <caption class="sr-only">Published catalog updates, newest first</caption>
       <thead>
         <tr>
@@ -225,7 +225,7 @@
   <h3 id="sources-sites-title">Products by requested site</h3>
   <p>A registration can appear under several sites. Counts overlap and should not be added.</p>
   {#if ready}<p class="small muted">Select a site to see its products in Explore.</p>{/if}
-  <table class="data-table sites">
+  <table class="doc-table sites">
     <caption class="sr-only">Included registrations by EPA site</caption>
     <thead>
       <tr><th scope="col">EPA site</th><th scope="col" class="num">Included registrations</th></tr>
@@ -422,18 +422,9 @@
 </section>
 
 <style>
-  .doc-section {
-    min-width: 0;
-  }
+  /* Sections, sub-headings and tables: styles/doc.css. */
   .doc-section > p {
     max-width: 80ch;
-  }
-  .doc-section h4 {
-    margin: 18px 0 6px;
-    font:
-      700 1.125rem/1.3 var(--font-heading),
-      sans-serif;
-    color: var(--green-dark);
   }
   .doc-section .steps li {
     color: var(--ink);
@@ -496,24 +487,11 @@
     margin: 0 0 14px;
   }
 
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-  }
-  .data-table th,
-  .data-table td {
+  .doc-table th,
+  .doc-table td {
     padding: 8px 12px;
   }
-  .data-table thead th {
-    font-size: 0.75rem;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  .data-table tbody th {
-    font-weight: 600;
-  }
-  .data-table .num {
+  .doc-table .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }

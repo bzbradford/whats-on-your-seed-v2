@@ -2,13 +2,8 @@
   import { getApp } from '../lib/context';
   import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
-  import {
-    chemicalGroup,
-    moaCode,
-    type IngredientFilter,
-    type IngredientRow,
-  } from '../lib/ingredients';
-  import { moaLabel, purposeIcon } from '../lib/product-facts';
+  import { moaCode, type IngredientFilter, type IngredientRow } from '../lib/ingredients';
+  import { chemicalGroup, moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
 

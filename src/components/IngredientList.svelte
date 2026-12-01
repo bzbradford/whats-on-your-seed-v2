@@ -3,7 +3,6 @@
   import { allChosen } from '../lib/facets';
   import { count, s } from '../lib/format';
   import {
-    chemicalGroup,
     INGREDIENT_SORTS,
     moaCode,
     type IngredientFilter,
@@ -11,6 +10,7 @@
     type IngredientSortColumn,
   } from '../lib/ingredients';
   import type { IngredientGroup } from '../lib/ingredient-groups';
+  import { chemicalGroup } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import SortHeader from './SortHeader.svelte';

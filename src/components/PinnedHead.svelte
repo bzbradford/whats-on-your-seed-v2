@@ -57,8 +57,9 @@
       --control-h: 40px;
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
+    /* Visually hidden, still read out (as .sr-only): the search and field labels. */
     .tab-head.pinned :global(.search label),
-    .tab-head.pinned :global(.select-label) {
+    .tab-head.pinned :global(.field-label) {
       position: absolute;
       width: 1px;
       height: 1px;

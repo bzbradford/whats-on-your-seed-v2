@@ -195,21 +195,12 @@
 </section>
 
 <style>
-  .doc-section {
-    min-width: 0;
-  }
-  .doc-section h4 {
-    margin: 18px 0 6px;
-    font:
-      700 1.125rem/1.3 var(--font-heading),
-      sans-serif;
-    color: var(--green-dark);
+  /* Sections, sub-headings and tables: styles/doc.css. */
+  .doc-section > p {
+    max-width: 80ch;
   }
   .doc-section > h3 + h4 {
     margin-top: 0;
-  }
-  .doc-section > p {
-    max-width: 80ch;
   }
   .lede {
     margin-top: 0;
@@ -296,26 +287,8 @@
   .moa-table h4 {
     margin-top: 6px;
   }
-  .doc-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-  }
-  .doc-table th,
-  .doc-table td {
-    padding: 8px 10px;
-  }
-  .doc-table thead th {
-    font-size: 0.75rem;
-    color: var(--muted);
-    font-weight: 700;
-  }
   .doc-table tbody th {
-    font-weight: 600;
     white-space: nowrap;
-  }
-  .doc-table.compact td {
-    color: var(--ink);
   }
   .doc-table td {
     color: var(--ink);
