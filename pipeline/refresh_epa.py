@@ -8,6 +8,7 @@ import copy
 import json
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import urllib.request
@@ -68,26 +69,76 @@ def download_workbook(destination):
         raise ValueError('EPA workbook response is too small')
 
 
-def reference_links(products, previous=None):
-    """Retain reviewed exact-number links, preserving original observation dates."""
-    path = ROOT / 'reference/source-references.json'
+SOURCE_REFERENCES = ROOT / 'reference/source-references.json'
+_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+_REGNO = re.compile(r'^\d+-\d+(?:-\d+)?$')
+_PROVIDER_URLS = {'greenbook': 'https://www.greenbook.net/', 'cdms': 'https://www.cdms.net/'}
+
+
+def load_source_references(path=None):
+    """Reviewed Greenbook/CDMS links by registration number, checked for shape.
+
+    {"<reg no>": {"greenbook": {name, source_url, retrieved_at, source_updated, warnings},
+                  "cdms": {source_url, retrieved_at, source_updated, documents, warnings}}}
+    """
+    path = pathlib.Path(path or SOURCE_REFERENCES)
     if not path.exists():
-        return {'Greenbook': 0, 'CDMS': 0}
+        return {}
     refs = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(refs, dict):
+        raise ValueError('source-references.json must be an object keyed by registration number')
+    for rid, entry in refs.items():
+        where = 'source-references.json ' + rid
+        if not _REGNO.match(rid) or not isinstance(entry, dict) or not entry:
+            raise ValueError(where + ': expected a registration number and a nonempty object')
+        if set(entry) - set(_PROVIDER_URLS):
+            raise ValueError(where + ': only greenbook and cdms entries are allowed')
+        for key, link in entry.items():
+            if not isinstance(link, dict):
+                raise ValueError(where + ' ' + key + ': expected an object')
+            if not str(link.get('source_url', '')).startswith(_PROVIDER_URLS[key]):
+                raise ValueError(
+                    where + ' ' + key + ': source_url must be on ' + _PROVIDER_URLS[key]
+                )
+            if not _DATE.match(str(link.get('retrieved_at', ''))):
+                raise ValueError(where + ' ' + key + ': retrieved_at must be YYYY-MM-DD')
+            updated = link.get('source_updated')
+            if updated is not None and not _DATE.match(str(updated)):
+                raise ValueError(where + ' ' + key + ': source_updated must be YYYY-MM-DD or null')
+            if not isinstance(link.get('warnings', []), list):
+                raise ValueError(where + ' ' + key + ': warnings must be a list')
+            if key == 'greenbook' and not str(link.get('name', '')).strip():
+                raise ValueError(where + ' greenbook: name is required')
+            if key == 'cdms':
+                docs = link.get('documents', [])
+                if not isinstance(docs, list) or not all(
+                    isinstance(d, dict) and str(d.get('url', '')).startswith(_PROVIDER_URLS['cdms'])
+                    for d in docs
+                ):
+                    raise ValueError(where + ' cdms: documents must be CDMS links')
+    return refs
+
+
+def reference_links(products, path=None):
+    """Attach the reviewed Greenbook/CDMS links from reference/source-references.json.
+
+    The file is the only source (its `retrieved_at` dates are the observation dates), so
+    corrections and removals there apply on the next run. Entries for registrations not
+    in the catalog are not published; they are returned as `stale` for the run summary.
+    """
+    refs = load_source_references(path)
     counts = {'Greenbook': 0, 'CDMS': 0}
-    for old in (previous or {}).get('products', []):
-        entry = refs.setdefault(old['id'], {})
-        for key in ('greenbook', 'cdms'):
-            if old.get(key):
-                entry[key] = copy.deepcopy(old[key])
+    ids = set()
     for p in products:
-        old = refs.get(p['id'], {})
+        ids.add(p['id'])
+        entry = refs.get(p['id'], {})
         for provider in ('Greenbook', 'CDMS'):
             key = provider.lower()
-            if old.get(key):
-                p[key] = copy.deepcopy(old[key])
+            if entry.get(key):
+                p[key] = copy.deepcopy(entry[key])
                 p[key]['state'] = 'Saved reference; not automatically refreshed'
                 counts[provider] += 1
+    counts['stale'] = sorted(set(refs) - ids)
     return counts
 
 
@@ -99,7 +150,13 @@ def publish_workbook(products, audit, args, downloaded=False):
         if pathlib.Path(args.output).exists()
         else None
     )
-    refs = reference_links(products, previous)
+    refs = reference_links(products)
+    if refs['stale']:
+        print(
+            'Saved Greenbook/CDMS references for registrations not in the catalog (not published): '
+            + ', '.join(refs['stale']),
+            file=sys.stderr,
+        )
     gb_status = {'state': 'Saved references only; no live feed', 'matched': refs['Greenbook']}
     cdms_status = {'state': 'Saved references only; no live feed', 'matched': refs['CDMS']}
     for provider in ('Greenbook', 'CDMS'):
