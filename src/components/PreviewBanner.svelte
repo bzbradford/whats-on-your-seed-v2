@@ -11,8 +11,6 @@
 </div>
 
 <style>
-  @reference '../app.css';
-
   .preview-banner {
     background: var(--yellow);
     color: var(--ink);

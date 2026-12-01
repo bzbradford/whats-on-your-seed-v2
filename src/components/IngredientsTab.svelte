@@ -21,10 +21,12 @@
   import { INGREDIENT_GROUPS, groupIngredients } from '../lib/ingredient-groups';
   import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';
+  import { scroller, tabsBottom } from '../lib/sticky';
   import { sortOptions } from '../lib/sorts';
   import AppliedChips from './AppliedChips.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import FiltersButton from './FiltersButton.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import IngredientCard from './IngredientCard.svelte';
@@ -98,6 +100,35 @@
 
   /** The filter row, folded away by default; open or closed for the rest of the visit. */
   let filtersShown = $state(false);
+  /**
+   * While the head is pinned the filter row folds away (it could take half a short
+   * window); the Filters button then scrolls back to the full head with the row open.
+   */
+  let headPinned = $state(false);
+  const rowShown = $derived(filtersShown && !headPinned);
+  let filtersEl: HTMLElement | undefined = $state();
+  let sentinel: HTMLElement | null = null;
+
+  function toggleFilters() {
+    if (!headPinned) {
+      filtersShown = !filtersShown;
+      return;
+    }
+    filtersShown = true;
+    // Just past the point where the head pins (its sentinel under the stuck tab bar).
+    sentinel ??= document.querySelector('.ingredient-sentinel');
+    if (sentinel)
+      scroller().scrollBy({
+        top: sentinel.getBoundingClientRect().top - tabsBottom() - 1,
+        behavior: 'instant',
+      });
+  }
+
+  // Focus in the row as it folds away (the head pinned): keep it on the Filters button.
+  $effect.pre(() => {
+    if (headPinned && filtersEl?.contains(document.activeElement))
+      focusById('ingredient-filters-toggle', { preventScroll: true });
+  });
   const chips = $derived(appliedIngredientFilters(app.ingredientFilters));
   const filterCount = $derived(ingredientFilterCount(app.ingredientFilters));
 
@@ -134,12 +165,17 @@
       type from the ingredient itself; crops from the EPA product records listing it.
     </p>
   </div>
-  <PinnedHead class="ingredient-head" sentinelClass="ingredient-sentinel" {visible}>
+  <PinnedHead
+    class="ingredient-head"
+    sentinelClass="ingredient-sentinel"
+    {visible}
+    bind:pinned={headPinned}
+  >
     <div class="ingredient-toolbar">
       <SearchBox
         id="ingredient-search"
         label="Search ingredient guide"
-        placeholder="Find an ingredient, group or chemistry…"
+        placeholder="Ingredient, group or chemistry…"
         sized
         bind:value={app.ingredientFilters.query}
       />
@@ -170,24 +206,17 @@
             value={app.ingredientView}
             onchange={(view) => app.setIngredientView(view)}
           />
-          <button
-            type="button"
+          <FiltersButton
             id="ingredient-filters-toggle"
-            class="tool-button filters-toggle"
-            class:open={filtersShown}
-            aria-expanded={filtersShown}
-            aria-controls="ingredient-filters"
-            onclick={() => (filtersShown = !filtersShown)}
-          >
-            <svg class="funnel" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M1.5 2.5h13l-5 6v5l-3-1.5v-3.5z" />
-            </svg>Filters{#if filterCount}<span class="filter-badge" aria-hidden="true">
-                {filterCount}
-              </span><span class="sr-only">({filterCount} in use)</span>{/if}
-          </button>
+            open={rowShown}
+            count={filterCount}
+            controls="ingredient-filters"
+            onclick={toggleFilters}
+          />
           <DownloadMenu
             class="control-download"
             triggerId="ingredient-download"
+            iconOnPhone
             canExport={ready && n > 0}
             items={[
               {
@@ -209,7 +238,8 @@
     <div
       id="ingredient-filters"
       class="ingredient-filters"
-      hidden={!filtersShown}
+      hidden={!rowShown}
+      bind:this={filtersEl}
       role="group"
       aria-label="Ingredient filters"
     >
@@ -348,40 +378,6 @@
     padding-block: 7px;
     font-size: 0.875rem;
   }
-  /* The Filters button: a tool button, like Download; pressed (green) while the row is open.
-     The badge counts the filters in use. */
-  .filters-toggle {
-    gap: 7px;
-  }
-  button.filters-toggle.open {
-    border-color: var(--green-dark);
-    background: var(--hover-tint-strong);
-    box-shadow: inset 0 0 0 1px var(--green-dark);
-  }
-  .funnel {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-  }
-  .filters-toggle.open .funnel {
-    fill: currentColor;
-  }
-  .filter-badge {
-    display: inline-grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 10px;
-    background: var(--green);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
   .ingredient-filters[hidden] {
     display: none;
   }
@@ -406,8 +402,8 @@
   }
 
   @media screen and (min-width: 701px) {
-    /* Pinned under the tab bar: the same rows, compact (field labels read out only). */
-    /* PinnedHead: sticky, compact while pinned (search and select labels read out only). */
+    /* PinnedHead: sticky, compact while pinned (search and select labels read out only;
+       the filter row folds away). */
     :global(.ingredient-head) {
       margin-bottom: 8px;
     }
@@ -418,9 +414,6 @@
     :global(.ingredient-head.pinned) .ingredient-heading,
     :global(.ingredient-head.pinned) .ingredient-controls {
       align-items: center;
-    }
-    :global(.ingredient-head.pinned) .ingredient-filters {
-      margin: 8px 0 0;
     }
     :global(.ingredient-head.pinned) .ingredient-filters + :global(.applied.has-chips) {
       margin: 8px 0 0;
@@ -435,7 +428,7 @@
       width: 100%;
     }
     /* Same order as desktop, laid out by name: Sort and Group by share a row, then the
-       view pill and Filters (filling the rest), then Download. */
+       view pill, Filters (filling the rest) and Download (icon only). */
     .ingredient-controls > :global(.control-sort),
     .ingredient-controls > :global(.control-group) {
       flex: 1 1 40%;
@@ -444,7 +437,7 @@
     .ingredient-controls > :global(.control-view) {
       flex: 0 0 auto;
     }
-    .ingredient-controls > .filters-toggle {
+    .ingredient-controls > :global(.filters-toggle) {
       flex: 1 1 auto;
       justify-content: center;
     }

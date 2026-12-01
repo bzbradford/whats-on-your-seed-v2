@@ -386,27 +386,32 @@ test.describe('filters stay at hand', () => {
     );
   });
 
-  test('phones: Show filters is pinned to the bottom, above the compare tray', async ({ page }) => {
+  test('phones: the Filters button in the toolbar opens the filters under the toolbar', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page);
-    await page.evaluate(() => window.scrollTo(0, 3000));
+    await openApp(page, './?crop=corn&purpose=fungicide&frac=4');
     const button = page.locator('#mobile-filter');
-    const box = await button.boundingBox();
-    expect(box!.y + box!.height).toBeGreaterThan(844 - 80);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
-    await page.locator('[data-select]').first().check();
-    await expect(page.locator('#comparebar')).toBeVisible();
-    await expect
-      .poll(async () => {
-        const b = (await button.boundingBox())!;
-        const bar = (await page.locator('#comparebar').boundingBox())!;
-        return b.y + b.height <= bar.y;
-      })
-      .toBe(true);
+    // The badge counts filters in use: crop, purpose and FRAC group.
+    await expect(button).toHaveText(/^Filters\s*3\s*\(3 in use\)$/);
+    await expect(page.locator('#filters')).toBeHidden();
     await button.click();
     await expect(page.locator('#filters')).toBeVisible();
     await expect(page.locator('#filter-title')).toBeFocused();
-    await expect(button).toHaveText('Hide filters');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    // Under the toolbar, above the applied chips and the count.
+    const [b, panel, chips, count] = await Promise.all(
+      ['#mobile-filter', '#filters', '#applied', '#count'].map(
+        async (sel) => (await page.locator(sel).boundingBox())!,
+      ),
+    );
+    expect(panel.y).toBeGreaterThanOrEqual(b.y + b.height);
+    expect(chips.y).toBeGreaterThanOrEqual(panel.y + panel.height);
+    expect(count.y).toBeGreaterThan(chips.y);
+    // On desktop the sidebar is back and the button is gone.
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect(button).toHaveCount(0);
+    await expect(page.locator('.workspace > #filters')).toBeVisible();
   });
 });
 
@@ -642,7 +647,6 @@ test.describe('sticky stack (4a follow-up 4)', () => {
     expect((await rect(page, '.tabs')).top).toBe(0);
     await expect(page.locator('.results-head')).not.toHaveClass(/pinned/);
     await expect(page.locator('#query')).not.toBeInViewport();
-    await expect(page.locator('#mobile-filter')).toBeInViewport();
   });
 
   test('focus returns below the pinned header', async ({ page }) => {
@@ -1232,7 +1236,7 @@ test.describe('mobile', () => {
     await expect(page.locator('#filters')).toBeHidden();
     await page.locator('#mobile-filter').click();
     await expect(page.locator('#filters')).toBeVisible();
-    await expect(page.locator('#mobile-filter')).toHaveText('Hide filters');
+    await expect(page.locator('#mobile-filter')).toHaveAttribute('aria-expanded', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
@@ -1448,15 +1452,22 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones (390 px): Sort and Group by share a row, then the view pill and Download', async ({
+test('phones (390 px): Sort and Group by share a row, then the view pill, Filters and Download', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Group by in use: its × must fit too.
   await openApp(page, './?group=signal');
   const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
-  const [sort, group, clear, pill, download] = await Promise.all(
-    ['#sort', '#group', '#group-clear', '.results-head .view-toggle', '#download-menu'].map(box),
+  const [sort, group, clear, pill, filters, download] = await Promise.all(
+    [
+      '#sort',
+      '#group',
+      '#group-clear',
+      '.results-head .view-toggle',
+      '#mobile-filter',
+      '#download-menu',
+    ].map(box),
   );
   const row = (a: { y: number; height: number }, b: { y: number }) =>
     Math.abs(a.y - b.y) < a.height / 2;
@@ -1466,11 +1477,14 @@ test('phones (390 px): Sort and Group by share a row, then the view pill and Dow
   expect(sort.width).toBeGreaterThan(130);
   expect(group.width + clear.width).toBeGreaterThan(130);
   expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
-  // The pill (left) and Download (right) share the next row.
+  // The pill (left), Filters and Download (right, icon only) share the next row.
   expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(row(pill, filters)).toBe(true);
   expect(row(pill, download)).toBe(true);
   expect(pill.x).toBeLessThanOrEqual(sort.x + 1);
-  expect(pill.x + pill.width).toBeLessThan(download.x);
+  expect(pill.x + pill.width).toBeLessThan(filters.x);
+  expect(filters.x + filters.width).toBeLessThan(download.x);
+  await expect(page.locator('#download-menu')).toHaveAccessibleName('Download');
   expect(download.x + download.width).toBeCloseTo(group.x + group.width, 0);
 });
 

@@ -31,7 +31,9 @@
   >
     {#snippet actions()}
       <a class="guide-action" href={pdfUrl} download="CPN_Seed_Treatment_Comparison.pdf">
-        <Icon name="download" />Download comparison fact sheet
+        <Icon name="download" /><span>
+          Download <span class="wide-only">comparison </span>fact sheet
+        </span>
       </a><PrintViewButton class="guide-action" />
     {/snippet}
   </TabIntro>
@@ -47,3 +49,12 @@
     {/if}
   </div>
 </section>
+
+<style>
+  /* Phones: the fact sheet and print buttons share a row. */
+  @media screen and (max-width: 700px) {
+    .wide-only {
+      display: none;
+    }
+  }
+</style>

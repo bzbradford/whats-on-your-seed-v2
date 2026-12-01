@@ -17,10 +17,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from test_workbook import fixture, record
 
 from appril_workbook import read_workbook
+from catalog import catalog_meta
 from reference import ROOT
 from refresh_epa import publish_workbook
 from scheduled_update import (
+    AUTOMATION,
     changes_between,
+    meta_text,
     publication_reasons,
     publication_report,
     run,
@@ -203,6 +206,30 @@ class ScheduledTests(unittest.TestCase):
         status = self.run_candidate()
         self.assertEqual(status['outcome'], 'metadata_updated')
         self.assertEqual(json.loads(self.out.read_text())['meta']['coverage_note'], 'Reworded')
+
+    def test_a_rerun_of_the_same_workbook_is_not_a_metadata_change(self):
+        # Guards RUN_META: a new per-run field in catalog_meta() (a timestamp, a run id)
+        # would otherwise republish every processed run as 'catalog_metadata'.
+        def meta(run_at, date_end):
+            audit = {
+                'workbook_created_at': '2026-09-21T11:58:19Z',
+                'sha256': 'a' * 64,
+                'downloaded_at': run_at,
+            }
+            return catalog_meta(
+                run_at=run_at,
+                date_end=date_end,
+                audit=audit,
+                downloaded=True,
+                automation=AUTOMATION,
+                greenbook={},
+                cdms={},
+            )
+
+        first = {**self.catalog, 'meta': meta('2026-10-05T11:30:00Z', '2026-10-05')}
+        again = {**self.catalog, 'meta': meta('2026-10-12T11:30:00Z', '2026-10-12')}
+        self.assertEqual(meta_text(first), meta_text(again))
+        self.assertNotIn('catalog_metadata', publication_reasons(first, again))
 
     def test_automation_only_publication_preserves_check_and_publication_dates(self):
         self.candidate = copy.deepcopy(self.catalog)

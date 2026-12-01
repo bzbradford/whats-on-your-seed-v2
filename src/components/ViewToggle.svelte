@@ -68,6 +68,12 @@
     font-size: 0.875rem;
     font-weight: 600;
   }
+  /* Phones: narrower, to share a row with Filters and Download. */
+  @media screen and (max-width: 700px) {
+    .pill :global(.view-toggle-item) {
+      padding-inline: 12px;
+    }
+  }
   .pill :global(.view-toggle-item:hover:not([data-state='on'])) {
     background: var(--hover-tint);
   }

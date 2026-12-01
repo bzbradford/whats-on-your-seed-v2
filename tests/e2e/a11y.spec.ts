@@ -260,7 +260,6 @@ test.describe('keyboard', () => {
         '.tabs.stuck',
         '.results-head.pinned',
         '.ingredient-head.pinned',
-        '#mobile-filter',
         '.group-head:not(.row)',
         '.group-row:not(.subgroup-row) > td',
       ]
@@ -334,14 +333,9 @@ test.describe('keyboard', () => {
       .toBe(true);
     // The body scrolled, not <html> (which embed.css clips: scrolling it shifts the frame).
     expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
-    // Focus scrolling stops above the tray and "Show filters" (the body's padding).
-    const padding = await page.evaluate(() => getComputedStyle(document.body).scrollPaddingBottom);
-    expect(parseFloat(padding)).toBeGreaterThan(80);
   });
 
-  test('phone, compare tray closed: focus is never hidden under "Show filters"', async ({
-    page,
-  }) => {
+  test('phone, compare tray closed: focus is never hidden', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page);
     await expect(page.locator('#comparebar')).toBeHidden();
@@ -385,7 +379,7 @@ test.describe('keyboard', () => {
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, './?group=signal');
-      // As above: the compare tray is open (phones: "Show filters" sits above it).
+      // As above: the compare tray is open.
       await page.locator('[data-select]').first().check();
       const hidden: string[] = [];
       for (const view of ['Cards', 'List']) {

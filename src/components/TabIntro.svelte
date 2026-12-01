@@ -47,10 +47,18 @@
     .tab-actions {
       width: 100%;
     }
+    /* Side by side, half the row each. */
+    .tab-actions {
+      flex-wrap: nowrap;
+    }
     .tab-actions > :global(.guide-action) {
-      flex: 1 1 auto;
+      flex: 0 1 calc(50% - 4px);
+      min-width: 0;
+      padding-inline: 10px;
       justify-content: center;
       min-height: 44px;
+      text-align: center;
+      text-wrap: balance;
     }
   }
   @media print {

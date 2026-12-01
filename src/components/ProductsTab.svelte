@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import {
@@ -20,6 +21,7 @@
     filterOptions,
     PRODUCT_FILTER_CONTROLS,
     productChoices,
+    productFilterCount,
     type ListFilter,
   } from '../lib/filters';
   import { revealGroup } from '../lib/group-nav';
@@ -30,6 +32,7 @@
   import { PHONE } from '../lib/sticky';
   import AppliedChips from './AppliedChips.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import FiltersButton from './FiltersButton.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -100,6 +103,16 @@
 
   // ---- handlers --------------------------------------------------------------
 
+  /**
+   * Phones: the filters fold away behind a Filters button in the toolbar (as on the
+   * Ingredient guide) and open below the toolbar, so the panel is rendered there; on wider
+   * screens it is the sidebar.
+   */
+  const phone = new MediaQuery(PHONE, false);
+  const filterCount = $derived(
+    ready ? productFilterCount(app.filters, defaultEnd(app.catalog)) : 0,
+  );
+
   function setFiltersOpen(open: boolean) {
     app.filtersOpen = open;
     // The class toggles synchronously in legacy; focus after Svelte updates the DOM.
@@ -114,11 +127,15 @@
     }
   }
 
+  // Crossing the phone width moves the panel (and drops the Filters button): keep focus
+  // that was in it on the panel's title, or on the Filters button if the panel is folded.
   $effect(() => {
     const query = matchMedia(PHONE);
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches && !app.filtersOpen && filtersEl?.contains(document.activeElement))
-        focusById('mobile-filter');
+      if (!filtersEl?.contains(document.activeElement)) return;
+      void tick().then(() =>
+        focusById(event.matches && !app.filtersOpen ? 'mobile-filter' : 'filter-title'),
+      );
     };
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
@@ -159,6 +176,73 @@
   }
 </script>
 
+<!-- The filters: the sidebar on wider screens; on phones, a panel under the toolbar. -->
+{#snippet filterPanel()}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <aside
+    class="filter {app.filtersOpen ? 'open' : ''}"
+    id="filters"
+    aria-label="Product filters"
+    bind:this={filtersEl}
+    onkeydown={onFiltersKeydown}
+  >
+    <div class="filter-title">
+      <h2 id="filter-title" tabindex="-1">Refine your search</h2>
+      <button
+        class="quiet small"
+        id="reset"
+        aria-label="Reset all product filters and search"
+        onclick={() => app.reset()}
+      >
+        Reset
+      </button>
+    </div>
+    <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
+    <div class="filter-body">
+      {#each PRODUCT_FILTER_CONTROLS as spec (spec.id)}
+        <FilterMultiSelect
+          id={spec.id}
+          label={spec.label}
+          allLabel={spec.all}
+          options={choices(spec.field)}
+          bind:value={() => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)}
+        />
+      {/each}
+      <!-- On: `in-use`, the light green of a filter with choices (field-controls.css). -->
+      <label class="check distributors" class:in-use={app.filters.hideDistributors}>
+        <input
+          type="checkbox"
+          id="hide-distributors"
+          aria-describedby="distributors-help"
+          bind:checked={app.filters.hideDistributors}
+        /><span>
+          Hide distributor products{#if ready}<span class="distributor-count">
+              ({distributors.toLocaleString()})
+            </span>{/if}
+        </span>
+      </label>
+      <p class="small muted" id="distributors-help">
+        Another company’s registered product sold under a distributor’s name (EPA supplemental
+        distributor registrations).
+      </p>
+      <div class="side-note">
+        <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
+        are excluded. Crop groups are not expanded into unverified uses.
+      </div>
+    </div>
+    <button
+      id="apply-filters"
+      class="solid mobile-filters"
+      onclick={() => {
+        app.filtersOpen = false;
+        focusById('count');
+      }}
+    >
+      Show results
+    </button>
+  </aside>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <section
   id="products"
@@ -174,81 +258,8 @@
       side-by-side view.
     </p>
   </div>
-  <button
-    id="mobile-filter"
-    class="mobile-filters"
-    aria-expanded={app.filtersOpen}
-    aria-controls="filters"
-    onclick={() => setFiltersOpen(!app.filtersOpen)}
-  >
-    {app.filtersOpen ? 'Hide filters' : 'Show filters'}
-  </button>
   <div class="workspace">
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <aside
-      class="filter {app.filtersOpen ? 'open' : ''}"
-      id="filters"
-      aria-label="Product filters"
-      bind:this={filtersEl}
-      onkeydown={onFiltersKeydown}
-    >
-      <div class="filter-title">
-        <h2 id="filter-title" tabindex="-1">Refine your search</h2>
-        <button
-          class="quiet small"
-          id="reset"
-          aria-label="Reset all product filters and search"
-          onclick={() => app.reset()}
-        >
-          Reset
-        </button>
-      </div>
-      <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
-      <div class="filter-body">
-        {#each PRODUCT_FILTER_CONTROLS as spec (spec.id)}
-          <FilterMultiSelect
-            id={spec.id}
-            label={spec.label}
-            allLabel={spec.all}
-            options={choices(spec.field)}
-            bind:value={
-              () => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)
-            }
-          />
-        {/each}
-        <!-- On: `in-use`, the light green of a filter with choices (field-controls.css). -->
-        <label class="check distributors" class:in-use={app.filters.hideDistributors}>
-          <input
-            type="checkbox"
-            id="hide-distributors"
-            aria-describedby="distributors-help"
-            bind:checked={app.filters.hideDistributors}
-          /><span>
-            Hide distributor products{#if ready}<span class="distributor-count">
-                ({distributors.toLocaleString()})
-              </span>{/if}
-          </span>
-        </label>
-        <p class="small muted" id="distributors-help">
-          Another company’s registered product sold under a distributor’s name (EPA supplemental
-          distributor registrations).
-        </p>
-        <div class="side-note">
-          <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
-          are excluded. Crop groups are not expanded into unverified uses.
-        </div>
-      </div>
-      <button
-        id="apply-filters"
-        class="solid mobile-filters"
-        onclick={() => {
-          app.filtersOpen = false;
-          focusById('count');
-        }}
-      >
-        Show results
-      </button>
-    </aside>
+    {#if !phone.current}{@render filterPanel()}{/if}
     <div class="results-column">
       <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
            compact row while pinned. Phones pin only the tab bar. -->
@@ -264,7 +275,7 @@
             <SearchBox
               id="query"
               label="Search products and ingredients"
-              placeholder="Search a product, active ingredient, or EPA number…"
+              placeholder="Product, ingredient or EPA no."
               sized
               bind:value={app.filters.query}
             />
@@ -289,9 +300,20 @@
               bind:value={app.filters.group as string}
             />
             <ViewToggle class="control-view" />
+            {#if phone.current}
+              <FiltersButton
+                id="mobile-filter"
+                class="control-filters"
+                open={app.filtersOpen}
+                count={filterCount}
+                controls="filters"
+                onclick={() => setFiltersOpen(!app.filtersOpen)}
+              />
+            {/if}
             <DownloadMenu
               class="control-download"
               triggerId="download-menu"
+              iconOnPhone
               canExport={ready && n > 0}
               items={[
                 {
@@ -316,6 +338,7 @@
             />
           </div>
         </div>
+        {#if phone.current}{@render filterPanel()}{/if}
         <!-- Shown with an invalid date range too: its chip is the way to clear it now that
              the sidebar has no date fields. -->
         <AppliedChips
@@ -457,8 +480,8 @@
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
-   * taller than the window, and clear of the compare tray); on phones the "Show filters"
-   * button is pinned to the bottom of the screen, above the compare tray.
+   * taller than the window, and clear of the compare tray). On phones it is a panel under
+   * the toolbar, opened by the toolbar's Filters button.
    */
   @media screen and (min-width: 701px) {
     /* The pinned search/toolbar row spans only the results column, so the sidebar pins
@@ -519,31 +542,13 @@
     }
   }
   @media screen and (max-width: 700px) {
-    /* Focus and scrollIntoView stop above the pinned "Show filters" button (and the
-       compare tray under it, when open). */
-    :global(html:has(#products:not([hidden]))),
-    :global(html[data-view='embed']:has(#products:not([hidden])) body) {
-      scroll-padding-bottom: calc(var(--comparison-clearance, 0px) + 80px);
-    }
-    #mobile-filter {
-      position: fixed;
-      z-index: 9;
-      left: 16px;
-      right: 16px;
-      bottom: calc(12px + var(--comparison-clearance, 0px));
-      width: auto;
-      margin: 0;
-      background: var(--green-dark);
-      border-color: var(--green-dark);
-      color: #fff;
-      box-shadow: 0 4px 16px #122b3340;
-    }
-    /* Phones: Sort and Group by share the first row; the view pill and Download share
-       the second (pill left, Download right). Laid out by name (the controls' classes),
-       not position. */
+    /* Phones: Sort and Group by share the first row; the view pill, Filters (filling the
+       rest) and Download (icon only) the second. Laid out by name (the controls'
+       classes), not position. */
     .result-controls {
       flex-wrap: wrap;
       width: 100%;
+      gap: 10px 8px;
     }
     .result-controls > :global(.control-sort),
     .result-controls > :global(.control-group) {
@@ -554,14 +559,55 @@
     .result-controls > :global(.control-download) {
       flex: 0 0 auto;
     }
-    .result-controls > :global(.control-download) {
-      margin-left: auto;
+    .result-controls > :global(.control-filters) {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    /* The filter panel under the toolbar: the filters in two columns. */
+    .filter {
+      margin: 0 0 12px;
+      padding: 12px;
+    }
+    .filter .filter-title {
+      margin-bottom: 10px;
+    }
+    .filter .filter-title h2 {
+      font-size: 1.25rem;
+    }
+    /* Compact fields, as in the Ingredient guide's filter panel. */
+    .filter-body :global(.multi-label) {
+      margin-bottom: 4px;
+      font-size: 0.875rem;
+    }
+    .filter-body :global(.multi-trigger) {
+      min-height: 40px;
+      padding-block: 7px;
+      font-size: 0.875rem;
+    }
+    .filter-body {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: 10px 12px;
+    }
+    .filter-body > :not(:global(.multi-field)) {
+      grid-column: 1 / -1;
+    }
+    .filter .filter-body :global(.multi-field) {
+      margin: 0;
+    }
+    #apply-filters {
+      margin-top: 16px;
     }
     /* Sort and Group by share a row: let their buttons fill it and shrink. */
     .result-controls :global(.select-field.compact .select-trigger) {
       min-width: 0;
       flex: 1 1 auto;
     }
+  }
+  /* The panel's title takes focus when it opens: a ring for keyboard users only. */
+  #filter-title:focus:not(:focus-visible) {
+    outline: none;
   }
   /* Focused controls in a section scroll clear of its stuck heading. */
   .product-section :global(.product *) {
