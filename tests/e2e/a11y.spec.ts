@@ -4,17 +4,11 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { freezeClock, serveFixture } from './fixture';
+import { openApp } from './fixture';
 
-async function open(page: Page, url = './') {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await page
-    .locator(url.includes('tab=ingredients') ? '.ingredient-card' : '.product')
-    .first()
-    .waitFor();
-}
+/** Open `url` once the first product card (Ingredient guide links: ingredient card) shows. */
+const open = (page: Page, url = './') =>
+  openApp(page, url, { ready: url.includes('tab=ingredients') ? '.ingredient-card' : '.product' });
 
 /** Run axe over the whole page and expect no WCAG A/AA violations. */
 async function expectNoViolations(page: Page) {
@@ -145,12 +139,7 @@ test.describe('axe: open states', () => {
 });
 
 test.describe('axe: Ingredient guide states', () => {
-  test.beforeEach(async ({ page }) => {
-    await freezeClock(page);
-    await serveFixture(page);
-    await page.goto('./?tab=ingredients');
-    await page.locator('.ingredient-card').first().waitFor();
-  });
+  test.beforeEach(async ({ page }) => open(page, './?tab=ingredients'));
 
   test('filters applied (active fields, chips, pressed tags) and a filter list open', async ({
     page,

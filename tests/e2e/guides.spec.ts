@@ -3,17 +3,10 @@
 // copy button, and the phone layout.
 
 import { expect, test, type Page } from '@playwright/test';
-import { freezeClock, serveFixture } from './fixture';
+import { hash, openApp, search } from './fixture';
 
-async function open(page: Page, url = './') {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await page.locator('.product, .product-row').first().waitFor({ state: 'attached' });
-}
-
-const hash = (page: Page) => page.evaluate(() => location.hash);
-const search = (page: Page) => page.evaluate(() => location.search);
+/** Open `url` once the product list is in the DOM (it is hidden on the reading tabs). */
+const open = (page: Page, url = './') => openApp(page, url, { state: 'attached' });
 
 /** The number at the end of a tag's text ("FRAC 4 · 52" → 52). */
 async function tagCount(tag: ReturnType<Page['locator']>) {
