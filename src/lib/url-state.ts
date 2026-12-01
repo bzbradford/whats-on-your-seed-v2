@@ -27,28 +27,35 @@
 //   to=2025-12-31           status date to; omitted when it is the catalog's default end
 //                           date (`defaultEnd`); `to=none` means a cleared end date
 //   sort=updated            any key of SORTS except the default `name`
+//   group=crop              sections (PRODUCT_GROUPS) other than the default `none`
 //   view=list               List view (Cards is the default)
 //   page=3                  results page (> 1)
 //
 //   Comparison matrix tab only:
 //   compare=264-929,70506-625   compared product ids, in column order
 //
-//   Ingredient guide tab only (prefixed, so they never read as Explore's filters):
-//   ing-q=bacillus              search
-//   ing-purpose=fungicide       reviewed purposes (comma lists, as above)
-//   ing-frac=3,11  ing-irac=4a  FRAC / IRAC group codes
-//   ing-chem=sdhi-fungicides    chemical groups (the reviewed classification, slugged by
-//                               its part before ";")
-//   ing-type=microbial          ingredient types (INGREDIENT_TYPES)
-//   ing-crop=soybeans           crops of the products listing the ingredient
-//   ing-review=awaiting         reviewed | awaiting (classification status)
-//   ing-sort=products           any key of INGREDIENT_SORTS except the default `name`
-//   ing-group=type              sections (INGREDIENT_GROUPS) other than the default `none`
-//   ing-view=list               List view (Cards is the default)
-//   ing-tech=microbial          read only (old links): EPA pesticide types, read as the
-//                               matching ingredient types (EPA_TYPE_TO_INGREDIENT_TYPE;
-//                               Antimicrobial -> Conventional chemical) when there is
-//                               no ing-type
+//   Ingredient guide tab only (`tab=ingredients`). The same names as Explore's where the
+//   meaning matches; parsing is tab-scoped, so a guide link never sets Explore's filters
+//   and an Explore link never sets the guide's:
+//   q=bacillus              search
+//   purpose=fungicide       reviewed purposes (comma lists, as above)
+//   frac=3,11  irac=4a      FRAC / IRAC group codes
+//   chem=sdhi-fungicides    chemical groups (the reviewed classification, slugged by
+//                           its part before ";")
+//   type=microbial          ingredient types (INGREDIENT_TYPES)
+//   crop=soybeans           crops of the products listing the ingredient
+//   review=awaiting         reviewed | awaiting (classification status)
+//   sort=products           any key of INGREDIENT_SORTS except the default `name`
+//   group=type              sections (INGREDIENT_GROUPS) other than the default `none`
+//   view=list               List view (Cards is the default)
+//
+//   Read only (links from before 2026-12): the guide's old prefixed names `ing-q`,
+//   `ing-purpose`, `ing-frac`, `ing-irac`, `ing-chem`, `ing-type`, `ing-crop`,
+//   `ing-review`, `ing-sort`, `ing-group`, `ing-view` (they name the guide whatever the
+//   tab; a new name wins over its old one) and `ing-tech` (EPA pesticide types, read as
+//   the matching ingredient types, EPA_TYPE_TO_INGREDIENT_TYPE; Antimicrobial ->
+//   Conventional chemical, when there is no type). The first write after loading
+//   rewrites them to the new names.
 //
 // Category values are written as slugs ("Fungicide And Nematicide" ->
 // fungicide-and-nematicide) when the slug is unique among the options, else verbatim.
@@ -84,6 +91,7 @@ import {
   type IngredientSortKey,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
+import { PRODUCT_GROUPS, type ProductGroupBy } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';
 
@@ -159,35 +167,38 @@ const PRODUCTS_PARAMS = [
   'from',
   'to',
   'sort',
+  'group',
   'view',
   'page',
 ] as const;
 
-/** Parameters that describe the Ingredient guide tab. */
+/** The Ingredient guide's own parameters (only read on `tab=ingredients`). */
 const INGREDIENT_PARAMS = [
-  'ing-q',
-  'ing-purpose',
-  'ing-frac',
-  'ing-irac',
-  'ing-chem',
-  'ing-type',
-  'ing-crop',
-  'ing-review',
-  'ing-sort',
-  'ing-group',
-  'ing-view',
-  'ing-tech',
+  'q',
+  'purpose',
+  'frac',
+  'irac',
+  'chem',
+  'type',
+  'crop',
+  'review',
+  'sort',
+  'group',
+  'view',
 ] as const;
+
+/** The guide's names before they were shared with Explore ("ing-frac"); read only. */
+const OLD_INGREDIENT_PARAMS = [...INGREDIENT_PARAMS.map((k) => 'ing-' + k), 'ing-tech'];
 
 /** The URL parameter of each Ingredient guide filter. */
 const INGREDIENT_PARAM: Record<IngredientFilter, string> = {
-  purpose: 'ing-purpose',
-  frac: 'ing-frac',
-  irac: 'ing-irac',
-  chemistry: 'ing-chem',
-  type: 'ing-type',
-  sites: 'ing-crop',
-  review: 'ing-review',
+  purpose: 'purpose',
+  frac: 'frac',
+  irac: 'irac',
+  chemistry: 'chem',
+  type: 'type',
+  sites: 'crop',
+  review: 'review',
 };
 
 /** How a guide filter's options are slugged (crops by short name, chemistry by group). */
@@ -196,13 +207,16 @@ const ingredientLabel = (field: IngredientFilter) =>
 
 /** Every parameter this module reads or writes. */
 export const PARAMS = [
-  'tab',
-  'product',
-  'ingredient',
-  ...PRODUCTS_PARAMS,
-  'compare',
-  ...INGREDIENT_PARAMS,
-] as const;
+  ...new Set([
+    'tab',
+    'product',
+    'ingredient',
+    ...PRODUCTS_PARAMS,
+    'compare',
+    ...INGREDIENT_PARAMS,
+    ...OLD_INGREDIENT_PARAMS,
+  ]),
+];
 
 const NO_END = 'none';
 
@@ -347,6 +361,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
     if (f.sort !== 'name') add('sort', f.sort);
+    if (f.group !== 'none') add('group', f.group);
     if (state.productView !== 'cards') add('view', state.productView);
     if (state.page > 1) add('page', String(state.page));
   }
@@ -354,7 +369,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab === 'ingredients' && state.ingredients) {
     const { filters: f, view } = state.ingredients;
     const options = ingredientFilterOptions(catalog);
-    add('ing-q', f.query.trim());
+    add('q', f.query.trim());
     for (const field of INGREDIENT_FILTERS) {
       const opts = options[field];
       const chosen: readonly string[] = f[field];
@@ -366,9 +381,9 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
           .join(','),
       );
     }
-    if (f.sort !== 'name') add('ing-sort', f.sort);
-    if (f.group !== 'none') add('ing-group', f.group);
-    if (view !== 'cards') add('ing-view', view);
+    if (f.sort !== 'name') add('sort', f.sort);
+    if (f.group !== 'none') add('group', f.group);
+    if (view !== 'cards') add('view', view);
   }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
@@ -400,7 +415,9 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
   const parsed: ParsedUrl = { tab, dialog };
 
-  if (tab === 'products' || PRODUCTS_PARAMS.some((k) => params.has(k))) {
+  // Tab-scoped: Explore's parameters describe Explore on any tab but the guide's, whose
+  // links use the same names for its own filters.
+  if (tab === 'products' || (tab !== 'ingredients' && PRODUCTS_PARAMS.some((k) => params.has(k)))) {
     const options = filterOptions(categoryOptions(catalog));
     const pick = <F extends ListFilter>(field: F) =>
       readList(pieces(params, LIST_PARAM[field]), options[field], listLabel(field)) as Filters[F];
@@ -423,19 +440,28 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
       start: isDate(from) ? from : '',
       end: isDate(to) ? to : to.toLowerCase() === NO_END ? '' : defaultEnd(catalog),
       sort: (readOption(get('sort'), Object.keys(SORTS)) as SortKey | undefined) ?? 'name',
+      group:
+        (readOption(get('group'), Object.keys(PRODUCT_GROUPS)) as ProductGroupBy | undefined) ??
+        'none',
     };
     const page = /^\d{1,5}$/.test(get('page')) ? Math.max(1, Number(get('page'))) : 1;
     const view = readOption(get('view'), ['cards', 'list']) as ProductView | undefined;
     parsed.products = { filters, page, ...(view ? { productView: view } : {}) };
   }
 
-  if (tab === 'ingredients' || INGREDIENT_PARAMS.some((k) => params.has(k))) {
+  const oldGuideLink = OLD_INGREDIENT_PARAMS.some((k) => params.has(k));
+  if (tab === 'ingredients' || oldGuideLink) {
+    // On the guide's tab, its shared names; an old `ing-` name where the new one is absent.
+    const name = (key: string) =>
+      tab === 'ingredients' && params.has(key) ? key : params.has('ing-' + key) ? 'ing-' + key : '';
+    const value = (key: string) => (name(key) ? params.get(name(key))?.trim() || '' : '');
+    const listOf = (key: string) => (name(key) ? pieces(params, name(key)) : []);
     const options = ingredientFilterOptions(catalog);
     const filters = emptyIngredientFilters();
-    filters.query = params.get('ing-q')?.slice(0, 200) ?? '';
+    filters.query = name('q') ? (params.get(name('q'))?.slice(0, 200) ?? '') : '';
     for (const field of INGREDIENT_FILTERS)
       (filters[field] as string[]) = readList(
-        pieces(params, INGREDIENT_PARAM[field]),
+        listOf(INGREDIENT_PARAM[field]),
         options[field],
         ingredientLabel(field),
       );
@@ -445,12 +471,12 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
       filters.type = options.type.filter((t) => types.has(t as IngredientTypeName));
     }
     filters.sort =
-      (readOption(get('ing-sort'), Object.keys(INGREDIENT_SORTS)) as
-        IngredientSortKey | undefined) ?? 'name';
+      (readOption(value('sort'), Object.keys(INGREDIENT_SORTS)) as IngredientSortKey | undefined) ??
+      'name';
     filters.group =
-      (readOption(get('ing-group'), Object.keys(INGREDIENT_GROUPS)) as
+      (readOption(value('group'), Object.keys(INGREDIENT_GROUPS)) as
         IngredientGroupBy | undefined) ?? 'none';
-    const view = readOption(get('ing-view'), ['cards', 'list']) as ProductView | undefined;
+    const view = readOption(value('view'), ['cards', 'list']) as ProductView | undefined;
     parsed.ingredients = { filters, ...(view ? { view } : {}) };
   }
 
@@ -501,7 +527,7 @@ export function onlySearchDiffers(a: string, b: string): boolean {
   const strip = (q: string) =>
     q
       .split('&')
-      .filter((part) => part && !part.startsWith('q=') && !part.startsWith('ing-q='))
+      .filter((part) => part && !part.startsWith('q='))
       .join('&');
   return strip(a) === strip(b);
 }

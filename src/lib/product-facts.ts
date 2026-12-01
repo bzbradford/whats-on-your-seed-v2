@@ -67,6 +67,61 @@ export function compareMoaCodes(a: string, b: string): number {
   );
 }
 
+/** The chemical group of a classification: the part before "; " ("SDHI fungicides"). */
+export function chemicalGroup(classification: string): string {
+  return classification.split(';')[0].trim();
+}
+
+/**
+ * The name of a FRAC / IRAC group as tags and options read it: the chemical group without
+ * a trailing "fungicides" / "insecticides" ("SDHI fungicides; …" → "SDHI").
+ */
+export function moaGroupName(classification: string): string {
+  const group = chemicalGroup(classification);
+  return group.replace(/\s+(?:fungicides|insecticides)$/i, '') || group;
+}
+
+const moaNameCache = new WeakMap<ReferenceMap, Map<string, string>>();
+
+/**
+ * The name of a FRAC or IRAC group from the reviewed reference ("4A" → "Neonicotinoids"):
+ * the group names of its reviewed ingredients (`moaGroupName`), A–Z, joined with " / ".
+ * '' when no reviewed ingredient has the code.
+ */
+export function moaName(reference: ReferenceMap, scheme: Scheme, code: string): string {
+  let names = moaNameCache.get(reference);
+  if (!names) {
+    const sets = new Map<string, Set<string>>();
+    for (const r of Object.values(reference)) {
+      for (const s of ['frac', 'irac'] as const) {
+        const c = r[`${s}_code`];
+        if (!c || !r.classification) continue;
+        const key = `${s}:${c}`;
+        if (!sets.has(key)) sets.set(key, new Set());
+        sets.get(key)!.add(moaGroupName(r.classification));
+      }
+    }
+    names = new Map(
+      [...sets].map(([key, set]) => [
+        key,
+        [...set].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).join(' / '),
+      ]),
+    );
+    moaNameCache.set(reference, names);
+  }
+  return names.get(`${scheme}:${code}`) ?? '';
+}
+
+/**
+ * How a FRAC / IRAC group reads in option lists, tags and headings: its code and name
+ * ("4A · Neonicotinoids", "3 · DMI"), or the bare code when the reference has no name.
+ * One source for both tabs; the code stays the filter and URL value.
+ */
+export function moaLabel(reference: ReferenceMap, scheme: Scheme, code: string): string {
+  const name = moaName(reference, scheme, code);
+  return name ? `${code} · ${name}` : code;
+}
+
 export function unmappedCount(reference: ReferenceMap, p: Product): number {
   return p.ingredients.filter((a) => !ref(reference, a).frac_code && !ref(reference, a).irac_code)
     .length;

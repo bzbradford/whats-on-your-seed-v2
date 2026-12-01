@@ -589,6 +589,22 @@ test.describe('filter controls: keyboard and screen readers', () => {
     await expect(page.locator('thead th.col-signal')).toHaveAttribute('aria-sort', 'descending');
   });
 
+  test('Sort: the label above names the control, and clicking it opens the list', async ({
+    page,
+  }) => {
+    const sort = page.locator('#sort');
+    await expect(sort).toHaveAccessibleName('Sort Product name A–Z');
+    const label = page.locator('#sort-label');
+    const [labelBox, sortBox] = [await label.boundingBox(), await sort.boundingBox()];
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(sortBox!.y + 1);
+    await label.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(sort).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(sort).toBeFocused();
+  });
+
   test('the Download menu works from the keyboard', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Download' });
     await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
@@ -1745,6 +1761,123 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.gap).toBeGreaterThanOrEqual(0);
   expect(g.gap).toBeLessThan(40);
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
+});
+
+test.describe('Group by (4i)', () => {
+  test('sections with counts, paged as listings; continued headings; Cards and List', async ({
+    page,
+  }) => {
+    await open(page);
+    await choose(page, 'group', 'Crop');
+    await expect.poll(() => page.evaluate(() => location.search)).toBe('?group=crop');
+    const headings = page.locator('#results h3.group-heading');
+    await expect(headings.first()).toHaveText(/^Alfalfa\s*\d+ products$/);
+    await expect(page.locator('#group-note')).toHaveText(
+      /^Products with several crops are listed under each: 880 products, [\d,]+ listings\.$/,
+    );
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of [\d,]+ listings · Page 1 of/);
+    // Sections are labelled regions; product names sit one level below their heading
+    // (aria-level: the element stays an h3 for the legacy styles).
+    const first = page.getByRole('region', { name: /^Alfalfa/ });
+    await expect(first.locator('.product h3').first()).toHaveAttribute('aria-level', '4');
+    await expect(page.locator('#results .product')).toHaveCount(25);
+    // Page 2 starts in the middle of a section: its heading repeats as "(continued)".
+    await page.locator('#page-next').click();
+    await expect(headings.first()).toHaveText(/^Alfalfa\s\(continued\)\s*\d+ products$/);
+    // The List: a heading row per section; Reset keeps the grouping.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.product-list h3.group-heading').first()).toHaveText(/continued/);
+    await page.locator('#query').fill('thiram');
+    await page.locator('#reset').click();
+    await expect(page.locator('#group')).toHaveText(/Crop/);
+    await choose(page, 'group', 'None');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#results h3.group-heading')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/^1–25 of 880 · Page 1 of 36$/);
+  });
+
+  test('MOA group: FRAC then IRAC with the shared labels; signal word: one listing each', async ({
+    page,
+  }) => {
+    await open(page, './?group=moa');
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^FRAC 1 · MBC/);
+    await choose(page, 'group', 'Signal word');
+    await expect(page.locator('#group-note')).toHaveCount(0);
+    await expect(page.locator('#page-label')).toHaveText(/ of 880 · /);
+    await expect(page.locator('#results h3.group-heading').first()).toHaveText(/^DANGER/);
+  });
+});
+
+test.describe('Group by: sticky, navigable headings (4i)', () => {
+  const stackBottom = (page: Page) =>
+    page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      return (
+        parseFloat(css.getPropertyValue('--tabs-h')) + parseFloat(css.getPropertyValue('--head-h'))
+      );
+    });
+
+  test('the current heading sticks below the pinned head; ↑ / ↓ move between groups across pages', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './?group=crop');
+    const alfalfa = page.locator('#results .group-head').first();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const top = (await alfalfa.boundingBox())!.y;
+    expect(Math.abs(top - (await stackBottom(page)))).toBeLessThanOrEqual(1);
+    // One tab stop per heading: ↑ is disabled on the first group, ↓ holds the stop.
+    const up = alfalfa.getByRole('button', { name: 'Previous group' });
+    const down = alfalfa.getByRole('button', { name: /^Next group: Barley$/ });
+    await expect(up).toBeDisabled();
+    await expect(down).toHaveAttribute('tabindex', '0');
+    await expect(page.getByRole('toolbar', { name: 'Groups' }).first()).toBeVisible();
+    // Barley starts on a later page: ↓ goes there and focuses its heading below the stack.
+    await down.click();
+    await expect(page.locator('#page-label')).toHaveText(/Page 4 of/);
+    const barley = page.locator('h3.group-heading', { hasText: /^Barley/ });
+    await expect(barley).toBeFocused();
+    // Its section starts just below the stack (scroll-padding's 1rem).
+    const gap = (await barley.boundingBox())!.y - (await stackBottom(page));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(30);
+    // Keyboard: the toolbar's stop, arrows between ↑ and ↓, Enter jumps back.
+    const bar = page.locator('#results .group-head', { has: barley }).getByRole('toolbar');
+    await page.keyboard.press('Tab');
+    await expect(bar.getByRole('button', { name: /^Next group/ })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(bar.getByRole('button', { name: /^Previous group: Alfalfa$/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#page-label')).toHaveText(/Page 1 of/);
+    await expect(page.locator('h3.group-heading', { hasText: /^Alfalfa/ })).toBeFocused();
+  });
+
+  test('the List: heading rows stick below the column headers', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './?group=signal&view=list');
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    const th = (await page.locator('thead th.col-product').boundingBox())!;
+    const cells = page.locator('.product-list .group-row > td');
+    const tops = await cells.evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
+    expect(tops.some((t) => Math.abs(t - (th.y + th.height)) <= 1)).toBe(true);
+  });
+
+  test('phones: headings stick below the tab bar; no sideways scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, './?group=crop');
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    const tabs = (await page.locator('.tabs').boundingBox())!;
+    const head = (await page.locator('#results .group-head').first().boundingBox())!;
+    expect(Math.abs(head.y - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
+    for (const view of ['List', 'Cards']) {
+      await page.getByRole('radio', { name: view }).click();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
 });
 
 test.describe('shareable links (4b)', () => {

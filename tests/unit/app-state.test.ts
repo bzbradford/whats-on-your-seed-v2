@@ -521,7 +521,7 @@ describe('AppState URL state', () => {
 
 describe('AppState Ingredient guide', () => {
   it('applies an ingredient link, keeps its state in the URL, and Back restores it', async () => {
-    const { app, history } = await startedAt('?tab=ingredients&ing-frac=3&ing-view=list');
+    const { app, history } = await startedAt('?tab=ingredients&frac=3&view=list');
     expect(app.view).toBe('ingredients');
     expect(app.ingredientFilters.frac).toEqual(['3']);
     expect(app.ingredientView).toBe('list');
@@ -530,13 +530,13 @@ describe('AppState Ingredient guide', () => {
     app.toggleIngredientFilter('frac', ['11']);
     flushSync();
     expect(app.ingredientFilters.frac).toEqual(['3', '11']);
-    expect(history.search).toBe('?tab=ingredients&ing-frac=3,11&ing-view=list');
+    expect(history.search).toBe('?tab=ingredients&frac=3,11&view=list');
     // Typing waits for a pause.
     app.ingredientFilters.query = 'tebu';
     flushSync();
-    expect(history.search).toBe('?tab=ingredients&ing-frac=3,11&ing-view=list');
+    expect(history.search).toBe('?tab=ingredients&frac=3,11&view=list');
     await vi.advanceTimersByTimeAsync(SEARCH_URL_DELAY_MS);
-    expect(history.search).toBe('?tab=ingredients&ing-q=tebu&ing-frac=3,11&ing-view=list');
+    expect(history.search).toBe('?tab=ingredients&q=tebu&frac=3,11&view=list');
     expect(history.entries).toHaveLength(1);
     // Products from a card: Explore with the ingredient (and the guide's crops).
     await app.showIngredientProducts('Tebuconazole', { sites: ['Wheat (seed treatment)'] });
@@ -560,8 +560,16 @@ describe('AppState Ingredient guide', () => {
     expect(app.ingredientFilters.sort).toBe('products');
   });
 
+  it('an old ing- link is applied, then rewritten with the shared names', async () => {
+    const { app, history } = await startedAt('?tab=ingredients&ing-frac=3&ing-view=list&embed');
+    expect(app.ingredientFilters.frac).toEqual(['3']);
+    expect(app.ingredientView).toBe('list');
+    expect(app.filters.frac).toEqual([]);
+    expect(history.search).toBe('?embed&tab=ingredients&frac=3&view=list');
+  });
+
   it('Explore links leave the guide filters alone', async () => {
-    const { app, history } = await startedAt('?tab=ingredients&ing-purpose=insecticide');
+    const { app, history } = await startedAt('?tab=ingredients&purpose=insecticide');
     app.view = 'products';
     flushSync();
     expect(history.search).toBe('');

@@ -4,7 +4,15 @@
 
 import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName } from './ingredient-names';
-import { compareMoaCodes, moaGroups, ref, signalKey, type ReferenceMap } from './product-facts';
+import {
+  compareMoaCodes,
+  moaGroups,
+  moaLabel,
+  ref,
+  signalKey,
+  type ReferenceMap,
+} from './product-facts';
+import type { ProductGroupBy } from './product-groups';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
@@ -124,6 +132,8 @@ export interface Filters {
   start: string;
   end: string;
   sort: SortKey;
+  /** Sections of the results (`PRODUCT_GROUPS`); not a filter (Reset keeps it). */
+  group: ProductGroupBy;
 }
 
 /** Default end date: the catalog's import cutoff, else today (America/Chicago). */
@@ -131,9 +141,12 @@ export function defaultEnd(catalog: Pick<Catalog, 'meta'>, today = localDate()):
   return catalog.meta.status_date_end || today;
 }
 
-/** Filters after "Clear filters": everything blank except the end date. Sort is kept. */
+/**
+ * Filters after "Clear filters": everything blank except the end date. The sort and the
+ * grouping are kept.
+ */
 export function resetFilters(
-  current: Pick<Filters, 'sort'>,
+  current: Pick<Filters, 'sort'> & Partial<Pick<Filters, 'group'>>,
   catalog: Pick<Catalog, 'meta'>,
   today = localDate(),
 ): Filters {
@@ -153,6 +166,7 @@ export function resetFilters(
     start: '',
     end: defaultEnd(catalog, today),
     sort: current.sort,
+    group: current.group ?? 'none',
   };
 }
 
@@ -301,8 +315,16 @@ export const SIGNAL_LABELS: Record<string, string> = {
   NOT_SUPPLIED: 'Not supplied / needs review',
 };
 
-/** How a value reads in its filter's option list ("None reported by EPA"). */
-export function optionLabel(field: ListFilter, value: string): string {
+/**
+ * How a value reads in its filter's option list ("None reported by EPA"; FRAC / IRAC
+ * codes with their group names from the reviewed reference, "4A · Neonicotinoids").
+ */
+export function optionLabel(
+  field: ListFilter,
+  value: string,
+  reference: ReferenceMap = {},
+): string {
+  if (field === 'frac' || field === 'irac') return moaLabel(reference, field, value);
   if (field === 'signal') return SIGNAL_LABELS[value] ?? value;
   if (field === 'rup') return RUP_LABELS[value as RupFilter] ?? value;
   if (field === 'quality') return QUALITY_LABELS[value as QualityFilter] ?? value;
@@ -443,8 +465,11 @@ export interface PageInfo {
   label: string;
 }
 
-/** Clamp the page to the available range and describe it. */
-export function pageInfo(total: number, requested: number): PageInfo {
+/**
+ * Clamp the page to the available range and describe it. `unit` names what is counted
+ * when it isn't products ("listings": a grouped list with products under several groups).
+ */
+export function pageInfo(total: number, requested: number, unit = ''): PageInfo {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requested, pages);
   const start = (page - 1) * PAGE_SIZE;
@@ -454,7 +479,7 @@ export function pageInfo(total: number, requested: number): PageInfo {
     pages,
     start,
     end,
-    label: `${start + 1}–${end} of ${total} · Page ${page} of ${pages}`,
+    label: `${start + 1}–${end} of ${total.toLocaleString()}${unit ? ' ' + unit : ''} · Page ${page} of ${pages}`,
   };
 }
 

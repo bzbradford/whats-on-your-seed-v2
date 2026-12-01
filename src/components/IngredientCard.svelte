@@ -4,11 +4,10 @@
   import {
     ingredientValuesChosen,
     moaCode,
-    moaGroupName,
     type IngredientFilter,
     type IngredientRow,
   } from '../lib/ingredients';
-  import { purposeIcon } from '../lib/product-facts';
+  import { moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
 
@@ -62,7 +61,7 @@
       <dt>MOA:</dt>
       <dd>
         {#if code}
-          {@const text = `${code.scheme} ${code.value} · ${moaGroupName(a.classification)}`}
+          {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
           <FilterTag
             class="chip moa-tag"
             label={text}

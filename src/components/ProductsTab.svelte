@@ -11,6 +11,7 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
+    PAGE_SIZE,
     distributorCount,
     SORTS,
     appliedFilters,
@@ -24,9 +25,13 @@
   import type { MultiOption } from '../lib/multi-select';
   import { epaDataAsOf } from '../lib/currency';
   import { fmt, shortSite } from '../lib/format';
+  import { revealGroup } from '../lib/group-nav';
+  import { sectionPage } from '../lib/grouping';
   import { printCurrentView } from '../lib/print';
+  import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
+  import GroupHeading from './GroupHeading.svelte';
   import FilterSelect, { type SelectOption } from './FilterSelect.svelte';
   import Icon from './Icon.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -75,8 +80,9 @@
   function choices(field: ListFilter): MultiOption[] {
     return allOptions[field].map((value) => ({
       value,
-      label: optionLabel(field, value),
+      label: optionLabel(field, value, app.catalog.ingredient_reference),
       ...(field === 'sites' && { short: shortSite(value) }),
+      ...((field === 'frac' || field === 'irac') && { short: value }),
       ...(ready && { count: app.facets[field].get(value) ?? 0 }),
     }));
   }
@@ -106,9 +112,16 @@
     value,
     label: sort.label,
   }));
+  const GROUP_OPTIONS: SelectOption[] = Object.entries(PRODUCT_GROUPS).map(([value, label]) => ({
+    value,
+    label,
+  }));
   const ready = $derived(app.loadState === 'ready');
   const n = $derived(app.result.products.length);
   const distributors = $derived(ready ? distributorCount(app.catalog, app.filters) : 0);
+  const note = $derived(
+    ready ? groupNote(app.filters.group, app.result.products.length, app.productSections) : null,
+  );
 
   let resultsEl: HTMLDivElement | undefined = $state();
   let filtersEl: HTMLElement | undefined = $state();
@@ -190,6 +203,22 @@
     await tick();
     const remaining = document.querySelectorAll<HTMLButtonElement>('#applied .chip');
     (remaining[Math.min(index, remaining.length - 1)] ?? document.getElementById('count'))?.focus();
+  }
+
+  /**
+   * A section heading's ↑ / ↓: the page where that section starts (sections run across
+   * pages), then show it and focus its heading.
+   */
+  async function jumpTo(index: number) {
+    const sections = app.productSections;
+    const section = sections?.[index];
+    if (!sections || !section) return;
+    const page = sectionPage(sections, index, PAGE_SIZE);
+    if (page !== app.pageInfo.page) {
+      app.page = page;
+      await tick();
+    }
+    revealGroup(section.id);
   }
 
   function goToPage(page: number) {
@@ -314,9 +343,16 @@
             <FilterSelect
               id="sort"
               label="Sort"
-              inline
+              compact
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
+            />
+            <FilterSelect
+              id="group"
+              label="Group by"
+              compact
+              options={GROUP_OPTIONS}
+              bind:value={app.filters.group as string}
             />
             <DownloadMenu
               canExport={ready && n > 0}
@@ -361,8 +397,29 @@
             <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
+          {#if note}<p class="small muted group-note" id="group-note">{note}</p>{/if}
           {#if app.pageProducts.length && app.productView === 'list'}
-            <ProductList products={app.pageProducts} />
+            <ProductList
+              products={app.pageProducts}
+              sections={app.pageGroups}
+              all={app.productSections ?? []}
+              onjump={jumpTo}
+            />
+          {:else if app.pageGroups?.length}
+            {#each app.pageGroups as part (part.section.id)}
+              <section class="product-section" aria-labelledby={part.section.id}>
+                <GroupHeading
+                  id={part.section.id}
+                  label={part.section.label}
+                  count={sectionCountText(part.section.count)}
+                  continued={part.continued}
+                  prev={app.productSections?.[part.index - 1]?.label}
+                  next={app.productSections?.[part.index + 1]?.label}
+                  onjump={(d) => jumpTo(part.index + d)}
+                />
+                {#each part.items as p (p.id)}<ProductCard product={p} level={4} />{/each}
+              </section>
+            {/each}
           {:else}
             {#each app.pageProducts as p (p.id)}
               <ProductCard product={p} />
@@ -456,8 +513,12 @@
   .result-controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: 10px 16px;
+  }
+  /* Sort's label sits above it: the count and the other controls line up at the bottom. */
+  .results-head .result-heading {
+    align-items: flex-end;
   }
   /*
    * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
@@ -514,10 +575,15 @@
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
     .results-head.pinned .toolbar {
-      flex: 1 1 13rem;
+      flex: 1 1 11rem;
       min-width: 0;
     }
-    .results-head.pinned .toolbar label {
+    .results-head.pinned .result-heading,
+    .results-head.pinned .result-controls {
+      align-items: center;
+    }
+    .results-head.pinned .toolbar label,
+    .results-head.pinned :global(.select-label) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -539,9 +605,16 @@
     .results-head.pinned .result-meta {
       display: none;
     }
+    /* One row at 1440 px with Sort and Group by: narrower fields and gaps. */
     .results-head.pinned :global(.select-trigger) {
-      min-width: 10rem;
+      min-width: 9.5rem;
       min-height: 40px;
+    }
+    .results-head.pinned :global(#group) {
+      min-width: 8rem;
+    }
+    .results-head.pinned .result-controls {
+      gap: 10px;
     }
   }
   @media screen and (max-width: 700px) {
@@ -573,6 +646,16 @@
     .result-controls > :global(:nth-child(3)) {
       flex: 0 0 auto;
     }
+  }
+  /* Focused controls in a section scroll clear of its stuck heading. */
+  .product-section :global(.product *) {
+    scroll-margin-top: var(--group-head-h, 0px);
+  }
+  .product-section + .product-section {
+    margin-top: 24px;
+  }
+  .group-note {
+    margin: 0 0 12px;
   }
   .result-meta {
     margin-right: auto;

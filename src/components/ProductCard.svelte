@@ -20,7 +20,9 @@
   import RecordFlag from './RecordFlag.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
 
-  let { product: p }: { product: Product } = $props();
+  // `level`: the name's heading level (4 inside Group by sections; the element stays an
+  // h3 for the legacy styles, aria-level says the level).
+  let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
   const selected = $derived(app.selected.includes(p.id));
@@ -45,7 +47,7 @@
 <article class="product {selected ? 'selected' : ''}">
   <div class="product-top">
     <div>
-      <h3>
+      <h3 aria-level={level === 3 ? undefined : level}>
         <button
           class="product-name"
           aria-haspopup="dialog"

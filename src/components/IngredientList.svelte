@@ -14,17 +14,22 @@
     type IngredientSortColumn,
   } from '../lib/ingredients';
   import FilterTag from './FilterTag.svelte';
+  import GroupHeading from './GroupHeading.svelte';
+  import { listHeadHeight } from '../lib/sticky';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
   // product count opens those products in Explore. Tags toggle the guide's filters.
   // Grouped (`groups` with labels), each section is a <tbody> led by a row holding its
   // heading (h3; trait sub-sections h4), so headings navigation reaches them.
-  let { groups }: { groups: IngredientGroup[] } = $props();
+  // Section headings stick below the column headers (`--list-head-h`, measured here) and
+  // carry the ↑ / ↓ toolbar (`onjump(index)`).
+  let { groups, onjump }: { groups: IngredientGroup[]; onjump?: (index: number) => void } =
+    $props();
+  let table: HTMLTableElement | undefined = $state();
+  $effect(() => listHeadHeight(table));
   const app = getApp();
-  const shown = $derived(
-    new Set(groups.flatMap((g) => [...g.rows, ...(g.subgroups ?? []).flatMap((x) => x.rows)])).size,
-  );
+  const shown = $derived(new Set(groups.flatMap((g) => g.items)).size);
 
   const COLUMNS: { key: IngredientSortColumn; label: string; className: string }[] = [
     { key: 'name', label: 'Ingredient', className: 'col-name' },
@@ -142,7 +147,7 @@
   </tr>
 {/snippet}
 
-<table class="ingredient-list">
+<table class="ingredient-list" bind:this={table}>
   <caption class="sr-only">
     Ingredients, {shown} shown. Select an ingredient name for its classification and products.
   </caption>
@@ -162,30 +167,40 @@
       {/each}
     </tr>
   </thead>
-  {#each groups as group (group.id)}
+  {#each groups as group, i (group.id)}
     <tbody class="ingredient-group" data-group={group.id}>
       {#if group.label}
         <tr class="group-row">
           <td colspan={COLUMNS.length}>
-            <h3 class="group-title" id="ig-group-{group.id}">
-              {group.label}<span class="group-count">{ingredientCountText(group.rows.length)}</span>
-            </h3>
+            <GroupHeading
+              row
+              id="ig-group-{group.id}"
+              label={group.label}
+              count={ingredientCountText(group.count)}
+              prev={groups[i - 1]?.label}
+              next={groups[i + 1]?.label}
+              onjump={onjump && ((d) => onjump(i + d))}
+            />
           </td>
         </tr>
       {/if}
-      {#if group.subgroups}
-        {#each group.subgroups as sub (sub.id)}
+      {#if group.subsections}
+        {#each group.subsections as sub (sub.id)}
           <tr class="group-row subgroup-row">
             <td colspan={COLUMNS.length}>
-              <h4 class="group-title" id="ig-group-{sub.id}">
-                {sub.label}<span class="group-count">{ingredientCountText(sub.rows.length)}</span>
-              </h4>
+              <GroupHeading
+                row
+                level={4}
+                id="ig-group-{sub.id}"
+                label={sub.label}
+                count={ingredientCountText(sub.count)}
+              />
             </td>
           </tr>
-          {#each sub.rows as row (row.key)}{@render rowView(row)}{/each}
+          {#each sub.items as row (row.key)}{@render rowView(row)}{/each}
         {/each}
       {:else}
-        {#each group.rows as row (row.key)}{@render rowView(row)}{/each}
+        {#each group.items as row (row.key)}{@render rowView(row)}{/each}
       {/if}
     </tbody>
   {/each}
@@ -274,22 +289,6 @@
   .subgroup-row td {
     padding: 8px 10px 6px 22px;
     background: #fafbf7;
-  }
-  .group-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-    margin: 0;
-    color: var(--green-dark);
-    font: 700 1.125rem/1.3 var(--font-heading);
-  }
-  .subgroup-row .group-title {
-    font-size: 1rem;
-  }
-  .group-count {
-    color: var(--muted);
-    font: 400 0.8125rem/1.3 var(--font-body);
   }
   .ingredient-row {
     cursor: pointer;
@@ -414,6 +413,30 @@
     }
     .ingredient-list thead th {
       position: static;
+    }
+  }
+  /* Group by: the current section's heading row sticks below the column headers; rows
+     and the heading rows themselves scroll clear of what's stuck above them. */
+  .group-row:not(.subgroup-row) td {
+    position: sticky;
+    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + var(--list-head-h, 0px));
+    z-index: 1;
+  }
+  .group-row {
+    scroll-margin-top: var(--list-head-h, 0px);
+  }
+  .ingredient-row :global(*) {
+    scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
+  }
+  @media (max-width: 700px) {
+    .group-row:not(.subgroup-row) td {
+      position: static;
+    }
+    .group-row:not(.subgroup-row) {
+      position: sticky;
+      top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
+      z-index: 1;
+      background: var(--paper);
     }
   }
 </style>
