@@ -18,7 +18,7 @@ describe('Explore Group by', () => {
   });
 
   it('single-valued groupings list each product once', () => {
-    for (const by of ['technology', 'manufacturer', 'signal'] as const)
+    for (const by of ['technology', 'signal'] as const)
       expect(listedRows(groupProducts(catalog, products, by)!)).toBe(products.length);
     expect(labels('signal')).toEqual(
       [
@@ -29,10 +29,8 @@ describe('Explore Group by', () => {
         'Not supplied / needs review',
       ].filter((l) => labels('signal').includes(l)),
     );
-    const companies = labels('manufacturer');
-    expect(companies).toEqual(
-      [...companies].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })),
-    );
+    // Company isn't a grouping (about 270 one-or-two-product sections).
+    expect(Object.keys(PRODUCT_GROUPS)).not.toContain('manufacturer');
   });
 
   it('several values: a product is listed under each; the sort holds within sections', () => {

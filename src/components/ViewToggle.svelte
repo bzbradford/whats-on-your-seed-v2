@@ -39,8 +39,11 @@
 
 <style>
   /* Segmented pill in the CPN greens. Bits renders the elements; reach them from .pill. */
+  /* Height: --control-h (44px; 40px in a pinned bar), like the toolbar's other controls. */
   .pill :global(.view-toggle) {
     display: inline-flex;
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
     padding: 3px;
     gap: 2px;
     border: 1px solid #87967f;
@@ -48,7 +51,8 @@
     background: #fff;
   }
   .pill :global(.view-toggle-item) {
-    min-height: 36px;
+    min-height: 0;
+    height: 100%;
     padding: 4px 16px;
     border: 0;
     border-radius: 999px;

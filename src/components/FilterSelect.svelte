@@ -118,8 +118,10 @@
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    min-height: 44px;
-    padding: 9px 10px;
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
+    min-height: 0;
+    padding: 0 10px;
     border: 1px solid var(--control-border);
     border-radius: 6px;
     background: #fff;

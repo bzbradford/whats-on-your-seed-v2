@@ -1408,6 +1408,33 @@ test('the full page shows the CPN review banner above the header', async ({ page
   expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
+test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const ids = ['#query', '#products .view-toggle', '#sort', '#group', '#download-menu'];
+  const boxes = () =>
+    page.evaluate(
+      (sels) =>
+        sels.map((s) => {
+          const r = document.querySelector(s)!.getBoundingClientRect();
+          return { h: Math.round(r.height), bottom: Math.round(r.bottom) };
+        }),
+      ids,
+    );
+  for (const [scroll, h] of [
+    [0, 44],
+    [2000, 40],
+  ] as const) {
+    await page.evaluate((y) => scrollTo(0, y), scroll);
+    if (scroll) await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const b = await boxes();
+    expect(b.map((x) => x.h)).toEqual(ids.map(() => h));
+    expect(new Set(b.map((x) => x.bottom)).size).toBe(1);
+  }
+});
+
 test('phones: Sort and Download share a row without overlapping', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);

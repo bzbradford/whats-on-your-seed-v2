@@ -83,8 +83,10 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 6px 12px;
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
+    min-height: 0;
+    padding: 0 12px;
     border: 1px solid #87967f;
     border-radius: 6px;
     background: #fff;

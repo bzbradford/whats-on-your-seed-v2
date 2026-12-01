@@ -530,6 +530,21 @@
     min-width: 0;
     margin: 0;
   }
+  /* Every control in the row is --control-h tall (44px; 40px pinned); the search icon is
+     centred on the box. */
+  .controls-row .search input {
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
+    min-height: 0;
+    padding-block: 0;
+  }
+  .controls-row .search > span {
+    top: auto;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    height: var(--control-h, 44px);
+  }
   /* The result count (and the grouping note) on its own line under the controls. */
   .result-status {
     display: flex;
@@ -594,6 +609,7 @@
       display: flow-root;
     }
     .results-head.pinned {
+      --control-h: 40px;
       padding: 6px 0 4px;
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
@@ -623,13 +639,6 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .results-head.pinned .toolbar input {
-      min-height: 40px;
-      padding-block: 6px;
-    }
-    .results-head.pinned .toolbar :global(.icon) {
-      margin-bottom: -3px;
-    }
     /* One row with Sort and Group by (pinned or not): narrower fields. */
     .results-head :global(.select-trigger) {
       min-width: 9.5rem;
@@ -637,14 +646,16 @@
     .results-head :global(#group) {
       min-width: 8rem;
     }
-    .results-head.pinned :global(.select-trigger) {
-      min-height: 40px;
-    }
     .results-head.pinned .result-controls {
       gap: 10px;
     }
   }
   @media screen and (max-width: 700px) {
+    /* Focus and scrollIntoView stop above the pinned "Show filters" button (and the
+       compare tray under it, when open). */
+    :global(html:has(#products:not([hidden]))) {
+      scroll-padding-bottom: calc(var(--comparison-clearance, 0px) + 80px);
+    }
     #mobile-filter {
       position: fixed;
       z-index: 9;

@@ -20,13 +20,13 @@ import type { Catalog, Product } from './types';
 /**
  * How Explore can be divided into sections. Active ingredient isn't offered: ~190
  * sections, most products under several (the Ingredient guide and the Active ingredient
- * filter serve that question).
+ * filter serve that question); nor is Company (~270 small sections; the Company filter
+ * serves it). An old `group=manufacturer` link is dropped like any unknown value.
  */
 export const PRODUCT_GROUPS = {
   none: 'None',
   purpose: 'Purpose',
   technology: 'Technology',
-  manufacturer: 'Company',
   moa: 'MOA group',
   signal: 'Signal word',
   crop: 'Crop',
@@ -59,8 +59,6 @@ function productGroupKeys(
       return p.pesticide_type
         ? [{ key: p.pesticide_type, label: p.pesticide_type, rank: 0 }]
         : [{ key: 'none', label: 'Not supplied', rank: 1 }];
-    case 'manufacturer':
-      return [{ key: p.registrant, label: p.registrant, rank: 0 }];
     case 'moa': {
       const keys = (['frac', 'irac'] as const).flatMap((scheme) =>
         moaGroups(reference, p, scheme).map((code) => moaGroupKey(reference, scheme, code)),

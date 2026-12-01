@@ -371,6 +371,20 @@
   .ingredient-toolbar .search {
     flex: 1 1 14rem;
   }
+  /* Every control in the row is --control-h tall (44px; 40px pinned). */
+  .ingredient-toolbar .search input {
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
+    min-height: 0;
+    padding-block: 0;
+  }
+  .ingredient-toolbar .search > span {
+    top: auto;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    height: var(--control-h, 44px);
+  }
   .ingredient-heading {
     display: flex;
     flex: 0 1 auto;
@@ -438,8 +452,10 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 40px;
-    padding: 6px 12px;
+    box-sizing: border-box;
+    height: var(--control-h, 44px);
+    min-height: 0;
+    padding: 0 12px;
     border: 1px solid #87967f;
     border-radius: 6px;
     background: #fff;
@@ -537,6 +553,7 @@
       background: var(--paper);
     }
     .ingredient-head.pinned {
+      --control-h: 40px;
       padding: 6px 0 8px;
       box-shadow: 0 8px 10px -10px #233b2d40;
     }
@@ -549,13 +566,6 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
-    }
-    .ingredient-head.pinned .search input {
-      min-height: 40px;
-      padding-block: 6px;
-    }
-    .ingredient-head.pinned .search :global(.icon) {
-      margin-bottom: -3px;
     }
     .ingredient-head.pinned .ingredient-toolbar,
     .ingredient-head.pinned .ingredient-heading,
@@ -573,9 +583,6 @@
     }
     .ingredient-head.pinned .result-status h3 {
       font-size: 1rem;
-    }
-    .ingredient-head.pinned :global(.select-trigger) {
-      min-height: 40px;
     }
   }
   @media screen and (max-width: 700px) {

@@ -316,6 +316,26 @@ test.describe('keyboard', () => {
       expect(hidden).toEqual([]);
     });
 
+  test('phone, compare tray closed: focus is never hidden under "Show filters"', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page);
+    await expect(page.locator('#comparebar')).toBeHidden();
+    const hidden: string[] = [];
+    await page.locator('#query').focus();
+    for (let i = 0; i < 45; i++) {
+      await page.keyboard.press('Tab');
+      hidden.push(...(await obscured(page)));
+    }
+    for (let i = 0; i < 45; i++) {
+      await page.keyboard.press('Shift+Tab');
+      hidden.push(...(await obscured(page)));
+    }
+    expect(hidden).toEqual([]);
+  });
+
   test('Ingredient guide: focus is never hidden under its pinned head', async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width: 1280, height: 800 });
