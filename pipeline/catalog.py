@@ -10,9 +10,9 @@ import os
 import pathlib
 import re
 import tempfile
-import urllib.request
 from zoneinfo import ZoneInfo
 
+from fetch import FEED_MAX_BYTES, open_url, read_capped
 from reference import (
     EDUCATION,
     INGREDIENTS,
@@ -23,8 +23,6 @@ from reference import (
     source_url,
     valid_date,
 )
-
-MAX_BYTES = 100 * 1024 * 1024
 
 
 def today():
@@ -57,35 +55,26 @@ def redact(message):
 
 def download(url, token=None):
     source_url(url)
-    headers = {
-        'User-Agent': 'CPN-Seed-Treatment-Catalog/0.1',
-        'Accept': 'application/json, text/plain, application/zip',
-    }
+    headers = {'Accept': 'application/json, text/plain, application/zip'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
-
-    # Do not forward a feed token across a redirect.
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, hdrs, newurl):
-            raise ValueError('Feed redirect rejected; configure the final HTTPS endpoint')
-
-    with urllib.request.build_opener(NoRedirect).open(
-        urllib.request.Request(url, headers=headers), timeout=90
+    # open_url never follows a redirect, so a feed token can't reach another host.
+    with open_url(
+        url,
+        headers=headers,
+        redirect_message='Feed redirect rejected; configure the final HTTPS endpoint',
     ) as r:
-        raw = r.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError('Source exceeds 100 MiB limit')
-    return raw
+        return read_capped(r, FEED_MAX_BYTES, 'Feed')
 
 
 def read_feed(location, token=None):
-    raw = (
-        download(location, token)
-        if location.startswith('https://')
-        else pathlib.Path(location).read_bytes()
-    )
-    if len(raw) > MAX_BYTES:
-        raise ValueError('Feed is too large')
+    if location.startswith('https://'):
+        raw = download(location, token)
+    else:
+        path = pathlib.Path(location)
+        if path.stat().st_size > FEED_MAX_BYTES:
+            raise ValueError('Feed is too large')
+        raw = path.read_bytes()
     data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError('Feed must be a JSON object')

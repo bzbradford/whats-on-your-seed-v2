@@ -10,19 +10,13 @@ import os
 import pathlib
 import sys
 import tempfile
-import urllib.request
 
 from appril_workbook import SOURCE_URL, read_workbook
 from catalog import atomic_write_all, enrich, now, publish, read_feed, redact, today
+from fetch import WORKBOOK_MAX_BYTES, open_url, read_capped
 from reference import ROOT, load_source_references
 
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        raise ValueError('EPA download redirected; review the official download URL')
-
-
-USER_AGENT = 'CPN-Seed-Treatment-Catalog/1.0'
+EPA_REDIRECT = 'EPA download redirected; review the official download URL'
 
 
 def probe_source(timeout=30):
@@ -30,9 +24,10 @@ def probe_source(timeout=30):
 
     A None result means "unknown", so the caller downloads the workbook anyway.
     """
-    request = urllib.request.Request(SOURCE_URL, method='HEAD', headers={'User-Agent': USER_AGENT})
     try:
-        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as r:
+        with open_url(
+            SOURCE_URL, method='HEAD', timeout=timeout, redirect_message=EPA_REDIRECT
+        ) as r:
             headers = {
                 'etag': r.headers.get('ETag'),
                 'last_modified': r.headers.get('Last-Modified'),
@@ -50,23 +45,12 @@ def download_workbook(destination):
     """Download the workbook; returns what was received (bytes and the response's
     identifying headers) so the caller can match it to its HEAD check."""
     # Never send source-feed credentials to EPA. Reject unexpected redirects.
-    request = urllib.request.Request(
-        SOURCE_URL,
-        headers={
-            'User-Agent': USER_AGENT,
-            'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        },
-    )
+    accept = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     with (
-        urllib.request.build_opener(_NoRedirect).open(request, timeout=90) as r,
+        open_url(SOURCE_URL, headers={'Accept': accept}, redirect_message=EPA_REDIRECT) as r,
         open(destination, 'wb') as out,
     ):
-        total = 0
-        while chunk := r.read(1024 * 1024):
-            total += len(chunk)
-            if total > 300 * 1024 * 1024:
-                raise ValueError('EPA workbook exceeds 300 MiB download limit')
-            out.write(chunk)
+        total = read_capped(r, WORKBOOK_MAX_BYTES, 'EPA workbook', out)
         received = {
             'bytes': total,
             'etag': r.headers.get('ETag'),
