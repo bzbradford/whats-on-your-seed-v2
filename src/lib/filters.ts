@@ -2,7 +2,17 @@
 // Ported from legacy `render()`; semantics (token search over a haystack, exact
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
-import { compareText, cropFamily, fmt, localDate, norm, s, shortSite } from './format';
+import {
+  aToZ,
+  compareBase,
+  compareText,
+  cropFamily,
+  fmt,
+  localDate,
+  norm,
+  s,
+  shortSite,
+} from './format';
 import { shortIngredientName } from './ingredient-names';
 import {
   compareMoaCodes,
@@ -504,8 +514,7 @@ export interface CategoryOptions {
 export function categoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
   // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
-  const uniq = (values: string[]) =>
-    [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+  const uniq = aToZ;
   return {
     // By the short name the list shows ("Bt Cry1F (PHI8999)"), then the full name.
     ingredient: [
@@ -516,11 +525,7 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
       ),
     ]
       .map((name) => ({ name, short: shortIngredientName(name) }))
-      .sort(
-        (a, b) =>
-          a.short.localeCompare(b.short, 'en', { sensitivity: 'base' }) ||
-          a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
-      )
+      .sort((a, b) => compareBase(a.short, b.short) || compareBase(a.name, b.name))
       .map((x) => x.name),
     sites: [...(catalog.scope?.sites ?? [])],
     purpose: uniq(catalog.products.flatMap((p) => p.purposes)),

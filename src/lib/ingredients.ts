@@ -14,7 +14,7 @@
 
 import { DATA_USE_NOTICE, toCsv } from './csv';
 import { matchesQuery } from './filters';
-import { compareText, count, localDate, norm, s, shortSite } from './format';
+import { aToZ, compareBase, compareText, count, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import {
   chemicalGroup,
@@ -369,8 +369,8 @@ function compareGroups(a: IngredientEntry, b: IngredientEntry): number | null {
 
 /** By the name shown (short), then the full name. */
 const byName = (a: IngredientEntry, b: IngredientEntry) =>
-  a.short.localeCompare(b.short, 'en', { sensitivity: 'base' }) ||
-  a.info.name.localeCompare(b.info.name, 'en', { sensitivity: 'base' }) ||
+  compareBase(a.short, b.short) ||
+  compareBase(a.info.name, b.info.name) ||
   compareText(a.key, b.key);
 
 export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
@@ -382,7 +382,7 @@ export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
     const x = key(a);
     const y = key(b);
     if (!x !== !y) return x ? -1 : 1;
-    return dir * x.localeCompare(y, 'en', { sensitivity: 'base' }) || byName(a, b);
+    return dir * compareBase(x, y) || byName(a, b);
   };
   const products = (dir: 1 | -1) => (a: T, b: T) =>
     dir * ((a.shown ?? a.count) - (b.shown ?? b.count)) || byName(a, b);
@@ -519,10 +519,6 @@ function traitGroups<T extends IngredientEntry>(rows: readonly T[], parent: stri
 // ---- options, counts, chips -------------------------------------------------
 
 export type IngredientOptions = Record<IngredientFilter, readonly string[]>;
-
-function aToZ(values: Iterable<string>): string[] {
-  return [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
-}
 
 /** Each filter's choices, in display order ("Unclassified" last; codes in group order). */
 export function ingredientFilterOptions(catalog: Catalog): IngredientOptions {

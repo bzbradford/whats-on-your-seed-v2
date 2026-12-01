@@ -75,7 +75,7 @@ import {
   type ListFilter,
   type SortKey,
 } from './filters';
-import { norm, shortSite } from './format';
+import { norm, shortSite, slug } from './format';
 import {
   chemicalGroup,
   emptyIngredientFilters,
@@ -259,16 +259,6 @@ function readList(
     i += matched || 1;
   }
   return options.filter((o) => found.has(o));
-}
-
-/** Lowercase ASCII words joined by hyphens: "Corn (field)" -> "corn-field". */
-export function slug(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 /** The URL form of an option: its slug if no other option shares it, else the value. */

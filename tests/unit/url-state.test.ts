@@ -14,7 +14,6 @@ import {
   ownedQuery,
   parseState,
   serializeState,
-  slug,
   withState,
   type UrlState,
 } from '../../src/lib/url-state';
@@ -39,17 +38,6 @@ function state(over: Partial<UrlState> = {}): UrlState {
 }
 const ser = (over: Partial<UrlState> = {}) => serializeState(state(over), catalog);
 const parse = (search: string) => parseState(search, catalog);
-
-describe('slug', () => {
-  it.each([
-    ['Corn (field)', 'corn-field'],
-    ['Soybeans, Edible (Seed and Pod Vegetable)', 'soybeans-edible-seed-and-pod-vegetable'],
-    ['Syngenta Crop Protection, Llc', 'syngenta-crop-protection-llc'],
-    ['NOT_SUPPLIED', 'not-supplied'],
-    ['Café', 'cafe'],
-    ['  --  ', ''],
-  ])('%j -> %j', (value, expected) => expect(slug(value)).toBe(expected));
-});
 
 describe('serializeState', () => {
   it('writes nothing for the default state (a fresh page keeps a clean URL)', () => {

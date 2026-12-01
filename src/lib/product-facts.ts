@@ -2,7 +2,7 @@
 // EPA signal word / restricted-use classification and ingredient-data quality.
 // Ported from the legacy script; wording is part of the parity target.
 
-import { compareText, count, norm } from './format';
+import { compareBase, compareText, count, norm } from './format';
 import type { Ingredient, IngredientReference, Product } from './types';
 
 export type ReferenceMap = Record<string, IngredientReference>;
@@ -60,11 +60,7 @@ export function compareMoaCodes(a: string, b: string): number {
     if (!x.prefix || !y.prefix) return x.prefix ? 1 : -1;
     return x.prefix < y.prefix ? -1 : 1;
   }
-  return (
-    x.num - y.num ||
-    x.rest.localeCompare(y.rest, 'en', { numeric: true, sensitivity: 'base' }) ||
-    compareText(a, b)
-  );
+  return x.num - y.num || compareText(x.rest, y.rest) || compareText(a, b);
 }
 
 /** The chemical group of a classification: the part before "; " ("SDHI fungicides"). */
@@ -101,12 +97,7 @@ export function moaName(reference: ReferenceMap, scheme: Scheme, code: string): 
         sets.get(key)!.add(moaGroupName(r.classification));
       }
     }
-    names = new Map(
-      [...sets].map(([key, set]) => [
-        key,
-        [...set].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).join(' / '),
-      ]),
-    );
+    names = new Map([...sets].map(([key, set]) => [key, [...set].sort(compareBase).join(' / ')]));
     moaNameCache.set(reference, names);
   }
   return names.get(`${scheme}:${code}`) ?? '';
