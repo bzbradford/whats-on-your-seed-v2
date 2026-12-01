@@ -380,6 +380,29 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
     expect((await target.boundingBox())!.y).toBeGreaterThanOrEqual(th.y + th.height - 1);
   });
 
+  test('grouped List: trait sub-headings leave the section its sticky heading height', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./?tab=ingredients&group=type&view=list');
+    const body = page.locator('tbody.ingredient-group', { has: page.locator('.subgroup-row') });
+    await expect(body.locator('h4.group-heading').first()).toBeVisible();
+    await expect
+      .poll(() =>
+        body.evaluate((b) => ({
+          published: getComputedStyle(b).getPropertyValue('--group-head-h'),
+          sticky:
+            b.querySelector<HTMLElement>('.group-row:not(.subgroup-row) td')!.offsetHeight + 'px',
+        })),
+      )
+      .toEqual(
+        await body.evaluate((b) => {
+          const h = b.querySelector<HTMLElement>('.group-row:not(.subgroup-row) td')!.offsetHeight;
+          return { published: h + 'px', sticky: h + 'px' };
+        }),
+      );
+  });
+
   test('old ing-tech links read as the ingredient type', async ({ page }) => {
     await page.goto('./?tab=ingredients&ing-tech=microbial');
     await expect(page.locator('#ig-type')).toHaveText(/Microbial/);

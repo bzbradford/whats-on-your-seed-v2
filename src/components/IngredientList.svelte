@@ -190,6 +190,7 @@
             <td colspan={COLUMNS.length}>
               <GroupHeading
                 row
+                sticky={false}
                 level={4}
                 id="ig-group-{sub.id}"
                 label={sub.label}
