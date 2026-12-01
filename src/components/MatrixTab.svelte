@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { focusById } from '../lib/app-state.svelte';
+  import { focusById } from '../lib/page-dom';
   import { MAX_COMPARE, commonIngredients } from '../lib/compare';
   import { getApp } from '../lib/context';
   import { downloadCsv, exportFileNames, matrixCsv } from '../lib/csv';

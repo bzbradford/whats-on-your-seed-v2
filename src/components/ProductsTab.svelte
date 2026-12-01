@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { focusById } from '../lib/app-state.svelte';
+  import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import {
     downloadCsv,

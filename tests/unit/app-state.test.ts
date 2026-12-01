@@ -3,7 +3,8 @@
 // refresh harness). Runs the real runes-based class with a stubbed fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { AppState, SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/app-state.svelte';
+import { AppState } from '../../src/lib/app-state.svelte';
+import { SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/url-sync';
 import { POLL_INTERVAL_MS } from '../../src/lib/currency';
 import type { Catalog, SyncStatus } from '../../src/lib/types';
 import { fixtureCatalog, publishedHistory } from './fixtures';
