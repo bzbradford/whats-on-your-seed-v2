@@ -14,7 +14,7 @@ import tempfile
 import urllib.request
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import ROOT, atomic_write, enrich, now, publish, read_feed, redact, today
+from catalog import ROOT, atomic_write_all, enrich, now, publish, read_feed, redact, today
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -216,10 +216,14 @@ def publish_workbook(products, audit, args, downloaded=False):
         metadata,
         'live' if downloaded else 'snapshot',
     )
-    atomic_write(args.output, json.dumps(public, ensure_ascii=False))
-    atomic_write(
-        pathlib.Path(args.output).with_name('epa-import-audit.json'),
-        json.dumps(audit, ensure_ascii=False, indent=2),
+    atomic_write_all(
+        [
+            (
+                pathlib.Path(args.output).with_name('epa-import-audit.json'),
+                json.dumps(audit, ensure_ascii=False, indent=2),
+            ),
+            (args.output, json.dumps(public, ensure_ascii=False)),
+        ]
     )
     return public
 

@@ -434,6 +434,32 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 1)
         self.assertEqual(published, self.out.read_bytes())
 
+    def test_a_failure_while_writing_publishes_nothing(self):
+        """All four files are staged before any is replaced."""
+        import catalog
+
+        self.candidate = copy.deepcopy(self.catalog)
+        self.candidate['products'][0]['name_raw'] = 'Revised by EPA'
+        before = self.out.read_bytes()
+        real = catalog._stage
+        calls = []
+
+        def failing(path, text):
+            calls.append(path)
+            if len(calls) == 4:  # sync-status.json, the last one staged
+                raise OSError('disk full')
+            return real(path, text)
+
+        with (
+            patch('scheduled_update.refresh', side_effect=self.fake_refresh),
+            patch('catalog._stage', side_effect=failing),
+        ):
+            self.assertEqual(run(self.args), 1)
+        self.assertEqual(before, self.out.read_bytes())
+        for name in ('update-history.json', 'epa-import-audit.json', 'sync-status.json'):
+            self.assertFalse(self.out.with_name(name).exists(), name)
+        self.assertEqual(sorted(p.name for p in self.out.parent.iterdir()), ['catalog.json'])
+
     def test_failure_says_why_without_urls_or_tokens(self):
         error = ValueError(
             'CDMS feed https://feeds.example/x?token=abc returned 500; api_key=s3cr3t '

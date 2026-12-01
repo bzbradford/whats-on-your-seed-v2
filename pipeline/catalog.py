@@ -240,7 +240,8 @@ def product_facts(product):
     return q
 
 
-def atomic_write(path, text):
+def _stage(path, text):
+    """Write `text` to a new temporary file beside `path` (fsynced); returns its name."""
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix='.catalog-', dir=path.parent)
@@ -249,10 +250,32 @@ def atomic_write(path, text):
             out.write(text)
             out.flush()
             os.fsync(out.fileno())
-        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    return tmp
+
+
+def atomic_write(path, text):
+    atomic_write_all([(path, text)])
+
+
+def atomic_write_all(files):
+    """Write several files as one step, as far as a filesystem allows: every file is
+    staged first (a failure there writes nothing), then each is renamed into place in
+    the given order, so the window for a partial publication is a few renames."""
+    staged = []
+    try:
+        for path, text in files:
+            staged.append((_stage(path, text), path))
+        while staged:
+            tmp, path = staged[0]
+            os.replace(tmp, path)
+            staged.pop(0)
     finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        for tmp, _ in staged:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
 
 def publish(

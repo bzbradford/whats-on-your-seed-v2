@@ -22,7 +22,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from catalog import ROOT, atomic_write, now, product_facts, redact, source_url
+from catalog import ROOT, atomic_write, atomic_write_all, now, product_facts, redact, source_url
 from names import NOT_SUPPLIED
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
@@ -358,14 +358,21 @@ def run(args):
         history['updates'] = ([entry] + history['updates'])[:52]
         candidate['meta']['last_update_summary'] = counts
         candidate['meta']['source_updates'] = status['sources']
-        # All acquisition and validation has completed before publication.
-        atomic_write(history_path, json.dumps(history, ensure_ascii=False, indent=2))
-        atomic_write(
-            output.with_name('epa-import-audit.json'),
-            json.dumps(candidate['meta']['audit'], ensure_ascii=False, indent=2),
+        # All acquisition and validation has completed before publication. Every file is
+        # staged before any is replaced; sync-status.json goes last because its
+        # source_headers decide whether the next run downloads at all (written early, a
+        # failed swap would leave the old catalog behind headers that skip the update).
+        atomic_write_all(
+            [
+                (history_path, json.dumps(history, ensure_ascii=False, indent=2)),
+                (
+                    output.with_name('epa-import-audit.json'),
+                    json.dumps(candidate['meta']['audit'], ensure_ascii=False, indent=2),
+                ),
+                (output, json.dumps(candidate, ensure_ascii=False)),
+                (status_path, json.dumps(status, ensure_ascii=False, indent=2)),
+            ]
         )
-        atomic_write(output, json.dumps(candidate, ensure_ascii=False))
-        atomic_write(status_path, json.dumps(status, ensure_ascii=False, indent=2))
         print(json.dumps(summary))
         return 0
     except Exception as exc:
