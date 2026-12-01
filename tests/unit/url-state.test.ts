@@ -3,12 +3,19 @@ import {
   categoryOptions,
   emptyFilters,
   facetCounts,
+  filterOptions,
   filterProducts,
+  LIST_FILTERS,
   resetFilters,
   type Filters,
 } from '../../src/lib/filters';
 import { norm } from '../../src/lib/format';
-import { emptyIngredientFilters, type IngredientFilters } from '../../src/lib/ingredients';
+import {
+  emptyIngredientFilters,
+  INGREDIENT_FILTERS,
+  ingredientFilterOptions,
+  type IngredientFilters,
+} from '../../src/lib/ingredients';
 import {
   onlySearchDiffers,
   ownedQuery,
@@ -422,6 +429,32 @@ describe('onlySearchDiffers', () => {
     expect(onlySearchDiffers('q=a', 'q=a')).toBe(false);
     expect(onlySearchDiffers('q=a', 'q=a&page=2')).toBe(false);
     expect(onlySearchDiffers('q=a', 'tab=data')).toBe(false);
+  });
+});
+
+describe('list filter tables', () => {
+  it('every Explore list filter round-trips through its parameter (last two options)', () => {
+    const options = filterOptions(categoryOptions(catalog));
+    for (const field of LIST_FILTERS) {
+      const chosen = options[field].slice(-2);
+      const search = ser({ filters: filters({ [field]: chosen }) });
+      expect(search, field).not.toBe('');
+      expect(parse('?' + search).products!.filters[field], field).toEqual(chosen);
+    }
+  });
+
+  it('every guide list filter round-trips through its parameter (last two options)', () => {
+    const options = ingredientFilterOptions(catalog);
+    for (const field of INGREDIENT_FILTERS) {
+      const chosen = options[field].slice(-2);
+      const ingredients = {
+        filters: { ...emptyIngredientFilters(), [field]: chosen },
+        view: 'cards' as const,
+      };
+      const search = ser({ tab: 'ingredients', ingredients });
+      expect(search, field).not.toBe('tab=ingredients');
+      expect(parse('?' + search).ingredients!.filters[field], field).toEqual(chosen);
+    }
   });
 });
 
