@@ -1,12 +1,10 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
-  import { s } from '../lib/format';
+  import { allChosen } from '../lib/facets';
+  import { count, s } from '../lib/format';
   import {
     chemicalGroup,
-    ingredientAriaSort,
-    ingredientColumnSort,
-    ingredientCountText,
-    ingredientValuesChosen,
+    INGREDIENT_SORTS,
     moaCode,
     type IngredientFilter,
     type IngredientGroup,
@@ -15,6 +13,7 @@
   } from '../lib/ingredients';
   import FilterTag from './FilterTag.svelte';
   import GroupHeading from './GroupHeading.svelte';
+  import { ariaSort, columnSort } from '../lib/sorts';
   import { listHeadHeight } from '../lib/sticky';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
@@ -43,12 +42,12 @@
   const sort = $derived(app.ingredientFilters.sort);
 
   function sortMark(key: IngredientSortColumn): string {
-    const dir = ingredientAriaSort(sort, key);
+    const dir = ariaSort(INGREDIENT_SORTS, sort, key);
     return dir === 'ascending' ? '▲' : dir === 'descending' ? '▼' : '↕';
   }
 
   const on = (field: IngredientFilter, value: string) =>
-    ingredientValuesChosen(app.ingredientFilters, field, [value]);
+    allChosen(app.ingredientFilters[field], [value]);
   const toggle = (field: IngredientFilter, value: string) =>
     app.toggleIngredientFilter(field, [value]);
 
@@ -154,12 +153,13 @@
   <thead>
     <tr>
       {#each COLUMNS as col (col.key)}
-        <th scope="col" class={col.className} aria-sort={ingredientAriaSort(sort, col.key)}>
+        <th scope="col" class={col.className} aria-sort={ariaSort(INGREDIENT_SORTS, sort, col.key)}>
           <button
             type="button"
             class="sort-button"
             data-sort-column={col.key}
-            onclick={() => (app.ingredientFilters.sort = ingredientColumnSort(sort, col.key))}
+            onclick={() =>
+              (app.ingredientFilters.sort = columnSort(INGREDIENT_SORTS, sort, col.key))}
           >
             {col.label}<span class="sort-mark" aria-hidden="true">{sortMark(col.key)}</span>
           </button>
@@ -176,7 +176,7 @@
               row
               id="ig-group-{group.id}"
               label={group.label}
-              count={ingredientCountText(group.count)}
+              count={count(group.count, 'ingredient')}
               prev={groups[i - 1]?.label}
               next={groups[i + 1]?.label}
               onjump={onjump && ((d) => onjump(i + d))}
@@ -194,7 +194,7 @@
                 level={4}
                 id="ig-group-{sub.id}"
                 label={sub.label}
-                count={ingredientCountText(sub.count)}
+                count={count(sub.count, 'ingredient')}
               />
             </td>
           </tr>

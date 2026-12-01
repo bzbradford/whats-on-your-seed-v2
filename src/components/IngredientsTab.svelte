@@ -3,7 +3,7 @@
   import { focusById } from '../lib/app-state.svelte';
   import { getApp } from '../lib/context';
   import { downloadCsv } from '../lib/csv';
-  import { shortSite } from '../lib/format';
+  import { count as countOf, shortSite } from '../lib/format';
   import {
     INGREDIENT_GROUPS,
     INGREDIENT_SORTS,
@@ -11,7 +11,6 @@
     chemicalGroup,
     clearIngredientChip,
     groupIngredients,
-    ingredientCountText,
     ingredientCsv,
     ingredientExportFileName,
     ingredientExportToast,
@@ -127,7 +126,7 @@
     if (!ready || !visible) return;
     untrack(() =>
       app.announcer.announce(
-        ingredientCountText(count) + (count ? ' found.' : '. Try a broader search.'),
+        countOf(count, 'ingredient') + (count ? ' found.' : '. Try a broader search.'),
       ),
     );
   });
@@ -313,7 +312,7 @@
     </div>
     <!-- The result count on its own line under the controls (pinned too). -->
     <div class="result-status">
-      <h3 id="ingredient-count" tabindex="-1">{ready ? ingredientCountText(n) : ''}</h3>
+      <h3 id="ingredient-count" tabindex="-1">{ready ? countOf(n, 'ingredient') : ''}</h3>
       {#if ready && app.ingredientResult.narrowed && n}<span
           class="status-note"
           id="ingredient-narrowed"
@@ -336,7 +335,7 @@
           <GroupHeading
             id="ig-group-{group.id}"
             label={group.label}
-            count={ingredientCountText(group.count)}
+            count={countOf(group.count, 'ingredient')}
             prev={groups[i - 1]?.label}
             next={groups[i + 1]?.label}
             onjump={(d) => jumpTo(i + d)}

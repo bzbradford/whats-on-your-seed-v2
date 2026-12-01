@@ -13,13 +13,12 @@ import {
   pageInfo,
   resetFilters,
   selectionSummary,
-  allChosen,
   familySites,
-  toggleFilterValues,
   valueLabel,
   optionLabel,
   type Filters,
 } from '../../src/lib/filters';
+import { allChosen, toggleValues } from '../../src/lib/facets';
 import { compareText, norm } from '../../src/lib/format';
 import { signalKey } from '../../src/lib/product-facts';
 import type { Product } from '../../src/lib/types';
@@ -453,14 +452,14 @@ describe('reset and options', () => {
 
   it('toggles a tag’s values in a list filter, keeping the option order', () => {
     const order = ['Fungicide', 'Insecticide', 'Nematicide'];
-    let f = toggleFilterValues(base(), 'purpose', ['Nematicide'], order);
+    let f = toggleValues(base(), 'purpose', ['Nematicide'], order);
     expect(f.purpose).toEqual(['Nematicide']);
-    f = toggleFilterValues(f, 'purpose', ['Fungicide'], order);
+    f = toggleValues(f, 'purpose', ['Fungicide'], order);
     expect(f.purpose).toEqual(['Fungicide', 'Nematicide']);
-    f = toggleFilterValues(f, 'purpose', ['Nematicide'], order);
+    f = toggleValues(f, 'purpose', ['Nematicide'], order);
     expect(f.purpose).toEqual(['Fungicide']);
-    expect(toggleFilterValues(f, 'signal', ['DANGER']).signal).toEqual(['DANGER']);
-    expect(toggleFilterValues(f, 'signal', [])).toBe(f);
+    expect(toggleValues(f, 'signal', ['DANGER']).signal).toEqual(['DANGER']);
+    expect(toggleValues(f, 'signal', [])).toBe(f);
   });
 
   it('toggles a crop family as all of its sites', () => {
@@ -470,11 +469,11 @@ describe('reset and options', () => {
     expect(corn.every((s) => s.startsWith('Corn'))).toBe(true);
     const wheat = 'Wheat (seed treatment)';
     // Some of the family chosen: the click adds the rest.
-    let f = toggleFilterValues({ ...base(), sites: [corn[1], wheat] }, 'sites', corn, sites);
+    let f = toggleValues({ ...base(), sites: [corn[1], wheat] }, 'sites', corn, sites);
     expect(allChosen(f.sites, corn)).toBe(true);
     expect(f.sites).toEqual(sites.filter((s) => corn.includes(s) || s === wheat));
     // All chosen: the click removes them all.
-    f = toggleFilterValues(f, 'sites', corn, sites);
+    f = toggleValues(f, 'sites', corn, sites);
     expect(f.sites).toEqual([wheat]);
     expect(allChosen([], [])).toBe(false);
   });

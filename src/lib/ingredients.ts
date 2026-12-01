@@ -13,8 +13,16 @@
 // the key and is searched.
 
 import { DATA_USE_NOTICE, toCsv } from './csv';
+import {
+  matchesFacets,
+  searchChipLabel,
+  valueChips,
+  withoutValue,
+  type FacetModel,
+  type ValueChip,
+} from './facets';
 import { matchesQuery } from './filters';
-import { aToZ, compareBase, compareText, count, localDate, norm, s, shortSite } from './format';
+import { aToZ, compareBase, compareText, count, localDate, norm, shortSite } from './format';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import {
   chemicalGroup,
@@ -27,6 +35,7 @@ import {
 } from './product-facts';
 import { groupRows, moaGroupKey, NO_MOA_KEY, type GroupKey, type Section } from './grouping';
 import type { ReferenceMap } from './product-facts';
+import { byTextKey, type SortTable } from './sorts';
 import type { Catalog, IngredientReference, IngredientTypeName, Product } from './types';
 
 export interface IngredientEntry {
@@ -158,10 +167,6 @@ export function ingredientGuide(catalog: Catalog, query: string): IngredientRow[
     .entries;
 }
 
-export function ingredientCountText(n: number): string {
-  return `${n} ingredient${s(n)}`;
-}
-
 // ---- filters ----------------------------------------------------------------
 
 /** Values of the classification-status filter. */
@@ -184,26 +189,60 @@ export const INGREDIENT_FILTERS = [
 ] as const;
 export type IngredientFilter = (typeof INGREDIENT_FILTERS)[number];
 
+export type IngredientSortColumn = 'name' | 'products' | 'purpose' | 'type' | 'group' | 'chemistry';
+export type IngredientSortKey =
+  | 'name'
+  | 'name-desc'
+  | 'products'
+  | 'products-asc'
+  | 'purpose'
+  | 'purpose-desc'
+  | 'type'
+  | 'type-desc'
+  | 'group'
+  | 'group-desc'
+  | 'chemistry'
+  | 'chemistry-desc';
+
 /**
- * Orders of the guide. Each List column sorts by a key and its reverse; the Sort menu
- * offers them all. Entries without a value (no group, awaiting review) always come last.
+ * Orders of the guide (`sorts.ts`). Each List column sorts by a key and its reverse; the
+ * Sort menu offers them all. Entries without a value (no group, awaiting review) always
+ * come last. "Most products first" reads as descending.
  */
-export const INGREDIENT_SORTS = {
+export const INGREDIENT_SORTS: SortTable<IngredientSortKey, IngredientSortColumn> = {
   name: { label: 'Ingredient A–Z', column: 'name', reverse: 'name-desc' },
-  'name-desc': { label: 'Ingredient Z–A', column: 'name', reverse: 'name' },
-  products: { label: 'Most products first', column: 'products', reverse: 'products-asc' },
+  'name-desc': { label: 'Ingredient Z–A', column: 'name', reverse: 'name', descending: true },
+  products: {
+    label: 'Most products first',
+    column: 'products',
+    reverse: 'products-asc',
+    descending: true,
+  },
   'products-asc': { label: 'Fewest products first', column: 'products', reverse: 'products' },
   purpose: { label: 'Purpose A–Z', column: 'purpose', reverse: 'purpose-desc' },
-  'purpose-desc': { label: 'Purpose Z–A', column: 'purpose', reverse: 'purpose' },
+  'purpose-desc': {
+    label: 'Purpose Z–A',
+    column: 'purpose',
+    reverse: 'purpose',
+    descending: true,
+  },
   type: { label: 'Type, in order', column: 'type', reverse: 'type-desc' },
-  'type-desc': { label: 'Type, reversed', column: 'type', reverse: 'type' },
+  'type-desc': { label: 'Type, reversed', column: 'type', reverse: 'type', descending: true },
   group: { label: 'FRAC / IRAC group, in order', column: 'group', reverse: 'group-desc' },
-  'group-desc': { label: 'FRAC / IRAC group, reversed', column: 'group', reverse: 'group' },
+  'group-desc': {
+    label: 'FRAC / IRAC group, reversed',
+    column: 'group',
+    reverse: 'group',
+    descending: true,
+  },
   chemistry: { label: 'Chemical group A–Z', column: 'chemistry', reverse: 'chemistry-desc' },
-  'chemistry-desc': { label: 'Chemical group Z–A', column: 'chemistry', reverse: 'chemistry' },
-} as const;
-export type IngredientSortKey = keyof typeof INGREDIENT_SORTS;
-export type IngredientSortColumn = 'name' | 'products' | 'purpose' | 'type' | 'group' | 'chemistry';
+  'chemistry-desc': {
+    label: 'Chemical group Z–A',
+    column: 'chemistry',
+    reverse: 'chemistry',
+    descending: true,
+  },
+};
 
 export interface IngredientFilters {
   query: string;
@@ -314,15 +353,15 @@ function haystack(e: IngredientEntry): string {
   return hay;
 }
 
+/** The guide's list filters as a facet model (`facets.ts`). */
+export const INGREDIENT_FACETS: FacetModel<IngredientEntry, IngredientFilter> = {
+  fields: INGREDIENT_FILTERS,
+  values: ingredientFacetValues,
+};
+
 /** Whether an entry matches the search and every filter. */
 export function matchesIngredient(e: IngredientEntry, f: IngredientFilters): boolean {
-  if (!matchesQuery(haystack(e), f.query)) return false;
-  return INGREDIENT_FILTERS.every((field) => {
-    const wanted: readonly string[] = f[field];
-    if (!wanted.length) return true;
-    const values = ingredientFacetValues(e, field);
-    return wanted.some((v) => values.includes(v));
-  });
+  return matchesQuery(haystack(e), f.query) && matchesFacets(INGREDIENT_FACETS, e, f);
 }
 
 /**
@@ -378,12 +417,7 @@ export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
   sort: IngredientSortKey,
 ): T[] {
   /** By a text key, empty values last whichever the direction; ties by name. */
-  const byText = (key: (e: T) => string, dir: 1 | -1) => (a: T, b: T) => {
-    const x = key(a);
-    const y = key(b);
-    if (!x !== !y) return x ? -1 : 1;
-    return dir * compareBase(x, y) || byName(a, b);
-  };
+  const byText = (key: (e: T) => string, dir: 1 | -1) => byTextKey(key, dir, byName, compareBase);
   const products = (dir: 1 | -1) => (a: T, b: T) =>
     dir * ((a.shown ?? a.count) - (b.shown ?? b.count)) || byName(a, b);
   const group = (dir: 1 | -1) => (a: T, b: T) => {
@@ -410,25 +444,6 @@ export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
     'chemistry-desc': byText(chemistry, -1),
   };
   return rows.sort(compare[sort] ?? byName);
-}
-
-/** The sort a List column header applies: its first key, or the reverse if already sorted by it. */
-export function ingredientColumnSort(
-  current: IngredientSortKey,
-  column: IngredientSortColumn,
-): IngredientSortKey {
-  if (INGREDIENT_SORTS[current].column === column) return INGREDIENT_SORTS[current].reverse;
-  return column;
-}
-
-/** aria-sort of a List column header. "Most products first" reads as descending. */
-export function ingredientAriaSort(
-  current: IngredientSortKey,
-  column: IngredientSortColumn,
-): 'ascending' | 'descending' | 'none' {
-  if (INGREDIENT_SORTS[current].column !== column) return 'none';
-  if (column === 'products') return current === 'products' ? 'descending' : 'ascending';
-  return current.endsWith('-desc') ? 'descending' : 'ascending';
 }
 
 // ---- grouping ----------------------------------------------------------------
@@ -581,28 +596,7 @@ export function ingredientValueLabel(field: IngredientFilter, value: string): st
   }
 }
 
-export type IngredientFacetCounts = Record<IngredientFilter, Map<string, number>>;
-
-/** Ingredients per option: the search and the other filters applied, this one's own ignored. */
-export function ingredientFacetCounts(
-  entries: readonly IngredientEntry[],
-  f: IngredientFilters,
-): IngredientFacetCounts {
-  const counts = {} as IngredientFacetCounts;
-  for (const field of INGREDIENT_FILTERS) {
-    const others: IngredientFilters = { ...f, [field]: [] };
-    const tally = new Map<string, number>();
-    for (const e of entries) {
-      if (!matchesIngredient(e, others)) continue;
-      for (const v of new Set(ingredientFacetValues(e, field)))
-        tally.set(v, (tally.get(v) ?? 0) + 1);
-    }
-    counts[field] = tally;
-  }
-  return counts;
-}
-
-export type IngredientChipKey = { field: 'query' } | { field: IngredientFilter; value: string };
+export type IngredientChipKey = { field: 'query' } | ValueChip<IngredientFilter>['key'];
 
 export interface IngredientChip {
   label: string;
@@ -611,13 +605,11 @@ export interface IngredientChip {
 
 /** Applied-filter chips: the search, then each value in the filter bar's order. */
 export function appliedIngredientFilters(f: IngredientFilters): IngredientChip[] {
-  const chips: IngredientChip[] = [];
-  const q = f.query.trim();
-  if (q) chips.push({ label: `Search: “${q}”`, key: { field: 'query' } });
-  for (const field of INGREDIENT_FILTERS)
-    for (const value of f[field])
-      chips.push({ label: ingredientValueLabel(field, value), key: { field, value } });
-  return chips;
+  const search = searchChipLabel(f.query);
+  return [
+    ...(search ? [{ label: search, key: { field: 'query' as const } }] : []),
+    ...valueChips(f, INGREDIENT_FILTERS, ingredientValueLabel),
+  ];
 }
 
 /** Filters with one chip's search or value cleared. */
@@ -626,51 +618,7 @@ export function clearIngredientChip(
   key: IngredientChipKey,
 ): IngredientFilters {
   if (key.field === 'query') return { ...f, query: '' };
-  const { field, value } = key;
-  return { ...f, [field]: (f[field] as string[]).filter((x) => x !== value) };
-}
-
-/** Every one of `values` is chosen in a filter (none given: false). */
-export function ingredientValuesChosen(
-  f: IngredientFilters,
-  field: IngredientFilter,
-  values: readonly string[],
-): boolean {
-  const chosen: readonly string[] = f[field];
-  return values.length > 0 && values.every((v) => chosen.includes(v));
-}
-
-/**
- * A clicked tag: add its value(s) to a filter (kept in option order), or remove them
- * when they are all chosen already.
- */
-export function toggleIngredientValues(
-  f: IngredientFilters,
-  field: IngredientFilter,
-  values: readonly string[],
-  order: readonly string[] = [],
-): IngredientFilters {
-  if (!values.length) return f;
-  const current: readonly string[] = f[field];
-  const rank = (v: string) => {
-    const i = order.indexOf(v);
-    return i < 0 ? order.length : i;
-  };
-  const next = ingredientValuesChosen(f, field, values)
-    ? current.filter((x) => !values.includes(x))
-    : [...new Set([...current, ...values])].sort((a, b) => rank(a) - rank(b));
-  return { ...f, [field]: next };
-}
-
-/** After a catalog refresh: drop chosen values the new catalog no longer offers. */
-export function keepValidIngredientFilters(
-  f: IngredientFilters,
-  options: IngredientOptions,
-): IngredientFilters {
-  const next = { ...f };
-  for (const field of INGREDIENT_FILTERS)
-    (next[field] as string[]) = (f[field] as string[]).filter((v) => options[field].includes(v));
-  return next;
+  return withoutValue(f, key.field, key.value);
 }
 
 // ---- export -----------------------------------------------------------------

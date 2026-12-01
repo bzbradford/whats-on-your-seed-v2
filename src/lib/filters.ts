@@ -3,14 +3,25 @@
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
 import {
+  countFacets,
+  emptyFacetCounts,
+  keepValid,
+  matchesFacets,
+  searchChipLabel,
+  valueChips,
+  withoutValue,
+  type FacetCounts,
+  type FacetModel,
+} from './facets';
+import {
   aToZ,
   compareBase,
   compareText,
+  count,
   cropFamily,
   fmt,
   localDate,
   norm,
-  s,
   shortSite,
 } from './format';
 import { shortIngredientName } from './ingredient-names';
@@ -24,17 +35,34 @@ import {
   type ReferenceMap,
 } from './product-facts';
 import type { ProductGroupBy } from './product-groups';
+import { byTextKey, type SortTable } from './sorts';
 import type { Catalog, Product } from './types';
 
 export const PAGE_SIZE = 25;
 
+export type SortKey =
+  | 'name'
+  | 'name-desc'
+  | 'updated'
+  | 'updated-asc'
+  | 'registrant'
+  | 'registrant-desc'
+  | 'ingredient'
+  | 'ingredient-desc'
+  | 'purpose'
+  | 'purpose-desc'
+  | 'signal'
+  | 'signal-asc';
+export type SortColumn = 'name' | 'ingredient' | 'purpose' | 'signal';
+
 /**
- * Result orders. Each list column sorts by a key and its reverse (`-desc` / `-asc`);
- * the Sort menu offers all of them. `name` and `updated` are the legacy options.
+ * Result orders (`sorts.ts`). Each list column sorts by a key and its reverse (`-desc` /
+ * `-asc`); the Sort menu offers all of them. `name` and `updated` are the legacy options.
+ * Severity: "most severe first" reads as descending.
  */
-export const SORTS = {
+export const SORTS: SortTable<SortKey, SortColumn> = {
   name: { label: 'Product name A–Z', column: 'name', reverse: 'name-desc' },
-  'name-desc': { label: 'Product name Z–A', column: 'name', reverse: 'name' },
+  'name-desc': { label: 'Product name Z–A', column: 'name', reverse: 'name', descending: true },
   updated: { label: 'Status date, newest', column: null, reverse: 'updated-asc' },
   'updated-asc': { label: 'Status date, oldest', column: null, reverse: 'updated' },
   registrant: { label: 'Registrant A–Z', column: null, reverse: 'registrant-desc' },
@@ -44,39 +72,22 @@ export const SORTS = {
     label: 'Active ingredient Z–A',
     column: 'ingredient',
     reverse: 'ingredient',
+    descending: true,
   },
   purpose: { label: 'Purpose A–Z', column: 'purpose', reverse: 'purpose-desc' },
-  'purpose-desc': { label: 'Purpose Z–A', column: 'purpose', reverse: 'purpose' },
-  signal: { label: 'Signal word, most severe first', column: 'signal', reverse: 'signal-asc' },
+  'purpose-desc': {
+    label: 'Purpose Z–A',
+    column: 'purpose',
+    reverse: 'purpose',
+    descending: true,
+  },
+  signal: {
+    label: 'Signal word, most severe first',
+    column: 'signal',
+    reverse: 'signal-asc',
+    descending: true,
+  },
   'signal-asc': { label: 'Signal word, least severe first', column: 'signal', reverse: 'signal' },
-} as const;
-
-export type SortKey = keyof typeof SORTS;
-export type SortColumn = 'name' | 'ingredient' | 'purpose' | 'signal';
-
-/** The sort a column header applies: its first key, or the reverse if already sorted by it. */
-export function columnSort(current: SortKey, column: SortColumn): SortKey {
-  if (SORTS[current].column === column) return SORTS[current].reverse;
-  return column;
-}
-
-/** aria-sort for a list column header. */
-export function ariaSort(
-  current: SortKey,
-  column: SortColumn,
-): 'ascending' | 'descending' | 'none' {
-  if (SORTS[current].column !== column) return 'none';
-  // Severity: "most severe first" reads as descending.
-  if (column === 'signal') return current === 'signal' ? 'descending' : 'ascending';
-  return current.endsWith('-desc') ? 'descending' : 'ascending';
-}
-
-const SIGNAL_RANK: Record<string, number> = {
-  DANGER: 0,
-  WARNING: 1,
-  CAUTION: 2,
-  NONE: 3,
-  NOT_SUPPLIED: 4,
 };
 
 const firstIngredient = (p: Product) =>
@@ -229,21 +240,10 @@ export function matchesQuery(hay: string, query: string): boolean {
 export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
   const { start, end } = f;
-  // Ingredients match on the identity the options and counts use, the display name
-  // (`ingredientDisplay`), ignoring case and spacing, so spellings of one ingredient merge.
-  const ingredients = new Set(f.ingredient.map((name) => norm(name)));
   return (
-    (!ingredients.size ||
-      p.ingredients.some((a) => ingredients.has(norm(ingredientDisplay(reference, a.name))))) &&
     (!f.hideDistributors || p.record_type !== 'DP') &&
     matchesQuery(haystack(reference, p), f.query) &&
-    LIST_FILTERS.every((field) => {
-      const wanted: readonly string[] = f[field];
-      // Ingredients match by normalised display name (above).
-      if (!wanted.length || field === 'ingredient') return true;
-      const values = facetValues(reference, p, field);
-      return wanted.some((v) => values.includes(v));
-    }) &&
+    matchesFacets(productFacets(reference), p, f) &&
     (!start || !!(p.status_date && p.status_date >= start)) &&
     (!end || !!(p.status_date && p.status_date <= end))
   );
@@ -252,14 +252,10 @@ export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolea
 export function sortProducts(products: Product[], sort: SortKey): Product[] {
   const byName = (a: Product, b: Product) => compareText(a.name, b.name);
   /** Compare by a text key; empty values always last; ties by name. */
-  const byText = (key: (p: Product) => string, dir: 1 | -1) => (a: Product, b: Product) => {
-    const x = key(a);
-    const y = key(b);
-    if (!x !== !y) return x ? -1 : 1;
-    return dir * compareText(x, y) || byName(a, b);
-  };
+  const byText = (key: (p: Product) => string, dir: 1 | -1) => byTextKey(key, dir, byName);
+  const rank = (p: Product) => SIGNAL_VALUES.indexOf(signalKey(p));
   const signal = (dir: 1 | -1) => (a: Product, b: Product) =>
-    dir * (SIGNAL_RANK[signalKey(a)] - SIGNAL_RANK[signalKey(b)]) || byName(a, b);
+    dir * (rank(a) - rank(b)) || byName(a, b);
   const compare: Record<SortKey, (a: Product, b: Product) => number> = {
     name: byName,
     'name-desc': (a, b) => byName(b, a),
@@ -290,10 +286,15 @@ export function filterProducts(catalog: Catalog, f: Filters): FilterResult {
   return { invalidDates: false, products: sortProducts(products, f.sort) };
 }
 
+/** Products the filters show, without sorting them (counts on tags and links). */
+export function countProducts(catalog: Catalog, f: Filters): number {
+  if (invalidDateRange(f)) return 0;
+  return catalog.products.filter((p) => matchesFilters(catalog, p, f)).length;
+}
+
 export function countText(result: FilterResult): string {
   if (result.invalidDates) return 'Check your dates';
-  const n = result.products.length;
-  return `${n} product${s(n)}`;
+  return count(result.products.length, 'product');
 }
 
 /**
@@ -405,10 +406,8 @@ const CHIP_ORDER: readonly ListFilter[] = [
 export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const chips: AppliedChip[] = [];
   const add = (label: string, key: ChipKey) => label && chips.push({ label, key });
-  const q = f.query.trim();
-  if (q) add(`Search: “${q}”`, { field: 'query' });
-  for (const field of CHIP_ORDER)
-    for (const value of f[field]) add(valueLabel(field, value), { field, value });
+  add(searchChipLabel(f.query), { field: 'query' });
+  chips.push(...valueChips(f, CHIP_ORDER, valueLabel));
   if (f.hideDistributors) add('Distributor products hidden', { distributors: true });
   const endChanged = f.end !== defaultEndDate;
   if (f.start || endChanged) {
@@ -429,46 +428,13 @@ export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
 export function clearChip(f: Filters, key: ChipKey, defaultEndDate: string): Filters {
   if ('dates' in key) return { ...f, start: '', end: defaultEndDate };
   if ('distributors' in key) return { ...f, hideDistributors: false };
-  if ('value' in key) return { ...f, [key.field]: f[key.field].filter((x) => x !== key.value) };
-  return { ...f, [key.field]: '' };
-}
-
-/**
- * Filters with a clicked tag's value(s) added to a list filter (when not all are chosen
- * yet) or removed (when they all are); a crop-family tag stands for all of its sites.
- * The list keeps the option order (`order`) for values that are options.
- */
-export function toggleFilterValues(
-  f: Filters,
-  field: ListFilter,
-  values: readonly string[],
-  order: readonly string[] = [],
-): Filters {
-  const current: readonly string[] = f[field];
-  if (!values.length) return f;
-  const next = allChosen(current, values)
-    ? current.filter((x) => !values.includes(x))
-    : inOrder([...new Set([...current, ...values])], order);
-  return { ...f, [field]: next };
-}
-
-/** Every one of `values` is chosen (none given: false). */
-export function allChosen(chosen: readonly string[], values: readonly string[]): boolean {
-  return values.length > 0 && values.every((v) => chosen.includes(v));
+  if ('value' in key) return withoutValue(f, key.field, key.value);
+  return { ...f, query: '' };
 }
 
 /** The catalog's sites in a crop family ("Corn": Corn, Corn (field), Corn (pop) …). */
 export function familySites(sites: readonly string[], family: string): string[] {
   return sites.filter((site) => cropFamily(site) === family);
-}
-
-/** Values in option order (values that aren't options keep their place at the end). */
-export function inOrder(values: readonly string[], order: readonly string[]): string[] {
-  const rank = (v: string) => {
-    const i = order.indexOf(v);
-    return i < 0 ? order.length : i;
-  };
-  return [...values].sort((a, b) => rank(a) - rank(b));
 }
 
 export interface PageInfo {
@@ -550,18 +516,7 @@ export function filterOptions(options: CategoryOptions): Record<ListFilter, read
  * select lost them when its options were rebuilt).
  */
 export function keepValidSelections(f: Filters, options: CategoryOptions): Filters {
-  const keep = (values: string[], list: readonly string[]) =>
-    values.filter((v) => list.includes(v));
-  return {
-    ...f,
-    ingredient: keep(f.ingredient, options.ingredient),
-    sites: keep(f.sites, options.sites),
-    purpose: keep(f.purpose, options.purpose),
-    technology: keep(f.technology, options.technology),
-    frac: keep(f.frac, options.frac),
-    irac: keep(f.irac, options.irac),
-    manufacturer: keep(f.manufacturer, options.manufacturer),
-  };
+  return keepValid(f, LIST_FILTERS, filterOptions(options));
 }
 
 /**
@@ -580,17 +535,33 @@ export function distributorCount(catalog: Catalog, f: Filters): number {
     .length;
 }
 
-/** The filters that offer a choice list, and so get a count per option. */
-export type Facet = ListFilter;
+/** Products per option of each list filter. */
+export type ProductFacetCounts = FacetCounts<ListFilter>;
 
-export type FacetCounts = Record<Facet, Map<string, number>>;
+const facetModels = new WeakMap<ReferenceMap, FacetModel<Product, ListFilter>>();
+
+/** Explore's list filters as a facet model (`facets.ts`), per reference. */
+function productFacets(reference: ReferenceMap): FacetModel<Product, ListFilter> {
+  let model = facetModels.get(reference);
+  if (!model) {
+    model = {
+      fields: LIST_FILTERS,
+      values: (p, field) => facetValues(reference, p, field),
+      // Ingredients match on the identity the options and counts use, the display name
+      // (`ingredientDisplay`), ignoring case and spacing, so spellings of one ingredient merge.
+      identity: (field, value) => (field === 'ingredient' ? norm(value) : value),
+    };
+    facetModels.set(reference, model);
+  }
+  return model;
+}
 
 /**
  * Each product's values for a list filter (the option values it matches). "Missing
  * ingredients or percentages" (`needs-review`) covers only records with gaps (missing or
  * partial); base-linked distributor records have their own option (PLAN.md 3c).
  */
-function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[] {
+function facetValues(reference: ReferenceMap, p: Product, facet: ListFilter): string[] {
   switch (facet) {
     case 'ingredient':
       return p.ingredients.map((a) => ingredientDisplay(reference, a.name));
@@ -627,22 +598,8 @@ function facetValues(reference: ReferenceMap, p: Product, facet: Facet): string[
  * own choice ignored. Filters are any-of lists, so an option's count is what choosing
  * it alone would match (and what adding it adds at most).
  */
-export function facetCounts(catalog: Catalog, f: Filters): FacetCounts {
-  const reference = catalog.ingredient_reference || {};
-  const counts = {} as FacetCounts;
-  if (invalidDateRange(f)) {
-    for (const facet of LIST_FILTERS) counts[facet] = new Map();
-    return counts;
-  }
-  for (const facet of LIST_FILTERS) {
-    const others: Filters = { ...f, [facet]: [] };
-    const tally = new Map<string, number>();
-    for (const p of catalog.products) {
-      if (!matchesFilters(catalog, p, others)) continue;
-      for (const v of new Set(facetValues(reference, p, facet)))
-        tally.set(v, (tally.get(v) ?? 0) + 1);
-    }
-    counts[facet] = tally;
-  }
-  return counts;
+export function facetCounts(catalog: Catalog, f: Filters): ProductFacetCounts {
+  if (invalidDateRange(f)) return emptyFacetCounts(LIST_FILTERS);
+  const model = productFacets(catalog.ingredient_reference || {});
+  return countFacets(model, catalog.products, f, (p, others) => matchesFilters(catalog, p, others));
 }

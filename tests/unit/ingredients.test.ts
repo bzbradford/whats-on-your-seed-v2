@@ -12,12 +12,11 @@ import {
   findIngredientEntry,
   groupIngredients,
   INGREDIENT_TYPES,
-  ingredientAriaSort,
-  ingredientColumnSort,
-  ingredientCountText,
   ingredientCsv,
   ingredientEntries,
-  ingredientFacetCounts,
+  INGREDIENT_FACETS,
+  INGREDIENT_SORTS,
+  matchesIngredient,
   ingredientFilterOptions,
   ingredientGuide,
   ingredientNames,
@@ -25,15 +24,15 @@ import {
   ingredientFilterCount,
   ingredientValueLabel,
   ingredientType,
-  keepValidIngredientFilters,
   moaGroupName,
   resetIngredientFilters,
   typeBasisText,
   shownProducts,
-  toggleIngredientValues,
   type IngredientFilters,
 } from '../../src/lib/ingredients';
 import { compareMoaCodes, ingredientPurposes } from '../../src/lib/product-facts';
+import { countFacets, keepValid, toggleValues } from '../../src/lib/facets';
+import { ariaSort, columnSort } from '../../src/lib/sorts';
 import type { Catalog } from '../../src/lib/types';
 import { fixtureCatalog } from './fixtures';
 
@@ -44,6 +43,8 @@ const f = (over: Partial<IngredientFilters> = {}): IngredientFilters => ({
   ...over,
 });
 const run = (over: Partial<IngredientFilters> = {}) => filterIngredients(entries, f(over)).entries;
+const facetCounts = (filters: IngredientFilters) =>
+  countFacets(INGREDIENT_FACETS, entries, filters, matchesIngredient);
 const SOY = 'Soybeans (seed treatment)';
 
 describe('ingredient guide', () => {
@@ -74,8 +75,6 @@ describe('ingredient guide', () => {
       ).length,
     );
     expect(entry.shown).toBe(entry.count);
-    expect(ingredientCountText(1)).toBe('1 ingredient');
-    expect(ingredientCountText(2)).toBe('2 ingredients');
   });
 
   it('marks reviewed and unreviewed ingredients', () => {
@@ -132,17 +131,17 @@ describe('ingredient filters', () => {
   });
 
   it('counts ingredients per option with the other filters applied', () => {
-    const counts = ingredientFacetCounts(entries, f({ purpose: ['Fungicide'] }));
+    const counts = facetCounts(f({ purpose: ['Fungicide'] }));
     // Purpose ignores its own choice.
     expect(counts.purpose.get('Insecticide')).toBe(run({ purpose: ['Insecticide'] }).length);
     // FRAC counts only fungicides.
     expect(counts.frac.get('3')).toBe(run({ purpose: ['Fungicide'], frac: ['3'] }).length);
     expect(counts.irac.size).toBe(0);
     // Each option's count is what choosing it alone would show.
-    const all = ingredientFacetCounts(entries, f());
+    const all = facetCounts(f());
     for (const field of INGREDIENT_FILTERS)
       for (const [value, n] of all[field]) expect(run({ [field]: [value] }).length).toBe(n);
-    const withType = ingredientFacetCounts(entries, f({ type: ['Microbial'] }));
+    const withType = facetCounts(f({ type: ['Microbial'] }));
     expect(withType.sites.get(SOY)).toBe(run({ type: ['Microbial'], sites: [SOY] }).length);
   });
 
@@ -173,15 +172,16 @@ describe('ingredient filters', () => {
       'Chemical group: SDHI fungicides',
     );
     const order = ingredientFilterOptions(catalog).frac;
-    let t = toggleIngredientValues(f({ frac: ['11'] }), 'frac', ['3'], order);
+    let t = toggleValues(f({ frac: ['11'] }), 'frac', ['3'], order);
     expect(t.frac).toEqual(['3', '11']);
-    t = toggleIngredientValues(t, 'frac', ['3'], order);
+    t = toggleValues(t, 'frac', ['3'], order);
     expect(t.frac).toEqual(['11']);
     expect(resetIngredientFilters(f({ frac: ['3'], sort: 'products', group: 'type' }))).toEqual(
       f({ sort: 'products', group: 'type' }),
     );
     expect(
-      keepValidIngredientFilters(f({ frac: ['3', 'ZZ'] }), ingredientFilterOptions(catalog)).frac,
+      keepValid(f({ frac: ['3', 'ZZ'] }), INGREDIENT_FILTERS, ingredientFilterOptions(catalog))
+        .frac,
     ).toEqual(['3']);
   });
 });
@@ -224,13 +224,13 @@ describe('ingredient sorting', () => {
   });
 
   it('List column headers toggle a key and its reverse, with aria-sort', () => {
-    expect(ingredientColumnSort('name', 'name')).toBe('name-desc');
-    expect(ingredientColumnSort('name', 'products')).toBe('products');
-    expect(ingredientColumnSort('products', 'products')).toBe('products-asc');
-    expect(ingredientAriaSort('products', 'products')).toBe('descending');
-    expect(ingredientAriaSort('products-asc', 'products')).toBe('ascending');
-    expect(ingredientAriaSort('group-desc', 'group')).toBe('descending');
-    expect(ingredientAriaSort('name', 'group')).toBe('none');
+    expect(columnSort(INGREDIENT_SORTS, 'name', 'name')).toBe('name-desc');
+    expect(columnSort(INGREDIENT_SORTS, 'name', 'products')).toBe('products');
+    expect(columnSort(INGREDIENT_SORTS, 'products', 'products')).toBe('products-asc');
+    expect(ariaSort(INGREDIENT_SORTS, 'products', 'products')).toBe('descending');
+    expect(ariaSort(INGREDIENT_SORTS, 'products-asc', 'products')).toBe('ascending');
+    expect(ariaSort(INGREDIENT_SORTS, 'group-desc', 'group')).toBe('descending');
+    expect(ariaSort(INGREDIENT_SORTS, 'name', 'group')).toBe('none');
   });
 });
 

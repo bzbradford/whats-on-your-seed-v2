@@ -30,7 +30,6 @@ import {
   filterProducts,
   pageInfo,
   resetFilters,
-  toggleFilterValues,
   type Filters,
   type ListFilter,
 } from './filters';
@@ -42,15 +41,16 @@ import {
   fetchStatus,
   publicationChanged,
 } from './sync';
+import { countFacets, keepValid, toggleValues } from './facets';
 import {
+  INGREDIENT_FACETS,
+  INGREDIENT_FILTERS,
   emptyIngredientFilters,
   filterIngredients,
   ingredientEntries,
-  ingredientFacetCounts,
   ingredientFilterOptions,
-  keepValidIngredientFilters,
+  matchesIngredient,
   resetIngredientFilters,
-  toggleIngredientValues,
   type IngredientFilter,
   type IngredientFilters,
 } from './ingredients';
@@ -226,7 +226,9 @@ export class AppState {
   ingredientOptions = $derived(ingredientFilterOptions(this.catalog));
   ingredientResult = $derived(filterIngredients(this.ingredients, this.ingredientFilters));
   /** Ingredients per guide filter option, given the other filters. */
-  ingredientFacets = $derived(ingredientFacetCounts(this.ingredients, this.ingredientFilters));
+  ingredientFacets = $derived(
+    countFacets(INGREDIENT_FACETS, this.ingredients, this.ingredientFilters, matchesIngredient),
+  );
   comparison = $derived(comparisonProducts(this.catalog, this.selected));
   selectedProducts = $derived(selectedInCatalogOrder(this.catalog, this.selected));
   /** The URL's query for the current state (`url-state.ts`); null until the catalog loads. */
@@ -353,8 +355,9 @@ export class AppState {
         this.catalog = next;
         this.filters = kept.filters;
         this.selected = kept.selected;
-        this.ingredientFilters = keepValidIngredientFilters(
+        this.ingredientFilters = keepValid(
           this.ingredientFilters,
+          INGREDIENT_FILTERS,
           ingredientFilterOptions(next),
         );
         if (!this.#compareFromUrl) saveSelection(this.selected);
@@ -385,12 +388,7 @@ export class AppState {
    * chosen already (a crop family stands for several sites).
    */
   toggleFilter(field: ListFilter, values: readonly string[]): void {
-    this.filters = toggleFilterValues(
-      this.filters,
-      field,
-      values,
-      filterOptions(this.options)[field],
-    );
+    this.filters = toggleValues(this.filters, field, values, filterOptions(this.options)[field]);
   }
 
   setProductView(view: ProductView): void {
@@ -402,7 +400,7 @@ export class AppState {
 
   /** A clicked tag on an ingredient: add its value(s) to a guide filter, or remove them. */
   toggleIngredientFilter(field: IngredientFilter, values: readonly string[]): void {
-    this.ingredientFilters = toggleIngredientValues(
+    this.ingredientFilters = toggleValues(
       this.ingredientFilters,
       field,
       values,

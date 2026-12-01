@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commonIngredients, pickerMatches } from '../../src/lib/compare';
 import { compareText } from '../../src/lib/format';
-import { SORTS, ariaSort, columnSort, sortProducts, type SortKey } from '../../src/lib/filters';
+import { SORTS, sortProducts, type SortKey } from '../../src/lib/filters';
+import { ariaSort as aria, columnSort as column } from '../../src/lib/sorts';
+
+const columnSort = (k: SortKey, c: Parameters<typeof column<SortKey, 'name' | 'signal'>>[2]) =>
+  column(SORTS, k, c);
+const ariaSort = (k: SortKey, c: 'name' | 'signal') => aria(SORTS, k, c);
 import { signalKey } from '../../src/lib/product-facts';
 import { fixtureCatalog } from './fixtures';
 

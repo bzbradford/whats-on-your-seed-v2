@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { getApp } from '../lib/context';
-  import { allChosen, type ListFilter } from '../lib/filters';
+  import { allChosen } from '../lib/facets';
+  import type { ListFilter } from '../lib/filters';
 
   // A tag on a product (purpose, signal word, registrant, FRAC code, crop …) that toggles
   // its value(s) as a filter: a toggle button, pressed while its filter is on. The name

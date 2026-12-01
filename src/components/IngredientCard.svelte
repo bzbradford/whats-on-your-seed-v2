@@ -1,12 +1,8 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
+  import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
-  import {
-    ingredientValuesChosen,
-    moaCode,
-    type IngredientFilter,
-    type IngredientRow,
-  } from '../lib/ingredients';
+  import { moaCode, type IngredientFilter, type IngredientRow } from '../lib/ingredients';
   import { moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
@@ -22,7 +18,7 @@
   const heading = $derived('h' + Math.min(Math.max(level, 2), 6));
 
   const on = (field: IngredientFilter, value: string) =>
-    ingredientValuesChosen(app.ingredientFilters, field, [value]);
+    allChosen(app.ingredientFilters[field], [value]);
   const toggle = (field: IngredientFilter, value: string) =>
     app.toggleIngredientFilter(field, [value]);
 

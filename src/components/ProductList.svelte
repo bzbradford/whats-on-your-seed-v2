@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
-  import { ariaSort, columnSort, type SortColumn } from '../lib/filters';
+  import { SORTS, type SortColumn } from '../lib/filters';
+  import { ariaSort, columnSort } from '../lib/sorts';
   import { familySites } from '../lib/filters';
   import { cropFamilies, fmt, shortSite } from '../lib/format';
   import { shortIngredientName } from '../lib/ingredient-names';
@@ -81,7 +82,7 @@
   }
 
   function sortMark(key: SortColumn): string {
-    const dir = ariaSort(app.filters.sort, key);
+    const dir = ariaSort(SORTS, app.filters.sort, key);
     return dir === 'ascending' ? '▲' : dir === 'descending' ? '▼' : '↕';
   }
 
@@ -216,7 +217,7 @@
           <th
             scope="col"
             class={col.className}
-            aria-sort={col.key ? ariaSort(app.filters.sort, col.key) : undefined}
+            aria-sort={col.key ? ariaSort(SORTS, app.filters.sort, col.key) : undefined}
           >
             {#if col.key}
               {@const key = col.key}
@@ -229,7 +230,7 @@
                   asButton
                   buttonClass="sort-button"
                   dataSortColumn={key}
-                  onclick={() => (app.filters.sort = columnSort(app.filters.sort, key))}
+                  onclick={() => (app.filters.sort = columnSort(SORTS, app.filters.sort, key))}
                 >
                   {@render sortLabel()}
                 </HeaderTip>
@@ -238,7 +239,7 @@
                   type="button"
                   class="sort-button"
                   data-sort-column={key}
-                  onclick={() => (app.filters.sort = columnSort(app.filters.sort, key))}
+                  onclick={() => (app.filters.sort = columnSort(SORTS, app.filters.sort, key))}
                 >
                   {@render sortLabel()}
                 </button>
