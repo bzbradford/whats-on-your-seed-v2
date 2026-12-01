@@ -4,6 +4,7 @@ import './styles/fonts.css';
 import './styles/legacy.css';
 import './styles/tokens.css';
 import './styles/field-controls.css';
+import './styles/tags.css';
 import './styles/embed.css';
 import App from './App.svelte';
 import { getViewMode } from './lib/view-mode';

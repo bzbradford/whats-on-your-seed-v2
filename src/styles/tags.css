@@ -1,0 +1,59 @@
+/*
+ * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered) share
+ * this base. `badge` keeps the look of the class it is given (purpose-badge, chip,
+ * safety-badge …) with a slightly darker hover; `subtle` reads as text with a dotted
+ * underline. Each component adds its own states (FilterTag: pressed; ExploreTag: the
+ * count, a plain badge, the link-like `text`).
+ */
+
+/* Undo the legacy button look (size, centring); badges keep their class's border.
+   Qualified by `button` to outrank the legacy button rules and the badge classes. */
+button.tag-button {
+  min-height: 0;
+  font: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+button.tag-button.badge {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+/* Hover: a slightly darker badge (the legacy button hover would turn every badge green). */
+button.tag-button.badge:hover:not(:disabled) {
+  border-color: #6f8f68;
+  background: #e6ecdf;
+}
+button.tag-button.badge.danger:hover:not(:disabled) {
+  border-color: #a8483f;
+  background: #ffe2dc;
+}
+button.tag-button.badge.warning:hover:not(:disabled) {
+  border-color: #9a7436;
+  background: #ffecc6;
+}
+button.tag-button.subtle {
+  padding: 0 2px;
+  margin: 0 -2px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  text-decoration: underline dotted #8a9b85;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button.tag-button.subtle:hover:not(:disabled) {
+  background: var(--link-hover);
+  text-decoration: underline solid currentColor;
+}
+@media print {
+  button.tag-button.subtle {
+    text-decoration: none;
+  }
+}

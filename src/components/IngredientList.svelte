@@ -82,7 +82,7 @@
       {#each row.purposes as purpose, i (purpose)}{#if i}<span class="sep" aria-hidden="true">
             ,
           </span>{/if}<FilterTag
-          variant="text"
+          variant="subtle"
           label={purpose}
           pressed={on('purpose', purpose)}
           ontoggle={() => toggle('purpose', purpose)}
@@ -92,7 +92,7 @@
     </td>
     <td class="col-type" data-label="Type">
       <FilterTag
-        variant="text"
+        variant="subtle"
         label={row.type}
         pressed={on('type', row.type)}
         ontoggle={() => toggle('type', row.type)}
@@ -102,7 +102,7 @@
     </td>
     <td class="col-group" data-label="Group">
       {#if c}<FilterTag
-          variant="text"
+          variant="subtle"
           label="{c.scheme} {c.value}"
           pressed={on(c.field, c.value)}
           ontoggle={() => toggle(c.field, c.value)}
@@ -113,7 +113,7 @@
     </td>
     <td class="col-chemistry">
       {#if row.reviewed}<FilterTag
-          variant="text"
+          variant="subtle"
           label={a.classification}
           pressed={on('chemistry', chemicalGroup(a.classification))}
           ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
@@ -122,7 +122,7 @@
             chemicalGroup(a.classification).length,
           )}
         </FilterTag>{:else}<FilterTag
-          variant="text"
+          variant="subtle"
           class="awaiting"
           label="Awaiting review"
           pressed={on('review', 'awaiting')}

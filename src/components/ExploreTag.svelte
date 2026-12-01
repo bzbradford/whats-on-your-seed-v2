@@ -9,7 +9,7 @@
   // (`field` + `value`). It leaves its tab, so it is a plain button, not a toggle like
   // FilterTag. `badge` looks like Explore's tags (give it their class, e.g. purpose-badge
   // or safety-badge); `text` reads as a link; `subtle` is text with a dotted underline
-  // (matrix cells).
+  // (matrix cells). The base, badge hover and `subtle` are shared with FilterTag (tags.css).
   let {
     label,
     patch,
@@ -45,7 +45,7 @@
 
 <button
   type="button"
-  class="explore-tag {variant} {className || (variant === 'badge' ? 'plain' : '')}"
+  class="tag-button explore-tag {variant} {className || (variant === 'badge' ? 'plain' : '')}"
   {title}
   aria-label={ariaLabel}
   data-explore={field}
@@ -58,26 +58,9 @@
 </button>
 
 <style>
-  /* Undo the legacy button look (size, centring); badges keep their class's border. */
-  .explore-tag {
-    min-height: 0;
-    font: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-    text-align: inherit;
-    cursor: pointer;
-  }
   .explore-tag:disabled {
     cursor: default;
     opacity: 0.6;
-  }
-  .explore-tag.badge {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.4;
-    transition:
-      background-color 0.12s,
-      border-color 0.12s;
   }
   /* A plain badge (no class given): Explore's purpose-badge look. */
   .explore-tag.plain {
@@ -89,18 +72,6 @@
     border: 1px solid #d5ddcd;
     border-radius: 5px;
     color: var(--ink-soft);
-  }
-  .explore-tag.badge:hover:not(:disabled) {
-    border-color: #6f8f68;
-    background: #e6ecdf;
-  }
-  .explore-tag.badge:global(.danger):hover:not(:disabled) {
-    border-color: #a8483f;
-    background: #ffe2dc;
-  }
-  .explore-tag.badge:global(.warning):hover:not(:disabled) {
-    border-color: #9a7436;
-    background: #ffecc6;
   }
   .n {
     margin-left: 0.25em;
@@ -123,25 +94,7 @@
     background: var(--link-hover);
     color: var(--green-dark);
   }
-  .explore-tag.subtle {
-    padding: 0 2px;
-    margin: 0 -2px;
-    border: 0;
-    border-radius: 3px;
-    background: none;
-    color: inherit;
-    text-decoration: underline dotted #8a9b85;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-  .explore-tag.subtle:hover:not(:disabled) {
-    background: var(--link-hover);
-    text-decoration: underline solid currentColor;
-  }
   @media print {
-    .explore-tag.subtle {
-      text-decoration: none;
-    }
     .explore-tag.text {
       color: inherit;
       text-decoration: none;

@@ -29,8 +29,8 @@
     ontoggle?: () => void;
     /** What the tag says, as read out ("Fungicide", "EPA signal: DANGER", "FRAC 4"). */
     label: string;
-    /** `badge` keeps the look of the class it is given; `text` looks like plain text. */
-    variant?: 'badge' | 'text';
+    /** `badge` keeps the look of the class it is given; `subtle` reads as text (tags.css). */
+    variant?: 'badge' | 'subtle';
     class?: string;
     children: Snippet;
   } = $props();
@@ -41,7 +41,7 @@
 
 <button
   type="button"
-  class="filter-tag {variant} {className}"
+  class="tag-button filter-tag {variant} {className}"
   aria-pressed={pressed}
   aria-label="Filter by {label}"
   title={pressed ? `Remove the ${label} filter` : `Filter by ${label}`}
@@ -51,37 +51,7 @@
 </button>
 
 <style>
-  /* Undo the legacy button look (size, centring); badges keep their class's border. */
-  .filter-tag {
-    min-height: 0;
-    font: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-    text-align: inherit;
-    cursor: pointer;
-  }
-  .filter-tag.badge {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.4;
-    transition:
-      background-color 0.12s,
-      border-color 0.12s;
-  }
-  /* Hover: a slightly darker badge (the legacy button hover would turn every badge green). */
-  .filter-tag.badge:hover:not(:disabled) {
-    border-color: #6f8f68;
-    background: #e6ecdf;
-  }
-  .filter-tag.badge.danger:hover:not(:disabled) {
-    border-color: #a8483f;
-    background: #ffe2dc;
-  }
-  .filter-tag.badge.warning:hover:not(:disabled) {
-    border-color: #9a7436;
-    background: #ffecc6;
-  }
-  /* Pressed: a darker, inset badge with a check. */
+  /* Pressed: a darker, inset badge with a check. The base and hover are in tags.css. */
   .filter-tag.badge[aria-pressed='true'] {
     border-color: var(--green-dark);
     box-shadow: inset 0 1px 3px #23452f40;
@@ -92,22 +62,7 @@
     margin-left: 4px;
     font-weight: 700;
   }
-  .filter-tag.text {
-    padding: 0 2px;
-    margin: 0 -2px;
-    border: 0;
-    border-radius: 3px;
-    background: none;
-    color: inherit;
-    text-decoration: underline dotted #8a9b85;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-  .filter-tag.text:hover:not(:disabled) {
-    background: var(--link-hover);
-    text-decoration: underline solid currentColor;
-  }
-  .filter-tag.text[aria-pressed='true'] {
+  .filter-tag.subtle[aria-pressed='true'] {
     background: #dde9d2;
     color: var(--green-dark);
     font-weight: 700;
@@ -115,9 +70,6 @@
     box-shadow: inset 0 0 0 1px #9db592;
   }
   @media print {
-    .filter-tag.text {
-      text-decoration: none;
-    }
     .filter-tag[aria-pressed='true']::after {
       content: none;
     }

@@ -114,7 +114,12 @@
         {p.name}
       </button>
       <span class="row-sub">
-        <FilterTag field="manufacturer" values={[p.registrant]} label={p.registrant} variant="text">
+        <FilterTag
+          field="manufacturer"
+          values={[p.registrant]}
+          label={p.registrant}
+          variant="subtle"
+        >
           {p.registrant}
         </FilterTag> · EPA {p.registration_number}
       </span>
@@ -136,14 +141,14 @@
     </td>
     <td class="col-purpose">
       {#each p.purposes as purpose (purpose)}<span class="row-purpose">
-          <FilterTag field="purpose" values={[purpose]} label={purpose} variant="text">
+          <FilterTag field="purpose" values={[purpose]} label={purpose} variant="subtle">
             {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
           </FilterTag>
         </span>{/each}
     </td>
     <td class="col-signal">
       <span class="row-signal {signalClass(p)}">
-        <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="text">
+        <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="subtle">
           {signalText(p)}
         </FilterTag>
       </span>
@@ -163,7 +168,7 @@
               field={group.field}
               values={[code]}
               label="{group.scheme} {code}"
-              variant="text"
+              variant="subtle"
             >
               {code}
             </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
@@ -180,7 +185,7 @@
             field="sites"
             values={familySites(app.catalog.scope.sites, family)}
             label={family}
-            variant="text"
+            variant="subtle"
           >
             {family}
           </FilterTag>{fi < cropFamilies(p.sites).length - 1 ? ',' : ''}

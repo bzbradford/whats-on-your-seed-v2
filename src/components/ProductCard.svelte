@@ -58,7 +58,12 @@
         </button>
       </h3>
       <div class="product-sub">
-        <FilterTag field="manufacturer" values={[p.registrant]} label={p.registrant} variant="text">
+        <FilterTag
+          field="manufacturer"
+          values={[p.registrant]}
+          label={p.registrant}
+          variant="subtle"
+        >
           {p.registrant}
         </FilterTag>
         <span aria-hidden="true">·</span> EPA {p.registration_number}
@@ -105,7 +110,7 @@
       <div class="eyebrow">Matching crop sites</div>
       <div class="crop-text">
         {#each p.sites as site (site)}<span class="crop-site">
-            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="text">
+            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="subtle">
               {shortSite(site)}
             </FilterTag>
           </span>{/each}
@@ -116,7 +121,7 @@
     <SafetyBadges product={p} filter />{#if groups.length}<span class="groups">
         {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
           {#each g.codes as code, ci (code)}<span class="tag-item">
-              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="text">
+              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
                 {code}
               </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
             </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
