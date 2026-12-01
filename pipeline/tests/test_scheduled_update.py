@@ -21,7 +21,6 @@ from reference import ROOT
 from refresh_epa import publish_workbook
 from scheduled_update import (
     changes_between,
-    needs_publication,
     publication_reasons,
     publication_report,
     run,
@@ -63,7 +62,7 @@ class ScheduledTests(unittest.TestCase):
             if p.get('cdms'):
                 p['cdms']['retrieved_at'] = '2099-01-01'
         self.assertEqual(changes_between(self.catalog, new), [])
-        self.assertFalse(needs_publication(self.catalog, new))
+        self.assertEqual(publication_reasons(self.catalog, new), [])
 
     def test_exact_identity_and_changed_fields_are_reported(self):
         new = copy.deepcopy(self.catalog)
@@ -371,7 +370,7 @@ class ScheduledTests(unittest.TestCase):
     def test_catalog_reference_updates_trigger_republish(self):
         new = copy.deepcopy(self.catalog)
         new['education']['reviewed_on'] = '2026-10-20'
-        self.assertTrue(needs_publication(self.catalog, new))
+        self.assertEqual(publication_reasons(self.catalog, new), ['education'])
 
     def test_worker_end_to_end_with_fixture_download(self):
         # Moved from the removed record_store tests: a real workbook parse through

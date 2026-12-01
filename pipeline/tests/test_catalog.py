@@ -36,7 +36,6 @@ class CatalogTests(unittest.TestCase):
     def test_ingredient_purposes_are_a_list_with_a_joined_string(self):
         entries = {
             'fluopyram': {'name': 'Fluopyram', 'purposes': ['Fungicide', 'Nematicide']},
-            'old': {'name': 'Old', 'purpose': 'Insecticide / nematicide'},
         }
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / 'ingredients.json'
@@ -44,10 +43,10 @@ class CatalogTests(unittest.TestCase):
             ref = load_ingredient_reference(path)
             self.assertEqual(ref['fluopyram']['purpose'], 'Fungicide / Nematicide')
             self.assertEqual(ref['fluopyram']['purposes'], ['Fungicide', 'Nematicide'])
-            self.assertEqual(ref['old']['purposes'], ['Insecticide', 'Nematicide'])
-            path.write_text(json.dumps({'x': {'name': 'X', 'purposes': []}}))
-            with self.assertRaises(ValueError):
-                load_ingredient_reference(path)
+            for bad in ({'name': 'X', 'purposes': []}, {'name': 'X', 'purpose': 'Fungicide'}):
+                path.write_text(json.dumps({'x': bad}))
+                with self.assertRaises(ValueError):
+                    load_ingredient_reference(path)
         for entry in load_ingredient_reference().values():
             self.assertTrue(entry['purposes'])
             self.assertEqual(entry['purpose'].lower(), ' / '.join(entry['purposes']).lower())

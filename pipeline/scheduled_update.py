@@ -226,10 +226,6 @@ def publication_reasons(old, new):
     return reasons
 
 
-def needs_publication(old, new):
-    return bool(publication_reasons(old, new))
-
-
 def publication_report(reasons):
     """Do not infer new source data from a publication or registration count alone."""
     if any(k in reasons for k in ('epa_workbook', 'product_records')):
