@@ -2,6 +2,180 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-12-01T02:05:02.525366+00:00",
+      "published_at": "2026-12-01T02:06:51.309439+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "derived_fields"
+      ],
+      "message": "Reference or scope changes published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 22,
+        "removed": 0
+      },
+      "records": [
+        {
+          "registration_number": "100-1515",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "103591-7",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "264-1142",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "264-1238",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "29964-23",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "29964-28",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "29964-9",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "34704-902",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "524-581",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "524-595",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "524-627",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "524-668",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "524-671",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "55146-155",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "5905-491-38167",
+          "action": "changed",
+          "fields": [
+            "purpose_basis",
+            "purposes"
+          ]
+        },
+        {
+          "registration_number": "5905-491-51036",
+          "action": "changed",
+          "fields": [
+            "purpose_basis",
+            "purposes"
+          ]
+        },
+        {
+          "registration_number": "59639-274",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "67979-43",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "71840-6",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "7969-371",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "89167-41",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        },
+        {
+          "registration_number": "96144-2",
+          "action": "changed",
+          "fields": [
+            "purpose_basis"
+          ]
+        }
+      ]
+    },
+    {
       "checked_at": "2026-11-30T22:53:06.968131+00:00",
       "published_at": "2026-11-30T22:54:30.157674+00:00",
       "outcome": "reference_updated",
