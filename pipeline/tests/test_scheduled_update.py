@@ -196,6 +196,16 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 0)
         return json.loads(self.out.with_name('sync-status.json').read_text())
 
+    def test_changed_meta_text_republishes_as_metadata(self):
+        self.candidate = copy.deepcopy(self.catalog)
+        self.candidate['meta']['coverage_note'] = 'Reworded'
+        self.candidate['meta']['imported_at'] = '2026-10-30T14:41:00+00:00'
+        self.candidate['meta']['status_date_end'] = '2099-01-01'
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['catalog_metadata'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'metadata_updated')
+        self.assertEqual(json.loads(self.out.read_text())['meta']['coverage_note'], 'Reworded')
+
     def test_automation_only_publication_preserves_check_and_publication_dates(self):
         self.candidate = copy.deepcopy(self.catalog)
         self.candidate['meta']['automation'] = 'Changed scheduler metadata'

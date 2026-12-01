@@ -182,6 +182,28 @@ def product_change_reasons(old, new, changes):
 REFERENCE_KEYS = ('scope', 'ingredient_reference', 'ingredient_types', 'education', 'label_specs')
 
 
+# Catalog meta that changes with every run or is covered by another reason; the rest
+# (coverage_note, epa, source_acquisition, ...) is descriptive and republishes when its
+# text changes ('catalog_metadata').
+RUN_META = {
+    'last_successful_sync',
+    'source_checked',
+    'imported_at',
+    'status_date_end',
+    'source_snapshot_date',
+    'audit',
+    'automation',
+    'greenbook',
+    'cdms',
+    'last_update_summary',
+    'source_updates',
+}
+
+
+def meta_text(catalog):
+    return {k: v for k, v in catalog['meta'].items() if k not in RUN_META}
+
+
 def publication_reasons(old, new):
     """Describe why a catalog must be republished, independently of check dates."""
     reasons = []
@@ -189,6 +211,8 @@ def publication_reasons(old, new):
         reasons.append('mode')
     if old['meta'].get('automation') != new['meta'].get('automation'):
         reasons.append('automation')
+    if meta_text(old) != meta_text(new):
+        reasons.append('catalog_metadata')
     if old['meta'].get('audit', {}).get('sha256') != new['meta'].get('audit', {}).get('sha256'):
         reasons.append('epa_workbook')
     reasons += product_change_reasons(old, new, changes_between(old, new))
