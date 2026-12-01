@@ -229,6 +229,38 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
     return fields
 
 
+PURPOSE_FROM_ROW = 'EPA product row'
+PURPOSE_FROM_BASE = 'Related EPA base registration'
+PURPOSE_FROM_REFERENCE = 'Reviewed ingredient reference; EPA lists no pest category'
+PURPOSE_NOT_SUPPLIED = (
+    'Not supplied: EPA lists no pest category and no ingredient has a reviewed purpose'
+)
+
+
+def product_purposes(raw, base, ais):
+    """A product's EPA pest categories, its purposes and where the purposes came from.
+
+    EPA's PEST_CAT on the row, else (a distributor row read with its base's ingredients)
+    the base's; when EPA lists none, the reviewed purposes of its ingredients
+    (`Unclassified` for an ingredient without one), else just `Unclassified`. The basis
+    says which, so a purpose is never presented as EPA's when it isn't."""
+
+    def split(text):
+        return [x.strip() for x in (text or '').split(',') if x.strip()]
+
+    own = split(raw.get('PEST_CAT'))
+    if own:
+        return own, list(own), PURPOSE_FROM_ROW
+    inherited = split((base or {}).get('PEST_CAT'))
+    if inherited:
+        return inherited, list(inherited), PURPOSE_FROM_BASE
+    reviewed = [INGREDIENTS.get(norm(a['name']), {}).get('purposes') for a in ais]
+    if any(reviewed):
+        purposes = sorted({x for r in reviewed for x in (r or ['Unclassified'])})
+        return [], purposes, PURPOSE_FROM_REFERENCE
+    return [], ['Unclassified'], PURPOSE_NOT_SUPPLIED
+
+
 def inherit_base_types(products):
     """A distributor (DP) record takes the pesticide type of its base registration when
     that base is a published product too. EPA's typing of distributor records is
@@ -400,22 +432,10 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             continue
         if not raw.get('PRODUCT_NAME', '').strip():
             raise ValueError('Missing product name: ' + rid)
-        categories = [
-            x.strip()
-            for x in (raw.get('PEST_CAT') or (base or {}).get('PEST_CAT', '')).split(',')
-            if x.strip()
-        ]
-        purposes = list(categories)
-        if not purposes:
-            purposes = sorted(
-                {
-                    purpose
-                    for a in ais
-                    for purpose in INGREDIENTS.get(norm(a['name']), {}).get(
-                        'purposes', ['Unclassified']
-                    )
-                }
-            )
+        categories, purposes, purpose_basis = product_purposes(raw, base, ais)
+        # A distributor row with a blank type, read with its base's ingredients, shows
+        # the base's type; mark it as inherit_base_types() does.
+        type_from_base = not raw.get('PESTICIDE_TYPE') and bool((base or {}).get('PESTICIDE_TYPE'))
         p = {
             'id': rid,
             'registration_number': rid,
@@ -434,7 +454,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             'pest_categories': categories,
             'pesticide_type': raw.get('PESTICIDE_TYPE') or (base or {}).get('PESTICIDE_TYPE', ''),
             'use_type': raw.get('USE_TYPE') or 'Not supplied',
-            'purpose_basis': basis,
+            'purpose_basis': purpose_basis,
             'ingredient_basis': basis,
             'base_registration': base['REG_NUM'] if base else None,
             'base_product_name': base['PRODUCT_NAME'] if base else None,
@@ -488,6 +508,16 @@ def read_workbook(path, date_end, progress=False, tracked=()):
                 )
         if any(a['percent'] is None for a in ais):
             p['notes'] += ' EPA did not supply all ingredient percentages.'
+        if type_from_base:
+            p['pesticide_type_raw'] = ''
+            p['notes'] += (
+                ' Pesticide type: EPA lists this distributor record as blank; the type shown'
+                ' is that of its base registration '
+                + base['REG_NUM']
+                + ' ('
+                + p['pesticide_type']
+                + ').'
+            )
         products.append(p)
         site_counts.update(sites)
         types[p['record_type']] += 1
