@@ -6,6 +6,8 @@ names. It only reports: nothing here changes the catalog, and findings never
 fail a job. Decide each candidate by hand; record reviewed registrant merges in
 reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
 typo fixes (or words checked and found correct) in reference/name-corrections.json.
+It also lists reference entries no published product uses (reviewed ingredients,
+ingredient type overrides, label extracts, saved Greenbook/CDMS links).
 
     uv run python name_audit.py                 # the committed public/data/catalog.json
     uv run python name_audit.py --catalog FILE
@@ -22,7 +24,7 @@ import re
 import sys
 
 from names import ALIASES, CORRECTIONS, alias_index, correction_rules, display_names, loose_key
-from reference import ROOT, norm
+from reference import ROOT, load_ingredient_type_overrides, load_source_references, norm
 
 # Dropped for the "same name apart from the legal form" comparison.
 LEGAL_WORDS = {
@@ -292,7 +294,31 @@ def loose_groups(values):
     return sorted((sorted(g) for g in groups.values() if len(g) > 1), key=lambda g: g[0])
 
 
-def audit(catalog, aliases=None, corrections=None):
+def unused_reference(catalog, overrides=None, source_refs=None):
+    """Reference entries that no published product uses: reviewed ingredients
+    (ingredients.json, published as `ingredient_reference`), ingredient type overrides
+    (ingredient-types.json), label extracts (label-specs.json) and saved Greenbook/CDMS
+    links (source-references.json) for registrations not in the catalog."""
+    overrides = load_ingredient_type_overrides() if overrides is None else overrides
+    source_refs = load_source_references() if source_refs is None else source_refs
+    products = catalog['products']
+    names = {norm(a['name']) for p in products for a in p['ingredients']}
+    ids = {p['id'] for p in products}
+    reference = catalog.get('ingredient_reference') or {}
+    specs = (catalog.get('label_specs') or {}).get('records', [])
+    return {
+        'ingredients': sorted(reference[k]['name'] for k in reference if k not in names),
+        'ingredient_type_overrides': sorted(
+            overrides[k]['name'] for k in overrides if k not in names
+        ),
+        'label_specs': sorted(
+            r['registration_number'] for r in specs if r['registration_number'] not in ids
+        ),
+        'source_references': sorted(set(source_refs) - ids),
+    }
+
+
+def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=None):
     aliases = ALIASES if aliases is None else aliases
     corrections = CORRECTIONS if corrections is None else corrections
     not_typos = set(corrections.get('not_typos', ()))
@@ -376,6 +402,7 @@ def audit(catalog, aliases=None, corrections=None):
         },
         'ingredients_without_reference': len(unmatched),
         'ingredient_near_misses': sorted(ingredient_near, key=lambda x: (x['distance'], x['name'])),
+        'unused_reference': unused_reference(catalog, overrides, source_refs),
         'corrections': {
             'entries': len(applied),
             'products': corrected,
@@ -450,6 +477,27 @@ def report(result):
         'Ingredient near-misses against the reference (check for a spelling variant)',
         result['ingredient_near_misses'],
         lambda x: f'[{x["distance"]}] "{x["name"]}"  ->  reference "{x["reference"]}"',
+    )
+    unused = result['unused_reference']
+    section(
+        'Reviewed ingredients (ingredients.json) no product lists (remove, or a spelling to check)',
+        unused['ingredients'],
+        str,
+    )
+    section(
+        'Ingredient type overrides (ingredient-types.json) no product lists',
+        unused['ingredient_type_overrides'],
+        str,
+    )
+    section(
+        'Label extracts (label-specs.json) for registrations not in the catalog',
+        unused['label_specs'],
+        str,
+    )
+    section(
+        'Saved Greenbook/CDMS links (source-references.json) for registrations not in the catalog',
+        unused['source_references'],
+        str,
     )
     c = result['corrections']
     out.append('')

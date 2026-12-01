@@ -171,6 +171,38 @@ class AuditTests(unittest.TestCase):
             [{'name': 'Thirram', 'reference': 'Thiram', 'distance': 1}],
         )
 
+    def test_unused_reference_entries(self):
+        reference = {
+            'fludioxonil': {'name': 'Fludioxonil'},
+            'broflanilide': {'name': 'Broflanilide'},
+        }
+        cat = catalog(
+            product('1-1', 'A', ingredients=[('Fludioxonil', '110207'), ('Natamycin', '1')]),
+            reference=reference,
+        )
+        cat['label_specs'] = {
+            'records': [{'registration_number': '1-1'}, {'registration_number': '2-2'}]
+        }
+        overrides = {
+            'natamycin': {'name': 'Natamycin'},
+            'gone': {'name': 'Gone'},
+        }
+        refs = {'1-1': {}, '3-3': {}}
+        unused = audit(cat, NO_ALIASES, None, overrides, refs)['unused_reference']
+        self.assertEqual(
+            unused,
+            {
+                'ingredients': ['Broflanilide'],
+                'ingredient_type_overrides': ['Gone'],
+                'label_specs': ['2-2'],
+                'source_references': ['3-3'],
+            },
+        )
+        text = report(audit(cat, NO_ALIASES, None, overrides, refs))
+        self.assertIn('Reviewed ingredients (ingredients.json) no product lists', text)
+        self.assertIn('  Broflanilide', text)
+        self.assertIn('registrations not in the catalog: 1\n  3-3', text)
+
     def test_report_renders_every_section(self):
         text = report(audit(catalog(product('1-1', 'A')), {'registrants': []}))
         self.assertIn('Name audit: 1 EPA registrant spellings shown as 1 names.', text)
