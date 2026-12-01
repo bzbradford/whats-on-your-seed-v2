@@ -2,6 +2,24 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-12-01T03:32:05.799481+00:00",
+      "published_at": "2026-12-01T03:32:05.799481+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "catalog_metadata",
+        "ingredient_reference"
+      ],
+      "message": "Reference or scope changes published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 0,
+        "removed": 0
+      },
+      "records": []
+    },
+    {
       "checked_at": "2026-12-01T02:05:02.525366+00:00",
       "published_at": "2026-12-01T02:06:51.309439+00:00",
       "outcome": "reference_updated",
