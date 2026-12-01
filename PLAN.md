@@ -356,6 +356,29 @@ EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim
 
 - [ ] State registration selector: parked until a data source exists (see "Future: state registration").
 
+## Code review (2026-11-30, three read-only reviewers; bugs spot-checked)
+
+**Bugs (fix before the CPN review):**
+
+- [ ] Explore grouped + List view: from page 37 on (grouped paging counts listings, `pageProducts` slices the ungrouped list) the List pill stays on but cards render (`app-state.svelte.ts` `pageProducts`, `ProductsTab` `{#if app.pageProducts.length && …}`).
+- [ ] `?embed`: the body scrolls, not the window. CompareBar's focus-clearing `window.scrollBy`, `goTo`'s `window.scrollY` jump and the phone `scroll-padding-bottom` (on `html`) do nothing in an iframe.
+- [ ] Phone toolbar rules address controls by position (`:nth-child(3)` meant Download; Group by is now 3rd), in ProductsTab and IngredientsTab.
+- [ ] Pipeline: `refresh_epa.reference_links` merges previously published Greenbook/CDMS blocks back over `source-references.json`, so edits/removals never apply (2 stale entries).
+- [ ] Pipeline: reference-driven product changes (label-files, source-references, fallback purposes) are reported as "Source data published" (e.g. bot commit 7851292); add reasons and an EPA-only comparison view.
+- [ ] Pipeline: `purpose_basis` says "EPA product row" for 20 products whose purposes came from the reference or are "Unclassified"; 2 DPs have `purposes: []`.
+- [ ] Workflow: data-update keeps a write token in `.git/config` during `pnpm install`; use `persist-credentials: false`, token only for push; pin third-party actions by SHA; `UV_LOCKED=1`; Pages deploy shouldn't cancel in progress on main; `git add` only the four data files.
+
+**Latent bugs / risks:** ingredient filter matches display name vs record key inconsistently (works only because reviewed names equal their keys); `serializeState` rebuilds `categoryOptions` on every keystroke (~22 ms); `sanitizeSelection` doesn't dedupe (duplicate keyed-each crash); `carryOver` cutoff for catalogs without one; unknown signal words sort first; `localeCompare` without a locale in product sorts; `GroupHeading` sub-headings overwrite `--group-head-h` in the guide's List; `DocLayout` effect tracks the state it writes; pinned guide head with filters open can fill short windows; hard-coded "4"/"14" in copy; pipeline: header recorded on a possibly stale download (check Content-Length), failure output hides the message, non-atomic four-file write, published-catalog tests don't cover label-files/source-references/scope.
+
+**Duplication / clean-up (refactor plan):**
+
+1. Shared facets/sorts module for Explore (`filters.ts`) and the guide (`ingredients.ts`); table-driven URL spec per tab; one ingredient-identity module; one collator, one `slug`, one MOA index, per-catalog caches.
+2. Shared tab-head components: `PinnedHead`, `AppliedChips`, `ResultStatus`, `SearchBox`; `tabsBottom()`/`PHONE` in `sticky.ts`.
+3. Control styles: tokens (`tokens.css`), one field-trigger/in-use/clear/popup style for `FilterSelect` + `FilterMultiSelect`, `MatrixDownloadMenu` folded into `DownloadMenu`, tool-button class, tag-button base for `FilterTag`/`ExploreTag`, shared list-table CSS + `SortHeader`, `IngredientPill`.
+4. Logic out of components (filter specs/choices, signal labels/tones, ProductDetail rules); split `app-state` (URL sync) and `ingredients.ts` (CSV).
+5. Pipeline: one `reference.py` loader with validators; shared HTTP/regno/edit-distance helpers; meta built in one place, one timestamp per run; decide on the unused feed/research code (`sources.py`, `enrich`, ~450 lines).
+6. Tests: shared Playwright fixtures/helpers, a11y timeouts configured once, no fixed sleeps; unit tests for `doc-sections`, `clipboard`, grouped paging, ingredient identity.
+
 ## Open decisions
 
 - Embed mode: query param vs separate `embed.html` entry (leaning query param, one build)
