@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import name_audit
-from name_audit import audit, company_number, report, typo_distance
+from name_audit import audit, company_number, report, storage_report, typo_distance
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -137,6 +137,48 @@ class AuditTests(unittest.TestCase):
         ]
         self.assertIn('same name apart from legal form or d/b/a', sumitomo['reasons'])
         self.assertEqual(sumitomo['names'][1]['company_numbers'], ['1021'])
+
+    def test_pairs_kept_separate_are_not_candidates(self):
+        products = catalog(
+            product('73314-1', 'Novozymes BioAg, Inc.'),
+            product('70127-1', 'Novozymes Biologicals, Inc.'),
+            product('72330-1', 'Anderson Seeds'),
+            product('72881-1', 'The Andersons, Inc.'),
+        )
+        kept = [
+            {'companies': ['73314', '70127'], 'reason': 'Reviewed.'},
+            {'companies': ['5813', '67619'], 'reason': 'Clorox pair.'},
+        ]
+        result = audit(products, {'registrants': [], 'kept_separate': kept})
+        self.assertEqual(
+            [tuple(d['name'] for d in c['names']) for c in result['registrant_candidates']],
+            [('Anderson Seeds', 'The Andersons, Inc.')],
+        )
+        # An entry whose companies have no products is reported for cleanup.
+        self.assertEqual(
+            result['alias_issues'],
+            [
+                'kept_separate entry partly stale (no products from EPA co. 5813, 67619): Clorox pair.'
+            ],
+        )
+
+    def test_storage_report(self):
+        text = storage_report(
+            {
+                'unreviewed_storage_products': [
+                    {
+                        'registration_number': '1-2',
+                        'name': 'Bin Guard',
+                        'storage_sites': ['Stored Grain'],
+                    }
+                ],
+                'stale_storage_entries': ['3-4'],
+            }
+        )
+        self.assertIn('not reviewed', text)
+        self.assertIn('  1-2 "Bin Guard": Stored Grain', text)
+        self.assertIn('no active EPA row (remove): 3-4', text)
+        self.assertIn(': none', storage_report({}))
 
     def test_product_and_ingredient_sections(self):
         result = audit(

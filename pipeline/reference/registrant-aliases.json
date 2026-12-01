@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_about": "Hand-reviewed registrant groups (pipeline/names.py). Each entry lists raw EPA COMPANY_NAME spellings (matched case- and punctuation-insensitively) that are shown under one display name, with the reason. Only add a merge when the spellings are the same company; different legal entities (a subsidiary, a d/b/a trade name, a seeds vs. crop-protection arm) stay separate unless reviewed. Run `uv run python name_audit.py` for candidates. A forced data run is needed to republish (see CLAUDE.md).",
+  "_about": "Hand-reviewed registrant groups (pipeline/names.py). Each entry lists raw EPA COMPANY_NAME spellings (matched case- and punctuation-insensitively) that are shown under one display name, with the reason. Only add a merge when the spellings are the same company; different legal entities (a subsidiary, a d/b/a trade name, a seeds vs. crop-protection arm) stay separate unless reviewed. CPN's rule (2026-12-01): merge only spellings of one name (typos, punctuation, case); related but differently named registrants (a subsidiary, a d/b/a, a seeds arm) stay separate. `kept_separate` lists candidate groups reviewed and kept apart, by EPA company number, so name_audit.py stops reporting them. Run `uv run python name_audit.py` for candidates. A forced data run is needed to republish (see CLAUDE.md).",
   "registrants": [
     {
       "match": ["Albaugh, Llc", "Albaugh, Llc."],
@@ -11,6 +11,48 @@
       "match": ["Basf Agricultural Solutions Us, Llc", "Basf Agricultural Solutions Us Llc"],
       "display": "BASF Agricultural Solutions US, LLC",
       "reason": "One company under EPA company numbers 7969 (with the comma) and 71840, 51036 (without); the spellings differ only by a comma. Pinned so the display name does not follow product counts. Reviewed 2026-11-30."
+    }
+  ],
+  "kept_separate": [
+    {
+      "companies": ["73314", "70127"],
+      "reason": "Novozymes BioAg, Inc. (73314) and Novozymes Biologicals, Inc. (70127). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["100", "67979"],
+      "reason": "Syngenta Crop Protection, LLC (100) and Syngenta Seeds, LLC (67979). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["73049", "1021"],
+      "reason": "Sumitomo Biorational Company LLC (73049) and its d/b/a MGK (1021). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["5905", "38167"],
+      "reason": "Helena Agri-Enterprises d/b/a Helena Chemical (5905) and d/b/a Setre Chemical (38167). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["10163", "103549"],
+      "reason": "Gowan Company, LLC (10163) and Gowan Seedtech, LLC (103549). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["71453", "73000"],
+      "reason": "Four Star Seed Company (71453) and Four Star Seed North, Inc. (73000). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["5813", "67619"],
+      "reason": "The Clorox Co. (5813) and Clorox Professional Products Company (67619). Related registrants under different names and EPA company numbers; kept separate per CPN, 2026-12-01."
+    },
+    {
+      "companies": ["72330", "72881"],
+      "reason": "Anderson Seeds (72330) and The Andersons, Inc. (72881): different companies, similar names. Reviewed 2026-12-01."
+    },
+    {
+      "companies": ["95213", "96144"],
+      "reason": "Enai Agriculture, LLC (95213) and Inari Agriculture, Inc. (96144): different companies, similar names. Reviewed 2026-12-01."
+    },
+    {
+      "companies": ["56900", "81456"],
+      "reason": "Heritage Cooperative (56900) and Heritage Systems, Inc. (81456): different companies sharing a word. Reviewed 2026-12-01."
     }
   ]
 }

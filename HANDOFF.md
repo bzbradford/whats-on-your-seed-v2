@@ -19,7 +19,7 @@ The R1–R7 refactor is done and merged into `pre-review` (not pushed: PR #4 sti
 5. **Keep the new `catalog_metadata` publication reason?** (R6) Before, only `meta.automation` changes triggered a publication, so meta text fixes could never publish. Now other descriptive meta does ("Catalog metadata published"). Kept; revert `6fe0c69`'s logic if you'd rather meta waits for real EPA changes.
 6. **Pin only the guide's toolbar row?** With the filter row open the pinned head can take ~300 px of a short window. After R4 it's a small IngredientsTab-only change.
 7. **Then:** push `pre-review`, let PR #4's CI run, mark it ready and merge; send the Pages link to CPN.
-8. **For CPN** (PLAN.md "Open decisions"): Bt trait names; **why deltamethrin is excluded** (new: no reason recorded anywhere; six products removed).
+8. **For CPN** (PLAN.md "Open decisions"): Bt trait names. Answered 2026-12-01 and done (branch `stored-grain-scope`): registrant merge candidates stay separate (`kept_separate` in `registrant-aliases.json`); stored-grain products are excluded by reviewed lists in `scope.json` instead of the deltamethrin rule (880 → 876 products; data already republished on the branch, no forced run needed after merging). **Check:** the kept/excluded calls in `scope.json` (made from EPA site and ingredient data, not labels), e.g. Manzate Pro-Stick kept, Metabrom Q excluded.
 
 ## Where things stand
 

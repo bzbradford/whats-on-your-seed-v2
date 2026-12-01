@@ -37,10 +37,34 @@ SITE_PATTERNS = [
     (s, re.compile(r'(?:^|,\s*)' + re.escape(s).replace(r'\ ', r'\s+') + r'(?=,|$)', re.I))
     for s in SCOPE['sites']
 ]
-# Ingredients the scope excludes by name (a match anywhere in the EPA name), besides
-# its excluded CAS numbers and PC codes; the label names them in notes and reasons.
-EXCLUDED_NAMES = [norm(n) for n in SCOPE['excluded_ingredient_names']]
-EXCLUDED_LABEL = ' / '.join(SCOPE['excluded_ingredient_names'])
+# Stored-grain products are out of scope and reviewed by hand (scope.json): a product
+# with a seed-treatment site that also lists one of these grain or seed storage sites must
+# be in `excluded_registrations` or `kept_storage_products` (a distributor record follows
+# its base registration); any other is reported as unreviewed in the import audit.
+STORAGE_SITE = re.compile(
+    r'^(?:stored (?:grain|seeds?|crop seed|seed grain|cotton seed|soybeans?|soybean seed|wheat'
+    r'|corn|barley|oats|rye|rice|sorghum|oilseeds|canola|flax seed|sunflower seed'
+    r'|safflower seed|mustard seed|rapeseed|peanuts|beans|peas)\b'
+    r'|triticale \(stored\)|corn \(storage areas\)'
+    r'|grain (?:bins|elevators?|storage areas|silos)|granaries|bagged grain)',
+    re.I,
+)
+EXCLUDED_REGISTRATIONS = {e['registration_number']: e for e in SCOPE['excluded_registrations']}
+KEPT_STORAGE = {e['registration_number']: e for e in SCOPE['kept_storage_products']}
+
+
+def storage_sites(text):
+    """The grain or seed storage sites in an EPA SITES value (commas inside parentheses
+    belong to the site name)."""
+    sites = (s.strip() for s in re.split(r',\s*(?![^()]*\))', text or ''))
+    return [s for s in sites if s and STORAGE_SITE.search(s)]
+
+
+def reviewed_entry(entries, rid):
+    """The scope entry for a registration or, for a distributor record, its base."""
+    return entries.get(rid) or entries.get(base_regno(rid))
+
+
 AI_END = re.compile(r'\s+\((\d{6})/([^)]*)\)\s*-\s*\(([\d.]*)%\)\s*(?:,\s*|$)')
 
 
@@ -312,6 +336,7 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
     bases = {}
     products = []
     excluded = []
+    unreviewed_storage = []
     seen = set()
     groups = collections.Counter()
     types = collections.Counter()
@@ -410,6 +435,34 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
                 }
             )
             continue
+        excluded_by = reviewed_entry(EXCLUDED_REGISTRATIONS, rid)
+        if excluded_by:
+            excluded.append(
+                {
+                    'registration_number': rid,
+                    'name': raw['PRODUCT_NAME'],
+                    'reason': 'Stored-grain product excluded'
+                    + (
+                        ''
+                        if excluded_by['registration_number'] == rid
+                        else ' (base registration ' + excluded_by['registration_number'] + ')'
+                    )
+                    + ': '
+                    + excluded_by['reason'],
+                    'source_row': rownum,
+                }
+            )
+            continue
+        storage = storage_sites(raw.get('SITES', ''))
+        if storage and not reviewed_entry(KEPT_STORAGE, rid):
+            unreviewed_storage.append(
+                {
+                    'registration_number': rid,
+                    'name': raw['PRODUCT_NAME'],
+                    'storage_sites': storage,
+                    'source_row': rownum,
+                }
+            )
         basis = 'EPA product row'
         base = None
         ai_text = raw.get('AIS', '')
@@ -423,21 +476,6 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
         ais, complete = parse_ingredients(ai_text)
         if not complete:
             basis = 'Not supplied'
-        if any(
-            any(n in norm(a['name']) for n in EXCLUDED_NAMES)
-            or a['cas'] in SCOPE['excluded_cas']
-            or a['pc_code'] in SCOPE['excluded_pc_codes']
-            for a in ais
-        ):
-            excluded.append(
-                {
-                    'registration_number': rid,
-                    'name': raw['PRODUCT_NAME'],
-                    'reason': EXCLUDED_LABEL[:1].upper() + EXCLUDED_LABEL[1:] + ' excluded',
-                    'source_row': rownum,
-                }
-            )
-            continue
         if not raw.get('PRODUCT_NAME', '').strip():
             raise ValueError('Missing product name: ' + rid)
         categories, purposes, purpose_basis = product_purposes(raw, base, ais)
@@ -501,11 +539,7 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
             'safety': safety_fields(raw, rid, date_end),
         }
         if basis == 'Not supplied':
-            p['notes'] += (
-                ' Active ingredients are missing; the '
-                + EXCLUDED_LABEL
-                + ' exclusion cannot be independently confirmed for this record.'
-            )
+            p['notes'] += ' Active ingredients are missing from the EPA export.'
         if base and ais:
             p['notes'] += (
                 ' Ingredient values come from related base registration '
@@ -569,6 +603,13 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
         'active_matching_site_rows': active_matches,
         'published_products': len(products),
         'excluded_records': excluded,
+        # Stored-grain review (scope.json): published products listing a grain or seed
+        # storage site that neither list covers, and list entries no active row matched.
+        'unreviewed_storage_products': unreviewed_storage,
+        'stale_storage_entries': sorted(
+            (set(EXCLUDED_REGISTRATIONS) | set(KEPT_STORAGE))
+            - {base_regno(regno(raw['REG_NUM'])) for _, raw, _ in candidates}
+        ),
         'record_type_counts': dict(types),
         'counts_by_site': {s: site_counts[s] for s in SCOPE['sites']},
         'status_date_start': None,

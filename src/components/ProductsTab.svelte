@@ -226,8 +226,8 @@
         distributor registrations).
       </p>
       <div class="side-note">
-        <strong>Seed treatment only.</strong> Grain-storage-only products and all deltamethrin products
-        are excluded. Crop groups are not expanded into unverified uses.
+        <strong>Seed treatment only.</strong> Stored-grain products are excluded. Crop groups are not
+        expanded into unverified uses.
       </div>
     </div>
     <button

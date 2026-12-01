@@ -56,16 +56,15 @@ class PublishedCatalogTests(unittest.TestCase):
 
     def test_exclusions_and_missing_data_disclosed(self):
         excluded = {p['registration_number'] for p in self.audit['excluded_records']}
+        self.stored_grain = {e['registration_number'] for e in SCOPE['excluded_registrations']}
         for p in self.products:
             self.assertNotIn(p['id'], excluded)
-            for ai in p['ingredients']:
-                for name in SCOPE['excluded_ingredient_names']:
-                    self.assertNotIn(name.lower(), ai['name'].lower())
-                self.assertNotIn(ai.get('pc_code'), SCOPE['excluded_pc_codes'])
-                self.assertNotIn(ai.get('cas'), SCOPE['excluded_cas'])
+            # Stored-grain products (scope.json), also as distributor records.
+            self.assertNotIn(p['id'], self.stored_grain)
+            self.assertNotIn(base_regno(p['id']), self.stored_grain)
             if not p['ingredients']:
                 self.assertEqual(p['ingredient_quality'], 'missing')
-                self.assertIn('cannot be independently confirmed', p['notes'])
+                self.assertIn('Active ingredients are missing', p['notes'])
             if p['ingredient_quality'] == 'base-linked':
                 self.assertEqual(p['base_registration'], base_regno(p['id']))
                 self.assertIsInstance(p['base_source_row'], int)

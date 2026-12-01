@@ -1,5 +1,5 @@
 {
-  "_about": "Catalog scope, published as the catalog's `scope` (without `_about` and `schema_version`): the EPA SITES names that count as seed treatment uses (matched exactly, never expanded by inference), excluded ingredients (by CAS number and PC code), and the timezone of the run date. Checked by reference.load_scope(). A forced data run is needed to republish (see CLAUDE.md).",
+  "_about": "Catalog scope, published as the catalog's `scope` (without `_about` and `schema_version`): the EPA SITES names that count as seed treatment uses (matched exactly, never expanded by inference), and the timezone of the run date. Stored-grain products are out of scope (CPN, 2026-12-01). EPA's data cannot separate them by rule: grain protectants list grain \"(Seed Treatment)\" sites, and true seed treatments (Cruiser, Gaucho) also list Stored Grain or Stored Seeds. So they are reviewed by hand: every product with a seed-treatment site that also lists a grain or seed storage site (appril_workbook.STORAGE_SITE) must be in `excluded_registrations` (left out, with its distributor records) or `kept_storage_products` (stays); any other is reported as unreviewed in epa-import-audit.json and by name_audit.py. Reviewed from EPA's site and ingredient data, not the labels. (This replaced a deltamethrin-only ingredient exclusion, which CPN confirmed was meant to keep stored-grain products out.) Checked by reference.load_scope(). A forced data run is needed to republish (see CLAUDE.md).",
   "schema_version": 1,
   "status_group": "Active Products",
   "status_date_start": null,
@@ -21,14 +21,169 @@
     "Soybeans, Edible (Seed and Pod Vegetable) (seed treatment)",
     "Wheat (seed treatment)"
   ],
-  "excluded_ingredient_names": [
-    "deltamethrin"
+  "notes": "Seed treatment uses only. Stored-grain products are excluded (a reviewed list of registrations). Match sites explicitly; do not expand cereal crops or cotton subtypes by inference.",
+  "excluded_registrations": [
+    {
+      "registration_number": "1015-81",
+      "name": "Drexel Master Fume AG",
+      "reason": "Sulfuryl fluoride fumigant for grain silos and stored commodities."
+    },
+    {
+      "registration_number": "1021-2575",
+      "name": "MGK Agripest Cropfume P-H with Pyrethrins/PBO",
+      "reason": "Stored-product fogging/fumigant insecticide (pyrethrins + piperonyl butoxide) for stored grain and grain storage areas."
+    },
+    {
+      "registration_number": "8622-55",
+      "name": "Metabrom Q",
+      "reason": "Methyl bromide fumigant for stored commodities, grain bins and elevators."
+    },
+    {
+      "registration_number": "47000-187",
+      "name": "Turbocide Gold with Pyrocide",
+      "reason": "Stored-product space and grain storage treatment (pyrethrins + piperonyl butoxide), not a seed-treatment formulation."
+    },
+    {
+      "registration_number": "53883-276",
+      "name": "Delta 4.75% SC",
+      "reason": "Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities."
+    },
+    {
+      "registration_number": "89459-57",
+      "name": "Equil D-Methrin 4.75% SC Insecticide",
+      "reason": "Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities."
+    },
+    {
+      "registration_number": "89459-86",
+      "name": "RF2226 DM Combo Grain EC",
+      "reason": "Stored-grain protectant (deltamethrin + S-methoprene) for stored grain, grain bins and warehouses."
+    },
+    {
+      "registration_number": "89459-115",
+      "name": "RF2293 DP MEC",
+      "reason": "Stored-grain protectant (deltamethrin + piperonyl butoxide) for stored grain, grain bins and warehouses."
+    },
+    {
+      "registration_number": "91234-243",
+      "name": "A146.01",
+      "reason": "Stored-grain protectant (deltamethrin): stored grain, granaries and structural uses; its seed-treatment sites are grain commodities."
+    },
+    {
+      "registration_number": "101563-4",
+      "name": "K-Othrine SC Insecticide",
+      "reason": "Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities."
+    }
   ],
-  "excluded_cas": [
-    "52918-63-5"
-  ],
-  "notes": "Seed treatment uses only. Grain-storage-only products excluded. Match sites explicitly; do not expand cereal crops or cotton subtypes by inference.",
-  "excluded_pc_codes": [
-    "097805"
+  "kept_storage_products": [
+    {
+      "registration_number": "100-941",
+      "name": "Cruiser Insecticide",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1427",
+      "name": "CruiserMaxx EZ",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1459",
+      "name": "SYT0113",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1460",
+      "name": "SYT0511",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1508",
+      "name": "CruiserMaxx Vibrance",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1638",
+      "name": "A22353",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1690",
+      "name": "CruiserMaxx APX",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "100-1720",
+      "name": "A23544 ST",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "228-522",
+      "name": "Senator 600 FS",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "264-957",
+      "name": "Gaucho 480 Flowable",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "264-959",
+      "name": "Gaucho 75 ST Insecticide",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "264-968",
+      "name": "Gaucho 600 Flowable",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "264-1165",
+      "name": "Evergol Xtend C",
+      "reason": "Seed-treatment fungicide; the bagged grain site covers treated seed in bags."
+    },
+    {
+      "registration_number": "1381-252",
+      "name": "Nitro Shield IV",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "5813-100",
+      "name": "Puma",
+      "reason": "Disinfectant/sanitizer: the grain storage sites are for cleaning empty bins, elevators or equipment, not for protecting grain."
+    },
+    {
+      "registration_number": "5813-114",
+      "name": "CLB I",
+      "reason": "Disinfectant/sanitizer: the grain storage sites are for cleaning empty bins, elevators or equipment, not for protecting grain."
+    },
+    {
+      "registration_number": "5905-577",
+      "name": "Helecloprid Seed Treatment",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "42750-121",
+      "name": "Imidacloprid 75 ST",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "67619-32",
+      "name": "PPD Puma",
+      "reason": "Disinfectant/sanitizer: the grain storage sites are for cleaning empty bins, elevators or equipment, not for protecting grain."
+    },
+    {
+      "registration_number": "70299-12",
+      "name": "Zerotol 2.0",
+      "reason": "Disinfectant/sanitizer: the grain storage sites are for cleaning empty bins, elevators or equipment, not for protecting grain."
+    },
+    {
+      "registration_number": "70506-155",
+      "name": "Imidamax 4 F Insecticide",
+      "reason": "Seed-treatment product; its storage sites cover treated seed in storage."
+    },
+    {
+      "registration_number": "70506-234",
+      "name": "Manzate Pro-Stick Fungicide",
+      "reason": "Broad-use mancozeb fungicide with seed-treatment directions; the storage sites are empty-structure and other uses, not grain protection."
+    }
   ]
 }

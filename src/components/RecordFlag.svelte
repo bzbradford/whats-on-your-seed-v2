@@ -7,7 +7,7 @@
 </script>
 
 {#if product.ingredient_quality === 'missing'}
-  <span class="record-flag">Ingredients missing · deltamethrin exclusion not confirmed</span>
+  <span class="record-flag">Ingredients missing</span>
 {/if}
 
 <style>

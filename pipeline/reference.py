@@ -90,14 +90,30 @@ def _strings(value, where, nonempty=False):
 
 
 def load_scope(path=None):
-    """Catalog scope: the EPA site names that count as seed treatment uses, the excluded
-    ingredients, and the timezone of the run date."""
+    """Catalog scope: the EPA site names that count as seed treatment uses, the reviewed
+    stored-grain lists (`excluded_registrations`, `kept_storage_products`: Section 3
+    registration numbers, each with a name and a reason, none in both lists), and the
+    timezone of the run date."""
     scope = load_json('scope.json', path)
     where = 'scope.json'
     sites = _strings(scope.get('sites'), where + ' sites', nonempty=True)
     _require(len(set(sites)) == len(sites), where + ': duplicate site')
-    for key in ('excluded_ingredient_names', 'excluded_cas', 'excluded_pc_codes'):
-        _strings(scope.get(key), where + ' ' + key)
+    seen = set()
+    for key in ('excluded_registrations', 'kept_storage_products'):
+        entries = scope.get(key)
+        _require(isinstance(entries, list), f'{where}: expected {key}')
+        for entry in entries:
+            number = entry.get('registration_number') if isinstance(entry, dict) else None
+            _require(
+                isinstance(number, str)
+                and re.fullmatch(r'\d+-\d+', number)
+                and entry.get('name')
+                and entry.get('reason'),
+                f'{where} {key}: entries need a Section 3 registration_number, name and reason: '
+                + str(entry),
+            )
+            _require(number not in seen, f'{where}: {number} listed twice')
+            seen.add(number)
     try:
         ZoneInfo(scope.get('timezone'))
     except Exception as exc:
@@ -314,7 +330,8 @@ def load_name_casing(path=None):
 
 
 def check_registrant_aliases(aliases):
-    """Each alias entry needs `match` (raw spellings), `display` and `reason`."""
+    """Each alias entry needs `match` (raw spellings), `display` and `reason`; each
+    `kept_separate` entry (optional) two or more EPA company numbers and a `reason`."""
     _require(
         isinstance(aliases.get('registrants'), list),
         'registrant-aliases.json: expected registrants',
@@ -322,6 +339,18 @@ def check_registrant_aliases(aliases):
     for entry in aliases['registrants']:
         if not entry.get('display') or not entry.get('reason') or not entry.get('match'):
             raise ValueError('Registrant alias entries need match, display and reason')
+    for entry in aliases.get('kept_separate', []):
+        companies = entry.get('companies')
+        if (
+            not isinstance(companies, list)
+            or len(companies) < 2
+            or not all(isinstance(c, str) and c.isdigit() for c in companies)
+            or not entry.get('reason')
+        ):
+            raise ValueError(
+                'kept_separate entries need two or more EPA company numbers and a reason: '
+                + str(entry)
+            )
     return aliases
 
 

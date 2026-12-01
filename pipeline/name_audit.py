@@ -3,8 +3,8 @@
 A port of v1's fuzzy analysis (scripts/build-data.js): alias audit, loose
 duplicates and edit-distance near-misses, extended to registrants and product
 names. It only reports: nothing here changes the catalog, and findings never
-fail a job. Decide each candidate by hand; record reviewed registrant merges in
-reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
+fail a job. Decide each candidate by hand; record reviewed registrant merges (and pairs
+kept separate) in reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
 typo fixes (or words checked and found correct) in reference/name-corrections.json.
 It also lists reference entries no published product uses (reviewed ingredients,
 ingredient type overrides, label extracts, saved Greenbook/CDMS links).
@@ -263,11 +263,20 @@ def describe(row):
     }
 
 
-def registrant_candidates(rows):
-    """Pairs of displayed registrants that may be one company. Never merged automatically."""
+def kept_apart(row_a, row_b, kept_separate):
+    """Whether a reviewed `kept_separate` entry covers both registrants' company numbers."""
+    both = row_a['companies'] | row_b['companies']
+    return any(both <= set(entry['companies']) for entry in kept_separate)
+
+
+def registrant_candidates(rows, kept_separate=()):
+    """Pairs of displayed registrants that may be one company, except pairs reviewed and
+    kept separate (registrant-aliases.json `kept_separate`). Never merged automatically."""
     found = {}
     names = sorted(rows)
     for a, b in itertools.combinations(names, 2):
+        if kept_apart(rows[a], rows[b], kept_separate):
+            continue
         reasons = []
         if core_key(a) and core_key(a) == core_key(b):
             reasons.append('same name apart from legal form or d/b/a')
@@ -341,6 +350,17 @@ def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=N
                 + ')'
             )
 
+    shown_companies = {c for row in rows.values() for c in row['companies']}
+    for entry in aliases.get('kept_separate', []):
+        missing = [c for c in entry['companies'] if c not in shown_companies]
+        if missing:
+            alias_issues.append(
+                'kept_separate entry partly stale (no products from EPA co. '
+                + ', '.join(missing)
+                + '): '
+                + entry['reason']
+            )
+
     # Spellings shown under one name by the loose key alone (not yet reviewed).
     unpinned = [
         {
@@ -380,7 +400,7 @@ def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=N
         'registrants': {'raw': len(raw_names), 'shown': len(rows)},
         'alias_issues': alias_issues,
         'unpinned_registrant_groups': unpinned,
-        'registrant_candidates': registrant_candidates(rows),
+        'registrant_candidates': registrant_candidates(rows, aliases.get('kept_separate', [])),
         'product_loose_duplicates': sorted(
             (sorted(v) for v in shown_by_key.values() if len(v) > 1), key=lambda g: g[0]
         ),
@@ -539,7 +559,31 @@ def main():
     args = parser.parse_args()
     catalog = json.loads(pathlib.Path(args.catalog).read_text(encoding='utf-8'))
     print(report(audit(catalog)))
+    import_audit = pathlib.Path(args.catalog).with_name('epa-import-audit.json')
+    if import_audit.exists():
+        print()
+        print(storage_report(json.loads(import_audit.read_text(encoding='utf-8'))))
     return 0
+
+
+def storage_report(import_audit):
+    """The stored-grain review (scope.json) from the import audit: products listing a
+    grain or seed storage site that neither reviewed list covers, and stale entries."""
+    out = []
+    items = import_audit.get('unreviewed_storage_products', [])
+    title = (
+        'Products with a grain or seed storage site, not reviewed (add to scope.json'
+        ' excluded_registrations if a stored-grain product, else kept_storage_products)'
+    )
+    out.append(f'{title}: {len(items)}' if items else f'{title}: none')
+    out.extend(
+        f'  {x["registration_number"]} "{x["name"]}": ' + '; '.join(x['storage_sites'])
+        for x in items
+    )
+    stale = import_audit.get('stale_storage_entries', [])
+    title = 'scope.json stored-grain entries with no active EPA row (remove)'
+    out.append(f'{title}: ' + (', '.join(stale) if stale else 'none'))
+    return '\n'.join(out)
 
 
 if __name__ == '__main__':

@@ -85,7 +85,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(meta['automation'], 'Weekly')
         self.assertEqual(meta['source_snapshot_date'], '2026-09-21')
         self.assertEqual(meta['source_acquisition'], 'Official EPA download')
-        self.assertIn('(deltamethrin)', meta['coverage_note'])
+        self.assertIn('stored-grain products', meta['coverage_note'])
         self.assertNotIn('quarantined_count', meta)
         local = catalog_meta(run_at='T', downloaded=False, **args)
         self.assertIsNone(local['source_checked'])
