@@ -4,6 +4,9 @@
 //   --tabs-h  height of the stuck tab bar (CSS fallbacks until it first sticks)
 //   --head-h  height of the pinned head of the visible tab (Explore's search + toolbar
 //             row, or the Ingredient guide's controls; 0 on phones and other tabs)
+// Group by section headings (GroupHeading) stick below both, and in the List views below
+// the column headers too (`--list-head-h`, set on the table); they never change the
+// pinned parts' heights.
 // `scroll-padding-top` uses both, so focus(), anchors and scrollIntoView land below.
 
 /**
@@ -118,4 +121,19 @@ export function flowKeeper(el: HTMLElement, pinnedClass: string) {
     classes.disconnect();
     el.style.marginBottom = '';
   };
+}
+
+/**
+ * Publish a List table's column-header height as `--list-head-h` on the table, so its
+ * Group by heading rows stick just below the sticky headers (and scroll clear of them).
+ * 0 where the headers are hidden (phones). Returns a cleanup.
+ */
+export function listHeadHeight(table: HTMLTableElement | undefined) {
+  const head = table?.tHead;
+  if (!table || !head) return;
+  const observer = new ResizeObserver(() =>
+    table.style.setProperty('--list-head-h', head.offsetHeight + 'px'),
+  );
+  observer.observe(head);
+  return () => observer.disconnect();
 }

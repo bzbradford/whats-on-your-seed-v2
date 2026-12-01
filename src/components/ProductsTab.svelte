@@ -11,6 +11,7 @@
   } from '../lib/csv';
   import {
     DATE_ERROR,
+    PAGE_SIZE,
     distributorCount,
     SORTS,
     appliedFilters,
@@ -24,6 +25,8 @@
   import type { MultiOption } from '../lib/multi-select';
   import { epaDataAsOf } from '../lib/currency';
   import { fmt, shortSite } from '../lib/format';
+  import { revealGroup } from '../lib/group-nav';
+  import { sectionPage } from '../lib/grouping';
   import { printCurrentView } from '../lib/print';
   import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
@@ -200,6 +203,22 @@
     await tick();
     const remaining = document.querySelectorAll<HTMLButtonElement>('#applied .chip');
     (remaining[Math.min(index, remaining.length - 1)] ?? document.getElementById('count'))?.focus();
+  }
+
+  /**
+   * A section heading's ↑ / ↓: the page where that section starts (sections run across
+   * pages), then show it and focus its heading.
+   */
+  async function jumpTo(index: number) {
+    const sections = app.productSections;
+    const section = sections?.[index];
+    if (!sections || !section) return;
+    const page = sectionPage(sections, index, PAGE_SIZE);
+    if (page !== app.pageInfo.page) {
+      app.page = page;
+      await tick();
+    }
+    revealGroup(section.id);
   }
 
   function goToPage(page: number) {
@@ -380,7 +399,12 @@
         {:else}
           {#if note}<p class="small muted group-note" id="group-note">{note}</p>{/if}
           {#if app.pageProducts.length && app.productView === 'list'}
-            <ProductList products={app.pageProducts} sections={app.pageGroups} />
+            <ProductList
+              products={app.pageProducts}
+              sections={app.pageGroups}
+              all={app.productSections ?? []}
+              onjump={jumpTo}
+            />
           {:else if app.pageGroups?.length}
             {#each app.pageGroups as part (part.section.id)}
               <section class="product-section" aria-labelledby={part.section.id}>
@@ -389,6 +413,9 @@
                   label={part.section.label}
                   count={sectionCountText(part.section.count)}
                   continued={part.continued}
+                  prev={app.productSections?.[part.index - 1]?.label}
+                  next={app.productSections?.[part.index + 1]?.label}
+                  onjump={(d) => jumpTo(part.index + d)}
                 />
                 {#each part.items as p (p.id)}<ProductCard product={p} level={4} />{/each}
               </section>
@@ -619,6 +646,10 @@
     .result-controls > :global(:nth-child(3)) {
       flex: 0 0 auto;
     }
+  }
+  /* Focused controls in a section scroll clear of its stuck heading. */
+  .product-section :global(.product *) {
+    scroll-margin-top: var(--group-head-h, 0px);
   }
   .product-section + .product-section {
     margin-top: 24px;

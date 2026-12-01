@@ -359,6 +359,27 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
     await expect(page.locator('#ingredient-group')).toHaveText(/MOA group/);
   });
 
+  test('grouped: ↑ / ↓ on a heading focus the adjacent group, clear of the pinned head', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./?tab=ingredients&group=moa');
+    const first = page.locator('#ingredient-results .group-head').first();
+    await first.getByRole('button', { name: /^Next group: FRAC 2/ }).click();
+    const next = page.locator('h3.group-heading', { hasText: /^FRAC 2 · / });
+    await expect(next).toBeFocused();
+    const head = (await page.locator('.ingredient-head').boundingBox())!;
+    expect((await next.boundingBox())!.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
+    // The List: the same, from a heading row.
+    await page.getByRole('radio', { name: 'List' }).click();
+    const row = page.locator('.ingredient-list .group-row').nth(2);
+    await row.getByRole('button', { name: /^Previous group/ }).click();
+    const target = page.locator('.ingredient-list h3.group-heading').nth(1);
+    await expect(target).toBeFocused();
+    const th = (await page.locator('thead th.col-name').boundingBox())!;
+    expect((await target.boundingBox())!.y).toBeGreaterThanOrEqual(th.y + th.height - 1);
+  });
+
   test('old ing-tech links read as the ingredient type', async ({ page }) => {
     await page.goto('./?tab=ingredients&ing-tech=microbial');
     await expect(page.locator('#ig-type')).toHaveText(/Microbial/);

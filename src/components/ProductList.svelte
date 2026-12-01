@@ -12,7 +12,8 @@
     signalKey,
     signalText,
   } from '../lib/product-facts';
-  import type { PageSection } from '../lib/grouping';
+  import type { PageSection, Section } from '../lib/grouping';
+  import { listHeadHeight } from '../lib/sticky';
   import { sectionCountText } from '../lib/product-groups';
   import type { Product } from '../lib/types';
   import { Tooltip } from 'bits-ui';
@@ -27,8 +28,22 @@
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
   // Grouped (`sections`), each section of the page is a <tbody> led by a row holding its
   // heading (h3), as in the guide's List.
-  let { products, sections }: { products: Product[]; sections?: PageSection<Product>[] | null } =
-    $props();
+  // Section headings stick below the column headers (`--list-head-h`, measured here) and
+  // carry the ↑ / ↓ toolbar: `all` names the adjacent sections (they may be on another
+  // page); `onjump(index)` moves there.
+  let {
+    products,
+    sections,
+    all = [],
+    onjump,
+  }: {
+    products: Product[];
+    sections?: PageSection<Product>[] | null;
+    all?: readonly Section<Product>[];
+    onjump?: (index: number) => void;
+  } = $props();
+  let table: HTMLTableElement | undefined = $state();
+  $effect(() => listHeadHeight(table));
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
   const shown = (p: Product) => shownIngredientCount(p.ingredients.length);
@@ -191,7 +206,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-  <table class="product-list">
+  <table class="product-list" bind:this={table}>
     <caption class="sr-only">
       Products, {app.pageInfo.label}. Select a product name for its full record.
     </caption>
@@ -248,6 +263,9 @@
                 label={part.section.label}
                 count={sectionCountText(part.section.count)}
                 continued={part.continued}
+                prev={all[part.index - 1]?.label}
+                next={all[part.index + 1]?.label}
+                onjump={onjump && ((d) => onjump(part.index + d))}
               />
             </td>
           </tr>
@@ -561,6 +579,30 @@
     .product-list .product-row.selected {
       background: #e7efdf;
       border-color: var(--green);
+    }
+  }
+  /* Group by: the current section's heading row sticks below the column headers; rows
+     and the heading rows themselves scroll clear of what's stuck above them. */
+  .group-row:not(.subgroup-row) td {
+    position: sticky;
+    top: calc(var(--tabs-h, 51px) + var(--head-h, 58px) + var(--list-head-h, 0px));
+    z-index: 1;
+  }
+  .group-row {
+    scroll-margin-top: var(--list-head-h, 0px);
+  }
+  .product-row :global(*) {
+    scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
+  }
+  @media (max-width: 700px) {
+    .group-row:not(.subgroup-row) td {
+      position: static;
+    }
+    .group-row:not(.subgroup-row) {
+      position: sticky;
+      top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
+      z-index: 1;
+      background: var(--paper);
     }
   }
 </style>

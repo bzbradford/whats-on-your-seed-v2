@@ -1808,6 +1808,78 @@ test.describe('Group by (4i)', () => {
   });
 });
 
+test.describe('Group by: sticky, navigable headings (4i)', () => {
+  const stackBottom = (page: Page) =>
+    page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      return (
+        parseFloat(css.getPropertyValue('--tabs-h')) + parseFloat(css.getPropertyValue('--head-h'))
+      );
+    });
+
+  test('the current heading sticks below the pinned head; ↑ / ↓ move between groups across pages', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './?group=crop');
+    const alfalfa = page.locator('#results .group-head').first();
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    await expect(page.locator('.results-head')).toHaveClass(/pinned/);
+    const top = (await alfalfa.boundingBox())!.y;
+    expect(Math.abs(top - (await stackBottom(page)))).toBeLessThanOrEqual(1);
+    // One tab stop per heading: ↑ is disabled on the first group, ↓ holds the stop.
+    const up = alfalfa.getByRole('button', { name: 'Previous group' });
+    const down = alfalfa.getByRole('button', { name: /^Next group: Barley$/ });
+    await expect(up).toBeDisabled();
+    await expect(down).toHaveAttribute('tabindex', '0');
+    await expect(page.getByRole('toolbar', { name: 'Groups' }).first()).toBeVisible();
+    // Barley starts on a later page: ↓ goes there and focuses its heading below the stack.
+    await down.click();
+    await expect(page.locator('#page-label')).toHaveText(/Page 4 of/);
+    const barley = page.locator('h3.group-heading', { hasText: /^Barley/ });
+    await expect(barley).toBeFocused();
+    // Its section starts just below the stack (scroll-padding's 1rem).
+    const gap = (await barley.boundingBox())!.y - (await stackBottom(page));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(30);
+    // Keyboard: the toolbar's stop, arrows between ↑ and ↓, Enter jumps back.
+    const bar = page.locator('#results .group-head', { has: barley }).getByRole('toolbar');
+    await page.keyboard.press('Tab');
+    await expect(bar.getByRole('button', { name: /^Next group/ })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(bar.getByRole('button', { name: /^Previous group: Alfalfa$/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#page-label')).toHaveText(/Page 1 of/);
+    await expect(page.locator('h3.group-heading', { hasText: /^Alfalfa/ })).toBeFocused();
+  });
+
+  test('the List: heading rows stick below the column headers', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, './?group=signal&view=list');
+    await page.evaluate(() => window.scrollTo(0, 2500));
+    const th = (await page.locator('thead th.col-product').boundingBox())!;
+    const cells = page.locator('.product-list .group-row > td');
+    const tops = await cells.evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
+    expect(tops.some((t) => Math.abs(t - (th.y + th.height)) <= 1)).toBe(true);
+  });
+
+  test('phones: headings stick below the tab bar; no sideways scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, './?group=crop');
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    const tabs = (await page.locator('.tabs').boundingBox())!;
+    const head = (await page.locator('#results .group-head').first().boundingBox())!;
+    expect(Math.abs(head.y - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
+    for (const view of ['List', 'Cards']) {
+      await page.getByRole('radio', { name: view }).click();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
 test.describe('shareable links (4b)', () => {
   /** The query string, decoded for readable assertions. */
   const search = (page: Page) => decodeURIComponent(new URL(page.url()).search);

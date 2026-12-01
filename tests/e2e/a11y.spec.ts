@@ -10,7 +10,10 @@ async function open(page: Page, url = './') {
   await freezeClock(page);
   await serveFixture(page);
   await page.goto(url);
-  await page.locator('.product').first().waitFor();
+  await page
+    .locator(url.includes('tab=ingredients') ? '.ingredient-card' : '.product')
+    .first()
+    .waitFor();
 }
 
 /** Run axe over the whole page and expect no WCAG A/AA violations. */
@@ -199,12 +202,15 @@ test.describe('axe: Ingredient guide states', () => {
 test.describe('axe: Explore grouped', () => {
   test.beforeEach(async ({ page }) => open(page, './?group=crop&page=2'));
 
-  test('cards, then the List, with continued sections', async ({ page }) => {
+  test('cards, then the List, with continued sections and a stuck heading', async ({ page }) => {
     test.slow();
     await expect(page.locator('#results h3.group-heading').first()).toContainText('(continued)');
     await expectNoViolations(page);
+    await page.evaluate(() => window.scrollTo(0, 1800));
+    await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.locator('.product-list h3.group-heading').first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 1800));
     await expectNoViolations(page);
   });
 });
@@ -255,24 +261,33 @@ test.describe('keyboard', () => {
     page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
       const a = e.getBoundingClientRect();
+      // Group by headings stick too (cards: the band; the List: its heading row's cell).
       return [
         '#comparebar',
         '.tabs.stuck',
         '.results-head.pinned',
         '.ingredient-head.pinned',
         '#mobile-filter',
+        '.group-head:not(.row)',
+        '.group-row:not(.subgroup-row) > td',
       ]
-        .filter((sel) => {
-          const o = document.querySelector(sel);
-          if (!o || o.contains(e)) return false;
+        .flatMap((sel) =>
+          [...document.querySelectorAll(sel)].map((o) => ({ sel, o: o as HTMLElement })),
+        )
+        .filter(({ sel, o }) => {
+          if (o.contains(e) || o.closest('tr')?.contains(e)) return false;
           const b = o.getBoundingClientRect();
-          return (
+          const overlaps =
             b.height > 0 &&
             Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) &&
-            Math.min(a.right, b.right) > Math.max(a.left, b.left)
-          );
+            Math.min(a.right, b.right) > Math.max(a.left, b.left);
+          if (!overlaps || !sel.includes('group')) return overlaps;
+          // Stuck List headings pile up (each covers the one before): only the one drawn
+          // over the focused element's centre hides it.
+          const top = document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2);
+          return !!top && o.contains(top);
         })
-        .map((sel) => `${e.outerHTML.slice(0, 80)} under ${sel}`);
+        .map(({ sel }) => `${e.outerHTML.slice(0, 80)} under ${sel}`);
     });
 
   for (const [layout, width] of [
@@ -316,6 +331,55 @@ test.describe('keyboard', () => {
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press('Shift+Tab');
       hidden.push(...(await obscured(page)));
+    }
+    expect(hidden).toEqual([]);
+  });
+
+  for (const [layout, width] of [
+    ['desktop', 1280],
+    ['phone', 390],
+  ] as const)
+    test(`${layout}: grouped Explore, Cards and List: focus clears the stuck group headings`, async ({
+      page,
+    }) => {
+      test.slow();
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, './?group=signal');
+      // As above: the compare tray is open (phones: "Show filters" sits above it).
+      await page.locator('[data-select]').first().check();
+      const hidden: string[] = [];
+      for (const view of ['Cards', 'List']) {
+        await page.getByRole('radio', { name: view }).click();
+        await page.locator('#results .group-heading').first().waitFor();
+        await page.locator('#query').focus();
+        for (let i = 0; i < 40; i++) {
+          await page.keyboard.press('Tab');
+          hidden.push(...(await obscured(page)));
+        }
+        for (let i = 0; i < 40; i++) {
+          await page.keyboard.press('Shift+Tab');
+          hidden.push(...(await obscured(page)));
+        }
+      }
+      expect(hidden).toEqual([]);
+    });
+
+  test('Ingredient guide grouped: focus clears the stuck group headings', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, './?tab=ingredients&group=moa');
+    const hidden: string[] = [];
+    for (const view of ['Cards', 'List']) {
+      await page.getByRole('radio', { name: view }).click();
+      await page.locator('#ingredient-search').focus();
+      for (let i = 0; i < 50; i++) {
+        await page.keyboard.press('Tab');
+        hidden.push(...(await obscured(page)));
+      }
+      for (let i = 0; i < 50; i++) {
+        await page.keyboard.press('Shift+Tab');
+        hidden.push(...(await obscured(page)));
+      }
     }
     expect(hidden).toEqual([]);
   });

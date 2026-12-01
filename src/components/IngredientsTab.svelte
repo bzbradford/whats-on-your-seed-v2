@@ -21,6 +21,7 @@
     type IngredientFilter,
   } from '../lib/ingredients';
   import type { MultiOption } from '../lib/multi-select';
+  import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -163,6 +164,12 @@
   function reset() {
     app.resetIngredientFilters();
     focusById('ingredient-search');
+  }
+
+  /** A section heading's ↑ / ↓: show that section and focus its heading. */
+  function jumpTo(index: number) {
+    const group = groups[index];
+    if (group) revealGroup('ig-group-' + group.id);
   }
 
   function exportGuide() {
@@ -313,14 +320,17 @@
     bind:this={resultsEl}
   >
     {#if ready && n && app.ingredientView === 'list'}
-      <IngredientList {groups} />
+      <IngredientList {groups} onjump={jumpTo} />
     {:else if ready && n && grouped}
-      {#each groups as group (group.id)}
+      {#each groups as group, i (group.id)}
         <section class="ingredient-section" aria-labelledby="ig-group-{group.id}">
           <GroupHeading
             id="ig-group-{group.id}"
             label={group.label}
             count={ingredientCountText(group.count)}
+            prev={groups[i - 1]?.label}
+            next={groups[i + 1]?.label}
+            onjump={(d) => jumpTo(i + d)}
           />
           <div class="ingredient-grid">
             {#each group.items as row (row.key)}<IngredientCard {row} level={4} />{/each}
@@ -496,6 +506,10 @@
     margin: 0 0 12px;
   }
   /* Group-by sections: a heading with its count over each grid. */
+  /* Focused controls in a section scroll clear of its stuck heading. */
+  .ingredient-section .ingredient-grid :global(*) {
+    scroll-margin-top: var(--group-head-h, 0px);
+  }
   .ingredient-section + .ingredient-section {
     margin-top: 28px;
   }
