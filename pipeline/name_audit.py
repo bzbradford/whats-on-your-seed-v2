@@ -21,8 +21,8 @@ import pathlib
 import re
 import sys
 
-from catalog import ROOT, norm
 from names import ALIASES, CORRECTIONS, alias_index, correction_rules, display_names, loose_key
+from reference import ROOT, norm
 
 # Dropped for the "same name apart from the legal form" comparison.
 LEGAL_WORDS = {

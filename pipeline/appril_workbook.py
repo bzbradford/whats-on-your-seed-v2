@@ -13,8 +13,9 @@ import zipfile
 from contextlib import closing
 from xml.etree import ElementTree as ET
 
-from catalog import INGREDIENTS, LABEL_FILES, SCOPE, norm, now, regno, valid_date
+from catalog import now
 from names import NOT_SUPPLIED, clean_products
+from reference import INGREDIENTS, LABEL_FILES, SCOPE, base_regno, norm, regno, valid_date
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 SOURCE_URL = 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx'
@@ -273,7 +274,7 @@ def inherit_base_types(products):
     for p in products:
         if p['record_type'] != 'DP':
             continue
-        base = by_id.get('-'.join(p['id'].split('-')[:2]))
+        base = by_id.get(base_regno(p['id']))
         if not base or base['record_type'] != 'Sec3' or not base['pesticide_type']:
             continue
         if base['pesticide_type'] == p['pesticide_type']:
@@ -406,7 +407,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
         base = None
         ai_text = raw.get('AIS', '')
         if not ai_text and raw['REG_TYPE'] == 'DP':
-            base = bases.get('-'.join(rid.split('-')[:2]))
+            base = bases.get(base_regno(rid))
             if base and base['AIS']:
                 ai_text = base['AIS']
                 basis = 'Related EPA base registration'

@@ -18,15 +18,19 @@ sorting only: each product keeps the EPA value as `registrant_raw` / `name_raw`.
 """
 
 import collections
-import json
 import re
 
-from catalog import ROOT
+from reference import (
+    check_name_corrections,
+    check_registrant_aliases,
+    load_name_casing,
+    load_name_corrections,
+    load_registrant_aliases,
+)
 
-CASING = json.loads((ROOT / 'reference/name-casing.json').read_text(encoding='utf-8'))
-ALIASES = json.loads((ROOT / 'reference/registrant-aliases.json').read_text(encoding='utf-8'))
-CORRECTIONS = json.loads((ROOT / 'reference/name-corrections.json').read_text(encoding='utf-8'))
-CORRECTION_FIELDS = ('name', 'registrant')
+CASING = load_name_casing()
+ALIASES = load_registrant_aliases()
+CORRECTIONS = load_name_corrections()
 NOT_SUPPLIED = 'Not supplied'
 
 _WORDS = {w.casefold(): w for w in CASING['words']}
@@ -106,11 +110,9 @@ def loose_key(name):
 
 def alias_index(aliases=None):
     """Loose key of each reviewed raw spelling -> its alias entry. Rejects ambiguity."""
-    aliases = ALIASES if aliases is None else aliases
+    aliases = check_registrant_aliases(ALIASES if aliases is None else aliases)
     index = {}
     for entry in aliases['registrants']:
-        if not entry.get('display') or not entry.get('reason') or not entry.get('match'):
-            raise ValueError('Registrant alias entries need match, display and reason')
         for raw in entry['match']:
             key = loose_key(raw)
             if key in index and index[key] is not entry:
@@ -153,19 +155,10 @@ def correction_rules(corrections=None):
     `match` is the display text (after casing cleanup), matched case-sensitively as
     whole words; with `whole`, it must be the entire display value.
     """
-    corrections = CORRECTIONS if corrections is None else corrections
-    rules, seen = [], set()
+    corrections = check_name_corrections(CORRECTIONS if corrections is None else corrections)
+    rules = []
     for entry in corrections['corrections']:
-        field, match, replace = entry.get('field'), entry.get('match'), entry.get('replace')
-        if field not in CORRECTION_FIELDS:
-            raise ValueError(f'Name correction field must be one of {CORRECTION_FIELDS}: {entry}')
-        if not match or not replace or not entry.get('reason') or match == replace:
-            raise ValueError(
-                f'Name corrections need match, replace (different) and reason: {entry}'
-            )
-        if (field, match) in seen:
-            raise ValueError(f'Name correction listed twice: {field} "{match}"')
-        seen.add((field, match))
+        match = entry['match']
         if entry.get('whole'):
             pattern = re.compile('^' + re.escape(match) + '$')
         else:

@@ -10,7 +10,8 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from catalog import SCOPE, enrich, load_ingredient_reference, publish, regno, source_url
+from catalog import enrich, publish
+from reference import SCOPE, load_ingredient_reference, regno, source_url
 from sources import parse_greenbook, parse_ppis
 
 DAY = '2026-10-16'
@@ -196,12 +197,12 @@ class SourceReferenceTests(unittest.TestCase):
             products_ = products()
             audit = {'status_date_end': '2026-10-16', 'workbook_created_at': '2026-10-16T00:00:00Z'}
             args = SimpleNamespace(output=str(out), greenbook=None, cdms=None)
-            with patch('refresh_epa.SOURCE_REFERENCES', refs):
+            with patch('reference.SOURCE_REFERENCES', refs):
                 public = publish_workbook(products_, audit, args)
             self.assertIsNone(public['products'][0].get('greenbook'))
 
     def test_malformed_entries_fail(self):
-        from refresh_epa import load_source_references
+        from reference import load_source_references
 
         bad = [
             [],
@@ -227,6 +228,6 @@ class SourceReferenceTests(unittest.TestCase):
                     load_source_references(path)
 
     def test_the_committed_file_is_well_formed(self):
-        from refresh_epa import load_source_references
+        from reference import load_source_references
 
         self.assertTrue(load_source_references())

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "EPA PPLS files that hold supplemental labeling only (no full product label). The catalog links the newest full label instead and lists newer supplemental-only files separately. Reviewed by reading each PDF; add entries when a new one is found. Filenames are exact PPLS names.",
+  "_about": "EPA PPLS files that hold supplemental labeling only (no full product label). The catalog links the newest full label instead and lists newer supplemental-only files separately. Reviewed by reading each PDF; add entries when a new one is found. Filenames are exact PPLS names.",
   "supplemental_only": {
     "000264-00968-20260625.pdf": {
       "reviewed_on": "2026-11-25",

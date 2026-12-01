@@ -17,12 +17,9 @@ reasons (reference/ingredient-types.json):
 Standard library only.
 """
 
-import json
-import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).resolve().parent
-TYPES = ('Conventional chemical', 'Biochemical', 'Microbial', 'Plant-incorporated protectant')
+from reference import load_ingredient_type_overrides, norm
 
 PIP = re.compile(
     r'genetic material|\b(?:ds)?RNA\b|delta[\s-]?endotoxin'
@@ -81,26 +78,7 @@ RULES = (
 DEFAULT = ('Conventional chemical', 'Rule: no biological rule matched (synthetic or inorganic)')
 
 
-def norm(s):
-    return re.sub(r'\s+', ' ', str(s).strip()).casefold()
-
-
-def load_overrides(path=ROOT / 'reference/ingredient-types.json'):
-    data = json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
-    overrides = {}
-    for item in data['overrides']:
-        if item['type'] not in TYPES:
-            raise ValueError('Unknown ingredient type: ' + item['type'])
-        if not item.get('reason'):
-            raise ValueError('Ingredient type override without a reason: ' + item['name'])
-        key = norm(item['name'])
-        if key in overrides:
-            raise ValueError('Duplicate ingredient type override: ' + item['name'])
-        overrides[key] = item
-    return overrides
-
-
-OVERRIDES = load_overrides()
+OVERRIDES = load_ingredient_type_overrides()
 
 
 def classify(name, overrides=None):

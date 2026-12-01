@@ -1,4 +1,6 @@
 {
+  "_about": "Reviewed FRAC/IRAC classification and purposes per active ingredient, keyed by the normalised EPA ingredient name (lower case, single spaces); published as the catalog's `ingredient_reference` (without `_about` and `schema_version`), each entry with `purpose` (its purposes joined with \" / \") added for older app copies. Products whose EPA row lists no pest category take their purposes from here. Checked by reference.load_ingredient_reference(). A forced data run is needed to republish (see CLAUDE.md).",
+  "schema_version": 1,
   "thiabendazole": {
     "name": "Thiabendazole",
     "purposes": [

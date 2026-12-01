@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "_about": "Hand-reviewed typo corrections for display names (pipeline/names.py), applied after the casing cleanup (name-casing.json) and registrant grouping (registrant-aliases.json). `field` is \"name\" (product name) or \"registrant\". `match` is display text (cleaned casing), matched case-sensitively as whole words and replaced by `replace`, in file order; with `whole: true` it must be the entire display value. Only fix clear misspellings, confirmed where possible by EPA's own spelling elsewhere (the registrant, another record, an alternate brand name). Brand and coined names are not typos, and names EPA cut off at its old 70-character limit are left as published. Display only: products keep EPA's text in name_raw / registrant_raw, and search matches both. Entries that no longer match anything are reported by `uv run python name_audit.py` and never fail the data job. `not_typos`: words the audit's typo checks flag that were reviewed and are correct (brand, company and coined names, plural forms); the audit stops listing them. A forced data run is needed to republish (see CLAUDE.md).",
   "corrections": [
     {

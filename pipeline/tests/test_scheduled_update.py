@@ -16,7 +16,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from test_workbook import fixture, record
 
 from appril_workbook import read_workbook
-from catalog import ROOT, enrich, today
+from catalog import enrich, today
+from reference import ROOT
 from refresh_epa import publish_workbook
 from scheduled_update import (
     changes_between,

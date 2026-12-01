@@ -1,5 +1,5 @@
-"""Shared catalog helpers: scope and reference data, identity/date validation,
-provider-feed enrichment, and assembly of the published catalog JSON.
+"""Shared catalog helpers: run dates, provider-feed enrichment, error redaction, atomic
+writes and assembly of the published catalog JSON (reference data: reference.py).
 Standard library only. A failed import never replaces the last good catalog.
 """
 
@@ -10,36 +10,20 @@ import os
 import pathlib
 import re
 import tempfile
-import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
-ROOT = pathlib.Path(__file__).resolve().parent
-SCOPE = json.loads((ROOT / 'reference/scope.json').read_text(encoding='utf-8'))
+from reference import (
+    EDUCATION,
+    INGREDIENTS,
+    SCOPE,
+    load_label_specs,
+    norm,
+    regno,
+    source_url,
+    valid_date,
+)
 
-
-def load_ingredient_reference(path=ROOT / 'reference/ingredients.json'):
-    """The reviewed ingredient classifications. Each entry lists its `purposes`
-    (["Fungicide", "Nematicide"]); the published entry also has `purpose`, the purposes
-    joined with " / ", for app copies that read the single string (an older standalone
-    file polling the published catalog)."""
-    reference = json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
-    published = {}
-    for key, entry in reference.items():
-        purposes = entry.get('purposes')
-        if purposes is None and isinstance(entry.get('purpose'), str):
-            # The earlier single string ("Fungicide / nematicide").
-            purposes = [p.strip().capitalize() for p in entry['purpose'].split('/')]
-            entry = {**entry, 'purposes': purposes}
-        if not purposes or not all(isinstance(p, str) and p.strip() for p in purposes):
-            raise ValueError('Ingredient reference without purposes: ' + key)
-        published[key] = {'name': entry['name'], 'purpose': ' / '.join(purposes), **entry}
-    return published
-
-
-INGREDIENTS = load_ingredient_reference()
-EDUCATION = json.loads((ROOT / 'reference/education.json').read_text(encoding='utf-8'))
-LABEL_FILES = json.loads((ROOT / 'reference/label-files.json').read_text(encoding='utf-8'))
 MAX_BYTES = 100 * 1024 * 1024
 
 
@@ -49,33 +33,6 @@ def today():
 
 def now():
     return dt.datetime.now(dt.UTC).isoformat()
-
-
-def norm(s):
-    return re.sub(r'\s+', ' ', str(s).strip()).casefold()
-
-
-def regno(value):
-    s = str(value).strip()
-    if not re.fullmatch(r'\d{1,6}-\d{1,5}(?:-\d{1,6})?', s):
-        raise ValueError('Invalid EPA registration number')
-    return '-'.join(str(int(x)) for x in s.split('-'))
-
-
-def valid_date(s):
-    if not isinstance(s, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', s):
-        raise ValueError('Expected ISO date YYYY-MM-DD')
-    dt.date.fromisoformat(s)
-    return s
-
-
-def source_url(value, hosts=None):
-    p = urllib.parse.urlparse(str(value))
-    if p.scheme != 'https' or not p.hostname or p.username or p.password:
-        raise ValueError('Source link must use HTTPS without embedded credentials')
-    if hosts and p.hostname not in hosts:
-        raise ValueError('Unexpected source domain')
-    return value
 
 
 SECRET_ENV = ('GREENBOOK_FEED_TOKEN', 'CDMS_FEED_TOKEN', 'GREENBOOK_FEED_URL', 'CDMS_FEED_URL')
@@ -298,7 +255,6 @@ def publish(
         raise ValueError(
             'More than 30% of existing registrations would disappear; review source then use --allow-large-change'
         )
-    from comparison_evidence import load_label_specs
     from ingredient_types import ingredient_types
 
     catalog = {

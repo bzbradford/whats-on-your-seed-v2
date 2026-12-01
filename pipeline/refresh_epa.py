@@ -8,13 +8,13 @@ import copy
 import json
 import os
 import pathlib
-import re
 import sys
 import tempfile
 import urllib.request
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import ROOT, atomic_write_all, enrich, now, publish, read_feed, redact, today
+from catalog import atomic_write_all, enrich, now, publish, read_feed, redact, today
+from reference import ROOT, load_source_references
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -75,56 +75,6 @@ def download_workbook(destination):
     if total < 1000:
         raise ValueError('EPA workbook response is too small')
     return received
-
-
-SOURCE_REFERENCES = ROOT / 'reference/source-references.json'
-_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-_REGNO = re.compile(r'^\d+-\d+(?:-\d+)?$')
-_PROVIDER_URLS = {'greenbook': 'https://www.greenbook.net/', 'cdms': 'https://www.cdms.net/'}
-
-
-def load_source_references(path=None):
-    """Reviewed Greenbook/CDMS links by registration number, checked for shape.
-
-    {"<reg no>": {"greenbook": {name, source_url, retrieved_at, source_updated, warnings},
-                  "cdms": {source_url, retrieved_at, source_updated, documents, warnings}}}
-    """
-    path = pathlib.Path(path or SOURCE_REFERENCES)
-    if not path.exists():
-        return {}
-    refs = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(refs, dict):
-        raise ValueError('source-references.json must be an object keyed by registration number')
-    for rid, entry in refs.items():
-        where = 'source-references.json ' + rid
-        if not _REGNO.match(rid) or not isinstance(entry, dict) or not entry:
-            raise ValueError(where + ': expected a registration number and a nonempty object')
-        if set(entry) - set(_PROVIDER_URLS):
-            raise ValueError(where + ': only greenbook and cdms entries are allowed')
-        for key, link in entry.items():
-            if not isinstance(link, dict):
-                raise ValueError(where + ' ' + key + ': expected an object')
-            if not str(link.get('source_url', '')).startswith(_PROVIDER_URLS[key]):
-                raise ValueError(
-                    where + ' ' + key + ': source_url must be on ' + _PROVIDER_URLS[key]
-                )
-            if not _DATE.match(str(link.get('retrieved_at', ''))):
-                raise ValueError(where + ' ' + key + ': retrieved_at must be YYYY-MM-DD')
-            updated = link.get('source_updated')
-            if updated is not None and not _DATE.match(str(updated)):
-                raise ValueError(where + ' ' + key + ': source_updated must be YYYY-MM-DD or null')
-            if not isinstance(link.get('warnings', []), list):
-                raise ValueError(where + ' ' + key + ': warnings must be a list')
-            if key == 'greenbook' and not str(link.get('name', '')).strip():
-                raise ValueError(where + ' greenbook: name is required')
-            if key == 'cdms':
-                docs = link.get('documents', [])
-                if not isinstance(docs, list) or not all(
-                    isinstance(d, dict) and str(d.get('url', '')).startswith(_PROVIDER_URLS['cdms'])
-                    for d in docs
-                ):
-                    raise ValueError(where + ' cdms: documents must be CDMS links')
-    return refs
 
 
 def reference_links(products, path=None):

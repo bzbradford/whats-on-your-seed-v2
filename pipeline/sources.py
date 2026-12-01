@@ -17,7 +17,8 @@ import urllib.parse
 import urllib.robotparser
 import zipfile
 
-from catalog import ROOT, SCOPE, atomic_write, download, norm, regno, today
+from catalog import atomic_write, download, today
+from reference import ROOT, SCOPE, norm, regno
 
 EPA_BASE = 'https://www3.epa.gov/pesticides/PPISdata/'
 EPA_FILES = {

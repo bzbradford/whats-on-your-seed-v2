@@ -22,8 +22,9 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from catalog import ROOT, atomic_write, atomic_write_all, now, product_facts, redact, source_url
+from catalog import atomic_write, atomic_write_all, now, product_facts, redact
 from names import NOT_SUPPLIED
+from reference import ROOT, source_url
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 

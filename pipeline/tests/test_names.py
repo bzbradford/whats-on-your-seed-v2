@@ -7,7 +7,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from names import (
     ALIASES,
     CASING,
-    CORRECTION_FIELDS,
     CORRECTIONS,
     alias_index,
     clean_products,
@@ -20,6 +19,7 @@ from names import (
     product_display,
     registrant_groups,
 )
+from reference import CORRECTION_FIELDS
 
 NO_ALIASES = {'registrants': []}
 NO_CORRECTIONS = {'corrections': []}
