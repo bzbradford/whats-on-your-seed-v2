@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import pathlib
+import random
 import sys
 import tempfile
 import unittest
@@ -10,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import name_audit
-from name_audit import audit, company_number, edit_distance, report, typo_distance
+from name_audit import audit, company_number, report, typo_distance
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -46,14 +47,23 @@ ALIASES = {
 
 class EditDistanceTests(unittest.TestCase):
     def test_levenshtein(self):
-        self.assertEqual(edit_distance('kitten', 'sitting'), 3)
-        self.assertEqual(edit_distance('', 'abc'), 3)
-        self.assertEqual(edit_distance('same', 'same'), 0)
+        self.assertEqual(typo_distance('kitten', 'sitting'), 3)
+        self.assertEqual(typo_distance('', 'abc'), 3)
+        self.assertEqual(typo_distance('same', 'same'), 0)
 
     def test_limit_stops_early(self):
-        self.assertEqual(edit_distance('abcdef', 'uvwxyz', limit=2), 3)
-        self.assertEqual(edit_distance('a', 'abcdefgh', limit=2), 3)
-        self.assertEqual(edit_distance('kitten', 'sitting', limit=3), 3)
+        self.assertEqual(typo_distance('abcdef', 'uvwxyz', limit=2), 3)
+        self.assertEqual(typo_distance('a', 'abcdefgh', limit=2), 3)
+        self.assertEqual(typo_distance('kitten', 'sitting', limit=3), 3)
+
+    def test_the_limit_never_changes_a_distance_within_it(self):
+        rng = random.Random(7)
+        for _ in range(2000):
+            a = ''.join(rng.choice('abc') for _ in range(rng.randint(0, 8)))
+            b = ''.join(rng.choice('abc') for _ in range(rng.randint(0, 8)))
+            full = typo_distance(a, b)
+            for limit in range(4):
+                self.assertEqual(typo_distance(a, b, limit), min(full, limit + 1), (a, b, limit))
 
     def test_company_number(self):
         self.assertEqual(company_number('100-1508'), '100')
@@ -191,7 +201,8 @@ def seeds(n, word='Hybrids'):
 class TypoAuditTests(unittest.TestCase):
     def test_typo_distance_counts_a_swap_as_one_edit(self):
         self.assertEqual(typo_distance('hyrbid', 'hybrid'), 1)
-        self.assertEqual(edit_distance('hyrbid', 'hybrid'), 2)
+        self.assertEqual(typo_distance('hyrbid', 'hybrid', limit=1), 1)
+        self.assertEqual(typo_distance('hyrbid', 'hybird', limit=1), 2)
         self.assertEqual(typo_distance('monsnato', 'monsanto'), 1)
         self.assertEqual(typo_distance('kitten', 'sitting'), 3)
 

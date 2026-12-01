@@ -67,34 +67,28 @@ GENERIC_WORDS = {
 }
 
 
-def edit_distance(a, b, limit=None):
-    """Levenshtein distance; with `limit`, any value above it is returned as limit + 1."""
+def typo_distance(a, b, limit=None):
+    """Optimal string alignment distance: Levenshtein, plus swapping two adjacent letters
+    counts as one edit ("Hyrbid" / "Hybrid"). With `limit`, any value above it is
+    returned as limit + 1 (and the work stops early)."""
     if a == b:
         return 0
     if limit is not None and abs(len(a) - len(b)) > limit:
         return limit + 1
-    previous = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        current = [i]
-        for j, cb in enumerate(b, 1):
-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
-        if limit is not None and min(current) > limit:
-            return limit + 1
-        previous = current
-    return previous[-1]
-
-
-def typo_distance(a, b):
-    """Optimal string alignment distance: Levenshtein, plus swapping two adjacent letters
-    counts as one edit ("Hyrbid" / "Hybrid")."""
-    d = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    before, previous = None, list(range(len(b) + 1))
     for i in range(1, len(a) + 1):
+        current = [i] + [0] * len(b)
         for j in range(1, len(b) + 1):
             cost = a[i - 1] != b[j - 1]
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
             if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
-    return d[-1][-1]
+                current[j] = min(current[j], before[j - 2] + 1)
+        # A cell is at least the previous row's minimum or the one before's plus one, so
+        # once both are past the limit every later row is too.
+        if limit is not None and min(current) > limit and min(previous) >= limit:
+            return limit + 1
+        before, previous = previous, current
+    return previous[-1] if limit is None else min(previous[-1], limit + 1)
 
 
 # Typo check: a word used in at most RARE products that is one edit (two for long words)
@@ -138,7 +132,7 @@ def typo_candidates(products, not_typos=()):
             if count[c] >= TYPO_RATIO * n
             and abs(len(c) - len(w)) <= limit
             and not plural_pair(w, c)
-            and typo_distance(w, c) <= limit
+            and typo_distance(w, c, limit) <= limit
         ]
         if like:
             found.append(
@@ -165,7 +159,7 @@ def registrant_mismatches(products, not_typos=()):
         company = words(p['registrant'])
         if w in company or w in not_typos:
             continue
-        if any(len(c) >= TYPO_MIN_LENGTH and typo_distance(w, c) <= 1 for c in company):
+        if any(len(c) >= TYPO_MIN_LENGTH and typo_distance(w, c, 1) <= 1 for c in company):
             found.add((p['name'], p['registrant']))
     return [{'name': n, 'registrant': r} for n, r in sorted(found)]
 
@@ -277,7 +271,7 @@ def registrant_candidates(rows):
             reasons.append('same name apart from legal form or d/b/a')
         da, db = distinct_key(a), distinct_key(b)
         limit = company_limit(da, db)
-        distance = edit_distance(da, db, limit)
+        distance = typo_distance(da, db, limit)
         if da and db and 0 < distance <= limit:
             reasons.append(f'{distance} edit(s) apart, ignoring generic words')
         if leading_word(a) and leading_word(a) == leading_word(b):
@@ -350,7 +344,7 @@ def audit(catalog, aliases=None, corrections=None):
     for name in unmatched:
         for key in reference:
             limit = near_limit(norm(name), key)
-            distance = edit_distance(norm(name), key, limit)
+            distance = typo_distance(norm(name), key, limit)
             if 0 < distance <= limit:
                 ingredient_near.append(
                     {'name': name, 'reference': reference[key]['name'], 'distance': distance}
