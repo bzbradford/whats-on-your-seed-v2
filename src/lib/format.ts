@@ -15,6 +15,32 @@ export function norm(value: unknown): string {
 export const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 export const compareText = (a: string, b: string): number => collator.compare(a, b);
 
+/**
+ * The same order with digits compared character by character, not by value: names A–Z
+ * in option lists, the Ingredient guide's orders and group headings (Bt protein names
+ * such as "Cry34Ab1" keep the order these lists have always had).
+ */
+const baseCollator = new Intl.Collator('en', { sensitivity: 'base' });
+export const compareBase = (a: string, b: string): number => baseCollator.compare(a, b);
+
+/** Distinct values A–Z (`compareBase`). */
+export function aToZ(values: Iterable<string>): string[] {
+  return [...new Set(values)].sort(compareBase);
+}
+
+/**
+ * Lowercase ASCII words joined by hyphens, accents dropped: "Corn (field)" -> "corn-field",
+ * "Café" -> "cafe". '' when nothing is left. URL values and element ids.
+ */
+export function slug(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 const NUMBER_WORDS = [
   'zero',
   'one',

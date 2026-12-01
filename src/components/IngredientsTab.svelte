@@ -1,28 +1,28 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { focusById } from '../lib/app-state.svelte';
+  import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import { downloadCsv } from '../lib/csv';
-  import { shortSite } from '../lib/format';
+  import { count as countOf } from '../lib/format';
   import {
-    INGREDIENT_GROUPS,
     INGREDIENT_SORTS,
     appliedIngredientFilters,
-    chemicalGroup,
     clearIngredientChip,
-    groupIngredients,
-    ingredientCountText,
-    ingredientCsv,
-    ingredientExportFileName,
-    ingredientExportToast,
+    INGREDIENT_FILTER_CONTROLS,
+    ingredientChoices,
     ingredientFilterCount,
-    ingredientOptionLabel,
     type IngredientChip,
     type IngredientFilter,
   } from '../lib/ingredients';
-  import type { MultiOption } from '../lib/multi-select';
+  import {
+    ingredientCsv,
+    ingredientExportFileName,
+    ingredientExportToast,
+  } from '../lib/ingredient-csv';
+  import { INGREDIENT_GROUPS, groupIngredients } from '../lib/ingredient-groups';
   import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';
+  import { sortOptions } from '../lib/sorts';
   import { DESKTOP, flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import DownloadMenu from './DownloadMenu.svelte';
   import FilterMultiSelect from './FilterMultiSelect.svelte';
@@ -45,20 +45,7 @@
   const n = $derived(rows.length);
   const visible = $derived(app.view === 'ingredients');
 
-  type FilterSpec = { field: IngredientFilter; id: string; label: string; all: string };
-  const FILTERS: FilterSpec[] = [
-    { field: 'purpose', id: 'ig-purpose', label: 'Purpose', all: 'All purposes' },
-    { field: 'frac', id: 'ig-frac', label: 'FRAC group', all: 'All FRAC groups' },
-    { field: 'irac', id: 'ig-irac', label: 'IRAC group', all: 'All IRAC groups' },
-    { field: 'chemistry', id: 'ig-chem', label: 'Chemical group', all: 'All chemical groups' },
-    { field: 'type', id: 'ig-type', label: 'Type', all: 'All types' },
-    { field: 'sites', id: 'ig-crop', label: 'Crop', all: 'All crops' },
-    { field: 'review', id: 'ig-review', label: 'Classification', all: 'All ingredients' },
-  ];
-  const SORT_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_SORTS).map(([value, sort]) => ({
-    value,
-    label: sort.label,
-  }));
+  const SORT_OPTIONS: SelectOption[] = sortOptions(INGREDIENT_SORTS);
   const GROUP_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_GROUPS).map(([value, label]) => ({
     value,
     label,
@@ -74,16 +61,13 @@
   const grouped = $derived(app.ingredientFilters.group !== 'none');
 
   /** A filter's options with their ingredient counts (given the other filters). */
-  function choices(field: IngredientFilter): MultiOption[] {
-    return app.ingredientOptions[field].map((value) => ({
-      value,
-      label: ingredientOptionLabel(app.catalog, field, value),
-      ...(field === 'sites' && { short: shortSite(value) }),
-      ...(field === 'chemistry' && { short: chemicalGroup(value) }),
-      ...((field === 'frac' || field === 'irac') && { short: value }),
-      ...(ready && { count: app.ingredientFacets[field].get(value) ?? 0 }),
-    }));
-  }
+  const choices = (field: IngredientFilter) =>
+    ingredientChoices(
+      app.catalog,
+      field,
+      app.ingredientOptions[field],
+      ready ? app.ingredientFacets[field] : null,
+    );
 
   // ---- sticky head (desktop) -------------------------------------------------
 
@@ -127,7 +111,7 @@
     if (!ready || !visible) return;
     untrack(() =>
       app.announcer.announce(
-        ingredientCountText(count) + (count ? ' found.' : '. Try a broader search.'),
+        countOf(count, 'ingredient') + (count ? ' found.' : '. Try a broader search.'),
       ),
     );
   });
@@ -272,7 +256,7 @@
       role="group"
       aria-label="Ingredient filters"
     >
-      {#each FILTERS as spec (spec.id)}
+      {#each INGREDIENT_FILTER_CONTROLS as spec (spec.id)}
         <FilterMultiSelect
           id={spec.id}
           label={spec.label}
@@ -313,7 +297,7 @@
     </div>
     <!-- The result count on its own line under the controls (pinned too). -->
     <div class="result-status">
-      <h3 id="ingredient-count" tabindex="-1">{ready ? ingredientCountText(n) : ''}</h3>
+      <h3 id="ingredient-count" tabindex="-1">{ready ? countOf(n, 'ingredient') : ''}</h3>
       {#if ready && app.ingredientResult.narrowed && n}<span
           class="status-note"
           id="ingredient-narrowed"
@@ -336,7 +320,7 @@
           <GroupHeading
             id="ig-group-{group.id}"
             label={group.label}
-            count={ingredientCountText(group.count)}
+            count={countOf(group.count, 'ingredient')}
             prev={groups[i - 1]?.label}
             next={groups[i + 1]?.label}
             onjump={(d) => jumpTo(i + d)}

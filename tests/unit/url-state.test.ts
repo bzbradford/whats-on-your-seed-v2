@@ -3,18 +3,24 @@ import {
   categoryOptions,
   emptyFilters,
   facetCounts,
+  filterOptions,
   filterProducts,
+  LIST_FILTERS,
   resetFilters,
   type Filters,
 } from '../../src/lib/filters';
 import { norm } from '../../src/lib/format';
-import { emptyIngredientFilters, type IngredientFilters } from '../../src/lib/ingredients';
+import {
+  emptyIngredientFilters,
+  INGREDIENT_FILTERS,
+  ingredientFilterOptions,
+  type IngredientFilters,
+} from '../../src/lib/ingredients';
 import {
   onlySearchDiffers,
   ownedQuery,
   parseState,
   serializeState,
-  slug,
   withState,
   type UrlState,
 } from '../../src/lib/url-state';
@@ -39,17 +45,6 @@ function state(over: Partial<UrlState> = {}): UrlState {
 }
 const ser = (over: Partial<UrlState> = {}) => serializeState(state(over), catalog);
 const parse = (search: string) => parseState(search, catalog);
-
-describe('slug', () => {
-  it.each([
-    ['Corn (field)', 'corn-field'],
-    ['Soybeans, Edible (Seed and Pod Vegetable)', 'soybeans-edible-seed-and-pod-vegetable'],
-    ['Syngenta Crop Protection, Llc', 'syngenta-crop-protection-llc'],
-    ['NOT_SUPPLIED', 'not-supplied'],
-    ['Café', 'cafe'],
-    ['  --  ', ''],
-  ])('%j -> %j', (value, expected) => expect(slug(value)).toBe(expected));
-});
 
 describe('serializeState', () => {
   it('writes nothing for the default state (a fresh page keeps a clean URL)', () => {
@@ -437,13 +432,39 @@ describe('onlySearchDiffers', () => {
   });
 });
 
+describe('list filter tables', () => {
+  it('every Explore list filter round-trips through its parameter (last two options)', () => {
+    const options = filterOptions(categoryOptions(catalog));
+    for (const field of LIST_FILTERS) {
+      const chosen = options[field].slice(-2);
+      const search = ser({ filters: filters({ [field]: chosen }) });
+      expect(search, field).not.toBe('');
+      expect(parse('?' + search).products!.filters[field], field).toEqual(chosen);
+    }
+  });
+
+  it('every guide list filter round-trips through its parameter (last two options)', () => {
+    const options = ingredientFilterOptions(catalog);
+    for (const field of INGREDIENT_FILTERS) {
+      const chosen = options[field].slice(-2);
+      const ingredients = {
+        filters: { ...emptyIngredientFilters(), [field]: chosen },
+        view: 'cards' as const,
+      };
+      const search = ser({ tab: 'ingredients', ingredients });
+      expect(search, field).not.toBe('tab=ingredients');
+      expect(parse('?' + search).ingredients!.filters[field], field).toEqual(chosen);
+    }
+  });
+});
+
 describe('Ingredient guide parameters', () => {
   const SOY = 'Soybeans (seed treatment)';
   const ing = (over: Partial<IngredientFilters> = {}, view: 'cards' | 'list' = 'cards') => ({
     filters: { ...emptyIngredientFilters(), ...over },
     view,
   });
-  const sdhi = 'SDHI fungicides; respiration complex II';
+  const sdhi = 'SDHI fungicides';
 
   it("are written on the ingredients tab only, with Explore's names where they match", () => {
     const ingredients = ing(
@@ -493,6 +514,11 @@ describe('Ingredient guide parameters', () => {
       filters: emptyIngredientFilters(),
     });
     expect(parse('?tab=ingredients&group=MOA').ingredients?.filters.group).toBe('moa');
+    // A chemical group named by its full classification text (written verbatim before).
+    expect(
+      parse('?tab=ingredients&chem=SDHI+fungicides;+respiration+complex+II').ingredients?.filters
+        .chemistry,
+    ).toEqual([sdhi]);
   });
 
   it('old ing- links are read, then written with the new names', () => {

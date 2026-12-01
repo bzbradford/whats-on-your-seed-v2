@@ -1,5 +1,6 @@
 // Application state (Svelte 5 runes). Thin glue: all rules live in the
-// framework-free modules it calls. Components read this and call its methods.
+// framework-free modules it calls (the URL and history in `url-sync.ts`, the DOM side of
+// navigation in `page-dom.ts`). Components read this and call its methods.
 
 import { tick } from 'svelte';
 import { Announcer, type LiveRegions } from './announcer';
@@ -15,8 +16,8 @@ import {
 } from './compare';
 import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency';
 import { localDate } from './format';
-import { scroller } from './sticky';
 import { listedRows, pageSections } from './grouping';
+import { ingredientDisplay } from './ingredient-identity';
 import { groupProducts } from './product-groups';
 import {
   PAGE_SIZE,
@@ -25,12 +26,10 @@ import {
   defaultEnd,
   emptyFilters,
   facetCounts,
-  ingredientDisplay,
   filterOptions,
   filterProducts,
   pageInfo,
   resetFilters,
-  toggleFilterValues,
   type Filters,
   type ListFilter,
 } from './filters';
@@ -42,89 +41,43 @@ import {
   fetchStatus,
   publicationChanged,
 } from './sync';
+import { countFacets, keepValid, toggleValues } from './facets';
 import {
+  INGREDIENT_FACETS,
+  INGREDIENT_FILTERS,
   emptyIngredientFilters,
   filterIngredients,
   ingredientEntries,
-  ingredientFacetCounts,
   ingredientFilterOptions,
-  keepValidIngredientFilters,
+  matchesIngredient,
   resetIngredientFilters,
-  toggleIngredientValues,
   type IngredientFilter,
   type IngredientFilters,
 } from './ingredients';
+import { ingredientViewPref, viewPref, type ProductView } from './preferences';
 import {
-  loadIngredientView,
-  loadView,
-  saveIngredientView,
-  saveView,
-  type ProductView,
-} from './preferences';
+  activeElement,
+  closeDialogElement,
+  focusById,
+  focusFollowsTab,
+  restoreFocus,
+  revealTab,
+  scrollToTabBar,
+  tabBarScrollTarget,
+} from './page-dom';
 import {
   VIEWS,
-  onlySearchDiffers,
-  ownedQuery,
   parseState,
   serializeState,
-  withState,
   type DialogContent,
   type ParsedUrl,
   type View,
 } from './url-state';
+import { browserHost, UrlSync, type UrlHost } from './url-sync';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
 import { getViewMode } from './view-mode';
 
 export { VIEWS, type View, type DialogContent };
-
-/**
- * The page's location and history, injectable for tests. History calls may throw (some
- * browsers restrict them on file://); then the URL just isn't updated.
- */
-export interface UrlHost {
-  search(): string;
-  /** Whether the current history entry is one a dialog pushed (`history.state` marker). */
-  dialogEntry(): boolean;
-  replace(search: string, dialogEntry: boolean): void;
-  push(search: string, dialogEntry: boolean): void;
-  back(): void;
-  /** Subscribe to popstate; returns the unsubscribe function. */
-  listen(onPop: () => void): () => void;
-}
-
-const DIALOG_MARK = 'cpnSeedDialog';
-
-/** The real location/history, or null outside a browser (unit tests of other glue). */
-export function browserHost(): UrlHost | null {
-  if (typeof window === 'undefined' || !window.history) return null;
-  const url = (search: string) => window.location.pathname + search + window.location.hash;
-  const mark = (dialog: boolean) => (dialog ? { [DIALOG_MARK]: true } : null);
-  const safely = (fn: () => void) => {
-    try {
-      fn();
-    } catch {
-      // History blocked (sandboxed frame, file:// restrictions): the URL stays as it is.
-    }
-  };
-  return {
-    search: () => window.location.search,
-    dialogEntry: () => {
-      const state: unknown = window.history.state;
-      return !!(state && typeof state === 'object' && DIALOG_MARK in state);
-    },
-    replace: (search, dialog) =>
-      safely(() => window.history.replaceState(mark(dialog), '', url(search))),
-    push: (search, dialog) => safely(() => window.history.pushState(mark(dialog), '', url(search))),
-    back: () => window.history.back(),
-    listen: (onPop) => {
-      window.addEventListener('popstate', onPop);
-      return () => window.removeEventListener('popstate', onPop);
-    },
-  };
-}
-
-/** Search typing is written to the URL once the viewer pauses. */
-export const SEARCH_URL_DELAY_MS = 400;
 
 const EMPTY_CATALOG = {
   mode: 'loading',
@@ -159,12 +112,12 @@ export class AppState {
   toast = $state({ message: '', visible: false });
   live = $state<LiveRegions>({ status: '', alert: '' });
   /** Cards or List on the products tab; remembered per viewer. */
-  productView = $state<ProductView>(loadView());
+  productView = $state<ProductView>(viewPref.load());
   matrixQuery = $state('');
   /** Ingredient guide: search, filters and order (PLAN 4e). */
   ingredientFilters = $state<IngredientFilters>(emptyIngredientFilters());
   /** Cards or List on the Ingredient guide; remembered per viewer. */
-  ingredientView = $state<ProductView>(loadIngredientView());
+  ingredientView = $state<ProductView>(ingredientViewPref.load());
 
   /**
    * Today (America/Chicago) for date-dependent views (the matrix's label-review status and
@@ -179,9 +132,7 @@ export class AppState {
   #catalogStatus: SyncStatus | null = null;
   readonly announcer: Announcer;
   readonly #host: UrlHost | null;
-  /** The state last written to (or read from) the URL. */
-  #written: { query: string; tab: View; dialog: boolean } | null = null;
-  #pendingSearch: { timer: ReturnType<typeof setTimeout>; query: string } | null = null;
+  readonly #sync: UrlSync | null;
   /**
    * The comparison came from a `compare=` link. It is shown, but not saved over the
    * viewer's own saved comparison (localStorage) until they change it themselves: opening
@@ -232,7 +183,9 @@ export class AppState {
   ingredientOptions = $derived(ingredientFilterOptions(this.catalog));
   ingredientResult = $derived(filterIngredients(this.ingredients, this.ingredientFilters));
   /** Ingredients per guide filter option, given the other filters. */
-  ingredientFacets = $derived(ingredientFacetCounts(this.ingredients, this.ingredientFilters));
+  ingredientFacets = $derived(
+    countFacets(INGREDIENT_FACETS, this.ingredients, this.ingredientFilters, matchesIngredient),
+  );
   comparison = $derived(comparisonProducts(this.catalog, this.selected));
   selectedProducts = $derived(selectedInCatalogOrder(this.catalog, this.selected));
   /** The URL's query for the current state (`url-state.ts`); null until the catalog loads. */
@@ -260,6 +213,12 @@ export class AppState {
     this.#host = opts.host === undefined ? browserHost() : opts.host;
     const search = this.#host?.search() ?? '';
     this.embed = getViewMode(search) === 'embed';
+    this.#sync = this.#host
+      ? new UrlSync(this.#host, {
+          embed: this.embed,
+          shown: () => ({ tab: this.view, dialog: this.dialog !== null }),
+        })
+      : null;
     // The tab needs no catalog: show it from the first paint. The rest waits for the data.
     this.view = parseState(search, this.catalog).tab;
   }
@@ -359,8 +318,9 @@ export class AppState {
         this.catalog = next;
         this.filters = kept.filters;
         this.selected = kept.selected;
-        this.ingredientFilters = keepValidIngredientFilters(
+        this.ingredientFilters = keepValid(
           this.ingredientFilters,
+          INGREDIENT_FILTERS,
           ingredientFilterOptions(next),
         );
         if (!this.#compareFromUrl) saveSelection(this.selected);
@@ -391,24 +351,19 @@ export class AppState {
    * chosen already (a crop family stands for several sites).
    */
   toggleFilter(field: ListFilter, values: readonly string[]): void {
-    this.filters = toggleFilterValues(
-      this.filters,
-      field,
-      values,
-      filterOptions(this.options)[field],
-    );
+    this.filters = toggleValues(this.filters, field, values, filterOptions(this.options)[field]);
   }
 
   setProductView(view: ProductView): void {
     this.productView = view;
-    saveView(view);
+    viewPref.save(view);
   }
 
   // ---- ingredient guide ----------------------------------------------------
 
   /** A clicked tag on an ingredient: add its value(s) to a guide filter, or remove them. */
   toggleIngredientFilter(field: IngredientFilter, values: readonly string[]): void {
-    this.ingredientFilters = toggleIngredientValues(
+    this.ingredientFilters = toggleValues(
       this.ingredientFilters,
       field,
       values,
@@ -422,7 +377,7 @@ export class AppState {
 
   setIngredientView(view: ProductView): void {
     this.ingredientView = view;
-    saveIngredientView(view);
+    ingredientViewPref.save(view);
   }
 
   // ---- comparison ----------------------------------------------------------
@@ -459,30 +414,13 @@ export class AppState {
   async goTo(id: string, moveFocus = false): Promise<void> {
     if (!(VIEWS as readonly string[]).includes(id)) return;
     if (this.dialog) this.closeDialog(false);
-    // A new tab starts at the top of its content: if the page is scrolled past the tab
-    // bar (so it's pinned), jump back to where the bar sits; in the hero, stay put.
-    // Measure before swapping content: the browser's scroll anchoring moves the page as
-    // the old tab hides, so measuring afterwards misses the case.
-    const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
-    const page = sentinel ? scroller() : null;
-    const barTop = sentinel && page ? sentinel.getBoundingClientRect().top + page.scrollTop : null;
-    const pastBar = this.view !== id && barTop !== null && page!.scrollTop > barTop;
+    // A new tab starts at the top of its content (measured before the content swaps).
+    const barTop = this.view !== id ? tabBarScrollTarget() : null;
     this.today = localDate();
     this.view = id as View;
     await tick();
-    // Floor: scrollTo rounds, and landing a fraction past the sentinel would pin the bar.
-    if (pastBar) page!.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
-    // Phones: the tab row scrolls sideways; keep the active tab in view. Only the row
-    // scrolls: scrollIntoView would also move the page vertically (it honours the pinned
-    // header's scroll-padding) and undo the jump above.
-    const tab = globalThis.document?.getElementById('tab-' + id);
-    const row = tab?.parentElement;
-    if (tab && row && row.scrollWidth > row.clientWidth) {
-      const left = tab.offsetLeft - row.offsetLeft;
-      if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left - 8);
-      else if (left + tab.offsetWidth > row.scrollLeft + row.clientWidth)
-        row.scrollLeft = left + tab.offsetWidth - row.clientWidth + 8;
-    }
+    if (barTop !== null) scrollToTabBar(barTop);
+    revealTab(id);
     // preventScroll: the tab is already visible, and focusing it would otherwise nudge the
     // page down past the pinned header's scroll-padding.
     if (moveFocus) focusById('tab-' + id, { preventScroll: true });
@@ -500,7 +438,6 @@ export class AppState {
   }
 
   #dialogTrigger: Element | null = null;
-  #leaveDialogEntry = false;
 
   /**
    * "Show these products": the Explore tab with every filter cleared, then `patch`
@@ -512,7 +449,7 @@ export class AppState {
     this.filters = { ...resetFilters(this.filters, this.catalog), ...patch };
     this.page = 1;
     if (this.dialog) {
-      this.#leaveDialogEntry = true;
+      this.#sync?.leaveDialogEntry();
       this.closeDialog(false);
     }
     await this.goTo('products');
@@ -524,128 +461,49 @@ export class AppState {
    * Ingredient guide passes its crop and technology filters along).
    */
   showIngredientProducts(name: string, patch: Partial<Filters> = {}): Promise<void> {
-    const display = ingredientDisplay(this.catalog.ingredient_reference || {}, name);
+    const display = ingredientDisplay(this.catalog, name);
     return this.showProducts({ ...patch, ingredient: [display] });
   }
 
   openDialog(content: Exclude<DialogContent, null>): void {
-    if (!this.dialog) this.#dialogTrigger = globalThis.document?.activeElement ?? null;
+    if (!this.dialog) this.#dialogTrigger = activeElement();
     this.dialog = content;
   }
 
   closeDialog(restore = true): void {
-    // Close the element now: focus can't move out of a modal dialog while it's open.
-    (globalThis.document?.getElementById('dialog') as HTMLDialogElement | null)?.close();
+    closeDialogElement();
     this.dialog = null;
-    if (restore && globalThis.document) {
-      const trigger = this.#dialogTrigger as HTMLElement | null;
-      const valid =
-        trigger?.isConnected &&
-        trigger !== document.body &&
-        !trigger.closest('[hidden]') &&
-        trigger.getClientRects().length &&
-        !(trigger as HTMLButtonElement).disabled;
-      (valid ? trigger : document.getElementById('tab-' + this.view))?.focus();
-    }
+    if (restore) restoreFocus(this.#dialogTrigger, this.view);
     this.#dialogTrigger = null;
   }
 
   // ---- URL state -----------------------------------------------------------
   //
-  // History rules: switching tab or opening a dialog pushes an entry, so Back returns to
-  // the previous tab or closes the dialog. Filters, search, sort, page, view and the
-  // comparison replace the current entry (search typing after a pause). Closing a dialog
-  // from the page steps back over the entry its opening pushed, so Back doesn't reopen
-  // it. In `?embed` (someone else's page) every change replaces: the host page's Back
-  // button stays theirs.
+  // `url-sync.ts` decides push vs replace (its header has the history rules); this glue
+  // feeds it the serialized state and applies Back/Forward.
 
   /** Keep the URL in step with the state, and follow Back/Forward. Returns a stop function. */
   startUrlSync(): () => void {
     const host = this.#host;
-    if (!host) return () => {};
+    const sync = this.#sync;
+    if (!host || !sync) return () => {};
     const stopEffect = $effect.root(() => {
-      $effect(() => this.#writeUrl(host, this.urlQuery));
+      $effect(() => sync.write(this.urlQuery));
     });
-    const stopListening = host.listen(() => this.#onPopState(host));
+    const stopListening = host.listen(() => this.#onPopState(host, sync));
     return () => {
       stopEffect();
       stopListening();
-      this.#cancelPendingSearch();
+      sync.cancel();
     };
   }
 
-  #writeUrl(host: UrlHost, query: string | null): void {
-    if (query === null) return;
-    const before = this.#written;
-    if (before?.query === query) return;
-    const now = { query, tab: this.view, dialog: this.dialog !== null };
-    this.#written = now;
-    if (!before) {
-      // First write after loading: tidy the link (drop invalid or default values).
-      this.#replace(host, query);
-      return;
-    }
-    const navigable = !this.embed;
-    const inDialogEntry = before.dialog && host.dialogEntry();
-    if (this.#leaveDialogEntry) {
-      // The dialog led somewhere new (showIngredientProducts): its entry becomes that view,
-      // so Back returns to where the dialog was opened.
-      this.#leaveDialogEntry = false;
-      this.#cancelPendingSearch();
-      this.#replace(host, query);
-      return;
-    }
-    if (navigable && inDialogEntry && !now.dialog && before.tab === now.tab) {
-      // Closed from the page: go back over the dialog's entry (the previous entry is this
-      // same view without the dialog), so Back doesn't reopen it. popstate re-applies it.
-      this.#cancelPendingSearch();
-      host.back();
-      return;
-    }
-    const opened = !before.dialog && now.dialog;
-    // A tab switch from inside a pushed dialog entry reuses that entry: Back then returns
-    // to the page the dialog was opened from.
-    const switched = before.tab !== now.tab && !inDialogEntry;
-    if (navigable && (opened || switched)) {
-      this.#flushPendingSearch(host);
-      host.push(withState(host.search(), query), now.dialog);
-      return;
-    }
-    if (onlySearchDiffers(before.query, query)) {
-      this.#cancelPendingSearch();
-      const timer = setTimeout(() => this.#flushPendingSearch(host), SEARCH_URL_DELAY_MS);
-      this.#pendingSearch = { timer, query };
-      return;
-    }
-    this.#cancelPendingSearch();
-    this.#replace(host, query);
-  }
-
-  #replace(host: UrlHost, query: string): void {
-    host.replace(withState(host.search(), query), this.dialog !== null && host.dialogEntry());
-  }
-
-  #flushPendingSearch(host: UrlHost): void {
-    const pending = this.#pendingSearch;
-    if (!pending) return;
-    this.#cancelPendingSearch();
-    this.#replace(host, pending.query);
-  }
-
-  #cancelPendingSearch(): void {
-    if (this.#pendingSearch) clearTimeout(this.#pendingSearch.timer);
-    this.#pendingSearch = null;
-  }
-
   /** Back/Forward: show what the entry's URL describes. */
-  #onPopState(host: UrlHost): void {
-    this.#cancelPendingSearch();
+  #onPopState(host: UrlHost, sync: UrlSync): void {
+    sync.cancel();
     if (this.loadState !== 'ready') return;
     this.#applyUrl(parseState(host.search(), this.catalog), false);
-    const query = this.urlQuery ?? '';
-    this.#written = { query, tab: this.view, dialog: this.dialog !== null };
-    // A catalog refresh may have dropped values the entry had: tidy it.
-    if (ownedQuery(host.search()) !== query) this.#replace(host, query);
+    sync.popped(this.urlQuery ?? '');
   }
 
   /**
@@ -657,19 +515,7 @@ export class AppState {
     const sameDialog = dialogKey(parsed.dialog) === dialogKey(this.dialog);
     // Back out of a dialog: focus returns to what opened it (or follows the tab switch).
     if (this.dialog && !parsed.dialog) this.closeDialog(!tabChanges);
-    if (tabChanges) {
-      const doc = globalThis.document;
-      const active = doc?.activeElement;
-      // Move focus to the new tab when it would otherwise be lost (in the closed dialog or
-      // the hidden panel) or sit on the previous tab (the tab row's roving tabindex).
-      const moveFocus =
-        !!doc &&
-        (!active ||
-          active === doc.body ||
-          active.getAttribute('role') === 'tab' ||
-          !!active.closest('#' + this.view));
-      void this.goTo(parsed.tab, moveFocus);
-    }
+    if (tabChanges) void this.goTo(parsed.tab, focusFollowsTab(this.view));
     if (parsed.products) {
       this.filters = parsed.products.filters;
       this.page = parsed.products.page;
@@ -700,8 +546,4 @@ export class AppState {
 
 function dialogKey(dialog: DialogContent): string {
   return dialog ? dialog.kind + ':' + (dialog.kind === 'product' ? dialog.id : dialog.name) : '';
-}
-
-export function focusById(id: string, options?: FocusOptions): void {
-  globalThis.document?.getElementById(id)?.focus(options);
 }

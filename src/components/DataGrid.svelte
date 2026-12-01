@@ -14,7 +14,7 @@
     importedAt,
     updateWarning,
   } from '../lib/currency';
-  import { SIGNAL_VALUES } from '../lib/filters';
+  import { SIGNAL_VALUES, SIGNAL_WORDING, signalTone } from '../lib/product-facts';
   import { count, fmt, numberWord } from '../lib/format';
   import { MAX_COMPARE } from '../lib/compare';
   import { exploreCount, technologyLinks } from '../lib/guide';
@@ -32,12 +32,9 @@
   const history = $derived(historyRows(app.history?.updates ?? []));
   const summary = $derived(currencySummary(app.catalog, app.status));
   const technologies = $derived(ready ? technologyLinks(app.catalog) : []);
-  const label = (key: string) =>
-    key === 'NONE' ? 'None reported by EPA' : key === 'NOT_SUPPLIED' ? 'Not supplied' : key;
   const signalKeys = $derived(
     SIGNAL_VALUES.filter((key) => a.signal_word_counts?.[key] !== undefined),
   );
-  const tone = (key: string) => (key === 'DANGER' ? 'danger' : key === 'WARNING' ? 'warning' : '');
 
   let citationEl: HTMLElement | undefined = $state();
   async function copyCitation() {
@@ -255,10 +252,10 @@
   {#if ready && signalKeys.length}
     <p class="tag-row">
       {#each signalKeys as key (key)}<ExploreTag
-          label={label(key)}
+          label={SIGNAL_WORDING[key].text}
           patch={{ signal: [key] }}
           count={exploreCount(app.catalog, { signal: [key] })}
-          class="safety-badge {tone(key)}"
+          class="safety-badge {signalTone(key)}"
         />{/each}<ExploreTag
         label="Restricted-use flag: Yes"
         patch={{ rup: ['yes'] }}

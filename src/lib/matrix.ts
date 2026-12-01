@@ -12,6 +12,7 @@ import {
   quality,
   recordTypeText,
   ref,
+  rupKey,
   rupText,
   signalClass,
   signalKey,
@@ -323,18 +324,17 @@ export function matrixRows(catalog: Catalog, today = localDate()): MatrixRow[] {
     );
   });
   row('EPA restricted-use flag', (p) => {
-    const r = p.safety?.restricted_use;
     const reason = p.safety?.restricted_use_reason || '';
     return tagCell(
       rupText(p) + (reason ? ' · ' + reason : ''),
       [
         {
           field: 'rup',
-          value: r === true ? 'yes' : r === false ? 'no' : 'unknown',
+          value: rupKey(p),
           text: rupText(p),
           label: 'Restricted-use flag: ' + rupText(p),
           look: 'safety',
-          tone: r === true ? 'warning' : '',
+          tone: rupKey(p) === 'yes' ? 'warning' : '',
         },
       ],
       '',

@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import {
+  baseRegistration,
+  documentTypeText,
+  epaTypeText,
   compareMoaCodes,
   coverageText,
   epaSpelling,
   groupText,
   moaGroups,
+  moaClassifications,
+  moaCodes,
   moaLabel,
   moaName,
   quality,
   ref,
   shownIngredientCount,
+  asSignalKey,
+  rupKey,
   rupText,
+  RUP_LABELS,
   signalClass,
+  signalTone,
+  SIGNAL_VALUES,
+  SIGNAL_WORDING,
   signalKey,
   signalText,
   purposeIcon,
@@ -25,6 +36,21 @@ const product = (id: string) => catalog.products.find((p) => p.id === id)!;
 const withSafety = (safety: Product['safety']) => ({ ...product('100-1508'), safety }) as Product;
 
 describe('FRAC / IRAC group labels (one source for both tabs)', () => {
+  it('one index of the reference: codes in group order, names and classification texts', () => {
+    const fracs = moaCodes(reference, 'frac');
+    expect(fracs).toEqual([...fracs].sort(compareMoaCodes));
+    const expected = [
+      ...new Set(Object.values(reference).flatMap((r) => (r.frac_code ? [r.frac_code] : []))),
+    ];
+    expect([...fracs].sort()).toEqual(expected.sort());
+    const classifications = Object.values(reference)
+      .filter((r) => r.frac_code === '3' && r.classification)
+      .map((r) => r.classification);
+    expect(moaClassifications(reference, 'frac', '3')).toEqual([...new Set(classifications)]);
+    expect(moaClassifications(reference, 'frac', 'nope')).toEqual([]);
+    expect(moaName(reference, 'frac', 'nope')).toBe('');
+  });
+
   it('names a group from the reviewed reference, without "fungicides" / "insecticides"', () => {
     expect(moaLabel(reference, 'frac', '3')).toBe('3 · DMI');
     expect(moaLabel(reference, 'irac', '4A')).toBe('4A · Neonicotinoids');
@@ -136,6 +162,30 @@ describe('EPA signal word and restricted use', () => {
     expect(rupText(withSafety({ restricted_use: true }))).toBe('Yes');
     expect(rupText(withSafety({ restricted_use: false }))).toBe('No');
     expect(rupText(withSafety({}))).toBe('Not supplied');
+    expect(rupKey(withSafety({ restricted_use: true }))).toBe('yes');
+    expect(rupKey(withSafety({ restricted_use: false }))).toBe('no');
+    expect(rupKey(withSafety({}))).toBe('unknown');
+    expect(RUP_LABELS.unknown).toBe('Not supplied');
+  });
+
+  it('one wording table: badge text, filter option, chip', () => {
+    expect(Object.keys(SIGNAL_WORDING)).toEqual([...SIGNAL_VALUES]);
+    expect(SIGNAL_WORDING.NONE).toEqual({
+      text: 'None reported by EPA',
+      option: 'None reported by EPA',
+      chip: 'None reported',
+    });
+    expect(SIGNAL_WORDING.NOT_SUPPLIED).toEqual({
+      text: 'Not supplied',
+      option: 'Not supplied / needs review',
+      chip: 'Not supplied',
+    });
+    expect(asSignalKey('WARNING')).toBe('WARNING');
+    expect(asSignalKey('POISON')).toBeNull();
+    expect(asSignalKey(undefined)).toBeNull();
+    expect(signalTone('DANGER')).toBe('danger');
+    expect(signalTone('NONE')).toBe('');
+    expect(signalTone(null)).toBe('');
   });
 });
 
@@ -197,5 +247,29 @@ describe("EPA's spelling of corrected names", () => {
   it('is absent without an EPA value (older catalogs, blank registrant)', () => {
     expect(epaSpelling('Maxim 4FS', undefined)).toBeNull();
     expect(epaSpelling('Not supplied', '')).toBeNull();
+  });
+});
+
+describe('product dialog facts', () => {
+  it("EPA's own type of a distributor record that shows its base registration's", () => {
+    expect(epaTypeText({ pesticide_type: 'Microbial' })).toBeNull();
+    expect(
+      epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: 'Microbial' }),
+    ).toBeNull();
+    expect(epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: 'Biochemical' })).toBe(
+      'Biochemical',
+    );
+    expect(epaTypeText({ pesticide_type: 'Microbial', pesticide_type_raw: '' })).toBe('Blank');
+  });
+
+  it('the base registration of a record', () => {
+    expect(baseRegistration('264-968-59639')).toBe('264-968');
+    expect(baseRegistration('264-968')).toBe('264-968');
+  });
+
+  it('label document types', () => {
+    expect(documentTypeText('sds')).toBe('Safety data sheet');
+    expect(documentTypeText('supplemental_label')).toBe('Supplemental label');
+    expect(documentTypeText('label')).toBe('Specimen label');
   });
 });

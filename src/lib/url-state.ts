@@ -55,16 +55,20 @@
 //   tab; a new name wins over its old one) and `ing-tech` (EPA pesticide types, read as
 //   the matching ingredient types, EPA_TYPE_TO_INGREDIENT_TYPE; Antimicrobial ->
 //   Conventional chemical, when there is no type). The first write after loading
-//   rewrites them to the new names.
+//   replaces them: on `tab=ingredients` with the new names; on any other tab they are
+//   dropped (the guide's filters they set are kept, but only its own tab writes them).
 //
 // Category values are written as slugs ("Fungicide And Nematicide" ->
 // fungicide-and-nematicide) when the slug is unique among the options, else verbatim.
 // Parsing accepts the exact value, any letter case, or the slug. A verbatim value may
 // contain commas ("Albaugh, Llc."): list items are read as the longest run of
-// comma-separated pieces that names an option. Values come back in option order. Every value is checked
-// against the catalog and the option lists: anything unknown is dropped, never thrown.
+// comma-separated pieces that names an option. Values come back in option order. Every
+// value is checked against the catalog and the option lists: anything unknown is dropped,
+// never thrown. Each tab's list filters are a table (`ListParam`: field, parameter, slug
+// text) that `writeLists` / `readLists` go through.
 // Parameters this module doesn't own (`embed`, analytics tags, ...) are kept verbatim.
 
+import type { FacetLists } from './facets';
 import {
   categoryOptions,
   defaultEnd,
@@ -73,25 +77,22 @@ import {
   SORTS,
   type Filters,
   type ListFilter,
-  type SortKey,
 } from './filters';
-import { norm, shortSite } from './format';
+import { shortSite, slug } from './format';
 import {
   chemicalGroup,
   emptyIngredientFilters,
   EPA_TYPE_TO_INGREDIENT_TYPE,
   INGREDIENT_FILTERS,
-  INGREDIENT_GROUPS,
   INGREDIENT_SORTS,
   ingredientFilterOptions,
-  ingredientNames,
   type IngredientFilter,
   type IngredientFilters,
-  type IngredientGroupBy,
-  type IngredientSortKey,
 } from './ingredients';
 import { MAX_COMPARE } from './compare';
-import { PRODUCT_GROUPS, type ProductGroupBy } from './product-groups';
+import { INGREDIENT_GROUPS } from './ingredient-groups';
+import { findIngredient, ingredientIdentities } from './ingredient-identity';
+import { PRODUCT_GROUPS } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';
 
@@ -150,19 +151,46 @@ export interface ParsedUrl {
   ingredients?: ParsedIngredients;
 }
 
+/**
+ * A list filter's URL parameter, and the text its options are slugged from (`label`;
+ * default the value itself). Each tab writes its lists in its filters' order.
+ */
+interface ListParam<F extends string> {
+  field: F;
+  param: string;
+  label?: (option: string) => string;
+}
+
+/** One `ListParam` per field: the parameter is the field's name unless renamed. */
+function listParams<F extends string>(
+  fields: readonly F[],
+  names: Partial<Record<F, string>>,
+  labels: Partial<Record<F, (option: string) => string>>,
+): readonly ListParam<F>[] {
+  return fields.map((field) => ({ field, param: names[field] ?? field, label: labels[field] }));
+}
+
+/** Explore's list filters: `ai`, crops by their short site name, the rest by field name. */
+const PRODUCT_LISTS = listParams(
+  LIST_FILTERS,
+  { ingredient: 'ai', sites: 'crop' },
+  { sites: shortSite },
+);
+
+/**
+ * The Ingredient guide's list filters, Explore's names where the meaning matches. A
+ * chemical group is also read from its full classification text (`chemicalGroup`).
+ */
+const INGREDIENT_LISTS = listParams(
+  INGREDIENT_FILTERS,
+  { chemistry: 'chem', sites: 'crop' },
+  { sites: shortSite, chemistry: chemicalGroup },
+);
+
 /** Parameters that describe the products tab. */
 const PRODUCTS_PARAMS = [
   'q',
-  'ai',
-  'crop',
-  'purpose',
-  'technology',
-  'manufacturer',
-  'quality',
-  'frac',
-  'irac',
-  'signal',
-  'rup',
+  ...PRODUCT_LISTS.map((l) => l.param),
   'distributors',
   'from',
   'to',
@@ -170,72 +198,57 @@ const PRODUCTS_PARAMS = [
   'group',
   'view',
   'page',
-] as const;
+];
 
 /** The Ingredient guide's own parameters (only read on `tab=ingredients`). */
-const INGREDIENT_PARAMS = [
-  'q',
-  'purpose',
-  'frac',
-  'irac',
-  'chem',
-  'type',
-  'crop',
-  'review',
-  'sort',
-  'group',
-  'view',
-] as const;
+const INGREDIENT_PARAMS = ['q', ...INGREDIENT_LISTS.map((l) => l.param), 'sort', 'group', 'view'];
 
 /** The guide's names before they were shared with Explore ("ing-frac"); read only. */
 const OLD_INGREDIENT_PARAMS = [...INGREDIENT_PARAMS.map((k) => 'ing-' + k), 'ing-tech'];
 
-/** The URL parameter of each Ingredient guide filter. */
-const INGREDIENT_PARAM: Record<IngredientFilter, string> = {
-  purpose: 'purpose',
-  frac: 'frac',
-  irac: 'irac',
-  chemistry: 'chem',
-  type: 'type',
-  sites: 'crop',
-  review: 'review',
-};
-
-/** How a guide filter's options are slugged (crops by short name, chemistry by group). */
-const ingredientLabel = (field: IngredientFilter) =>
-  field === 'sites' ? shortSite : field === 'chemistry' ? chemicalGroup : (o: string) => o;
-
-/** Every parameter this module reads or writes. */
-export const PARAMS = [
-  ...new Set([
-    'tab',
-    'product',
-    'ingredient',
-    ...PRODUCTS_PARAMS,
-    'compare',
-    ...INGREDIENT_PARAMS,
-    ...OLD_INGREDIENT_PARAMS,
-  ]),
-];
+/** Every parameter this module reads or writes (any other is kept verbatim). */
+const OWNED_PARAMS = new Set([
+  'tab',
+  'product',
+  'ingredient',
+  ...PRODUCTS_PARAMS,
+  'compare',
+  ...INGREDIENT_PARAMS,
+  ...OLD_INGREDIENT_PARAMS,
+]);
 
 const NO_END = 'none';
 
-/** The URL parameter of each list filter. */
-const LIST_PARAM: Record<ListFilter, string> = {
-  ingredient: 'ai',
-  sites: 'crop',
-  purpose: 'purpose',
-  technology: 'technology',
-  manufacturer: 'manufacturer',
-  quality: 'quality',
-  frac: 'frac',
-  irac: 'irac',
-  signal: 'signal',
-  rup: 'rup',
-};
+/** Write each list filter's chosen options (in option order) as its parameter. */
+function writeLists<F extends string>(
+  add: (key: string, value: string) => void,
+  lists: readonly ListParam<F>[],
+  chosen: FacetLists<F>,
+  options: FacetLists<F>,
+): void {
+  for (const { field, param, label } of lists) {
+    const opts = options[field];
+    add(
+      param,
+      opts
+        .filter((o) => chosen[field].includes(o))
+        .map((o) => writeOption(o, opts, label))
+        .join(','),
+    );
+  }
+}
 
-/** How a list filter's options are slugged (sites by their short name). */
-const listLabel = (field: ListFilter) => (field === 'sites' ? shortSite : (o: string) => o);
+/** Read each list filter from its parameter's comma-separated pieces (`piecesOf`). */
+function readLists<F extends string>(
+  lists: readonly ListParam<F>[],
+  options: FacetLists<F>,
+  piecesOf: (param: string) => string[],
+): Record<F, string[]> {
+  const out = {} as Record<F, string[]>;
+  for (const { field, param, label } of lists)
+    out[field] = readList(piecesOf(param), options[field], label);
+  return out;
+}
 
 /**
  * The options a comma list names, in option order. Each item is the longest run of
@@ -261,16 +274,6 @@ function readList(
   return options.filter((o) => found.has(o));
 }
 
-/** Lowercase ASCII words joined by hyphens: "Corn (field)" -> "corn-field". */
-export function slug(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
 /** The URL form of an option: its slug if no other option shares it, else the value. */
 function writeOption(value: string, options: readonly string[], label = (o: string) => o): string {
   const s = slug(label(value));
@@ -285,6 +288,9 @@ function readOption(
 ): string | undefined {
   if (!raw) return undefined;
   if (options.includes(raw)) return raw;
+  // An option's full text where options are named by part of it (a chemical group's
+  // classification, as guide links named them before 2026-12).
+  if (options.includes(label(raw))) return label(raw);
   const lower = raw.toLowerCase();
   const byCase = options.filter((o) => o.toLowerCase() === lower);
   if (byCase.length === 1) return byCase[0];
@@ -302,7 +308,8 @@ const optionCache = new WeakMap<
   {
     products: ReturnType<typeof filterOptions>;
     ingredients: ReturnType<typeof ingredientFilterOptions>;
-    dialog: ReturnType<typeof ingredientOptions>;
+    /** Display names of the catalog's ingredients (`ingredient=` values). */
+    dialog: string[];
   }
 >();
 function urlOptions(catalog: Catalog) {
@@ -311,35 +318,22 @@ function urlOptions(catalog: Catalog) {
     options = {
       products: filterOptions(categoryOptions(catalog)),
       ingredients: ingredientFilterOptions(catalog),
-      dialog: ingredientOptions(catalog),
+      dialog: ingredientIdentities(catalog).map((i) => i.display),
     };
     optionCache.set(catalog, options);
   }
   return options;
 }
 
-/**
- * Ingredients by their reference key (`norm(name)`): the name as written in the records
- * (the dialog's identity, what `ref()` and the guide look up) and one display name, the
- * reviewed reference name when there is one. A link may name either.
- */
-function ingredientOptions(catalog: Catalog): Map<string, { name: string; display: string }> {
-  const reference = catalog.ingredient_reference || {};
-  const byKey = new Map<string, { name: string; display: string }>();
-  for (const name of ingredientNames(catalog))
-    if (!byKey.has(norm(name)))
-      byKey.set(norm(name), { name, display: reference[norm(name)]?.name || name });
-  return byKey;
+/** The key a URL value names (`readOption`), typed. */
+function oneOf<K extends string>(raw: string, keys: readonly K[]): K | undefined {
+  return readOption(raw, keys) as K | undefined;
 }
 
-/** An ingredient by its record or display name (any case or spacing). */
-function findIngredientOption(
-  options: Map<string, { name: string; display: string }>,
-  name: string,
-): { name: string; display: string } | undefined {
-  const n = norm(name);
-  return options.get(n) ?? [...options.values()].find((o) => norm(o.display) === n);
-}
+const keysOf = <K extends string>(table: { readonly [Key in K]: unknown }) =>
+  Object.keys(table) as K[];
+
+const PRODUCT_VIEWS: readonly ProductView[] = ['cards', 'list'];
 
 /** A real calendar date in YYYY-MM-DD form. */
 function isDate(value: string): boolean {
@@ -379,19 +373,8 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab !== 'products') add('tab', state.tab);
   if (state.tab === 'products') {
     const f = state.filters;
-    const options = urlOptions(catalog).products;
     add('q', f.query.trim());
-    for (const field of LIST_FILTERS) {
-      const opts = options[field];
-      const chosen: readonly string[] = f[field];
-      add(
-        LIST_PARAM[field],
-        opts
-          .filter((o) => chosen.includes(o))
-          .map((o) => writeOption(o, opts, listLabel(field)))
-          .join(','),
-      );
-    }
+    writeLists(add, PRODUCT_LISTS, f, urlOptions(catalog).products);
     if (f.hideDistributors) add('distributors', 'hide');
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
@@ -403,29 +386,17 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab === 'matrix') add('compare', state.compare.join(','));
   if (state.tab === 'ingredients' && state.ingredients) {
     const { filters: f, view } = state.ingredients;
-    const options = urlOptions(catalog).ingredients;
     add('q', f.query.trim());
-    for (const field of INGREDIENT_FILTERS) {
-      const opts = options[field];
-      const chosen: readonly string[] = f[field];
-      add(
-        INGREDIENT_PARAM[field],
-        opts
-          .filter((o) => chosen.includes(o))
-          .map((o) => writeOption(o, opts, ingredientLabel(field)))
-          .join(','),
-      );
-    }
+    writeLists(add, INGREDIENT_LISTS, f, urlOptions(catalog).ingredients);
     if (f.sort !== 'name') add('sort', f.sort);
     if (f.group !== 'none') add('group', f.group);
     if (view !== 'cards') add('view', view);
   }
   if (state.dialog?.kind === 'product') add('product', state.dialog.id);
   if (state.dialog?.kind === 'ingredient') {
-    const options = urlOptions(catalog).dialog;
-    const option = findIngredientOption(options, state.dialog.name);
-    const displays = [...options.values()].map((o) => o.display);
-    if (option) add('ingredient', writeOption(option.display, displays));
+    // Written by display name; the dialog may hold either name (`ingredient-identity.ts`).
+    const ingredient = findIngredient(catalog, state.dialog.name);
+    if (ingredient) add('ingredient', writeOption(ingredient.display, urlOptions(catalog).dialog));
   }
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join('&');
 }
@@ -439,19 +410,15 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
     params = new URLSearchParams();
   }
   const get = (key: string) => params.get(key)?.trim() || '';
-  const tab = (readOption(get('tab'), VIEWS) as View | undefined) ?? 'products';
+  const tab = oneOf(get('tab'), VIEWS) ?? 'products';
   const products = catalog.products ?? [];
   const ids = new Set(products.map((p) => p.id));
 
   let dialog: DialogContent = null;
   const productId = get('product');
-  const ingredients = urlOptions(catalog).dialog;
-  const display = readOption(
-    get('ingredient'),
-    [...ingredients.values()].map((o) => o.display),
-  );
-  // The dialog names the ingredient as the records do (its key), not by its display name.
-  const ingredient = display && findIngredientOption(ingredients, display)?.name;
+  const display = readOption(get('ingredient'), urlOptions(catalog).dialog);
+  // The dialog names the ingredient as the records do, not by its display name.
+  const ingredient = display && findIngredient(catalog, display)?.name;
   if (productId && ids.has(productId)) dialog = { kind: 'product', id: productId };
   else if (ingredient) dialog = { kind: 'ingredient', name: ingredient };
 
@@ -460,34 +427,23 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
   // Tab-scoped: Explore's parameters describe Explore on any tab but the guide's, whose
   // links use the same names for its own filters.
   if (tab === 'products' || (tab !== 'ingredients' && PRODUCTS_PARAMS.some((k) => params.has(k)))) {
-    const options = urlOptions(catalog).products;
-    const pick = <F extends ListFilter>(field: F) =>
-      readList(pieces(params, LIST_PARAM[field]), options[field], listLabel(field)) as Filters[F];
+    // Option order (sites: catalog order), as the lists show them.
+    const lists = readLists(PRODUCT_LISTS, urlOptions(catalog).products, (param) =>
+      pieces(params, param),
+    ) as Pick<Filters, ListFilter>;
     const from = get('from');
     const to = get('to');
     const filters: Filters = {
       query: params.get('q')?.slice(0, 200) ?? '',
-      ingredient: pick('ingredient'),
+      ...lists,
       hideDistributors: get('distributors').toLowerCase() === 'hide',
-      // Option order (sites: catalog order), as the lists show them.
-      sites: pick('sites'),
-      purpose: pick('purpose'),
-      technology: pick('technology'),
-      manufacturer: pick('manufacturer'),
-      quality: pick('quality'),
-      frac: pick('frac'),
-      irac: pick('irac'),
-      signal: pick('signal'),
-      rup: pick('rup'),
       start: isDate(from) ? from : '',
       end: isDate(to) ? to : to.toLowerCase() === NO_END ? '' : defaultEnd(catalog),
-      sort: (readOption(get('sort'), Object.keys(SORTS)) as SortKey | undefined) ?? 'name',
-      group:
-        (readOption(get('group'), Object.keys(PRODUCT_GROUPS)) as ProductGroupBy | undefined) ??
-        'none',
+      sort: oneOf(get('sort'), keysOf(SORTS)) ?? 'name',
+      group: oneOf(get('group'), keysOf(PRODUCT_GROUPS)) ?? 'none',
     };
     const page = /^\d{1,5}$/.test(get('page')) ? Math.max(1, Number(get('page'))) : 1;
-    const view = readOption(get('view'), ['cards', 'list']) as ProductView | undefined;
+    const view = oneOf(get('view'), PRODUCT_VIEWS);
     parsed.products = { filters, page, ...(view ? { productView: view } : {}) };
   }
 
@@ -499,26 +455,22 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
     const value = (key: string) => (name(key) ? params.get(name(key))?.trim() || '' : '');
     const listOf = (key: string) => (name(key) ? pieces(params, name(key)) : []);
     const options = urlOptions(catalog).ingredients;
-    const filters = emptyIngredientFilters();
-    filters.query = name('q') ? (params.get(name('q'))?.slice(0, 200) ?? '') : '';
-    for (const field of INGREDIENT_FILTERS)
-      (filters[field] as string[]) = readList(
-        listOf(INGREDIENT_PARAM[field]),
-        options[field],
-        ingredientLabel(field),
-      );
+    const filters: IngredientFilters = {
+      ...emptyIngredientFilters(),
+      query: name('q') ? (params.get(name('q'))?.slice(0, 200) ?? '') : '',
+      ...(readLists(INGREDIENT_LISTS, options, listOf) as Pick<
+        IngredientFilters,
+        IngredientFilter
+      >),
+    };
     if (!filters.type.length && params.has('ing-tech')) {
       const old = readList(pieces(params, 'ing-tech'), Object.keys(EPA_TYPE_TO_INGREDIENT_TYPE));
       const types = new Set(old.map((t) => EPA_TYPE_TO_INGREDIENT_TYPE[t]));
       filters.type = options.type.filter((t) => types.has(t as IngredientTypeName));
     }
-    filters.sort =
-      (readOption(value('sort'), Object.keys(INGREDIENT_SORTS)) as IngredientSortKey | undefined) ??
-      'name';
-    filters.group =
-      (readOption(value('group'), Object.keys(INGREDIENT_GROUPS)) as
-        IngredientGroupBy | undefined) ?? 'none';
-    const view = readOption(value('view'), ['cards', 'list']) as ProductView | undefined;
+    filters.sort = oneOf(value('sort'), keysOf(INGREDIENT_SORTS)) ?? 'name';
+    filters.group = oneOf(value('group'), keysOf(INGREDIENT_GROUPS)) ?? 'none';
+    const view = oneOf(value('view'), PRODUCT_VIEWS);
     parsed.ingredients = { filters, ...(view ? { view } : {}) };
   }
 
@@ -531,7 +483,6 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
 /** The parameters of a query string this module doesn't own, verbatim (e.g. `embed`). */
 function foreignParts(search: string): string[] {
-  const owned = new Set<string>(PARAMS);
   return search
     .replace(/^\?/, '')
     .split('&')
@@ -543,7 +494,7 @@ function foreignParts(search: string): string[] {
       } catch {
         // Keep a malformed foreign part as it is.
       }
-      return !owned.has(key);
+      return !OWNED_PARAMS.has(key);
     });
 }
 
@@ -553,7 +504,11 @@ export function withState(currentSearch: string, ours: string): string {
   return parts.length ? '?' + parts.join('&') : '';
 }
 
-/** Our parameters of a query string, as `serializeState` would order them (for comparison). */
+/**
+ * Our parameters of a query string, in the order they appear there (not reordered). Compared
+ * with `serializeState`'s output, so a link with the same state in another order also
+ * counts as different and is rewritten.
+ */
 export function ownedQuery(search: string): string {
   const foreign = new Set(foreignParts(search));
   return search

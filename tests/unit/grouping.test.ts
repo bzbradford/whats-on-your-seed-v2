@@ -6,8 +6,8 @@ import {
   NO_MOA_KEY,
   pageSections,
   sectionPage,
-  slug,
 } from '../../src/lib/grouping';
+import { slug } from '../../src/lib/format';
 import { compareMoaCodes } from '../../src/lib/product-facts';
 import { fixtureCatalog } from './fixtures';
 
@@ -47,6 +47,11 @@ describe('groupRows', () => {
     );
     expect(sections.map((s) => s.key)).toEqual(['1', '3', '11', 'M01']);
     expect(slug('FRAC 3 · DMI')).toBe('frac-3-dmi');
+  });
+
+  it('ids are unique: keys differing only in punctuation are numbered; no letters reads x', () => {
+    const sections = groupRows(['a.b', 'a-b', '…'], (k) => [{ key: k, label: k, rank: 0 }], 'g');
+    expect(sections.map((s) => s.id).sort()).toEqual(['g-a-b', 'g-a-b-2', 'g-x']);
   });
 
   it('MOA keys: FRAC then IRAC, the shared label, "none" after them', () => {

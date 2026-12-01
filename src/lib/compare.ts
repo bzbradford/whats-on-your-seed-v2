@@ -1,8 +1,9 @@
 // Comparison selection (at most MAX_COMPARE, insertion order) and the matrix picker search.
 
 import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
-import { shortIngredientName } from './ingredient-names';
-import { ref } from './product-facts';
+import { findIngredient } from './ingredient-identity';
+import { haystack, matchesQuery } from './filters';
+import { readStored, writeStored } from './preferences';
 import type { Catalog, Product } from './types';
 
 export const MAX_COMPARE = 4;
@@ -54,51 +55,30 @@ export function sanitizeSelection(ids: unknown, products: readonly Product[]): s
 /** Read the saved selection. Storage may be unavailable in a cross-origin iframe. */
 export function loadSelection(products: readonly Product[], storage?: Storage | null): string[] {
   try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    return sanitizeSelection(JSON.parse(store?.getItem(STORAGE_KEY) || '[]'), products);
+    return sanitizeSelection(JSON.parse(readStored(STORAGE_KEY, storage) || '[]'), products);
   } catch {
     return [];
   }
 }
 
 export function saveSelection(selected: readonly string[], storage?: Storage | null): void {
-  try {
-    const store = storage === undefined ? globalThis.localStorage : storage;
-    store?.setItem(STORAGE_KEY, JSON.stringify(selected));
-  } catch {
-    // Storage blocked: the selection simply isn't remembered.
-  }
+  writeStored(STORAGE_KEY, JSON.stringify(selected), storage);
 }
 
-/** Unselected products matching every term of the matrix search. */
+/**
+ * Unselected products matching every term of the matrix search: the product search's
+ * text (`haystack`) without the FRAC / IRAC group text.
+ */
 export function matrixMatches(
   catalog: Catalog,
   selected: readonly string[],
   query: string,
 ): Product[] {
   const reference = catalog.ingredient_reference || {};
-  const terms = norm(query).split(/\s+/);
   const set = new Set(selected);
-  return catalog.products.filter((p) => {
-    if (set.has(p.id)) return false;
-    const hay = norm(
-      [
-        p.name,
-        p.name_raw || '',
-        p.registration_number,
-        p.registrant,
-        p.registrant_raw || '',
-        p.alternate_names_raw,
-        ...(p.aliases || []),
-        ...p.ingredients.flatMap((a) => [
-          a.name,
-          shortIngredientName(a.name),
-          ...(ref(reference, a).synonyms || []),
-        ]),
-      ].join(' '),
-    );
-    return terms.every((t) => hay.includes(t));
-  });
+  return catalog.products.filter(
+    (p) => !set.has(p.id) && matchesQuery(haystack(reference, p, { groups: false }), query),
+  );
 }
 
 /** The picker's list: matches for the typed text, best first, at most `limit` of them. */
@@ -158,11 +138,13 @@ export function pickerStatus(
  * Neutral suggestions, not recommendations.
  */
 export function commonIngredients(catalog: Catalog, n = 4, maxLength = 30): string[] {
-  const reference = catalog.ingredient_reference || {};
   const counts = new Map<string, number>();
   for (const p of catalog.products) {
     const names = new Set(
-      p.ingredients.map((a) => reference[norm(a.name)]?.name).filter((x) => x !== undefined),
+      p.ingredients
+        .map((a) => findIngredient(catalog, a.name))
+        .filter((i) => i?.reviewed)
+        .map((i) => i!.display),
     );
     for (const name of names)
       if (name.length <= maxLength) counts.set(name, (counts.get(name) ?? 0) + 1);

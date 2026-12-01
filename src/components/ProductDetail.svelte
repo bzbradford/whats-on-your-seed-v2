@@ -3,9 +3,12 @@
   import { fmt } from '../lib/format';
   import { EPA_LABEL_SEARCH, labelAccess, workbookLabelFile } from '../lib/labels';
   import {
+    baseRegistration,
     coverageText,
     detailWarning,
+    documentTypeText,
     epaSpelling,
+    epaTypeText,
     recordTypeText,
     ref,
     rupText,
@@ -25,18 +28,7 @@
   const epaName = $derived(epaSpelling(p.name, p.name_raw));
   const epaRegistrant = $derived(epaSpelling(p.registrant, p.registrant_raw));
   /** EPA's own type of a distributor record that took its base registration's type. */
-  const epaType = $derived(
-    p.pesticide_type_raw !== undefined && p.pesticide_type_raw !== p.pesticide_type
-      ? p.pesticide_type_raw || 'Blank'
-      : null,
-  );
-  const baseId = $derived(p.id.split('-').slice(0, 2).join('-'));
-  const docLabel = (type: string) =>
-    type === 'sds'
-      ? 'Safety data sheet'
-      : type === 'supplemental_label'
-        ? 'Supplemental label'
-        : 'Specimen label';
+  const epaType = $derived(epaTypeText(p));
 </script>
 
 {#if warning}<div class="notice">{warning}</div>{/if}
@@ -188,7 +180,7 @@
       {#if epaType}<dt>EPA lists the type as</dt>
         <dd class="epa-type">
           {epaType}<br /><span class="small muted">
-            The type shown is its base registration’s (EPA {baseId}).
+            The type shown is its base registration’s (EPA {baseRegistration(p.id)}).
           </span>
         </dd>{/if}
       <dt>Ingredient basis</dt>
@@ -225,7 +217,7 @@
       <p class="small">
         {#each p.cdms.documents as d, i (i)}{#if i}<br />{/if}<ExtLink
             url={d.url}
-            text={docLabel(d.type) + (d.revision ? ' · ' + d.revision : '')}
+            text={documentTypeText(d.type) + (d.revision ? ' · ' + d.revision : '')}
           />{/each}
       </p>
     {/if}

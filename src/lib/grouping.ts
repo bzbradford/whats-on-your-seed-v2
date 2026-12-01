@@ -11,6 +11,7 @@
 // Explore pages through the listed rows (`pageSections`), repeating a section's heading
 // at the top of a page as "(continued)".
 
+import { compareBase, slug } from './format';
 import { moaName, type ReferenceMap, type Scheme } from './product-facts';
 
 /** One value a row is grouped under. */
@@ -25,7 +26,10 @@ export interface GroupKey {
 }
 
 export interface Section<T> {
-  /** Stable id for elements and keys: `<prefix>-<slugged key>`. */
+  /**
+   * Stable id for elements and keys: `<prefix>-<slugged key>` (`x` for a key with no
+   * letters or digits), numbered from `-2` when keys differing only in punctuation share it.
+   */
   id: string;
   key: string;
   label: string;
@@ -36,18 +40,6 @@ export interface Section<T> {
   subsections?: Section<T>[];
 }
 
-/** Lowercase ASCII words joined by hyphens, for ids. */
-export function slug(text: string): string {
-  return (
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'x'
-  );
-}
-
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
-
 /**
  * Divide rows into sections by the keys each row has (none: the row is left out; give
  * it a "none" key to keep it). `compare` orders the `sort` values within a rank.
@@ -56,9 +48,10 @@ export function groupRows<T>(
   rows: readonly T[],
   keysOf: (row: T) => GroupKey[],
   prefix: string,
-  compare: (a: string, b: string) => number = byText,
+  compare: (a: string, b: string) => number = compareBase,
 ): Section<T>[] {
   const sections = new Map<string, { key: GroupKey; items: T[] }>();
+  const ids = new Set<string>();
   for (const row of rows) {
     const seen = new Set<string>();
     for (const key of keysOf(row)) {
@@ -74,15 +67,22 @@ export function groupRows<T>(
       (a, b) =>
         a.key.rank - b.key.rank ||
         compare(a.key.sort ?? a.key.label, b.key.sort ?? b.key.label) ||
-        byText(a.key.label, b.key.label),
+        compareBase(a.key.label, b.key.label),
     )
     .map(({ key, items }) => ({
-      id: `${prefix}-${slug(key.key)}`,
+      id: uniqueId(`${prefix}-${slug(key.key) || 'x'}`),
       key: key.key,
       label: key.label,
       count: items.length,
       items,
     }));
+
+  function uniqueId(id: string): string {
+    let unique = id;
+    for (let n = 2; ids.has(unique); n++) unique = `${id}-${n}`;
+    ids.add(unique);
+    return unique;
+  }
 }
 
 /** Rows listed across the sections (a row under two sections counts twice). */

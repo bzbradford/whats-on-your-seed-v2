@@ -1,8 +1,9 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
+  import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
   import {
-    ingredientValuesChosen,
+    chemicalGroup,
     moaCode,
     type IngredientFilter,
     type IngredientRow,
@@ -22,7 +23,7 @@
   const heading = $derived('h' + Math.min(Math.max(level, 2), 6));
 
   const on = (field: IngredientFilter, value: string) =>
-    ingredientValuesChosen(app.ingredientFilters, field, [value]);
+    allChosen(app.ingredientFilters[field], [value]);
   const toggle = (field: IngredientFilter, value: string) =>
     app.toggleIngredientFilter(field, [value]);
 
@@ -98,8 +99,8 @@
     {#if row.reviewed}<FilterTag
         variant="text"
         label={a.classification}
-        pressed={on('chemistry', a.classification)}
-        ontoggle={() => toggle('chemistry', a.classification)}
+        pressed={on('chemistry', chemicalGroup(a.classification))}
+        ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
       >
         {a.classification}
       </FilterTag>{:else}<span class="awaiting">Classification awaiting review</span>{/if}

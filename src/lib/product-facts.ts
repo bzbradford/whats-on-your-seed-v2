@@ -2,8 +2,8 @@
 // EPA signal word / restricted-use classification and ingredient-data quality.
 // Ported from the legacy script; wording is part of the parity target.
 
-import { compareText, count, norm } from './format';
-import type { Ingredient, IngredientReference, Product } from './types';
+import { compareBase, compareText, count, norm } from './format';
+import type { IngredientReference, Product } from './types';
 
 export type ReferenceMap = Record<string, IngredientReference>;
 
@@ -60,11 +60,7 @@ export function compareMoaCodes(a: string, b: string): number {
     if (!x.prefix || !y.prefix) return x.prefix ? 1 : -1;
     return x.prefix < y.prefix ? -1 : 1;
   }
-  return (
-    x.num - y.num ||
-    x.rest.localeCompare(y.rest, 'en', { numeric: true, sensitivity: 'base' }) ||
-    compareText(a, b)
-  );
+  return x.num - y.num || compareText(x.rest, y.rest) || compareText(a, b);
 }
 
 /** The chemical group of a classification: the part before "; " ("SDHI fungicides"). */
@@ -81,7 +77,44 @@ export function moaGroupName(classification: string): string {
   return group.replace(/\s+(?:fungicides|insecticides)$/i, '') || group;
 }
 
-const moaNameCache = new WeakMap<ReferenceMap, Map<string, string>>();
+/** What the reviewed reference says about one FRAC or IRAC group. */
+interface MoaGroup {
+  /** Group names of its ingredients (`moaGroupName`), A–Z, joined with " / "; or ''. */
+  name: string;
+  /** Its ingredients' classification texts, each once, in reference order. */
+  classifications: string[];
+}
+
+const moaIndexCache = new WeakMap<ReferenceMap, Map<string, MoaGroup>>();
+
+/** The reference's FRAC / IRAC groups by `scheme:code`, in reference order (cached). */
+function moaIndex(reference: ReferenceMap): Map<string, MoaGroup> {
+  let index = moaIndexCache.get(reference);
+  if (index) return index;
+  const sets = new Map<string, { names: Set<string>; classifications: Set<string> }>();
+  for (const r of Object.values(reference)) {
+    for (const s of ['frac', 'irac'] as const) {
+      const c = r[`${s}_code`];
+      if (!c) continue;
+      const key = `${s}:${c}`;
+      if (!sets.has(key)) sets.set(key, { names: new Set(), classifications: new Set() });
+      if (!r.classification) continue;
+      sets.get(key)!.names.add(moaGroupName(r.classification));
+      sets.get(key)!.classifications.add(r.classification);
+    }
+  }
+  index = new Map(
+    [...sets].map(([key, set]) => [
+      key,
+      {
+        name: [...set.names].sort(compareBase).join(' / '),
+        classifications: [...set.classifications],
+      },
+    ]),
+  );
+  moaIndexCache.set(reference, index);
+  return index;
+}
 
 /**
  * The name of a FRAC or IRAC group from the reviewed reference ("4A" → "Neonicotinoids"):
@@ -89,27 +122,24 @@ const moaNameCache = new WeakMap<ReferenceMap, Map<string, string>>();
  * '' when no reviewed ingredient has the code.
  */
 export function moaName(reference: ReferenceMap, scheme: Scheme, code: string): string {
-  let names = moaNameCache.get(reference);
-  if (!names) {
-    const sets = new Map<string, Set<string>>();
-    for (const r of Object.values(reference)) {
-      for (const s of ['frac', 'irac'] as const) {
-        const c = r[`${s}_code`];
-        if (!c || !r.classification) continue;
-        const key = `${s}:${c}`;
-        if (!sets.has(key)) sets.set(key, new Set());
-        sets.get(key)!.add(moaGroupName(r.classification));
-      }
-    }
-    names = new Map(
-      [...sets].map(([key, set]) => [
-        key,
-        [...set].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).join(' / '),
-      ]),
-    );
-    moaNameCache.set(reference, names);
-  }
-  return names.get(`${scheme}:${code}`) ?? '';
+  return moaIndex(reference).get(`${scheme}:${code}`)?.name ?? '';
+}
+
+/** The FRAC or IRAC codes the reviewed reference assigns, in group order. */
+export function moaCodes(reference: ReferenceMap, scheme: Scheme): string[] {
+  return [...moaIndex(reference).keys()]
+    .filter((key) => key.startsWith(scheme + ':'))
+    .map((key) => key.slice(scheme.length + 1))
+    .sort(compareMoaCodes);
+}
+
+/** The classification texts of a group's reviewed ingredients ("MBC fungicides; …"). */
+export function moaClassifications(
+  reference: ReferenceMap,
+  scheme: Scheme,
+  code: string,
+): string[] {
+  return moaIndex(reference).get(`${scheme}:${code}`)?.classifications ?? [];
 }
 
 /**
@@ -146,28 +176,66 @@ export type SignalKey = 'DANGER' | 'WARNING' | 'CAUTION' | 'NONE' | 'NOT_SUPPLIE
 /** Signal-word keys, most severe first. */
 export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'] as const;
 
+/**
+ * How a signal-word key reads: on badges, in tables and exports (`text`), as an option of
+ * the signal-word filter and its group headings (`option`), on the filter's chip after
+ * "Signal: " (`chip`). An explicit "none" (`NONE`) differs from a missing word.
+ */
+export const SIGNAL_WORDING: Record<SignalKey, { text: string; option: string; chip: string }> = {
+  DANGER: { text: 'DANGER', option: 'DANGER', chip: 'DANGER' },
+  WARNING: { text: 'WARNING', option: 'WARNING', chip: 'WARNING' },
+  CAUTION: { text: 'CAUTION', option: 'CAUTION', chip: 'CAUTION' },
+  NONE: { text: 'None reported by EPA', option: 'None reported by EPA', chip: 'None reported' },
+  NOT_SUPPLIED: {
+    text: 'Not supplied',
+    option: 'Not supplied / needs review',
+    chip: 'Not supplied',
+  },
+};
+
+/** A signal-word key, when `value` is one. */
+export function asSignalKey(value: string | null | undefined): SignalKey | null {
+  return (SIGNAL_VALUES as readonly string[]).includes(value ?? '') ? (value as SignalKey) : null;
+}
+
 /** The product's signal word; a missing or unrecognised value reads 'NOT_SUPPLIED'. */
 export function signalKey(p: Product): SignalKey {
-  const word = p.safety?.signal_word;
-  return (SIGNAL_VALUES as readonly string[]).includes(word ?? '')
-    ? (word as SignalKey)
-    : 'NOT_SUPPLIED';
+  return asSignalKey(p.safety?.signal_word) ?? 'NOT_SUPPLIED';
 }
 
 export function signalText(p: Product): string {
-  const k = signalKey(p);
-  return k === 'NONE' ? 'None reported by EPA' : k === 'NOT_SUPPLIED' ? 'Not supplied' : k;
+  return SIGNAL_WORDING[signalKey(p)].text;
 }
 
-/** CSS modifier for the signal badge: DANGER and WARNING are emphasised. */
+/** CSS modifier for a signal badge: DANGER and WARNING are emphasised. */
+export function signalTone(key: SignalKey | null): '' | 'danger' | 'warning' {
+  return key === 'DANGER' ? 'danger' : key === 'WARNING' ? 'warning' : '';
+}
+
+/** CSS modifier for the product's signal badge (`signalTone`). */
 export function signalClass(p: Product): '' | 'danger' | 'warning' {
-  const k = signalKey(p);
-  return k === 'DANGER' ? 'danger' : k === 'WARNING' ? 'warning' : '';
+  return signalTone(signalKey(p));
+}
+
+/** Values of the restricted-use flag (`unknown`: EPA doesn't supply it). */
+export const RUP_VALUES = ['yes', 'no', 'unknown'] as const;
+export type RupKey = (typeof RUP_VALUES)[number];
+
+/** How a restricted-use value reads (filter options, chips, badges, exports). */
+export const RUP_LABELS: Record<RupKey, string> = {
+  yes: 'Yes',
+  no: 'No',
+  unknown: 'Not supplied',
+};
+
+/** The product's restricted-use flag as a filter value. */
+export function rupKey(p: Product): RupKey {
+  const r = p.safety?.restricted_use;
+  return r === true ? 'yes' : r === false ? 'no' : 'unknown';
 }
 
 export function rupText(p: Product): string {
-  const r = p.safety?.restricted_use;
-  return r === true ? 'Yes' : r === false ? 'No' : 'Not supplied';
+  return RUP_LABELS[rupKey(p)];
 }
 
 /** Short description of the ingredient evidence for a record. */
@@ -192,6 +260,31 @@ export function ingredientsEyebrow(p: Product): string {
       : 'Active ingredients listed';
 }
 
+/**
+ * EPA's own pesticide type of a distributor record that shows its base registration's
+ * type instead ("Blank" when EPA left it empty); null when the type shown is EPA's.
+ */
+export function epaTypeText(
+  p: Pick<Product, 'pesticide_type' | 'pesticide_type_raw'>,
+): string | null {
+  if (p.pesticide_type_raw === undefined || p.pesticide_type_raw === p.pesticide_type) return null;
+  return p.pesticide_type_raw || 'Blank';
+}
+
+/** The base registration of a record: "264-968-123" (a distributor product) → "264-968". */
+export function baseRegistration(id: string): string {
+  return id.split('-').slice(0, 2).join('-');
+}
+
+/** How a label document's type reads in the dialog's document list. */
+export function documentTypeText(type: string): string {
+  return type === 'sds'
+    ? 'Safety data sheet'
+    : type === 'supplemental_label'
+      ? 'Supplemental label'
+      : 'Specimen label';
+}
+
 export function recordTypeText(recordType: string, short = false): string {
   return recordType === 'DP'
     ? 'Distributor product'
@@ -200,12 +293,6 @@ export function recordTypeText(recordType: string, short = false): string {
         ? 'Section 3'
         : 'Section 3 registration'
       : recordType;
-}
-
-/** Products listing an ingredient (by normalised name). */
-export function productsWithIngredient(products: Product[], name: string): Product[] {
-  const n = norm(name);
-  return products.filter((p) => p.ingredients.some((i: Ingredient) => norm(i.name) === n));
 }
 
 // eslint-disable-next-line no-control-regex -- EPA has a few stray C0/C1 bytes

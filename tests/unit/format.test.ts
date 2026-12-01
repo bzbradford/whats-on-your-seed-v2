@@ -10,6 +10,10 @@ import {
   norm,
   safeUrl,
   shortSite,
+  slug,
+  aToZ,
+  compareBase,
+  compareText,
 } from '../../src/lib/format';
 
 describe('counts in prose', () => {
@@ -70,5 +74,28 @@ describe('format helpers', () => {
     expect(safeUrl('http://example.com/')).toBe('#');
     expect(safeUrl(undefined)).toBe('#');
     expect(safeUrl('https://www3.epa.gov/x.pdf')).toBe('https://www3.epa.gov/x.pdf');
+  });
+});
+
+describe('slug', () => {
+  it.each([
+    ['Corn (field)', 'corn-field'],
+    ['Soybeans, Edible (Seed and Pod Vegetable)', 'soybeans-edible-seed-and-pod-vegetable'],
+    ['Syngenta Crop Protection, Llc', 'syngenta-crop-protection-llc'],
+    ['NOT_SUPPLIED', 'not-supplied'],
+    ['FRAC 3 · DMI', 'frac-3-dmi'],
+    ['Café', 'cafe'],
+    ['  --  ', ''],
+  ])('%j -> %j', (value, expected) => expect(slug(value)).toBe(expected));
+});
+
+describe('text order', () => {
+  it('compareText reads digits by value; compareBase character by character', () => {
+    expect(['Product 10', 'Product 2'].sort(compareText)).toEqual(['Product 2', 'Product 10']);
+    expect(['Product 2', 'Product 10'].sort(compareBase)).toEqual(['Product 10', 'Product 2']);
+  });
+
+  it('aToZ: distinct values, A–Z ignoring case', () => {
+    expect(aToZ(['b', 'AMVAC', 'Aceto', 'b'])).toEqual(['Aceto', 'AMVAC', 'b']);
   });
 });
