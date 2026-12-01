@@ -2,8 +2,8 @@
  * The List views (ProductList, IngredientList): a dense table, one `.list-row` per
  * record, sortable column headers (SortHeader), Group by heading rows (`.group-row`,
  * the guide's trait sub-sections `.subgroup-row`), and on phones each row becomes a
- * compact card. Each table sets its column widths, its sticky `top` offsets, its own
- * cells and the phone cards' extra placement.
+ * compact card. Each table sets its column widths, its own cells and the phone cards'
+ * extra placement.
  */
 .list-table {
   width: 100%;
@@ -23,9 +23,11 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-/* Sticky column headers, below the pinned tab bar and tab head (each table's `top`). */
+/* Sticky column headers, below the pinned tab bar and tab head (the sticky stack; as
+   everywhere else, --head-h counts 0 until a head publishes it). */
 .list-table thead th {
   position: sticky;
+  top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
   z-index: 2;
   background: var(--thead);
   color: #fff;
@@ -154,11 +156,11 @@
   }
 }
 
-/* Group by: the current section's heading row sticks below the column headers (each
-   table's `top`); rows and the heading rows themselves scroll clear of what's stuck
-   above them. */
+/* Group by: the current section's heading row sticks below the column headers; rows
+   and the heading rows themselves scroll clear of what's stuck above them. */
 .group-row:not(.subgroup-row) td {
   position: sticky;
+  top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + var(--list-head-h, 0px));
   z-index: 1;
 }
 .group-row {

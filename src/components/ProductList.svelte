@@ -265,9 +265,7 @@
 </Tooltip.Provider>
 
 <style>
-  /* Sticky column headers, just below the pinned tab bar and search + toolbar row. */
   .product-list thead th {
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 58px));
     white-space: normal;
   }
   .col-product {
@@ -444,9 +442,5 @@
       background: var(--highlight);
       border-color: var(--green);
     }
-  }
-  /* Group by: the current section's heading row sticks below the column headers. */
-  .group-row td {
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 58px) + var(--list-head-h, 0px));
   }
 </style>

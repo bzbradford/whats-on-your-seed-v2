@@ -200,10 +200,6 @@
 </table>
 
 <style>
-  /* Sticky column headers, just below the pinned tab bar and the guide's head. */
-  .ingredient-list thead th {
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
-  }
   .col-name {
     width: 24%;
   }
@@ -285,9 +281,5 @@
     .ingredient-list thead th {
       position: static;
     }
-  }
-  /* Group by: the current section's heading row sticks below the column headers. */
-  .group-row:not(.subgroup-row) td {
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + var(--list-head-h, 0px));
   }
 </style>
