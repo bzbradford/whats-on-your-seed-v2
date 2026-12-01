@@ -403,7 +403,7 @@
   }
 
   /* Phones: the cards (list-table.css) put Compare at the top right. */
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     /* Full-width cells (outranks the column widths above). */
     .product-list th,
     .product-list td {

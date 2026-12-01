@@ -179,7 +179,7 @@
   .label-supplemental {
     font-size: 0.8125rem;
   }
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     .product .product-top {
       padding: 14px 16px 6px;
     }

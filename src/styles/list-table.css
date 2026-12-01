@@ -1,9 +1,9 @@
 /*
  * The List views (ProductList, IngredientList): a dense table, one `.list-row` per
  * record, sortable column headers (SortHeader), Group by heading rows (`.group-row`,
- * the guide's trait sub-sections `.subgroup-row`), and on phones each row becomes a
- * compact card. Each table sets its column widths, its own cells and the phone cards'
- * extra placement.
+ * the guide's trait sub-sections `.subgroup-row`), and on phone screens each row
+ * becomes a compact card (screen only: a narrow printed page keeps the table). Each
+ * table sets its column widths, its own cells and the phone cards' extra placement.
  */
 .list-table {
   width: 100%;
@@ -108,7 +108,7 @@
 }
 
 /* Phones: each row becomes a compact stacked card; sort with the Sort menu. */
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .list-table,
   .list-table tbody,
   .list-table tr,
@@ -169,7 +169,7 @@
 .list-row * {
   scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
 }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .group-row:not(.subgroup-row) td {
     position: static;
   }
@@ -178,5 +178,16 @@
     top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
     z-index: 1;
     background: var(--paper);
+  }
+}
+
+/* Print: a plain table (both List views), whatever the page width. */
+@media print {
+  .list-table .sort-mark {
+    display: none;
+  }
+  .list-table thead th,
+  .group-row:not(.subgroup-row) td {
+    position: static;
   }
 }

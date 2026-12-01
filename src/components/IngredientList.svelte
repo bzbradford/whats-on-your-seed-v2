@@ -257,7 +257,7 @@
   }
 
   /* Phones: the cards (list-table.css) put the product count at the top right. */
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     /* Full-width cells (outranks the column widths above). */
     .ingredient-list th,
     .ingredient-list td {
@@ -272,14 +272,6 @@
     }
     .ingredient-list .ingredient-row > .col-group:has(.none) {
       display: none;
-    }
-  }
-  @media print {
-    .ingredient-list :global(.sort-mark) {
-      display: none;
-    }
-    .ingredient-list thead th {
-      position: static;
     }
   }
 </style>

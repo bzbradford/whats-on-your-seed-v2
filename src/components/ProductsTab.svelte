@@ -428,6 +428,7 @@
     }
     .filter,
     .toolbar,
+    .result-controls,
     .pager,
     .mobile-filters {
       display: none !important;

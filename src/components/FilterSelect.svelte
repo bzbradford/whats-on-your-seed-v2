@@ -145,7 +145,7 @@
     }
   }
   /* Phones: Sort and Group by share a row; let their buttons shrink. */
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     .select-field.compact {
       min-width: 0;
     }
