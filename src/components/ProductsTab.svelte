@@ -216,7 +216,8 @@
             }
           />
         {/each}
-        <label class="check distributors" class:active={app.filters.hideDistributors}>
+        <!-- On: `in-use`, the light green of a filter with choices (field-controls.css). -->
+        <label class="check distributors" class:in-use={app.filters.hideDistributors}>
           <input
             type="checkbox"
             id="hide-distributors"
@@ -283,16 +284,35 @@
               label="Group by"
               compact
               clearTo="none"
+              minWidth="8rem"
               options={GROUP_OPTIONS}
               bind:value={app.filters.group as string}
             />
             <ViewToggle class="control-view" />
             <DownloadMenu
               class="control-download"
+              triggerId="download-menu"
               canExport={ready && n > 0}
-              onResults={exportResults}
-              onLabels={exportLabels}
-              onPrint={() => printCurrentView(app.view)}
+              items={[
+                {
+                  id: 'export',
+                  label: 'Results (CSV)',
+                  hint: 'All matching products, with sources',
+                  onSelect: exportResults,
+                },
+                {
+                  id: 'export-labels',
+                  label: 'Label links (CSV)',
+                  hint: 'EPA label PDF or lookup for every match',
+                  onSelect: exportLabels,
+                  describedby: 'label-help',
+                },
+              ]}
+              print={{
+                id: 'print-results',
+                label: 'Print this view',
+                onSelect: () => printCurrentView(app.view),
+              }}
             />
           </div>
         </div>
@@ -408,6 +428,7 @@
     }
     .filter,
     .toolbar,
+    .result-controls,
     .pager,
     .mobile-filters {
       display: none !important;
@@ -493,13 +514,6 @@
     :global(.results-head.pinned) .controls-row ~ :global(.result-status) {
       margin-bottom: 4px;
     }
-    /* One row with Sort and Group by (pinned or not): narrower fields. */
-    .controls-row :global(.select-trigger) {
-      min-width: 9.5rem;
-    }
-    .controls-row :global(#group) {
-      min-width: 8rem;
-    }
     :global(.results-head.pinned) .result-controls {
       gap: 10px;
     }
@@ -567,16 +581,9 @@
     border-radius: 6px;
     font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--ink);
   }
   .distributors input {
     margin-top: 1px;
-  }
-  /* On: the same light green as a filter with choices. */
-  .distributors.active {
-    background: #e9f2dd;
-    box-shadow: inset 3px 0 0 var(--green);
-    color: var(--green-dark);
   }
   .distributor-count {
     margin-left: 0.3em;

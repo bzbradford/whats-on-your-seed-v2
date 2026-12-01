@@ -3,7 +3,7 @@
 // copy button, and the phone layout.
 
 import { expect, test, type Page } from '@playwright/test';
-import { frames, hash, openApp, search } from './fixture';
+import { fixtureCatalog, frames, hash, openApp, search } from './fixture';
 
 /** Open `url` once the product list is in the DOM (it is hidden on the reading tabs). */
 const open = (page: Page, url = './') => openApp(page, url, { state: 'attached' });
@@ -127,6 +127,29 @@ test.describe('links into Explore', () => {
       await tag.click();
       await expect(page.locator('#count')).toHaveText(`${n} products`);
     }
+  });
+
+  test('a tag with no products stays focusable but leads nowhere', async ({ page }) => {
+    // No restricted-use products: the Sources tab's "Restricted-use flag: Yes" tag counts 0.
+    const catalog = fixtureCatalog() as unknown as {
+      products: { safety?: { restricted_use?: boolean | null } }[];
+    };
+    for (const p of catalog.products) if (p.safety) p.safety.restricted_use = false;
+    await openApp(page, './?tab=data', { state: 'attached', catalog });
+    const tag = page.locator('#sources-signals .explore-tag', { hasText: 'Restricted-use flag' });
+    await expect(tag).toHaveText(/·\s*0$/);
+    await expect(tag).toHaveAttribute('aria-disabled', 'true');
+    // Not natively disabled (Playwright's toBeEnabled counts aria-disabled as disabled).
+    await expect(tag).not.toHaveAttribute('disabled');
+    await expect(tag).toHaveAttribute('title', /Show 0 products/);
+    await tag.focus();
+    await expect(tag).toBeFocused();
+    await page.keyboard.press('Enter');
+    await tag.click({ force: true });
+    await expect(page.locator('#tab-data')).toHaveAttribute('aria-selected', 'true');
+    // A tag with products is a plain button.
+    const other = page.locator('#sources-signals .explore-tag').first();
+    await expect(other).not.toHaveAttribute('aria-disabled');
   });
 
   test('each EPA site links to its products', async ({ page }) => {

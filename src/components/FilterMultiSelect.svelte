@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Popover } from 'bits-ui';
   import { tick } from 'svelte';
+  import ClearButton from './ClearButton.svelte';
   import { selectionSummary } from '../lib/filters';
   import {
     matchOptions,
     matchStatus,
     moveIndex,
+    scrollOptionIntoView,
     spaceToggles,
     type MoveKey,
     type MultiOption,
@@ -14,7 +16,8 @@
   // A filter's choice list: a button in the CPN field style that summarises the choice
   // ("All purposes", "Fungicide", "3 selected") and opens an overlay (Bits UI Popover)
   // with a text box that narrows the options and a multi-select list of checkable
-  // options, each with its product count.
+  // options, each with its product count. The shared field look is in
+  // styles/field-controls.css.
   //
   // Keyboard: Enter, Space, ↓ or ↑ on the button opens the list. In the list (focus stays in the text box, the highlighted option is its
   // aria-activedescendant, as in the WAI-ARIA combobox pattern): typing narrows the list;
@@ -73,12 +76,7 @@
     await tick();
     const option = shown[index];
     const el = option && list?.querySelector<HTMLElement>(`#${CSS.escape(optionId(option))}`);
-    if (!list || !el) return;
-    // The list is the option's offsetParent (position: relative).
-    const bottom = el.offsetTop + el.offsetHeight;
-    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop - 4;
-    else if (bottom > list.scrollTop + list.clientHeight)
-      list.scrollTop = bottom - list.clientHeight + 4;
+    if (list && el) scrollOptionIntoView(list, el);
   }
 
   function onOpenChange(next: boolean) {
@@ -121,12 +119,12 @@
 </script>
 
 <div class="field multi-field">
-  <label class="multi-label" id="{id}-label" for={id}>{label}</label>
-  <div class="multi-control">
+  <label class="field-label multi-label" id="{id}-label" for={id}>{label}</label>
+  <div class="field-control">
     <Popover.Root bind:open {onOpenChange}>
       <Popover.Trigger
         {id}
-        class="multi-trigger{value.length ? ' active' : ''}"
+        class="field-trigger multi-trigger{value.length ? ' active' : ''}"
         aria-labelledby="{id}-label {id}-value"
         onkeydown={(event: KeyboardEvent) => {
           // As a select: ↓ / ↑ open the list too.
@@ -137,32 +135,27 @@
           }
         }}
       >
-        <span class="multi-value" id="{id}-value">{summary}</span><span
-          class="chevron"
+        <span class="field-value" id="{id}-value">{summary}</span><span
+          class="field-chevron"
           aria-hidden="true"
         ></span>
       </Popover.Trigger>
       {#if value.length}
-        <!-- A sibling of the button (buttons can't nest), drawn over its right end. -->
-        <button
-          type="button"
-          class="multi-clear"
+        <ClearButton
           id="{id}-clear"
-          aria-label="Clear {label} filter"
+          label="Clear {label} filter"
           title="Clear this filter"
-          onclick={() => {
+          onclear={() => {
             value = [];
             document.getElementById(id)?.focus();
           }}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
+        />
       {/if}
       <Popover.Portal>
         <!-- The page is scroll-locked while open and the list's own scrolling never chains
            to it (the sticky header could otherwise move the button out from under it). -->
         <Popover.Content
-          class="multi-content"
+          class="popup-panel multi-content"
           aria-labelledby="{id}-label"
           align="start"
           sideOffset={4}
@@ -211,7 +204,7 @@
               <!-- Keyboard use goes through the text box (aria-activedescendant). -->
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <li
-                class="multi-option"
+                class="field-option multi-option"
                 id={optionId(option)}
                 role="option"
                 aria-selected={checked}
@@ -228,7 +221,7 @@
                   class="multi-option-label"
                 >
                   {option.label}
-                </span>{#if option.count !== undefined}<span class="multi-count">
+                </span>{#if option.count !== undefined}<span class="field-count multi-count">
                     ({option.count.toLocaleString()})
                   </span>{/if}
               </li>
@@ -243,103 +236,18 @@
 </div>
 
 <style>
-  .multi-label {
-    display: block;
-    margin-bottom: 7px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  /* Button: the legacy .field select look (border, radius, chevron), like FilterSelect. */
-  .multi-field :global(.multi-trigger) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
+  /* A height that grows with the text (FilterSelect's is fixed). */
+  .multi-field :global(.field-trigger) {
     min-height: 44px;
     padding: 9px 10px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--ink);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    text-align: left;
-  }
-  .multi-field :global(.multi-trigger:hover:not(:disabled)) {
-    background: #f7f9f3;
-    border-color: #4f6b4d;
-  }
-  .multi-control {
-    position: relative;
-  }
-  /* Room for the clear button between the text and the chevron. */
-  :global(.multi-trigger.active) .multi-value {
-    margin-right: 30px;
-  }
-  .multi-clear {
-    position: absolute;
-    top: 50%;
-    right: 28px;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    min-height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--green-dark);
-    font-size: 1.25rem;
-    line-height: 1;
-    transform: translateY(-50%);
-  }
-  .multi-clear:hover {
-    background: #c9dcb4;
-  }
-  /* Something is chosen: a light green fill and green border, so changed filters stand
-     out from the ones left at "All …" (the text says what was chosen). */
-  .multi-field :global(.multi-trigger.active) {
-    background: #e9f2dd;
-    border-color: var(--green);
-    box-shadow: inset 3px 0 0 var(--green);
-    color: var(--green-dark);
-    font-weight: 600;
-  }
-  .multi-field :global(.multi-trigger.active:hover:not(:disabled)) {
-    background: #dfeccf;
-    border-color: var(--green-dark);
-  }
-  .multi-value {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chevron {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    margin: 0 2px 3px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
   }
   /* The overlay is portalled to <body>, so these are global but uniquely named. */
   :global(.multi-content) {
-    z-index: 60;
     display: flex;
     flex-direction: column;
     width: max(var(--bits-popover-anchor-width), 20rem);
     max-width: calc(100vw - 16px);
     max-height: min(26rem, var(--bits-popover-content-available-height));
-    border: 1px solid #b7c8af;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
-    font: 0.9375rem/1.4 var(--font-body);
-    color: var(--ink);
   }
   :global(.multi-content) .multi-search {
     flex: none;
@@ -371,20 +279,7 @@
     list-style: none;
   }
   .multi-option {
-    display: flex;
-    align-items: baseline;
     gap: 8px;
-    min-height: 36px;
-    padding: 8px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-  }
-  .multi-option[data-highlighted] {
-    background: #e7efdf;
-    color: var(--green-dark);
-  }
-  .multi-option[aria-selected='true'] {
-    font-weight: 700;
   }
   /* A drawn checkbox (the option, not this box, carries the checked state). */
   .multi-box {
@@ -414,16 +309,6 @@
   }
   .multi-option-label {
     min-width: 0;
-  }
-  .multi-count {
-    margin-left: auto;
-    padding-left: 12px;
-    color: var(--muted);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-  }
-  .multi-option[data-highlighted] .multi-count {
-    color: inherit;
   }
   .multi-empty {
     margin: 0;

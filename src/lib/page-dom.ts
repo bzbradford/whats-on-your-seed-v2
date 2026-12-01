@@ -94,3 +94,17 @@ export function focusFollowsTab(previousView: string): boolean {
 export function chipToFocus(index: number, remaining: number): number | null {
   return remaining > 0 ? Math.min(index, remaining - 1) : null;
 }
+
+/**
+ * A click on a List row opens its record (a mouse shortcut; the name button is the
+ * keyboard path), unless it landed on a control in the row (link, button, checkbox,
+ * label) or ended a text selection.
+ */
+export function rowClickOpens(
+  event: Pick<MouseEvent, 'target'>,
+  selection: () => string = () => globalThis.getSelection?.()?.toString() ?? '',
+): boolean {
+  const target = event.target as Element | null;
+  if (target?.closest?.('a, button, input, label')) return false;
+  return !selection();
+}

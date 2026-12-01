@@ -198,7 +198,7 @@
     }
     .doc-toc a[aria-current='location'] {
       border-left-color: var(--green);
-      background: #edf3df;
+      background: var(--link-hover);
     }
   }
 

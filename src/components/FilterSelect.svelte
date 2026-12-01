@@ -2,28 +2,28 @@
   export interface SelectOption {
     value: string;
     label: string;
-    /** Products this option would show (given the other filters); shown in the list only. */
-    count?: number;
   }
 </script>
 
 <script lang="ts">
   import { Select } from 'bits-ui';
+  import ClearButton from './ClearButton.svelte';
 
   // A single-choice dropdown (Bits UI Select) in the CPN field style, its label above it
   // (as the filters' are). The trigger is a combobox button named by the label and the
   // current choice ("Sort, Product name A–Z"); clicking the label focuses and opens it
   // (a Bits trigger opens on pointer-down, so the label's own click wouldn't). The list
-  // supports arrow keys, Home/End and type-ahead. `allLabel` adds an "All …" choice that
-  // stands for the empty value. Used by Sort and Group by; the filters are multi-selects
-  // (FilterMultiSelect).
+  // supports arrow keys, Home/End and type-ahead. Used by Sort and Group by; the filters
+  // are multi-selects (FilterMultiSelect). The shared field look is in
+  // styles/field-controls.css. Every option needs a non-empty value: Bits treats '' as
+  // "nothing selected".
   let {
     id,
     label,
     value = $bindable(),
     options,
-    allLabel,
     compact = false,
+    minWidth,
     clearTo,
     class: className = '',
   }: {
@@ -31,9 +31,10 @@
     label: string;
     value: string;
     options: SelectOption[];
-    allLabel?: string;
     /** A results-head control (Sort, Group by): smaller label and text. */
     compact?: boolean;
+    /** The compact button's minimum width on desktop, e.g. '8rem' (default 12rem). */
+    minWidth?: string;
     /**
      * The default value (Group by: 'none'). Given, a changed choice looks like a filter in
      * use (green fill) and gets a × that puts the default back.
@@ -54,35 +55,29 @@
     open = true;
   }
 
-  /** Bits treats '' as "nothing selected", so the All choice uses a sentinel. */
-  const ALL = '__all__';
-  const items = $derived([
-    ...(allLabel !== undefined ? [{ value: ALL, label: allLabel }] : []),
-    ...options,
-  ]);
-  const internal = $derived(value === '' && allLabel !== undefined ? ALL : value);
-  const selectedLabel = $derived(items.find((i) => i.value === internal)?.label ?? allLabel ?? '');
+  const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 </script>
 
-<div class="field select-field {className}" class:compact>
+<div
+  class="field select-field {className}"
+  class:compact
+  class:sized={minWidth !== undefined}
+  style:--select-min-width={minWidth}
+>
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <label class="select-label" id="{id}-label" for={id} onclick={openFromLabel}>{label}</label>
-  <div class="select-control">
-    <Select.Root
-      type="single"
-      {items}
-      value={internal}
-      bind:open
-      onValueChange={(v) => (value = v === ALL ? '' : v)}
-    >
+  <label class="field-label select-label" id="{id}-label" for={id} onclick={openFromLabel}>
+    {label}
+  </label>
+  <div class="field-control">
+    <Select.Root type="single" items={options} {value} bind:open onValueChange={(v) => (value = v)}>
       <Select.Trigger
         {id}
-        class="select-trigger{changed ? ' active' : ''}"
+        class="field-trigger select-trigger{changed ? ' active' : ''}"
         aria-labelledby="{id}-label {id}-value"
       >
-        <span class="select-value" id="{id}-value">{selectedLabel}</span><span
-          class="chevron"
+        <span class="field-value" id="{id}-value">{selectedLabel}</span><span
+          class="field-chevron"
           aria-hidden="true"
         ></span>
       </Select.Trigger>
@@ -90,18 +85,19 @@
         <!-- The page doesn't scroll while the list is open (Bits' scroll lock) and the list's
            own scrolling never chains to it: otherwise the sticky header the list hangs from
            pins or moves, and the list jumps with it. -->
-        <Select.Content class="select-content" sideOffset={4} collisionPadding={8} preventScroll>
+        <Select.Content
+          class="popup-panel select-content"
+          sideOffset={4}
+          collisionPadding={8}
+          preventScroll
+        >
           <Select.Viewport class="select-viewport">
-            {#each items as item (item.value)}
-              <Select.Item value={item.value} label={item.label} class="select-item">
+            {#each options as item (item.value)}
+              <Select.Item value={item.value} label={item.label} class="field-option select-item">
                 {#snippet children({ selected })}
                   <span class="select-check" aria-hidden="true">
                     {selected ? '✓' : ''}
-                  </span>{item.label}{#if 'count' in item && item.count !== undefined}<span
-                      class="select-count"
-                    >
-                      ({item.count.toLocaleString()})
-                    </span>{/if}
+                  </span>{item.label}
                 {/snippet}
               </Select.Item>
             {/each}
@@ -110,72 +106,20 @@
       </Select.Portal>
     </Select.Root>
     {#if changed}
-      <!-- A sibling of the button (buttons can't nest), drawn over its right end. -->
-      <button
-        type="button"
-        class="select-clear"
+      <ClearButton
         id="{id}-clear"
-        aria-label="Clear {label}"
+        label="Clear {label}"
         title="Clear {label}"
-        onclick={() => {
+        onclear={() => {
           value = clearTo!;
           document.getElementById(id)?.focus();
         }}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
+      />
     {/if}
   </div>
 </div>
 
 <style>
-  .select-control {
-    position: relative;
-  }
-  /* Changed from the default: the filters' "in use" look (FilterMultiSelect), with a ×
-     between the text and the chevron. */
-  .select-field :global(.select-trigger.active) {
-    background: #e9f2dd;
-    border-color: var(--green);
-    box-shadow: inset 3px 0 0 var(--green);
-    color: var(--green-dark);
-    font-weight: 600;
-  }
-  .select-field :global(.select-trigger.active:hover:not(:disabled)) {
-    background: #dfeccf;
-    border-color: var(--green-dark);
-  }
-  :global(.select-trigger.active) .select-value {
-    margin-right: 30px;
-  }
-  .select-clear {
-    position: absolute;
-    top: 50%;
-    right: 28px;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    min-height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--green-dark);
-    font-size: 1.25rem;
-    line-height: 1;
-    transform: translateY(-50%);
-  }
-  .select-clear:hover {
-    background: #c9dcb4;
-  }
-  /* The global legacy `.result-heading label` (flex, gap) doesn't apply: a block label. */
-  .select-field .select-label {
-    display: block;
-    margin-bottom: 7px;
-    font-weight: 600;
-    color: var(--ink);
-  }
   .select-field.compact {
     margin: 0;
   }
@@ -184,101 +128,45 @@
     margin: 0 0 4px;
     font-size: 0.875rem;
   }
-  /* Trigger: looks like the legacy .field select (border, radius, chevron). */
-  .select-field :global(.select-trigger) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
+  /* A fixed height: --control-h (44px; 40px in a pinned head). */
+  .select-field :global(.field-trigger) {
     box-sizing: border-box;
     height: var(--control-h, 44px);
     min-height: 0;
     padding: 0 10px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--ink);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    text-align: left;
   }
-  .select-field.compact :global(.select-trigger) {
+  .select-field.compact :global(.field-trigger) {
     min-width: 12rem;
     font-size: 0.875rem;
   }
+  @media screen and (min-width: 701px) {
+    .select-field.compact.sized :global(.field-trigger) {
+      min-width: var(--select-min-width);
+    }
+  }
   /* Phones: Sort and Group by share a row; let their buttons shrink. */
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     .select-field.compact {
       min-width: 0;
     }
-    .select-field.compact :global(.select-trigger) {
+    .select-field.compact :global(.field-trigger) {
       min-width: 0;
     }
   }
-  .select-field :global(.select-trigger:hover:not(:disabled)) {
-    background: #f7f9f3;
-    border-color: #4f6b4d;
-  }
-  .select-value {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chevron {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    margin: 0 2px 3px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
-  }
   /* The list is portalled to <body>, so these are global but uniquely named. */
   :global(.select-content) {
-    z-index: 60;
     min-width: var(--bits-select-anchor-width);
     max-width: min(32rem, calc(100vw - 16px));
     max-height: min(22rem, var(--bits-select-content-available-height));
     overflow: hidden;
-    border: 1px solid #b7c8af;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 8px 28px #122b3330;
-    font: 0.9375rem/1.4 var(--font-body);
-    color: var(--ink);
   }
   :global(.select-viewport) {
     padding: 4px;
     overscroll-behavior: contain;
   }
   :global(.select-item) {
-    display: flex;
-    align-items: baseline;
     gap: 6px;
-    min-height: 36px;
-    padding: 8px 10px;
-    border-radius: 5px;
-    cursor: pointer;
     outline: none;
-  }
-  :global(.select-item[data-highlighted]) {
-    background: #e7efdf;
-    color: var(--green-dark);
-  }
-  :global(.select-item[data-selected]) {
-    font-weight: 700;
-  }
-  .select-count {
-    margin-left: auto;
-    padding-left: 12px;
-    color: var(--muted);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-  }
-  :global(.select-item[data-highlighted]) .select-count {
-    color: inherit;
   }
   .select-check {
     flex: none;

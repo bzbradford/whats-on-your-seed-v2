@@ -150,6 +150,7 @@
             id="ingredient-sort"
             label="Sort"
             compact
+            minWidth="11rem"
             options={SORT_OPTIONS}
             bind:value={app.ingredientFilters.sort as string}
           />
@@ -158,6 +159,7 @@
             id="ingredient-group"
             label="Group by"
             compact
+            minWidth="9.5rem"
             clearTo="none"
             options={GROUP_OPTIONS}
             bind:value={app.ingredientFilters.group as string}
@@ -171,7 +173,7 @@
           <button
             type="button"
             id="ingredient-filters-toggle"
-            class="filters-toggle"
+            class="tool-button filters-toggle"
             class:open={filtersShown}
             aria-expanded={filtersShown}
             aria-controls="ingredient-filters"
@@ -186,7 +188,6 @@
           <DownloadMenu
             class="control-download"
             triggerId="ingredient-download"
-            printId="ingredient-print"
             canExport={ready && n > 0}
             items={[
               {
@@ -196,7 +197,11 @@
                 onSelect: exportGuide,
               },
             ]}
-            onPrint={() => printCurrentView(app.view)}
+            print={{
+              id: 'ingredient-print',
+              label: 'Print this view',
+              onSelect: () => printCurrentView(app.view),
+            }}
           />
         </div>
       </div>
@@ -324,15 +329,6 @@
   .ingredient-controls :global(.select-label) {
     white-space: nowrap;
   }
-  /* Group by's choices are short: a narrower button keeps the head on one row. */
-  @media screen and (min-width: 701px) {
-    .ingredient-controls :global(#ingredient-group) {
-      min-width: 9.5rem;
-    }
-    .ingredient-controls :global(#ingredient-sort) {
-      min-width: 11rem;
-    }
-  }
   /* The filter bar: one row of compact multi-selects on wide screens. */
   .ingredient-filters {
     display: grid;
@@ -352,29 +348,14 @@
     padding-block: 7px;
     font-size: 0.875rem;
   }
-  /* The Filters button: the Download button's look; pressed (green) while the row is open.
+  /* The Filters button: a tool button, like Download; pressed (green) while the row is open.
      The badge counts the filters in use. */
   .filters-toggle {
-    display: inline-flex;
-    align-items: center;
     gap: 7px;
-    box-sizing: border-box;
-    height: var(--control-h, 44px);
-    min-height: 0;
-    padding: 0 12px;
-    border: 1px solid #87967f;
-    border-radius: 6px;
-    background: #fff;
-    color: var(--green-dark);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
-  .filters-toggle:hover {
-    background: #edf1e8;
-  }
-  .filters-toggle.open {
+  button.filters-toggle.open {
     border-color: var(--green-dark);
-    background: #e2eadb;
+    background: var(--hover-tint-strong);
     box-shadow: inset 0 0 0 1px var(--green-dark);
   }
   .funnel {
@@ -432,14 +413,6 @@
     }
     :global(.ingredient-head.pinned) {
       padding: 6px 0 8px;
-    }
-    :global(.ingredient-head.pinned) .ingredient-filters :global(.multi-label) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
     :global(.ingredient-head.pinned) .ingredient-toolbar,
     :global(.ingredient-head.pinned) .ingredient-heading,

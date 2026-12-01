@@ -5,16 +5,13 @@
   import {
     ingredientsEyebrow,
     moaGroups,
-    purposeIcon,
     quality,
-    ref,
     shownIngredientCount,
   } from '../lib/product-facts';
-  import { shortIngredientName } from '../lib/ingredient-names';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
-  import Icon from './Icon.svelte';
   import FilterTag from './FilterTag.svelte';
+  import IngredientPill from './IngredientPill.svelte';
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
@@ -58,7 +55,12 @@
         </button>
       </h3>
       <div class="product-sub">
-        <FilterTag field="manufacturer" values={[p.registrant]} label={p.registrant} variant="text">
+        <FilterTag
+          field="manufacturer"
+          values={[p.registrant]}
+          label={p.registrant}
+          variant="subtle"
+        >
           {p.registrant}
         </FilterTag>
         <span aria-hidden="true">·</span> EPA {p.registration_number}
@@ -74,18 +76,7 @@
       <div class="eyebrow">{ingredientsEyebrow(p)}</div>
       <div class="ingredients">
         {#each p.ingredients.slice(0, shown) as a, i (i)}
-          {@const short = shortIngredientName(a.name)}
-          <button
-            class="ingredient-pill"
-            aria-haspopup="dialog"
-            data-ingredient={a.name}
-            title={short === a.name ? undefined : a.name}
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
-          >
-            <Icon
-              name={purposeIcon(ref(reference, a).purpose)}
-            />{short}{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
-          </button>
+          <IngredientPill ingredient={a} />
         {:else}
           <span class="small muted">Not available in source entry</span>
         {/each}
@@ -105,7 +96,7 @@
       <div class="eyebrow">Matching crop sites</div>
       <div class="crop-text">
         {#each p.sites as site (site)}<span class="crop-site">
-            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="text">
+            <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="subtle">
               {shortSite(site)}
             </FilterTag>
           </span>{/each}
@@ -116,7 +107,7 @@
     <SafetyBadges product={p} filter />{#if groups.length}<span class="groups">
         {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
           {#each g.codes as code, ci (code)}<span class="tag-item">
-              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="text">
+              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
                 {code}
               </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
             </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
@@ -145,17 +136,6 @@
 </article>
 
 <style>
-  /* Ingredient pills carry the icon of the ingredient's reviewed purpose. */
-  .ingredient-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .ingredient-pill :global(.icon) {
-    flex: none;
-    width: 14px;
-    height: 14px;
-  }
   /*
    * Slimmed card (4a.2): tighter spacing, no repeated label explanation (it is once above
    * the results), FRAC/IRAC only when assigned, coverage detail in the dialog.
@@ -194,12 +174,12 @@
   }
   .groups {
     font-weight: 600;
-    color: #354936;
+    color: var(--ink-soft);
   }
   .label-supplemental {
     font-size: 0.8125rem;
   }
-  @media (max-width: 700px) {
+  @media screen and (max-width: 700px) {
     .product .product-top {
       padding: 14px 16px 6px;
     }

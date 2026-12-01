@@ -2,13 +2,8 @@
   import { getApp } from '../lib/context';
   import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
-  import {
-    chemicalGroup,
-    moaCode,
-    type IngredientFilter,
-    type IngredientRow,
-  } from '../lib/ingredients';
-  import { moaLabel, purposeIcon } from '../lib/product-facts';
+  import { moaCode, type IngredientFilter, type IngredientRow } from '../lib/ingredients';
+  import { chemicalGroup, moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
 
@@ -97,7 +92,7 @@
   </dl>
   <p class="classification">
     {#if row.reviewed}<FilterTag
-        variant="text"
+        variant="subtle"
         label={a.classification}
         pressed={on('chemistry', chemicalGroup(a.classification))}
         ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
@@ -192,7 +187,7 @@
     min-height: 0;
     margin: 12px 0 16px;
   }
-  .classification :global(.filter-tag.text) {
+  .classification :global(.filter-tag.subtle) {
     font-weight: 600;
     text-align: left;
   }

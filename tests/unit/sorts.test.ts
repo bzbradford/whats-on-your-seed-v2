@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { SORTS } from '../../src/lib/filters';
 import { compareBase } from '../../src/lib/format';
 import { INGREDIENT_SORTS } from '../../src/lib/ingredients';
-import { ariaSort, byTextKey, columnSort, sortOptions, type SortTable } from '../../src/lib/sorts';
+import {
+  ariaSort,
+  byTextKey,
+  columnSort,
+  sortMark,
+  sortOptions,
+  type SortTable,
+} from '../../src/lib/sorts';
 
 type Key = 'size' | 'size-desc' | 'weight' | 'weight-asc' | 'added';
 type Column = 'size' | 'weight';
@@ -29,6 +36,12 @@ describe('sort tables', () => {
     expect(ariaSort(TABLE, 'weight', 'weight')).toBe('descending');
     expect(ariaSort(TABLE, 'weight-asc', 'weight')).toBe('ascending');
     expect(ariaSort(TABLE, 'added', 'size')).toBe('none');
+  });
+
+  it('the sort mark shows the direction, ↕ for a column not sorted by', () => {
+    expect(sortMark(ariaSort(TABLE, 'size', 'size'))).toBe('▲');
+    expect(sortMark(ariaSort(TABLE, 'weight', 'weight'))).toBe('▼');
+    expect(sortMark(ariaSort(TABLE, 'size', 'weight'))).toBe('↕');
   });
 
   it('the Sort menu lists every order in table order', () => {

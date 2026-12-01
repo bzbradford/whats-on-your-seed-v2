@@ -10,7 +10,8 @@
   // `prev` / `next` name the adjacent groups; the ↑ / ↓ buttons call `onjump(-1 | 1)`,
   // and the parent moves there (`revealGroup`: scroll, then focus that heading). The two
   // buttons are one toolbar with one tab stop (arrow keys move between them), so each
-  // heading adds a single stop to the tab order.
+  // heading adds a single stop to the tab order. The toolbar is named after its group
+  // ("Alfalfa: other groups"), so a list of landmarks and toolbars tells them apart.
   //
   // A sticky heading's height is published on its section (`--group-head-h`), so items in
   // it scroll clear of the stuck heading when focused (`scroll-margin-top`). Headings
@@ -79,7 +80,7 @@
   </svelte:element>
   {#if nav}
     <!-- svelte-ignore a11y_interactive_supports_focus (the buttons take focus) -->
-    <div class="group-nav" role="toolbar" aria-label="Groups" onkeydown={onKeydown}>
+    <div class="group-nav" role="toolbar" aria-label="{label}: other groups" onkeydown={onKeydown}>
       <button
         type="button"
         data-direction="-1"
@@ -143,7 +144,7 @@
     height: 32px;
     min-height: 32px;
     padding: 0;
-    border: 1px solid #b7c8af;
+    border: 1px solid var(--popup-border);
     border-radius: 6px;
     background: #fff;
     color: var(--green-dark);
@@ -157,8 +158,8 @@
     fill: currentColor;
   }
   .group-nav button:hover:not(:disabled) {
-    background: #edf1e8;
-    border-color: #87967f;
+    background: var(--hover-tint);
+    border-color: var(--tool-border);
   }
   .group-nav button:disabled {
     opacity: 0.4;
