@@ -5,7 +5,7 @@
   import { shortIngredientName } from '../lib/ingredient-names';
   import { moveIndex, type MoveKey } from '../lib/multi-select';
   import type { Product } from '../lib/types';
-  import Icon from './Icon.svelte';
+  import SearchBox from './SearchBox.svelte';
 
   // The matrix's product picker: a search box (the Explore search look) that lists the
   // matching products under it as you type; picking one adds it as a column. A single-pick
@@ -97,36 +97,32 @@
   }}
 >
   <div class="picker-anchor">
-    <div class="search">
-      <label for="matrix-search" id="matrix-search-label">Add a product to compare</label><span
-        aria-hidden="true"
-      >
-        <Icon name="search" />
-      </span><input
-        bind:this={input}
-        id="matrix-search"
-        type="text"
-        role="combobox"
-        aria-expanded={expanded}
-        aria-controls="matrix-picker-list"
-        aria-autocomplete="list"
-        aria-activedescendant={activeId}
-        aria-describedby="matrix-matches"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder={full
-          ? 'Comparison full: remove a product to add another'
-          : 'Product, active ingredient, company or EPA number…'}
-        bind:value={app.matrixQuery}
-        oninput={onInput}
-        onkeydown={onKeydown}
-        onfocus={() => {
-          open = true;
-          // Text put in from elsewhere (a suggestion): highlight the first match.
-          if (active < 0 && shown.length) active = 0;
-        }}
-      />
-    </div>
+    <SearchBox
+      bind:input
+      id="matrix-search"
+      label="Add a product to compare"
+      labelId="matrix-search-label"
+      type="text"
+      role="combobox"
+      aria-expanded={expanded}
+      aria-controls="matrix-picker-list"
+      aria-autocomplete="list"
+      aria-activedescendant={activeId}
+      aria-describedby="matrix-matches"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder={full
+        ? 'Comparison full: remove a product to add another'
+        : 'Product, active ingredient, company or EPA number…'}
+      bind:value={app.matrixQuery}
+      oninput={onInput}
+      onkeydown={onKeydown}
+      onfocus={() => {
+        open = true;
+        // Text put in from elsewhere (a suggestion): highlight the first match.
+        if (active < 0 && shown.length) active = 0;
+      }}
+    />
     <div class="picker-popup" hidden={!expanded}>
       <ul
         bind:this={list}
@@ -181,7 +177,7 @@
   .picker-anchor {
     position: relative;
   }
-  .picker .search {
+  .picker :global(.search) {
     min-width: 0;
   }
   /* The list hangs under the box, over the page (below the pinned tab bar). */
