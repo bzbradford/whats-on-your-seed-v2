@@ -225,17 +225,15 @@ def atomic_write_all(files):
                 os.unlink(tmp)
 
 
-def catalog_meta(
-    *, run_at, date_end, audit, downloaded, automation, greenbook, cdms, checked_at=None
-):
-    """The published catalog's `meta`, built in one place. `run_at` is the run's
-    timestamp; `downloaded` says whether the workbook came from EPA (else a local file);
+def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, cdms):
+    """The published catalog's `meta`, built in one place. `run_at` is the run's one
+    timestamp (also each product's `imported_at` and the scheduled job's `checked_at`); `downloaded` says whether the workbook came from EPA (else a local file);
     `automation` is how the catalog is kept current (scheduled_update.AUTOMATION, or
     MANUAL_AUTOMATION for a direct refresh_epa.py run). The scheduled job adds
     `last_update_summary` and `source_updates`."""
     return {
         'last_successful_sync': run_at,
-        'source_checked': (checked_at or run_at) if downloaded else None,
+        'source_checked': run_at if downloaded else None,
         'status_date_end': date_end,
         'automation': automation,
         'complete': True,

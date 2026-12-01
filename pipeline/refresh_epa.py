@@ -86,9 +86,9 @@ def reference_links(products, path=None):
     return counts
 
 
-def publish_workbook(products, audit, args, downloaded=False):
+def publish_workbook(products, audit, args, downloaded=False, run_at=None):
     date_end = audit['status_date_end']
-    checked = now() if downloaded else None
+    run_at = run_at or now()
     previous = (
         json.loads(pathlib.Path(args.output).read_text(encoding='utf-8'))
         if pathlib.Path(args.output).exists()
@@ -121,8 +121,7 @@ def publish_workbook(products, audit, args, downloaded=False):
         else:
             cdms_status = status
     meta = catalog_meta(
-        run_at=now(),
-        checked_at=checked,
+        run_at=run_at,
         date_end=date_end,
         audit=audit,
         downloaded=downloaded,
@@ -155,10 +154,12 @@ def publish_workbook(products, audit, args, downloaded=False):
 
 
 def run(args):
+    # One timestamp per run: the scheduled job passes the time it checked EPA.
+    run_at = getattr(args, 'run_at', None) or now()
     try:
         if args.workbook:
             products, audit = read_workbook(
-                args.workbook, today(), True, getattr(args, 'tracked_registrations', ())
+                args.workbook, today(), True, getattr(args, 'tracked_registrations', ()), run_at
             )
         else:
             private = ROOT / 'private'
@@ -170,9 +171,9 @@ def run(args):
                 if isinstance(getattr(args, 'download', None), dict):
                     args.download.update(received)
                 products, audit = read_workbook(
-                    file, today(), True, getattr(args, 'tracked_registrations', ())
+                    file, today(), True, getattr(args, 'tracked_registrations', ()), run_at
                 )
-        result = publish_workbook(products, audit, args, not bool(args.workbook))
+        result = publish_workbook(products, audit, args, not bool(args.workbook), run_at)
         print(
             json.dumps(
                 {

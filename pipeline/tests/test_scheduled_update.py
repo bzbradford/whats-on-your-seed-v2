@@ -535,6 +535,39 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 0)
         self.assertEqual(self.status()['source_headers']['content_length'], str(size))
 
+    def test_a_run_has_one_timestamp(self):
+        """The check time, publication time, catalog meta and every product's imported_at
+        are the same instant (they were up to 880 distinct ones)."""
+        rows = [record(REG_NUM='100-' + str(i)) for i in range(1, 6)]
+        fixture(self.root / 'first.xlsx', rows)
+        products, audit = read_workbook(self.root / 'first.xlsx', '2026-10-19')
+        self.out.write_text(
+            json.dumps({'mode': 'live', 'products': products, 'meta': {'audit': audit}})
+        )
+        rows[0]['STATUS'] = 'Conditional'
+
+        def fake_download(destination):
+            fixture(destination, rows)
+            return {'bytes': destination.stat().st_size}
+
+        with patch('refresh_epa.download_workbook', side_effect=fake_download):
+            self.assertEqual(run(self.args), 0)
+        published = json.loads(self.out.read_text())
+        status = self.status()
+        history = json.loads(self.out.with_name('update-history.json').read_text())
+        meta = published['meta']
+        stamps = {p['imported_at'] for p in published['products']} | {
+            meta['last_successful_sync'],
+            meta['source_checked'],
+            meta['imported_at'],
+            meta['source_updates']['EPA']['checked_at'],
+            status['checked_at'],
+            status['last_publication_at'],
+            history['updates'][0]['checked_at'],
+            history['updates'][0]['published_at'],
+        }
+        self.assertEqual(len(stamps), 1, stamps)
+
 
 class HistoryRecordsTest(unittest.TestCase):
     def test_keeps_small_change_lists_whole(self):

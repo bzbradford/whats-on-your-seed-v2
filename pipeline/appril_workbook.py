@@ -295,8 +295,11 @@ def inherit_base_types(products):
     return inherited
 
 
-def read_workbook(path, date_end, progress=False, tracked=()):
+def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
+    """(products, audit) from an EPA workbook. `imported_at` is the run's timestamp,
+    stamped on every product (default: now)."""
     valid_date(date_end)
+    imported_at = imported_at or now()
     path = pathlib.Path(path)
     with path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
@@ -486,7 +489,7 @@ def read_workbook(path, date_end, progress=False, tracked=()):
             'latest_label_date': excel_date(raw.get('MAX_LABEL_DT', ''), meta['date1904']),
             'source_snapshot_date': created[:10] if created else None,
             'retrieved_at': None,
-            'imported_at': now(),
+            'imported_at': imported_at,
             'source_row': rownum,
             'source_sites_note': 'Exact matches in the EPA export SITES column. The export does not provide individual site approval dates or status flags.',
             'greenbook': None,

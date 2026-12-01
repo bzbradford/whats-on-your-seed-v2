@@ -310,6 +310,7 @@ def run(args):
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
+                run_at=checked,
                 download={},
             )
             if refresh(job):
