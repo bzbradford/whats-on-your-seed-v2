@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // Two build targets from one codebase:
@@ -28,7 +27,6 @@ export default defineConfig(({ mode }) => {
   const standalone = mode === 'standalone';
   return {
     plugins: [
-      tailwindcss(),
       // Vitest compiles runes modules for the client too (see `environments` below).
       svelte(process.env.VITEST ? { dynamicCompileOptions: () => ({ generate: 'client' }) } : {}),
       ...(standalone ? [inlineIcons, viteSingleFile()] : []),
