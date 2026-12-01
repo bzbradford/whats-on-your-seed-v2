@@ -50,10 +50,6 @@ jobs:
         working-directory: pipeline
         env:
           FORCE: ${{ inputs.force }}
-          GREENBOOK_FEED_URL: ${{ secrets.GREENBOOK_FEED_URL }}
-          GREENBOOK_FEED_TOKEN: ${{ secrets.GREENBOOK_FEED_TOKEN }}
-          CDMS_FEED_URL: ${{ secrets.CDMS_FEED_URL }}
-          CDMS_FEED_TOKEN: ${{ secrets.CDMS_FEED_TOKEN }}
         run: uv run python scheduled_update.py $([ "$FORCE" = true ] && echo --force)
 
       - name: Detect changes

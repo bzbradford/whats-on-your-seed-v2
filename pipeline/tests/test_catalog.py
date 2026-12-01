@@ -10,7 +10,7 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from catalog import catalog_meta, enrich, publish
+from catalog import catalog_meta, publish
 from reference import SCOPE, load_ingredient_reference, regno, source_url
 
 DAY = '2026-10-16'
@@ -62,29 +62,6 @@ class CatalogTests(unittest.TestCase):
     def test_no_javascript_source_link(self):
         with self.assertRaises(ValueError):
             source_url('javascript:alert(1)')
-
-    def test_full_number_join_and_conflict(self):
-        p = products()
-        gb = {
-            'schema_version': 1,
-            'source': 'Greenbook',
-            'retrieved_on': DAY,
-            'products': [
-                {
-                    'registration_number': '100-123-999',
-                    'name': 'Another product',
-                    'source_url': 'https://www.greenbook.net/products/1/example',
-                    'ingredients': [],
-                }
-            ],
-        }
-        result, status = enrich(p, gb, DAY)
-        self.assertIsNone(result[0]['greenbook'])
-        gb['products'][0]['registration_number'] = '100-123'
-        gb['products'][0]['ingredients'] = [{'name': 'Metalaxyl', 'percent': 40}]
-        result, status = enrich(p, gb, DAY)
-        self.assertEqual(result[0]['ingredients'][0]['percent'], 25)
-        self.assertTrue(result[0]['greenbook']['warnings'])
 
     def test_loss_guard_against_previous_catalog(self):
         many = []
@@ -169,7 +146,7 @@ class SourceReferenceTests(unittest.TestCase):
             out.write_text(json.dumps(previous))
             products_ = products()
             audit = {'status_date_end': '2026-10-16', 'workbook_created_at': '2026-10-16T00:00:00Z'}
-            args = SimpleNamespace(output=str(out), greenbook=None, cdms=None)
+            args = SimpleNamespace(output=str(out))
             with patch('reference.SOURCE_REFERENCES', refs):
                 public = publish_workbook(products_, audit, args)
             self.assertIsNone(public['products'][0].get('greenbook'))

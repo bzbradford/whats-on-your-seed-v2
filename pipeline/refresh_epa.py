@@ -6,19 +6,20 @@ scheduled_update.py, which stages and validates through this module.
 import argparse
 import copy
 import json
-import os
 import pathlib
 import sys
 import tempfile
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import atomic_write_all, catalog_meta, enrich, now, publish, read_feed, redact, today
+from catalog import atomic_write_all, catalog_meta, now, publish, redact, today
 from fetch import WORKBOOK_MAX_BYTES, open_url, read_capped
 from reference import ROOT, load_source_references
 
 # A direct run of this script (a local workbook or a one-off download) is not scheduled.
 MANUAL_AUTOMATION = 'Manual import with refresh_epa.py; not scheduled'
 EPA_REDIRECT = 'EPA download redirected; review the official download URL'
+# meta.greenbook / meta.cdms state: the saved links are the only Greenbook/CDMS data.
+SAVED_REFERENCES_STATE = 'Saved references only; no live feed'
 
 
 def probe_source(timeout=30):
@@ -46,7 +47,7 @@ def probe_source(timeout=30):
 def download_workbook(destination):
     """Download the workbook; returns what was received (bytes and the response's
     identifying headers) so the caller can match it to its HEAD check."""
-    # Never send source-feed credentials to EPA. Reject unexpected redirects.
+    # Reject unexpected redirects.
     accept = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     with (
         open_url(SOURCE_URL, headers={'Accept': accept}, redirect_message=EPA_REDIRECT) as r,
@@ -101,33 +102,14 @@ def publish_workbook(products, audit, args, downloaded=False, run_at=None):
             + ', '.join(refs['stale']),
             file=sys.stderr,
         )
-    gb_status = {'state': 'Saved references only; no live feed', 'matched': refs['Greenbook']}
-    cdms_status = {'state': 'Saved references only; no live feed', 'matched': refs['CDMS']}
-    for provider in ('Greenbook', 'CDMS'):
-        location = getattr(args, provider.lower(), None)
-        if not location:
-            continue
-        feed = read_feed(location, os.getenv(provider.upper() + '_FEED_TOKEN'))
-        if getattr(args, 'require_complete_feeds', False) and (
-            feed.get('complete') is not True or not feed.get('products')
-        ):
-            raise ValueError(
-                provider
-                + ' scheduled feed must be a complete, nonempty export; partial pages cannot be published'
-            )
-        products, status = enrich(products, feed, date_end, provider)
-        if provider == 'Greenbook':
-            gb_status = status
-        else:
-            cdms_status = status
     meta = catalog_meta(
         run_at=run_at,
         date_end=date_end,
         audit=audit,
         downloaded=downloaded,
         automation=getattr(args, 'automation', None) or MANUAL_AUTOMATION,
-        greenbook=gb_status,
-        cdms=cdms_status,
+        greenbook={'state': SAVED_REFERENCES_STATE, 'matched': refs['Greenbook']},
+        cdms={'state': SAVED_REFERENCES_STATE, 'matched': refs['CDMS']},
     )
     if previous:
         prevdate = previous.get('meta', {}).get('source_snapshot_date')
@@ -199,8 +181,6 @@ def main():
     parser.add_argument(
         '--workbook', help='Read this local EPA XLSX instead of downloading the official workbook'
     )
-    parser.add_argument('--greenbook', default=os.getenv('GREENBOOK_FEED_URL'))
-    parser.add_argument('--cdms', default=os.getenv('CDMS_FEED_URL'))
     parser.add_argument('--output', default=str(ROOT.parent / 'public/data/catalog.json'))
     parser.add_argument('--allow-large-change', action='store_true')
     return run(parser.parse_args())

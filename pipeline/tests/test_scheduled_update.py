@@ -17,7 +17,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from test_workbook import fixture, record
 
 from appril_workbook import read_workbook
-from catalog import enrich, today
 from reference import ROOT
 from refresh_epa import publish_workbook
 from scheduled_update import (
@@ -40,7 +39,7 @@ class ScheduledTests(unittest.TestCase):
         )
         self.catalog['mode'] = 'live'
         self.out.write_text(json.dumps(self.catalog))
-        self.args = SimpleNamespace(output=str(self.out), greenbook=None, cdms=None, force=False)
+        self.args = SimpleNamespace(output=str(self.out), force=False)
         # Never contact EPA from tests. None means "headers unknown": always download.
         self.probe = patch('scheduled_update.probe_source', return_value=None)
         self.probe_mock = self.probe.start()
@@ -374,48 +373,6 @@ class ScheduledTests(unittest.TestCase):
         new['education']['reviewed_on'] = '2026-10-20'
         self.assertTrue(needs_publication(self.catalog, new))
 
-    def test_invalid_feed_url_is_not_published_or_leaked(self):
-        self.args.cdms = 'https://user:secret@example.com/private'
-        before = self.out.read_bytes()
-        with patch('scheduled_update.refresh') as refresh:
-            self.assertEqual(run(self.args), 1)
-            refresh.assert_not_called()
-        self.assertEqual(before, self.out.read_bytes())
-        self.assertFalse(self.out.with_name('sync-status.json').exists())
-
-    def test_scheduled_partial_provider_feed_blocks_release(self):
-        args = SimpleNamespace(
-            output=str(self.out),
-            cdms='https://example.com/feed',
-            require_complete_feeds=True,
-        )
-        before = self.out.read_bytes()
-        with patch('refresh_epa.read_feed', return_value={'source': 'CDMS', 'products': []}):
-            with self.assertRaisesRegex(ValueError, 'complete'):
-                publish_workbook(
-                    copy.deepcopy(self.catalog['products']), self.catalog['meta']['audit'], args
-                )
-        self.assertEqual(self.out.read_bytes(), before)
-
-    def test_older_provider_revision_is_rejected(self):
-        p = copy.deepcopy(next(p for p in self.catalog['products'] if p.get('cdms')))
-        p['cdms']['source_updated'] = '2026-10-01'
-        feed = {
-            'schema_version': 1,
-            'source': 'CDMS',
-            'retrieved_on': today(),
-            'products': [
-                {
-                    'registration_number': p['id'],
-                    'name': p['name'],
-                    'source_url': p['cdms']['source_url'],
-                    'source_updated': '2026-09-01',
-                }
-            ],
-        }
-        with self.assertRaisesRegex(ValueError, 'older'):
-            enrich([p], feed, today(), 'CDMS')
-
     def test_worker_end_to_end_with_fixture_download(self):
         # Moved from the removed record_store tests: a real workbook parse through
         # run(), repeated, then a network failure that must leave output untouched.
@@ -480,7 +437,6 @@ class ScheduledTests(unittest.TestCase):
         stderr = io.StringIO()
         with (
             patch('scheduled_update.refresh', side_effect=error),
-            patch.dict('os.environ', {'CDMS_FEED_TOKEN': 'abcdef'}),
             redirect_stderr(stderr),
         ):
             self.assertEqual(run(self.args), 1)
