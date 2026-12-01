@@ -5,16 +5,13 @@
   import {
     ingredientsEyebrow,
     moaGroups,
-    purposeIcon,
     quality,
-    ref,
     shownIngredientCount,
   } from '../lib/product-facts';
-  import { shortIngredientName } from '../lib/ingredient-names';
   import type { Product } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
-  import Icon from './Icon.svelte';
   import FilterTag from './FilterTag.svelte';
+  import IngredientPill from './IngredientPill.svelte';
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
@@ -79,18 +76,7 @@
       <div class="eyebrow">{ingredientsEyebrow(p)}</div>
       <div class="ingredients">
         {#each p.ingredients.slice(0, shown) as a, i (i)}
-          {@const short = shortIngredientName(a.name)}
-          <button
-            class="ingredient-pill"
-            aria-haspopup="dialog"
-            data-ingredient={a.name}
-            title={short === a.name ? undefined : a.name}
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
-          >
-            <Icon
-              name={purposeIcon(ref(reference, a).purpose)}
-            />{short}{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
-          </button>
+          <IngredientPill ingredient={a} />
         {:else}
           <span class="small muted">Not available in source entry</span>
         {/each}
@@ -150,17 +136,6 @@
 </article>
 
 <style>
-  /* Ingredient pills carry the icon of the ingredient's reviewed purpose. */
-  .ingredient-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .ingredient-pill :global(.icon) {
-    flex: none;
-    width: 14px;
-    height: 14px;
-  }
   /*
    * Slimmed card (4a.2): tighter spacing, no repeated label explanation (it is once above
    * the results), FRAC/IRAC only when assigned, coverage detail in the dialog.

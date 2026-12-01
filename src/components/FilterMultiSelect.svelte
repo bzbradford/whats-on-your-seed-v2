@@ -7,6 +7,7 @@
     matchOptions,
     matchStatus,
     moveIndex,
+    scrollOptionIntoView,
     spaceToggles,
     type MoveKey,
     type MultiOption,
@@ -75,12 +76,7 @@
     await tick();
     const option = shown[index];
     const el = option && list?.querySelector<HTMLElement>(`#${CSS.escape(optionId(option))}`);
-    if (!list || !el) return;
-    // The list is the option's offsetParent (position: relative).
-    const bottom = el.offsetTop + el.offsetHeight;
-    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop - 4;
-    else if (bottom > list.scrollTop + list.clientHeight)
-      list.scrollTop = bottom - list.clientHeight + 4;
+    if (list && el) scrollOptionIntoView(list, el);
   }
 
   function onOpenChange(next: boolean) {

@@ -91,3 +91,18 @@ export function matchStatus(shown: number, total: number, text: string): string 
   if (!shown) return 'No matching options';
   return `${shown} of ${total} option${total === 1 ? '' : 's'}`;
 }
+
+/**
+ * Scroll a list (only the list, never the page) so a highlighted option is in view, with
+ * a 4px margin. The list must be the option's offsetParent (position: relative). Shared
+ * by the filter list and the matrix product picker.
+ */
+export function scrollOptionIntoView(
+  list: { scrollTop: number; readonly clientHeight: number },
+  option: { readonly offsetTop: number; readonly offsetHeight: number },
+): void {
+  const bottom = option.offsetTop + option.offsetHeight;
+  if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop - 4;
+  else if (bottom > list.scrollTop + list.clientHeight)
+    list.scrollTop = bottom - list.clientHeight + 4;
+}

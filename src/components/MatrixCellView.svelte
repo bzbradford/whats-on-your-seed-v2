@@ -1,17 +1,14 @@
 <script lang="ts">
-  import { getApp } from '../lib/context';
-  import { shortIngredientName } from '../lib/ingredient-names';
   import type { MatrixCell } from '../lib/matrix';
-  import { purposeIcon, ref } from '../lib/product-facts';
+  import { purposeIcon } from '../lib/product-facts';
   import ExploreTag from './ExploreTag.svelte';
   import ExtLink from './ExtLink.svelte';
+  import IngredientPill from './IngredientPill.svelte';
   import Icon from './Icon.svelte';
   import LabelAction from './LabelAction.svelte';
 
   let { cell }: { cell: MatrixCell } = $props();
-  const app = getApp();
   const view = $derived(cell.view);
-  const reference = $derived(app.catalog.ingredient_reference || {});
 </script>
 
 {#if view.kind === 'text'}
@@ -45,15 +42,7 @@
   {#if view.items.length}<ul class="cell-ingredients">
       {#each view.items as a, i (i)}
         <li>
-          <button
-            class="ingredient-pill"
-            aria-haspopup="dialog"
-            data-ingredient={a.name}
-            title={shortIngredientName(a.name) === a.name ? undefined : a.name}
-            onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
-          >
-            <Icon name={purposeIcon(ref(reference, a).purpose)} />{shortIngredientName(a.name)}
-          </button>
+          <IngredientPill ingredient={a} compact />
           <span class="small muted">{a.detail}</span>
         </li>
       {/each}
@@ -110,17 +99,5 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 8px;
-  }
-  .cell-ingredients .ingredient-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 34px;
-    padding: 4px 9px;
-  }
-  .cell-ingredients .ingredient-pill :global(.icon) {
-    flex: none;
-    width: 14px;
-    height: 14px;
   }
 </style>

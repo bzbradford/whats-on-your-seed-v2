@@ -3,7 +3,7 @@
   import { MAX_COMPARE, pickerMatches, pickerStatus } from '../lib/compare';
   import { getApp } from '../lib/context';
   import { shortIngredientName } from '../lib/ingredient-names';
-  import { moveIndex, type MoveKey } from '../lib/multi-select';
+  import { moveIndex, scrollOptionIntoView, type MoveKey } from '../lib/multi-select';
   import type { Product } from '../lib/types';
   import SearchBox from './SearchBox.svelte';
 
@@ -38,11 +38,7 @@
     await tick();
     const option = shown[index];
     const el = option && list?.querySelector<HTMLElement>(`#${CSS.escape(optionId(option))}`);
-    if (!list || !el) return;
-    const bottom = el.offsetTop + el.offsetHeight;
-    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop - 4;
-    else if (bottom > list.scrollTop + list.clientHeight)
-      list.scrollTop = bottom - list.clientHeight + 4;
+    if (list && el) scrollOptionIntoView(list, el);
   }
 
   function pick(p: Product | undefined) {

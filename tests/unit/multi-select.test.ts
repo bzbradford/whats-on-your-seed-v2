@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { matchOptions, matchStatus, moveIndex, spaceToggles } from '../../src/lib/multi-select';
+import {
+  matchOptions,
+  matchStatus,
+  moveIndex,
+  scrollOptionIntoView,
+  spaceToggles,
+} from '../../src/lib/multi-select';
 
 const options = [
   {
@@ -62,5 +68,24 @@ describe('keyboard helpers', () => {
     expect(matchStatus(14, 14, '')).toBe('');
     expect(matchStatus(3, 14, 'co')).toBe('3 of 14 options');
     expect(matchStatus(0, 14, 'zz')).toBe('No matching options');
+  });
+});
+
+describe('scrollOptionIntoView', () => {
+  const list = (scrollTop: number) => ({ scrollTop, clientHeight: 200 });
+  it('leaves an option already in view alone', () => {
+    const l = list(100);
+    scrollOptionIntoView(l, { offsetTop: 150, offsetHeight: 36 });
+    expect(l.scrollTop).toBe(100);
+  });
+  it('scrolls up to an option above, with a 4px margin', () => {
+    const l = list(100);
+    scrollOptionIntoView(l, { offsetTop: 40, offsetHeight: 36 });
+    expect(l.scrollTop).toBe(36);
+  });
+  it('scrolls down to an option below, with a 4px margin', () => {
+    const l = list(0);
+    scrollOptionIntoView(l, { offsetTop: 300, offsetHeight: 36 });
+    expect(l.scrollTop).toBe(140);
   });
 });
