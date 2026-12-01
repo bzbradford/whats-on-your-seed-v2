@@ -173,7 +173,7 @@
           <button
             type="button"
             id="ingredient-filters-toggle"
-            class="filters-toggle"
+            class="tool-button filters-toggle"
             class:open={filtersShown}
             aria-expanded={filtersShown}
             aria-controls="ingredient-filters"
@@ -188,7 +188,6 @@
           <DownloadMenu
             class="control-download"
             triggerId="ingredient-download"
-            printId="ingredient-print"
             canExport={ready && n > 0}
             items={[
               {
@@ -198,7 +197,11 @@
                 onSelect: exportGuide,
               },
             ]}
-            onPrint={() => printCurrentView(app.view)}
+            print={{
+              id: 'ingredient-print',
+              label: 'Print this view',
+              onSelect: () => printCurrentView(app.view),
+            }}
           />
         </div>
       </div>
@@ -345,27 +348,12 @@
     padding-block: 7px;
     font-size: 0.875rem;
   }
-  /* The Filters button: the Download button's look; pressed (green) while the row is open.
+  /* The Filters button: a tool button, like Download; pressed (green) while the row is open.
      The badge counts the filters in use. */
   .filters-toggle {
-    display: inline-flex;
-    align-items: center;
     gap: 7px;
-    box-sizing: border-box;
-    height: var(--control-h, 44px);
-    min-height: 0;
-    padding: 0 12px;
-    border: 1px solid var(--tool-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--green-dark);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
-  .filters-toggle:hover {
-    background: var(--hover-tint);
-  }
-  .filters-toggle.open {
+  button.filters-toggle.open {
     border-color: var(--green-dark);
     background: var(--hover-tint-strong);
     box-shadow: inset 0 0 0 1px var(--green-dark);

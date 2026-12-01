@@ -10,7 +10,7 @@
   import { DESKTOP, onScrollFrame, tabsBottom } from '../lib/sticky';
   import Icon from './Icon.svelte';
   import MatrixCellView from './MatrixCellView.svelte';
-  import MatrixDownloadMenu from './MatrixDownloadMenu.svelte';
+  import DownloadMenu from './DownloadMenu.svelte';
   import ProductPicker from './ProductPicker.svelte';
 
   const app = getApp();
@@ -108,10 +108,23 @@
     <div class="result-heading matrix-toolbar">
       <h3 id="matrix-count">{ps.length} of {MAX_COMPARE} products selected</h3>
       <div class="matrix-toolbar-actions">
-        <MatrixDownloadMenu
+        <DownloadMenu
+          triggerId="matrix-download"
           disabled={!ps.length}
-          onCsv={exportMatrix}
-          onPrint={() => ps.length && printMatrix()}
+          items={[
+            {
+              id: 'matrix-export',
+              label: 'Comparison (CSV)',
+              hint: 'Every row, with sources and comparison notes',
+              onSelect: exportMatrix,
+            },
+          ]}
+          print={{
+            id: 'matrix-print',
+            label: 'Print / Save PDF',
+            hint: 'The matrix with every pest list expanded',
+            onSelect: () => ps.length && printMatrix(),
+          }}
         />
         {#if ps.length}<button
             id="matrix-clear"
@@ -258,7 +271,9 @@
   .matrix-toolbar {
     margin: 18px 0 14px;
   }
+  /* A shorter Download button than Explore's toolbar row. */
   .matrix-toolbar-actions {
+    --control-h: 40px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

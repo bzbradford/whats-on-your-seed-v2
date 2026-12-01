@@ -291,10 +291,28 @@
             <ViewToggle class="control-view" />
             <DownloadMenu
               class="control-download"
+              triggerId="download-menu"
               canExport={ready && n > 0}
-              onResults={exportResults}
-              onLabels={exportLabels}
-              onPrint={() => printCurrentView(app.view)}
+              items={[
+                {
+                  id: 'export',
+                  label: 'Results (CSV)',
+                  hint: 'All matching products, with sources',
+                  onSelect: exportResults,
+                },
+                {
+                  id: 'export-labels',
+                  label: 'Label links (CSV)',
+                  hint: 'EPA label PDF or lookup for every match',
+                  onSelect: exportLabels,
+                  describedby: 'label-help',
+                },
+              ]}
+              print={{
+                id: 'print-results',
+                label: 'Print this view',
+                onSelect: () => printCurrentView(app.view),
+              }}
             />
           </div>
         </div>
