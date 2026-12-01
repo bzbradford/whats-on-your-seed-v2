@@ -14,6 +14,7 @@ import {
   setSelection,
 } from './compare';
 import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency';
+import { localDate } from './format';
 import { listedRows, pageSections } from './grouping';
 import { groupProducts } from './product-groups';
 import {
@@ -164,6 +165,12 @@ export class AppState {
   /** Cards or List on the Ingredient guide; remembered per viewer. */
   ingredientView = $state<ProductView>(loadIngredientView());
 
+  /**
+   * Today (America/Chicago) for date-dependent views (the matrix's label-review status and
+   * "prepared" date). Refreshed on every poll and tab switch, so an open page crosses midnight.
+   */
+  today = $state(localDate());
+
   #pageState = $state({ key: '', page: 1 });
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #polling = false;
@@ -306,6 +313,7 @@ export class AppState {
    * catalog is displayed yet. A newer catalog keeps the user's filters and selection.
    */
   async poll(): Promise<void> {
+    this.today = localDate();
     if (this.#polling) return;
     this.#polling = true;
     try {
@@ -457,6 +465,7 @@ export class AppState {
     const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
     const barTop = sentinel ? sentinel.getBoundingClientRect().top + window.scrollY : null;
     const pastBar = this.view !== id && barTop !== null && window.scrollY > barTop;
+    this.today = localDate();
     this.view = id as View;
     await tick();
     // Floor: scrollTo rounds, and landing a fraction past the sentinel would pin the bar.

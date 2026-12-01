@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { AppState, SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/app-state.svelte';
+import { POLL_INTERVAL_MS } from '../../src/lib/currency';
 import type { Catalog, SyncStatus } from '../../src/lib/types';
 import { fixtureCatalog, publishedHistory } from './fixtures';
 
@@ -173,6 +174,20 @@ describe('AppState loading and refresh', () => {
       message: 'The published catalog has been updated.',
       visible: true,
     });
+  });
+});
+
+describe('AppState date', () => {
+  it("moves today on when the open page crosses midnight (the matrix's date)", async () => {
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'setTimeout', 'clearTimeout', 'Date'],
+      now: new Date('2026-10-19T12:00:00Z'),
+    });
+    const app = await started();
+    expect(app.today).toBe('2026-10-19');
+    vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+    expect(app.today).toBe('2026-10-20');
   });
 });
 

@@ -4,7 +4,7 @@
   import { MAX_COMPARE, commonIngredients } from '../lib/compare';
   import { getApp } from '../lib/context';
   import { downloadCsv, exportFileNames, matrixCsv } from '../lib/csv';
-  import { fmt, localDate, numberWord } from '../lib/format';
+  import { fmt, numberWord } from '../lib/format';
   import { MATRIX_NOTES, matrixRows, matrixSections } from '../lib/matrix';
   import { printMatrix } from '../lib/print';
   import { DESKTOP, onScrollFrame } from '../lib/sticky';
@@ -16,11 +16,7 @@
   const app = getApp();
   const maxWord = numberWord(MAX_COMPARE);
   const ps = $derived(app.comparison);
-  const today = $derived.by(() => {
-    void ps;
-    return localDate();
-  });
-  const sections = $derived(matrixSections(matrixRows(app.catalog, today)));
+  const sections = $derived(matrixSections(matrixRows(app.catalog, app.today)));
   const suggestions = $derived(app.loadState === 'ready' ? commonIngredients(app.catalog, 4) : []);
 
   /** Row ids are numbered across sections, as in legacy. */
@@ -196,7 +192,7 @@
       >
         <table class="matrix-table" bind:this={table}>
           <caption>
-            Selected products · prepared {fmt(today)} · EPA workbook {fmt(
+            Selected products · prepared {fmt(app.today)} · EPA workbook {fmt(
               app.catalog.meta.source_snapshot_date,
             )}
           </caption>

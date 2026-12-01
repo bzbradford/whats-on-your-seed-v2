@@ -376,7 +376,7 @@ Frontend:
 - [ ] **`GroupHeading` height**: trait sub-headings in the guide's List share a `<tbody>` with the sticky heading and overwrite `--group-head-h` (smaller), so focused rows can land under the stuck heading. Only sticky headings publish.
 - [ ] **`DocLayout` scroll effect tracks `current`, which it writes** (re-subscribes listeners on every change): `untrack`.
 - [x] **Hard-coded counts in copy**: "of 4" (CompareBar, `setComparison`, `CAP_MESSAGE`, `pickerStatus`) → `MAX_COMPARE`; "14 seed-treatment sites" (App hero) and "All 14 site names" (DataGrid) → `catalog.scope.sites.length`. Done: `numberWord(MAX_COMPARE)` ("four") for prose, `scopeSitesText()` for the hero (no number before the catalog loads), also the MatrixTab and DataGrid "up to four" lines. Tests: `format.test.ts`, e2e "site counts come from the catalog scope" (13-site catalog).
-- [ ] **Matrix stale date**: MatrixTab's `today` only refreshes when the selection changes (`void ps` hack).
+- [x] **Matrix stale date**: MatrixTab's `today` only refreshes when the selection changes (`void ps` hack). Done: `app.today` (`$state`), refreshed on every poll and tab switch; MatrixTab reads it. Test: `app-state.test.ts` "moves today on when the open page crosses midnight".
 
 Pipeline (then a forced data run; product data should not change except purpose provenance):
 
