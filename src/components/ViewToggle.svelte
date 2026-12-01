@@ -9,7 +9,14 @@
     value,
     onchange,
     label = 'Results view',
-  }: { value?: ProductView; onchange?: (view: ProductView) => void; label?: string } = $props();
+    class: className = '',
+  }: {
+    value?: ProductView;
+    onchange?: (view: ProductView) => void;
+    label?: string;
+    /** A class on the root, so a toolbar can lay its controls out by name. */
+    class?: string;
+  } = $props();
   const app = getApp();
   const current = $derived(value ?? app.productView);
   const VIEWS: { value: ProductView; label: string }[] = [
@@ -18,7 +25,7 @@
   ];
 </script>
 
-<span class="pill">
+<span class="pill {className}">
   <ToggleGroup.Root
     type="single"
     class="view-toggle"

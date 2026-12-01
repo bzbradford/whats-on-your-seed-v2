@@ -210,11 +210,13 @@
       <div class="ingredient-heading">
         <div class="ingredient-controls">
           <ViewToggle
+            class="control-view"
             label="Ingredient guide view"
             value={app.ingredientView}
             onchange={(view) => app.setIngredientView(view)}
           />
           <FilterSelect
+            class="control-sort"
             id="ingredient-sort"
             label="Sort"
             compact
@@ -222,6 +224,7 @@
             bind:value={app.ingredientFilters.sort as string}
           />
           <FilterSelect
+            class="control-group"
             id="ingredient-group"
             label="Group by"
             compact
@@ -245,6 +248,7 @@
               </span><span class="sr-only">({filterCount} in use)</span>{/if}
           </button>
           <DownloadMenu
+            class="control-download"
             triggerId="ingredient-download"
             printId="ingredient-print"
             canExport={ready && n > 0}
@@ -591,12 +595,12 @@
     .ingredient-controls {
       width: 100%;
     }
-    .ingredient-controls > :global(:first-child) {
+    .ingredient-controls > :global(.control-view) {
       flex: 1 0 100%;
     }
-    /* Sort and Group by share a row; Filters and Download the next. */
-    .ingredient-controls > :global(:nth-child(2)),
-    .ingredient-controls > :global(:nth-child(3)) {
+    /* Sort and Group by share a row; Filters and Download the next (laid out by name). */
+    .ingredient-controls > :global(.control-sort),
+    .ingredient-controls > :global(.control-group) {
       flex: 1 1 40%;
       min-width: 0;
     }

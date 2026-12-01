@@ -1477,15 +1477,28 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones: Sort and Download share a row without overlapping', async ({ page }) => {
+test('phones (390 px): the view pill, then Sort and Group by sharing a row, then Download', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
-  const [sort, download] = [
-    (await page.locator('#sort').boundingBox())!,
-    (await page.locator('#download-menu').boundingBox())!,
-  ];
-  expect(Math.abs(sort.y - download.y)).toBeLessThan(sort.height);
-  expect(sort.x + sort.width).toBeLessThanOrEqual(download.x);
+  // Group by in use: its × must fit too.
+  await open(page, './?group=signal');
+  const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  const [pill, sort, group, clear, download] = await Promise.all(
+    ['.results-head .view-toggle', '#sort', '#group', '#group-clear', '#download-menu'].map(box),
+  );
+  const row = (a: { y: number; height: number }, b: { y: number }) =>
+    Math.abs(a.y - b.y) < a.height / 2;
+  // Sort and Group by: one row below the pill, each a fair share of it, not overlapping.
+  expect(sort.y).toBeGreaterThanOrEqual(pill.y + pill.height);
+  expect(row(sort, group)).toBe(true);
+  expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
+  expect(sort.width).toBeGreaterThan(130);
+  expect(group.width + clear.width).toBeGreaterThan(130);
+  expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
+  // Download: on the next row.
+  expect(download.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
 });
 
 test('applied filters stay in view in the pinned search row', async ({ page }) => {

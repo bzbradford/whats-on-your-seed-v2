@@ -334,8 +334,9 @@
             </div>
           </div>
           <div class="result-controls">
-            <ViewToggle />
+            <ViewToggle class="control-view" />
             <FilterSelect
+              class="control-sort"
               id="sort"
               label="Sort"
               compact
@@ -343,6 +344,7 @@
               bind:value={app.filters.sort as string}
             />
             <FilterSelect
+              class="control-group"
               id="group"
               label="Group by"
               compact
@@ -351,6 +353,7 @@
               bind:value={app.filters.group as string}
             />
             <DownloadMenu
+              class="control-download"
               canExport={ready && n > 0}
               onResults={exportResults}
               onLabels={exportLabels}
@@ -671,20 +674,27 @@
       color: #fff;
       box-shadow: 0 4px 16px #122b3340;
     }
-    /* Phones: the view pill on its own line, then Sort and Download side by side. */
+    /* Phones: the view pill on its own line, then Sort and Group by sharing a row, then
+       Download. Laid out by name (the controls' classes), not position. */
     .result-controls {
       flex-wrap: wrap;
       width: 100%;
     }
-    .result-controls > :global(:first-child) {
+    .result-controls > :global(.control-view) {
       flex: 1 0 100%;
     }
-    .result-controls > :global(:nth-child(2)) {
-      flex: 1 1 0;
+    .result-controls > :global(.control-sort),
+    .result-controls > :global(.control-group) {
+      flex: 1 1 40%;
       min-width: 0;
     }
-    .result-controls > :global(:nth-child(3)) {
+    .result-controls > :global(.control-download) {
       flex: 0 0 auto;
+    }
+    /* Sort and Group by share a row: let their buttons fill it and shrink. */
+    .result-controls :global(.select-field.compact .select-trigger) {
+      min-width: 0;
+      flex: 1 1 auto;
     }
   }
   /* Focused controls in a section scroll clear of its stuck heading. */
