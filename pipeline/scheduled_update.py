@@ -28,6 +28,8 @@ from reference import ROOT, source_url
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 
+# The schedule is set by the cron in .github/workflows/data-update.yml; these describe it
+# (tests/test_scheduled_update.py ScheduleTest checks they agree with the workflow).
 WORKFLOW = 'https://github.com/bzbradford/whats-on-your-seed-v2/actions/workflows/data-update.yml'
 SCHEDULE = {
     'kind': 'GitHub Actions',
@@ -66,6 +68,8 @@ def changes_between(old, new):
     return changes
 
 
+# Publications kept in update-history.json: a year of weekly runs.
+MAX_HISTORY_ENTRIES = 52
 # Per-record changes kept in an update-history entry. The UI shows only the counts, and
 # the file is polled and embedded in the standalone build; git history of public/data/
 # has the full diff.
@@ -356,7 +360,7 @@ def run(args):
             'counts': counts,
             **history_records(changes),
         }
-        history['updates'] = ([entry] + history['updates'])[:52]
+        history['updates'] = ([entry] + history['updates'])[:MAX_HISTORY_ENTRIES]
         candidate['meta']['last_update_summary'] = counts
         candidate['meta']['source_updates'] = status['sources']
         # All acquisition and validation has completed before publication. Every file is

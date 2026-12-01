@@ -5,6 +5,7 @@ import gzip
 import io
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -535,10 +536,6 @@ class ScheduledTests(unittest.TestCase):
         self.assertEqual(self.status()['source_headers']['content_length'], str(size))
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class HistoryRecordsTest(unittest.TestCase):
     def test_keeps_small_change_lists_whole(self):
         from scheduled_update import history_records
@@ -557,3 +554,29 @@ class HistoryRecordsTest(unittest.TestCase):
         kept = history_records(changes)
         self.assertEqual(kept['records'], changes[:MAX_HISTORY_RECORDS])
         self.assertEqual(kept['records_omitted'], 880 - MAX_HISTORY_RECORDS)
+
+
+class ScheduleTest(unittest.TestCase):
+    """The schedule is written three times: the cron in data-update.yml (what runs),
+    SCHEDULE (published in sync-status.json) and AUTOMATION (the catalog's text)."""
+
+    DAYS = ('Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays')
+
+    def test_schedule_and_automation_text_match_the_workflow(self):
+        from scheduled_update import AUTOMATION, SCHEDULE, WORKFLOW
+
+        workflow = (ROOT.parent / '.github/workflows/data-update.yml').read_text(encoding='utf-8')
+        crons = re.findall(r"^\s*- cron: '([^']+)'", workflow, re.M)
+        zones = re.findall(r'^\s*timezone: (\S+)', workflow, re.M)
+        self.assertEqual(len(crons), 1, 'one scheduled run')
+        self.assertEqual(SCHEDULE['cron'], crons[0])
+        self.assertEqual(SCHEDULE['timezone'], zones[0])
+        self.assertTrue(WORKFLOW.endswith('/data-update.yml'))
+        minute, hour, dom, month, dow = crons[0].split()
+        self.assertEqual((dom, month), ('*', '*'), 'a weekly schedule')
+        when = f'weekly on {self.DAYS[int(dow)]} at {int(hour):02}:{int(minute):02} {zones[0]}'
+        self.assertIn(when, AUTOMATION)
+
+
+if __name__ == '__main__':
+    unittest.main()
