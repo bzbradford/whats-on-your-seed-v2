@@ -4,6 +4,7 @@ import {
   appliedFilters,
   clearChip,
   categoryOptions,
+  countProducts,
   countText,
   distributorCount,
   facetCounts,
@@ -36,6 +37,15 @@ const refCode = (name: string, scheme: 'frac_code' | 'irac_code') =>
   catalog.ingredient_reference[norm(name)]?.[scheme];
 
 describe('filterProducts (ported from legacy logic_test)', () => {
+  it('countProducts counts what filterProducts shows, without sorting', () => {
+    for (const patch of [
+      {},
+      { purpose: ['Fungicide'] },
+      { start: '2030-01-01', end: '2020-01-01' },
+    ])
+      expect(countProducts(catalog, { ...base(), ...patch })).toBe(run(patch).length);
+  });
+
   it('shows every product with no filters', () => {
     expect(run({})).toHaveLength(all.length);
   });

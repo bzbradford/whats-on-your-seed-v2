@@ -77,7 +77,44 @@ export function moaGroupName(classification: string): string {
   return group.replace(/\s+(?:fungicides|insecticides)$/i, '') || group;
 }
 
-const moaNameCache = new WeakMap<ReferenceMap, Map<string, string>>();
+/** What the reviewed reference says about one FRAC or IRAC group. */
+interface MoaGroup {
+  /** Group names of its ingredients (`moaGroupName`), A–Z, joined with " / "; or ''. */
+  name: string;
+  /** Its ingredients' classification texts, each once, in reference order. */
+  classifications: string[];
+}
+
+const moaIndexCache = new WeakMap<ReferenceMap, Map<string, MoaGroup>>();
+
+/** The reference's FRAC / IRAC groups by `scheme:code`, in reference order (cached). */
+function moaIndex(reference: ReferenceMap): Map<string, MoaGroup> {
+  let index = moaIndexCache.get(reference);
+  if (index) return index;
+  const sets = new Map<string, { names: Set<string>; classifications: Set<string> }>();
+  for (const r of Object.values(reference)) {
+    for (const s of ['frac', 'irac'] as const) {
+      const c = r[`${s}_code`];
+      if (!c) continue;
+      const key = `${s}:${c}`;
+      if (!sets.has(key)) sets.set(key, { names: new Set(), classifications: new Set() });
+      if (!r.classification) continue;
+      sets.get(key)!.names.add(moaGroupName(r.classification));
+      sets.get(key)!.classifications.add(r.classification);
+    }
+  }
+  index = new Map(
+    [...sets].map(([key, set]) => [
+      key,
+      {
+        name: [...set.names].sort(compareBase).join(' / '),
+        classifications: [...set.classifications],
+      },
+    ]),
+  );
+  moaIndexCache.set(reference, index);
+  return index;
+}
 
 /**
  * The name of a FRAC or IRAC group from the reviewed reference ("4A" → "Neonicotinoids"):
@@ -85,22 +122,24 @@ const moaNameCache = new WeakMap<ReferenceMap, Map<string, string>>();
  * '' when no reviewed ingredient has the code.
  */
 export function moaName(reference: ReferenceMap, scheme: Scheme, code: string): string {
-  let names = moaNameCache.get(reference);
-  if (!names) {
-    const sets = new Map<string, Set<string>>();
-    for (const r of Object.values(reference)) {
-      for (const s of ['frac', 'irac'] as const) {
-        const c = r[`${s}_code`];
-        if (!c || !r.classification) continue;
-        const key = `${s}:${c}`;
-        if (!sets.has(key)) sets.set(key, new Set());
-        sets.get(key)!.add(moaGroupName(r.classification));
-      }
-    }
-    names = new Map([...sets].map(([key, set]) => [key, [...set].sort(compareBase).join(' / ')]));
-    moaNameCache.set(reference, names);
-  }
-  return names.get(`${scheme}:${code}`) ?? '';
+  return moaIndex(reference).get(`${scheme}:${code}`)?.name ?? '';
+}
+
+/** The FRAC or IRAC codes the reviewed reference assigns, in group order. */
+export function moaCodes(reference: ReferenceMap, scheme: Scheme): string[] {
+  return [...moaIndex(reference).keys()]
+    .filter((key) => key.startsWith(scheme + ':'))
+    .map((key) => key.slice(scheme.length + 1))
+    .sort(compareMoaCodes);
+}
+
+/** The classification texts of a group's reviewed ingredients ("MBC fungicides; …"). */
+export function moaClassifications(
+  reference: ReferenceMap,
+  scheme: Scheme,
+  code: string,
+): string[] {
+  return moaIndex(reference).get(`${scheme}:${code}`)?.classifications ?? [];
 }
 
 /**

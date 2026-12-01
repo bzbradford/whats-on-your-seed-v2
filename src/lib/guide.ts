@@ -4,8 +4,8 @@
 // so a tag's number is what Explore then shows.
 
 import { compareText } from './format';
-import { filterProducts, resetFilters, type Filters } from './filters';
-import { compareMoaCodes, type Scheme, type SignalKey } from './product-facts';
+import { countProducts, resetFilters, type Filters } from './filters';
+import { moaClassifications, moaCodes, type Scheme, type SignalKey } from './product-facts';
 import type { Catalog } from './types';
 
 /** A guide entry's way into Explore: what it says, the filters it applies, the count. */
@@ -17,8 +17,7 @@ export interface ExploreLink {
 
 /** Products Explore shows for `patch` (all other filters reset, as `showProducts` does). */
 export function exploreCount(catalog: Catalog, patch: Partial<Filters>): number {
-  const filters = { ...resetFilters({ sort: 'name' }, catalog), ...patch };
-  return filterProducts(catalog, filters).products.length;
+  return countProducts(catalog, { ...resetFilters({ sort: 'name' }, catalog), ...patch });
 }
 
 function link(catalog: Catalog, label: string, patch: Partial<Filters>): ExploreLink {
@@ -79,19 +78,11 @@ export interface MoaRow {
  * classification text of their ingredients and the products Explore shows for each.
  */
 export function moaRows(catalog: Catalog, scheme: Scheme): MoaRow[] {
-  const key = `${scheme}_code` as const;
-  const names = new Map<string, Set<string>>();
-  for (const r of Object.values(catalog.ingredient_reference || {})) {
-    const code = r[key];
-    if (!code) continue;
-    if (!names.has(code)) names.set(code, new Set());
-    if (r.classification) names.get(code)!.add(r.classification);
-  }
-  return [...names.keys()]
-    .sort(compareMoaCodes)
+  const reference = catalog.ingredient_reference || {};
+  return moaCodes(reference, scheme)
     .map((code) => ({
       code,
-      classification: [...names.get(code)!].join(' / '),
+      classification: moaClassifications(reference, scheme, code).join(' / '),
       count: exploreCount(catalog, { [scheme]: [code] }),
     }))
     .filter((row) => row.count > 0);

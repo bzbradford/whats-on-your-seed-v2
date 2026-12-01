@@ -5,6 +5,8 @@ import {
   epaSpelling,
   groupText,
   moaGroups,
+  moaClassifications,
+  moaCodes,
   moaLabel,
   moaName,
   quality,
@@ -31,6 +33,21 @@ const product = (id: string) => catalog.products.find((p) => p.id === id)!;
 const withSafety = (safety: Product['safety']) => ({ ...product('100-1508'), safety }) as Product;
 
 describe('FRAC / IRAC group labels (one source for both tabs)', () => {
+  it('one index of the reference: codes in group order, names and classification texts', () => {
+    const fracs = moaCodes(reference, 'frac');
+    expect(fracs).toEqual([...fracs].sort(compareMoaCodes));
+    const expected = [
+      ...new Set(Object.values(reference).flatMap((r) => (r.frac_code ? [r.frac_code] : []))),
+    ];
+    expect([...fracs].sort()).toEqual(expected.sort());
+    const classifications = Object.values(reference)
+      .filter((r) => r.frac_code === '3' && r.classification)
+      .map((r) => r.classification);
+    expect(moaClassifications(reference, 'frac', '3')).toEqual([...new Set(classifications)]);
+    expect(moaClassifications(reference, 'frac', 'nope')).toEqual([]);
+    expect(moaName(reference, 'frac', 'nope')).toBe('');
+  });
+
   it('names a group from the reviewed reference, without "fungicides" / "insecticides"', () => {
     expect(moaLabel(reference, 'frac', '3')).toBe('3 · DMI');
     expect(moaLabel(reference, 'irac', '4A')).toBe('4A · Neonicotinoids');
