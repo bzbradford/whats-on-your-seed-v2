@@ -3,55 +3,45 @@
 // the pinned head (and its share of --head-h with Explore's) and the phone layout.
 
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { fixtureCatalog, freezeClock, serveFixture } from './fixture';
+import {
+  counted,
+  download,
+  fixtureCatalog,
+  frames,
+  headH,
+  openApp,
+  pick,
+  rect,
+  search,
+} from './fixture';
 
 const fixture = fixtureCatalog() as unknown as {
   products: { ingredients: { name: string }[]; sites: string[] }[];
 };
 const SOY = 'Soybeans (seed treatment)';
 
-/** Open the guide; its filter row (folded away by default) is shown unless `filters` is false. */
+/**
+ * Open the guide (or another `url`) once its result count (`count`) shows a number; the
+ * guide's filter row (folded away by default) is shown unless `filters` is false.
+ */
 async function open(
   page: Page,
   url = './?tab=ingredients',
-  ready = '#ingredients h3#ingredient-count',
-  filters = true,
+  { count = '#ingredients h3#ingredient-count', filters = true } = {},
 ) {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await expect(page.locator(ready)).toHaveText(/\d/);
+  await openApp(page, url, { ready: () => expect(page.locator(count)).toHaveText(/\d/) });
   if (filters && url.includes('tab=ingredients'))
     await page.locator('#ingredient-filters-toggle').click();
 }
 
-const counted = (label: string) =>
-  new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\([\\d,]+\\))?$');
-
-async function pick(page: Page, id: string, ...options: string[]) {
-  await page.locator('#' + id).click();
-  for (const option of options) await page.getByRole('option', { name: counted(option) }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('listbox')).toHaveCount(0);
-}
-
 const total = async (page: Page) =>
   Number((await page.locator('#ingredient-count').innerText()).match(/\d+/)![0]);
-const search = (page: Page) => page.evaluate(() => window.location.search);
-const headH = (page: Page) =>
-  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--head-h'));
-const rect = (page: Page, sel: string) =>
-  page.locator(sel).evaluate((e) => {
-    const r = e.getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, height: r.height };
-  });
 
 test.describe('ingredient guide filters button', () => {
   test('folded away by default; the button opens them, shows the count, chips stay', async ({
     page,
   }) => {
-    await open(page, undefined, undefined, false);
+    await open(page, undefined, { filters: false });
     const toggle = page.locator('#ingredient-filters-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toHaveAttribute('aria-controls', 'ingredient-filters');
@@ -216,11 +206,9 @@ test.describe('ingredient guide controls', () => {
     await pick(page, 'ig-irac', '4A · Neonicotinoids');
     const n = await total(page);
     await page.locator('#ingredient-download').click();
-    const download = page.waitForEvent('download');
-    await page.locator('#ingredient-export').click();
-    const file = await download;
-    expect(file.suggestedFilename()).toBe('CPN-ingredient-guide-2026-10-19.csv');
-    const text = readFileSync((await file.path())!, 'utf8').replace(/^\uFEFF/, '');
+    const file = await download(page, () => page.locator('#ingredient-export').click());
+    expect(file.name).toBe('CPN-ingredient-guide-2026-10-19.csv');
+    const text = file.text.replace(/^\uFEFF/, '');
     const lines = text.split('\r\n');
     expect(lines).toHaveLength(n + 1);
     expect(lines[0]).toMatch(
@@ -412,12 +400,9 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
 
 test.describe('ingredient guide URL', () => {
   test('a link sets the guide; Explore and the dialog parameter keep working', async ({ page }) => {
-    await open(
-      page,
-      './?tab=ingredients&frac=3&view=list&ingredient=tebuconazole',
-      undefined,
-      false,
-    );
+    await open(page, './?tab=ingredients&frac=3&view=list&ingredient=tebuconazole', {
+      filters: false,
+    });
     await expect(page.locator('#dialog-title')).toHaveText('Tebuconazole');
     await page.keyboard.press('Escape');
     await page.locator('#ingredient-filters-toggle').click();
@@ -441,7 +426,7 @@ test.describe('ingredient guide layout', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, './', '#count');
+    await open(page, './', { count: '#count' });
     // Explore pinned first.
     await page.evaluate(() => window.scrollTo(0, 1500));
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
@@ -485,7 +470,8 @@ test.describe('ingredient guide layout', () => {
     // reset Explore's value.
     await page.setViewportSize({ width: 1400, height: 820 });
     await page.evaluate(() => window.scrollTo(0, 1500));
-    await page.waitForTimeout(200);
+    // Let the resize event and the size observers run (both heads' updates) first.
+    await frames(page);
     await expect(page.locator('.results-head')).toHaveClass(/pinned/);
     const exploreResized = (await rect(page, '.results-head')).height;
     expect(await headH(page)).toBe(`${Math.round(exploreResized)}px`);
@@ -505,18 +491,34 @@ test.describe('ingredient guide layout', () => {
     expect(before.pinned).toBe(false);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(async () => (await state()).pinned).toBe(true);
-    // Stays pinned (no pin/unpin loop), within sub-pixel rounding of the height.
-    await page.waitForTimeout(300);
-    const after = await state();
-    expect(after.pinned).toBe(true);
-    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+    // Stays pinned (no pin/unpin loop), within sub-pixel rounding of the height, in every
+    // one of the next 20 frames (a loop would flip it frame by frame).
+    const samples = await page.evaluate(
+      () =>
+        new Promise<{ pinned: boolean; height: number }[]>((done) => {
+          const out: { pinned: boolean; height: number }[] = [];
+          const sample = () => {
+            out.push({
+              pinned: document.querySelector('.ingredient-head')!.classList.contains('pinned'),
+              height: document.documentElement.scrollHeight,
+            });
+            if (out.length < 20) requestAnimationFrame(sample);
+            else done(out);
+          };
+          requestAnimationFrame(sample);
+        }),
+    );
+    for (const after of samples) {
+      expect(after.pinned).toBe(true);
+      expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+    }
   });
 
   test('phones: filters fold behind a button, only the tab bar pins, no sideways scroll', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, undefined, undefined, false);
+    await open(page, undefined, { filters: false });
     const toggle = page.locator('#ingredient-filters-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#ig-purpose')).toBeHidden();

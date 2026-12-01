@@ -1,26 +1,29 @@
 // Automated accessibility checks (axe-core, WCAG 2.0/2.1 A and AA) over each tab and the
 // app's open states: dialogs, menus, the List view, the matrix, the phone drawer, ?embed.
 // Each test asserts no violations; failures print the rule, impact and offending targets.
+// A test's first scan covers the whole page; a later scan after a change confined to one
+// region (a popup list, a menu, the filter row) scans that region only.
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { freezeClock, serveFixture } from './fixture';
+import { openApp } from './fixture';
 
-async function open(page: Page, url = './') {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await page
-    .locator(url.includes('tab=ingredients') ? '.ingredient-card' : '.product')
-    .first()
-    .waitFor();
-}
+// Axe scans of the whole page and 40-120 key presses with a check after each are slow,
+// more so when the whole suite runs in parallel.
+test.describe.configure({ timeout: 90_000 });
 
-/** Run axe over the whole page and expect no WCAG A/AA violations. */
-async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
+/** Open `url` once the first product card (Ingredient guide links: ingredient card) shows. */
+const open = (page: Page, url = './') =>
+  openApp(page, url, { ready: url.includes('tab=ingredients') ? '.ingredient-card' : '.product' });
+
+/**
+ * Run axe over the whole page, or only the regions matching `include` (selectors), and
+ * expect no WCAG A/AA violations.
+ */
+async function expectNoViolations(page: Page, ...include: string[]) {
+  const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  for (const selector of include) axe.include(selector);
+  const results = await axe.analyze();
   const found = results.violations.map((v) => ({
     rule: v.id,
     impact: v.impact,
@@ -70,7 +73,6 @@ test.describe('axe: open states', () => {
   });
 
   test('open filter multi-select, filtered and with choices', async ({ page }) => {
-    test.slow(); // several axe scans; slow when the whole suite runs in parallel
     await page.locator('#signal').click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await expectNoViolations(page);
@@ -78,16 +80,16 @@ test.describe('axe: open states', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('n');
     await expect(page.getByRole('option', { selected: true })).toHaveCount(1);
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.multi-content', '#filters', '#applied');
     await page.keyboard.type('zzz');
     await expect(page.getByRole('option')).toHaveCount(0);
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.multi-content', '#filters');
   });
 
   test('Download menu open', async ({ page }) => {
     await page.locator('#download-menu').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.download-content', '#download-menu');
   });
 
   test('List view', async ({ page }) => {
@@ -122,7 +124,7 @@ test.describe('axe: open states', () => {
     await page.locator('#matrix-search').fill('cruiser');
     await expect(page.locator('#matrix-picker-list [role=option]').first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.picker');
   });
 
   test('matrix with four products, scrolled, and its Download menu', async ({ page }) => {
@@ -132,7 +134,7 @@ test.describe('axe: open states', () => {
     await expectNoViolations(page);
     await page.locator('#matrix-download').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.download-content', '#matrix-download');
   });
 
   test('matrix with four products in a narrow window (sideways scrolling)', async ({ page }) => {
@@ -145,17 +147,11 @@ test.describe('axe: open states', () => {
 });
 
 test.describe('axe: Ingredient guide states', () => {
-  test.beforeEach(async ({ page }) => {
-    await freezeClock(page);
-    await serveFixture(page);
-    await page.goto('./?tab=ingredients');
-    await page.locator('.ingredient-card').first().waitFor();
-  });
+  test.beforeEach(async ({ page }) => open(page, './?tab=ingredients'));
 
   test('filters applied (active fields, chips, pressed tags) and a filter list open', async ({
     page,
   }) => {
-    test.slow();
     await page.locator('.ingredient-card').first().locator('.filter-tag').first().click();
     await page.locator('#ingredient-search').fill('a');
     await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
@@ -165,31 +161,29 @@ test.describe('axe: Ingredient guide states', () => {
       'aria-expanded',
       'true',
     );
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.ingredient-head');
     await page.locator('#ig-frac').click();
     await expect(page.getByRole('listbox')).toBeVisible();
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.multi-content', '.ingredient-head');
   });
 
   test('List view, pinned head, Download menu', async ({ page }) => {
-    test.slow();
     await page.getByRole('radio', { name: 'List' }).click();
     await page.evaluate(() => window.scrollTo(0, 2000));
     await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
     await expectNoViolations(page);
     await page.locator('#ingredient-download').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.download-content', '#ingredient-download');
   });
 
   test('grouped by type: cards, then the List', async ({ page }) => {
-    test.slow();
     await page.goto('./?tab=ingredients&group=type');
     await expect(page.locator('h3.group-heading')).toHaveCount(4);
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.locator('.ingredient-list h3.group-heading')).toHaveCount(4);
-    await expectNoViolations(page);
+    await expectNoViolations(page, '#ingredients');
   });
 
   test('no matches', async ({ page }) => {
@@ -203,7 +197,6 @@ test.describe('axe: Explore grouped', () => {
   test.beforeEach(async ({ page }) => open(page, './?group=crop&page=2'));
 
   test('cards, then the List, with continued sections and a stuck heading', async ({ page }) => {
-    test.slow();
     await expect(page.locator('#results h3.group-heading').first()).toContainText('(continued)');
     await expectNoViolations(page);
     await page.evaluate(() => window.scrollTo(0, 1800));
@@ -225,7 +218,7 @@ test.describe('axe: phone layout', () => {
     await expectNoViolations(page);
     await page.locator('#crop').click();
     await expect(page.getByRole('listbox')).toBeVisible();
-    await expectNoViolations(page);
+    await expectNoViolations(page, '.multi-content', '#filters');
   });
 
   test('List view', async ({ page }) => {
@@ -240,13 +233,13 @@ test.describe('axe: phone layout', () => {
   });
 
   test('Ingredient guide with its filters shown, List view', async ({ page }) => {
-    test.slow(); // two scans of ~190 ingredients
     await showTab(page, 'ingredients');
     await page.locator('#ingredient-filters-toggle').click();
     await expect(page.locator('#ig-purpose')).toBeVisible();
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
-    await expectNoViolations(page);
+    await expect(page.locator('.ingredient-list')).toBeVisible();
+    await expectNoViolations(page, '#ingredients');
   });
 });
 
@@ -297,8 +290,6 @@ test.describe('keyboard', () => {
     test(`${layout}: focus is never hidden under the pinned header or the trays`, async ({
       page,
     }) => {
-      // One round trip per key press: give it room when the whole suite runs in parallel.
-      test.slow();
       await page.setViewportSize({ width, height: 800 });
       await open(page);
       await page.locator('[data-select]').first().check();
@@ -351,7 +342,6 @@ test.describe('keyboard', () => {
   test('phone, compare tray closed: focus is never hidden under "Show filters"', async ({
     page,
   }) => {
-    test.slow();
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page);
     await expect(page.locator('#comparebar')).toBeHidden();
@@ -369,7 +359,6 @@ test.describe('keyboard', () => {
   });
 
   test('Ingredient guide: focus is never hidden under its pinned head', async ({ page }) => {
-    test.slow();
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
     await showTab(page, 'ingredients');
@@ -394,7 +383,6 @@ test.describe('keyboard', () => {
     test(`${layout}: grouped Explore, Cards and List: focus clears the stuck group headings`, async ({
       page,
     }) => {
-      test.slow();
       await page.setViewportSize({ width, height: 800 });
       await open(page, './?group=signal');
       // As above: the compare tray is open (phones: "Show filters" sits above it).
@@ -417,7 +405,6 @@ test.describe('keyboard', () => {
     });
 
   test('Ingredient guide grouped: focus clears the stuck group headings', async ({ page }) => {
-    test.slow();
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, './?tab=ingredients&group=moa');
     const hidden: string[] = [];
@@ -437,7 +424,6 @@ test.describe('keyboard', () => {
   });
 
   test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
-    test.slow();
     await open(page);
     const opener = page.locator('.product-name').first();
     await opener.focus();
@@ -470,7 +456,7 @@ test.describe('axe: reading tabs', () => {
     await expectNoViolations(page);
     await page.getByLabel('Filter abbreviations and terms').fill('zzz');
     await expect(page.locator('#guide-terms dt')).toHaveCount(0);
-    await expectNoViolations(page);
+    await expectNoViolations(page, '#guide-terms');
   });
 
   test('sources at phone width', async ({ page }) => {

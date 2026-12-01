@@ -3,17 +3,10 @@
 // copy button, and the phone layout.
 
 import { expect, test, type Page } from '@playwright/test';
-import { freezeClock, serveFixture } from './fixture';
+import { frames, hash, openApp, search } from './fixture';
 
-async function open(page: Page, url = './') {
-  await freezeClock(page);
-  await serveFixture(page);
-  await page.goto(url);
-  await page.locator('.product, .product-row').first().waitFor({ state: 'attached' });
-}
-
-const hash = (page: Page) => page.evaluate(() => location.hash);
-const search = (page: Page) => page.evaluate(() => location.search);
+/** Open `url` once the product list is in the DOM (it is hidden on the reading tabs). */
+const open = (page: Page, url = './') => openApp(page, url, { state: 'attached' });
 
 /** The number at the end of a tag's text ("FRAC 4 · 52" → 52). */
 async function tagCount(tag: ReturnType<Page['locator']>) {
@@ -77,7 +70,9 @@ test.describe('table of contents and section links', () => {
     const adds: number[] = [];
     for (const id of ['guide-signals', 'guide-frac', 'guide-terms']) {
       await page.evaluate((s) => document.getElementById(s)?.scrollIntoView(), id);
-      await page.waitForTimeout(100);
+      // The section becomes current (what used to re-subscribe), then a frame for its effects.
+      await expect(toc.locator(`a[href="#${id}"]`)).toHaveAttribute('aria-current', 'location');
+      await frames(page, 1);
       adds.push(await listeners());
     }
     expect(adds).toEqual([before, before, before]);
