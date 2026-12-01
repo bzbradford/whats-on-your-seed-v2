@@ -78,6 +78,26 @@ def source_url(value, hosts=None):
     return value
 
 
+SECRET_ENV = ('GREENBOOK_FEED_TOKEN', 'CDMS_FEED_TOKEN', 'GREENBOOK_FEED_URL', 'CDMS_FEED_URL')
+
+
+def redact(message):
+    """An error message safe for a public job log: no URLs (feed endpoints may carry
+    credentials), no configured secrets, no long token-like strings; at most 500 chars."""
+    text = str(message)
+    for name in SECRET_ENV:
+        value = os.getenv(name)
+        if value:
+            text = text.replace(value, '[redacted]')
+    text = re.sub(r'[a-zA-Z][a-zA-Z0-9+.-]*://\S+', '[url]', text)
+    text = re.sub(r'(?i)\bbearer\s+\S+', 'Bearer [redacted]', text)
+    text = re.sub(
+        r'(?i)\b(\w*(?:token|key|secret|password))(\s*[=:]\s*)\S+', r'\1\2[redacted]', text
+    )
+    text = re.sub(r'\b[A-Za-z0-9_\-]{32,}\b', '[redacted]', text)
+    return text[:500]
+
+
 def download(url, token=None):
     source_url(url)
     headers = {

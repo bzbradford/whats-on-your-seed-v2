@@ -14,7 +14,7 @@ import tempfile
 import urllib.request
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import ROOT, atomic_write, enrich, now, publish, read_feed, today
+from catalog import ROOT, atomic_write, enrich, now, publish, read_feed, redact, today
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -47,6 +47,8 @@ def probe_source(timeout=30):
 
 
 def download_workbook(destination):
+    """Download the workbook; returns what was received (bytes and the response's
+    identifying headers) so the caller can match it to its HEAD check."""
     # Never send source-feed credentials to EPA. Reject unexpected redirects.
     request = urllib.request.Request(
         SOURCE_URL,
@@ -65,8 +67,14 @@ def download_workbook(destination):
             if total > 300 * 1024 * 1024:
                 raise ValueError('EPA workbook exceeds 300 MiB download limit')
             out.write(chunk)
+        received = {
+            'bytes': total,
+            'etag': r.headers.get('ETag'),
+            'last_modified': r.headers.get('Last-Modified'),
+        }
     if total < 1000:
         raise ValueError('EPA workbook response is too small')
+    return received
 
 
 SOURCE_REFERENCES = ROOT / 'reference/source-references.json'
@@ -227,7 +235,10 @@ def run(args):
             private.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(prefix='epa-download-', dir=private) as d:
                 file = pathlib.Path(d) / 'apprildatadump_public.xlsx'
-                download_workbook(file)
+                received = download_workbook(file)
+                # The scheduled job matches the download to its HEAD check.
+                if isinstance(getattr(args, 'download', None), dict):
+                    args.download.update(received)
                 products, audit = read_workbook(
                     file, today(), True, getattr(args, 'tracked_registrations', ())
                 )
@@ -246,7 +257,7 @@ def run(args):
         return 0
     except Exception as exc:
         print(
-            'EPA update failed; the last published catalog is unchanged: ' + str(exc),
+            'EPA update failed; the last published catalog is unchanged: ' + redact(exc),
             file=sys.stderr,
         )
         return 1

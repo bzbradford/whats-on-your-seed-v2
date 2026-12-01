@@ -2,11 +2,13 @@
 
 import copy
 import gzip
+import io
 import json
 import pathlib
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -418,6 +420,7 @@ class ScheduledTests(unittest.TestCase):
 
         def fake_download(destination):
             fixture(destination, rows)
+            return {'bytes': destination.stat().st_size, 'last_modified': None}
 
         with patch('refresh_epa.download_workbook', side_effect=fake_download):
             self.assertEqual(run(self.args), 0)
@@ -430,6 +433,79 @@ class ScheduledTests(unittest.TestCase):
         ):
             self.assertEqual(run(self.args), 1)
         self.assertEqual(published, self.out.read_bytes())
+
+    def test_failure_says_why_without_urls_or_tokens(self):
+        error = ValueError(
+            'CDMS feed https://feeds.example/x?token=abc returned 500; api_key=s3cr3t '
+            'Bearer abcdef ' + 'A' * 40
+        )
+        stderr = io.StringIO()
+        with (
+            patch('scheduled_update.refresh', side_effect=error),
+            patch.dict('os.environ', {'CDMS_FEED_TOKEN': 'abcdef'}),
+            redirect_stderr(stderr),
+        ):
+            self.assertEqual(run(self.args), 1)
+        text = stderr.getvalue()
+        self.assertIn('Scheduled update failed (ValueError): CDMS feed [url] returned 500', text)
+        self.assertIn('Nothing was written', text)
+        for secret in ('https://', 'feeds.example', 'abc', 's3cr3t', 'abcdef', 'A' * 40):
+            self.assertNotIn(secret, text)
+
+    def test_download_must_match_the_header_check(self):
+        """A download that isn't the file EPA's HEAD described (stale cache, mid-upload)
+        fails: recording the new headers against it would skip the real update next week."""
+        rows = [record(REG_NUM='100-' + str(i)) for i in range(1, 6)]
+        fixture(self.root / 'first.xlsx', rows)
+        products, audit = read_workbook(self.root / 'first.xlsx', '2026-10-19')
+        self.out.write_text(
+            json.dumps(
+                {
+                    'mode': 'live',
+                    'products': products,
+                    'meta': {
+                        'audit': audit,
+                        'source_snapshot_date': '2026-09-21',
+                        'imported_at': 'x',
+                    },
+                }
+            )
+        )
+        before = self.out.read_bytes()
+        rows[0]['STATUS'] = 'Conditional'
+        received = {}
+
+        def fake_download(destination):
+            fixture(destination, rows)
+            return dict(received, bytes=destination.stat().st_size)
+
+        size = None
+        with patch('refresh_epa.download_workbook', side_effect=fake_download):
+            fixture(self.root / 'probe.xlsx', rows)
+            size = (self.root / 'probe.xlsx').stat().st_size
+            for headers, got in (
+                ({'etag': '"v2"', 'content_length': str(size + 1)}, {}),
+                (
+                    {'etag': '"v2"', 'content_length': str(size), 'last_modified': 'Tue'},
+                    {'last_modified': 'Mon'},
+                ),
+            ):
+                with self.subTest(headers=headers):
+                    self.probe_mock.return_value = headers
+                    received.clear()
+                    received.update(got)
+                    self.assertEqual(run(self.args), 1)
+                    self.assertEqual(before, self.out.read_bytes())
+                    self.assertFalse(self.out.with_name('sync-status.json').exists())
+            self.probe_mock.return_value = {
+                'etag': '"v2"',
+                'content_length': str(size),
+                'last_modified': 'Tue',
+            }
+            received.clear()
+            received.update({'last_modified': 'Tue'})
+            self.assertEqual(run(self.args), 0)
+        self.assertEqual(self.status()['source_headers']['content_length'], str(size))
 
 
 if __name__ == '__main__':

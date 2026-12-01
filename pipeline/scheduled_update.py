@@ -22,7 +22,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from catalog import ROOT, atomic_write, now, product_facts, source_url
+from catalog import ROOT, atomic_write, now, product_facts, redact, source_url
 from names import NOT_SUPPLIED
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
@@ -227,6 +227,24 @@ def publication_report(reasons):
     return 'unchanged', 'Sources checked; no new data. Published catalog unchanged.'
 
 
+def check_download(headers, received):
+    """The downloaded workbook must be the one the HEAD check described, or the new
+    headers would be recorded against older content (a stale cache or a mid-upload
+    replacement) and next week's check would skip the real update."""
+    if not headers:
+        return
+    length = headers.get('content_length')
+    if length and str(received.get('bytes')) != str(length).strip():
+        raise ValueError(
+            'Downloaded workbook size does not match the size EPA reported; try again later'
+        )
+    modified = headers.get('last_modified')
+    if modified and received.get('last_modified') and received['last_modified'] != modified:
+        raise ValueError(
+            'Downloaded workbook date does not match the date EPA reported; try again later'
+        )
+
+
 def source_states(args, catalog, checked, success):
     states = {
         'EPA': {
@@ -287,9 +305,11 @@ def run(args):
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
+                download={},
             )
             if refresh(job):
                 raise RuntimeError('Source update did not complete')
+            check_download(headers, job.download)
             candidate = read_json(staged)
         changes = changes_between(old, candidate)
         reasons = publication_reasons(old, candidate)
@@ -349,11 +369,13 @@ def run(args):
         print(json.dumps(summary))
         return 0
     except Exception as exc:
-        # Do not put endpoint URLs, tokens, or arbitrary server errors in output.
+        # The reason, with endpoint URLs and tokens removed (`redact`).
         print(
             'Scheduled update failed ('
             + type(exc).__name__
-            + '). Nothing was written; the published catalog is unchanged.',
+            + '): '
+            + redact(exc)
+            + ' Nothing was written; the published catalog is unchanged.',
             file=sys.stderr,
         )
         return 1
