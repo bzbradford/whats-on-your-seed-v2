@@ -18,7 +18,7 @@
   <div class="shell">
     <div class="footer-top">
       <section class="footer-section" aria-labelledby="about-data-title">
-        <h3 id="about-data-title">About this data</h3>
+        <h3 id="about-data-title">About these data</h3>
         {#if details}<p class="catalog-details" id="catalog-details">
             <strong>{details.title}.</strong>
             {details.message}
