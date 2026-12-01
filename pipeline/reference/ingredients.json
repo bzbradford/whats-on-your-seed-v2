@@ -201,20 +201,6 @@
     ],
     "identity_source_url": "https://www.epa.gov/system/files/documents/2022-10/DSLChem.pdf"
   },
-  "mefenoxam": {
-    "name": "Mefenoxam",
-    "purposes": [
-      "Fungicide"
-    ],
-    "group": "FRAC 4",
-    "classification": "Phenylamides; RNA synthesis",
-    "explanation": "FRAC 4 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
-    "frac_code": "4",
-    "irac_code": null,
-    "source_url": "https://www.frac.info/media/bfjnhtl5/frac-code-list-2026.pdf",
-    "source_version": "FRAC Code List 2026",
-    "reviewed_on": "2026-10-19"
-  },
   "carboxin": {
     "name": "Carboxin",
     "purposes": [

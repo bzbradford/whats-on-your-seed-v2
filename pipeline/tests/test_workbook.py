@@ -353,6 +353,18 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(len(p), 1)
         self.assertEqual(a['excluded_records'][0]['registration_number'], '100-9-99')
 
+    def test_excluded_names_come_from_the_scope(self):
+        rows = [record(), record(REG_NUM='100-2', AIS='Ipconazole (125700/125225-28-7) - (1%), ')]
+        p, a = self.parse(rows)
+        self.assertEqual(len(p), 2)
+        with (
+            patch('appril_workbook.EXCLUDED_NAMES', ['ipconazole']),
+            patch('appril_workbook.EXCLUDED_LABEL', 'ipconazole'),
+        ):
+            p, a = self.parse(rows)
+        self.assertEqual([x['id'] for x in p], ['100-1'])
+        self.assertEqual(a['excluded_records'][0]['reason'], 'Ipconazole excluded')
+
     def test_missing_percentage_not_zero_or_dropped(self):
         p, a = self.parse([record(AIS='Clothianidin (044309/210880-92-5) - (%), ')])
         self.assertIsNone(p[0]['ingredients'][0]['percent'])

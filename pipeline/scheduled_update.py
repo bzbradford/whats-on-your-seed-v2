@@ -15,7 +15,6 @@ source credentials, or workbook files are published.
 import argparse
 import copy
 import json
-import os
 import pathlib
 import shutil
 import sys
@@ -24,7 +23,7 @@ from types import SimpleNamespace
 
 from catalog import atomic_write, atomic_write_all, now, product_facts, redact
 from names import NOT_SUPPLIED
-from reference import ROOT, source_url
+from reference import ROOT
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
 
@@ -220,18 +219,11 @@ def publication_reasons(old, new):
     for key in REFERENCE_KEYS:
         if old.get(key) != new.get(key):
             reasons.append(key)
+    # meta.greenbook / meta.cdms: the saved links' state and counts.
     for key in ('greenbook', 'cdms'):
-        a = copy.deepcopy(old['meta'].get(key, {}))
-        b = copy.deepcopy(new['meta'].get(key, {}))
-        a.pop('retrieved_on', None)
-        b.pop('retrieved_on', None)
-        if a != b:
+        if old['meta'].get(key, {}) != new['meta'].get(key, {}):
             reasons.append(key + '_metadata')
     return reasons
-
-
-def needs_publication(old, new):
-    return bool(publication_reasons(old, new))
 
 
 def publication_report(reasons):
@@ -274,26 +266,25 @@ def check_download(headers, received):
         )
 
 
-def source_states(args, catalog, checked, success):
-    states = {
+def source_states(catalog, checked):
+    """sync-status `sources` (also the catalog's meta.source_updates). Greenbook and CDMS
+    have no live feed; their saved links come from reference/source-references.json."""
+    saved = {
+        'state': 'not configured; saved references only',
+        'checked_at': None,
+        'retrieved_on': None,
+    }
+    return {
         'EPA': {
-            'state': 'checked' if success else 'update failed; last published data retained',
-            'checked_at': checked if success else None,
+            'state': 'checked',
+            'checked_at': checked,
             'attempted_at': checked,
             'workbook_created': catalog['meta'].get('source_snapshot_date'),
             'source_url': 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx',
-        }
+        },
+        'Greenbook': dict(saved),
+        'CDMS': dict(saved),
     }
-    for provider in ('Greenbook', 'CDMS'):
-        configured = bool(getattr(args, provider.lower(), None))
-        states[provider] = {
-            'state': ('checked' if success else 'configured; update did not complete')
-            if configured
-            else 'not configured; saved references only',
-            'checked_at': checked if configured and success else None,
-            'retrieved_on': catalog['meta'].get(provider.lower(), {}).get('retrieved_on'),
-        }
-    return states
 
 
 def run(args):
@@ -305,11 +296,6 @@ def run(args):
     previous_status = read_json(status_path, {})
     checked = now()
     try:
-        # Scheduled URLs must be HTTPS; credentials belong in environment secrets.
-        for name in ('greenbook', 'cdms'):
-            value = getattr(args, name, None)
-            if value:
-                source_url(value)
         headers = probe_source()
         if (
             headers
@@ -327,10 +313,7 @@ def run(args):
             job = SimpleNamespace(
                 workbook=None,
                 output=str(staged),
-                greenbook=args.greenbook,
-                cdms=args.cdms,
                 allow_large_change=False,
-                require_complete_feeds=True,
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
@@ -367,7 +350,7 @@ def run(args):
             'last_publication_at': candidate['meta']['imported_at'],
             'message': message,
             'scheduler': SCHEDULE,
-            'sources': source_states(args, candidate, checked, True),
+            'sources': source_states(candidate, checked),
             'workbook_sha256': candidate['meta']['audit']['sha256'],
             'source_headers': headers or previous_status.get('source_headers'),
             'changes': counts,
@@ -426,8 +409,6 @@ def main():
         action='store_true',
         help='Download and reconcile even if EPA reports the workbook is unchanged',
     )
-    parser.add_argument('--greenbook', default=os.getenv('GREENBOOK_FEED_URL') or None)
-    parser.add_argument('--cdms', default=os.getenv('CDMS_FEED_URL') or None)
     return run(parser.parse_args())
 
 

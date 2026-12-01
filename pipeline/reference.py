@@ -123,10 +123,6 @@ def load_ingredient_reference(path=None):
             'Ingredient reference without a name: ' + key,
         )
         purposes = entry.get('purposes')
-        if purposes is None and isinstance(entry.get('purpose'), str):
-            # The earlier single string ("Fungicide / nematicide").
-            purposes = [p.strip().capitalize() for p in entry['purpose'].split('/')]
-            entry = {**entry, 'purposes': purposes}
         if not purposes or not all(isinstance(p, str) and p.strip() for p in purposes):
             raise ValueError('Ingredient reference without purposes: ' + key)
         published[key] = {'name': entry['name'], 'purpose': ' / '.join(purposes), **entry}

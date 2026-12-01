@@ -1,29 +1,18 @@
-"""Shared catalog helpers: run dates, provider-feed enrichment, error redaction, atomic
-writes and assembly of the published catalog JSON (reference data: reference.py).
+"""Shared catalog helpers: run dates, error redaction, atomic writes and assembly of
+the published catalog JSON (reference data: reference.py).
 Standard library only. A failed import never replaces the last good catalog.
 """
 
 import copy
 import datetime as dt
-import json
 import os
 import pathlib
 import re
 import tempfile
 from zoneinfo import ZoneInfo
 
-from fetch import FEED_MAX_BYTES, open_url, read_capped
 from ingredient_types import ingredient_types
-from reference import (
-    EDUCATION,
-    INGREDIENTS,
-    SCOPE,
-    load_label_specs,
-    norm,
-    regno,
-    source_url,
-    valid_date,
-)
+from reference import EDUCATION, INGREDIENTS, SCOPE, load_label_specs
 
 
 def today():
@@ -34,17 +23,10 @@ def now():
     return dt.datetime.now(dt.UTC).isoformat()
 
 
-SECRET_ENV = ('GREENBOOK_FEED_TOKEN', 'CDMS_FEED_TOKEN', 'GREENBOOK_FEED_URL', 'CDMS_FEED_URL')
-
-
 def redact(message):
-    """An error message safe for a public job log: no URLs (feed endpoints may carry
-    credentials), no configured secrets, no long token-like strings; at most 500 chars."""
+    """An error message safe for a public job log: no URLs (they may carry
+    credentials), no token-like strings; at most 500 chars."""
     text = str(message)
-    for name in SECRET_ENV:
-        value = os.getenv(name)
-        if value:
-            text = text.replace(value, '[redacted]')
     text = re.sub(r'[a-zA-Z][a-zA-Z0-9+.-]*://\S+', '[url]', text)
     text = re.sub(r'(?i)\bbearer\s+\S+', 'Bearer [redacted]', text)
     text = re.sub(
@@ -52,121 +34,6 @@ def redact(message):
     )
     text = re.sub(r'\b[A-Za-z0-9_\-]{32,}\b', '[redacted]', text)
     return text[:500]
-
-
-def download(url, token=None):
-    source_url(url)
-    headers = {'Accept': 'application/json, text/plain, application/zip'}
-    if token:
-        headers['Authorization'] = 'Bearer ' + token
-    # open_url never follows a redirect, so a feed token can't reach another host.
-    with open_url(
-        url,
-        headers=headers,
-        redirect_message='Feed redirect rejected; configure the final HTTPS endpoint',
-    ) as r:
-        return read_capped(r, FEED_MAX_BYTES, 'Feed')
-
-
-def read_feed(location, token=None):
-    if location.startswith('https://'):
-        raw = download(location, token)
-    else:
-        path = pathlib.Path(location)
-        if path.stat().st_size > FEED_MAX_BYTES:
-            raise ValueError('Feed is too large')
-        raw = path.read_bytes()
-    data = json.loads(raw)
-    if not isinstance(data, dict):
-        raise ValueError('Feed must be a JSON object')
-    return data
-
-
-def enrich(products, feed, date_end, provider='Greenbook'):
-    """Join by FULL registration number. EPA facts win; conflicts remain visible."""
-    if provider not in ('Greenbook', 'CDMS'):
-        raise ValueError('Unsupported enrichment provider')
-    key = provider.lower()
-    hosts = (
-        {'www.greenbook.net', 'greenbook.net'}
-        if provider == 'Greenbook'
-        else {'www.cdms.net', 'cdms.net', 'www.telus.com'}
-    )
-    if not feed:
-        return products, {'state': 'Not connected', 'matched': 0, 'unmatched': 0}
-    if feed.get('schema_version') != 1 or feed.get('source') != provider:
-        raise ValueError('Expected normalized ' + provider + ' schema v1')
-    retrieved = valid_date(feed.get('retrieved_on'))
-    if (
-        retrieved > date_end
-        or (dt.date.fromisoformat(date_end) - dt.date.fromisoformat(retrieved)).days > 7
-    ):
-        raise ValueError(provider + ' enrichment is older than seven days or future dated')
-    entries = feed.get('products')
-    if not isinstance(entries, list):
-        raise ValueError('Invalid ' + provider + ' products array')
-    byreg = {}
-    for g in entries:
-        r = regno(g.get('registration_number'))
-        if r in byreg:
-            raise ValueError('Duplicate ' + provider + ' registration requires review: ' + r)
-        source_url(g.get('source_url'), hosts)
-        for doc in g.get('documents', []):
-            if doc.get('type') not in ('specimen_label', 'supplemental_label', 'sds'):
-                raise ValueError('Invalid document type')
-            source_url(doc.get('url'), hosts)
-            if doc.get('date'):
-                valid_date(doc['date'])
-                if doc['date'] > date_end:
-                    raise ValueError('Future document date')
-        if g.get('source_updated'):
-            valid_date(g['source_updated'])
-            if g['source_updated'] > date_end:
-                raise ValueError('Future provider source date')
-        byreg[r] = g
-    matched = 0
-    for p in products:
-        g = byreg.get(p['id'])
-        if not g:
-            continue
-        previous_updated = (p.get(key) or {}).get('source_updated')
-        if previous_updated and g.get('source_updated') and g['source_updated'] < previous_updated:
-            raise ValueError(provider + ' source revision is older than the published reference')
-        matched += 1
-        warnings = []
-        gi = g.get('ingredients', [])
-        if provider == 'CDMS' and g.get('ingredient_basis') != 'label':
-            gi = []
-            warnings.append(
-                'CDMS label formulation not supplied; SDS composition is not a complete active ingredient list'
-            )
-        if not gi:
-            warnings.append(provider + ' ingredients not supplied')
-        else:
-            epa_set = {norm(x['name']) for x in p['ingredients']}
-            gb_set = {norm(x['name']) for x in gi}
-            if epa_set != gb_set:
-                warnings.append('Source ingredient lists differ; EPA formulation displayed')
-            ep = {norm(x['name']): x.get('percent') for x in p['ingredients']}
-            if any(
-                x.get('percent') is not None
-                and ep.get(norm(x['name'])) is not None
-                and abs(float(x['percent']) - float(ep[norm(x['name'])])) > 0.01
-                for x in gi
-                if norm(x['name']) in ep
-            ):
-                warnings.append('Source ingredient percentages differ; EPA values displayed')
-        if g.get('status') and g['status'] != 'Active Registration':
-            warnings.append(provider + ' status differs; check current label')
-        p[key] = {k: g.get(k) for k in ('name', 'source_url', 'source_updated')}
-        p[key]['documents'] = g.get('documents', [])
-        p[key].update(retrieved_at=retrieved, warnings=warnings)
-    return products, {
-        'state': 'Connected',
-        'retrieved_on': retrieved,
-        'matched': matched,
-        'unmatched': len(byreg) - matched,
-    }
 
 
 def product_facts(product):

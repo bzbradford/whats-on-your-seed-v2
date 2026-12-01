@@ -1,16 +1,14 @@
 """HTTP for the pipeline: one User-Agent, redirects rejected, size-capped reads.
 
-A redirect is never followed: EPA's workbook URL is fixed, and a feed token must not be
-forwarded to another host. Standard library only.
+A redirect is never followed: EPA's workbook URL is fixed. Standard library only.
 """
 
 import urllib.request
 
 USER_AGENT = 'CPN-Seed-Treatment-Catalog/1.0'
 MIB = 1024 * 1024
-# The EPA workbook is ~100 MB and growing; a provider feed is a JSON export.
+# The EPA workbook is ~100 MB and growing.
 WORKBOOK_MAX_BYTES = 300 * MIB
-FEED_MAX_BYTES = 100 * MIB
 
 
 def open_url(url, *, redirect_message, method=None, headers=None, timeout=90):
