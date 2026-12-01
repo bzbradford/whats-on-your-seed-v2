@@ -31,11 +31,11 @@ The site goes to a few CPN colleagues for feedback from the Pages URL (feedback 
 
 ## Next
 
-1. Company near-matches (Novozymes, Syngenta, Sumitomo/MGK, Helena, Gowan, Four Star, Clorox) stay separate (user decision 2026-11-30). Open: EPA-truncated names, "Protrition Feed", "Frontiers Men"/"Frontiersmen", "Ottilie Ro"/"Ottilie Farms" (left as EPA has them).
-2. User reviews `pre-review` in their dev server; PR to `main`; send the link to CPN.
-3. After the CPN round: an end-user usability round (agronomists, dealers, growers) is worth suggesting.
-4. Phase 4: compact `?embed` in a cross-origin iframe; screen-reader/zoom pass; tab order (sidebar before search on desktop, compare tray after the footer).
-5. Parked: state registration; "widely used" ranking (PLAN backlog).
+1. R0 bug fixes from the code review (PLAN.md "Code review and refactor"), branch `review-fixes`; then a forced data run (provenance/history only).
+2. Refactor R1–R7 (PLAN.md), behaviour-neutral, suites after every step; visual parts reviewed by the user in `pnpm dev`.
+3. PR `pre-review` → `main`; send the Pages link to CPN (feedback by email). Afterwards: an end-user usability round.
+4. Open questions for CPN reviewers are in PLAN.md "Open decisions" (e.g. Bt trait names).
+5. Parked: state registration; "widely used" ranking.
 
 ## Things to know
 

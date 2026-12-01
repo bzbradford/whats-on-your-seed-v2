@@ -356,28 +356,108 @@ EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim
 
 - [ ] State registration selector: parked until a data source exists (see "Future: state registration").
 
-## Code review (2026-11-30, three read-only reviewers; bugs spot-checked)
+## Code review and refactor (2026-11-30)
 
-**Bugs (fix before the CPN review):**
+Three fresh, read-only reviewers looked at `src/lib` + unit tests, the Svelte components + styles + e2e tests, and the Python pipeline + workflows. The serious bug claims were spot-checked against the code before being listed. Line numbers are as of commit a5da243 and will drift. Work order: **R0** (bug fixes, now) → R1 … R7 (refactor, next session, before the CPN review). Each refactor step should be behaviour-neutral: the existing unit and e2e suites are the safety net, run after every step; visual consolidation follows the "fix first, user reviews in `pnpm dev`, tests follow" rule.
 
-- [ ] Explore grouped + List view: from page 37 on (grouped paging counts listings, `pageProducts` slices the ungrouped list) the List pill stays on but cards render (`app-state.svelte.ts` `pageProducts`, `ProductsTab` `{#if app.pageProducts.length && …}`).
-- [ ] `?embed`: the body scrolls, not the window. CompareBar's focus-clearing `window.scrollBy`, `goTo`'s `window.scrollY` jump and the phone `scroll-padding-bottom` (on `html`) do nothing in an iframe.
-- [ ] Phone toolbar rules address controls by position (`:nth-child(3)` meant Download; Group by is now 3rd), in ProductsTab and IngredientsTab.
-- [ ] Pipeline: `refresh_epa.reference_links` merges previously published Greenbook/CDMS blocks back over `source-references.json`, so edits/removals never apply (2 stale entries).
-- [ ] Pipeline: reference-driven product changes (label-files, source-references, fallback purposes) are reported as "Source data published" (e.g. bot commit 7851292); add reasons and an EPA-only comparison view.
-- [ ] Pipeline: `purpose_basis` says "EPA product row" for 20 products whose purposes came from the reference or are "Unclassified"; 2 DPs have `purposes: []`.
-- [ ] Workflow: data-update keeps a write token in `.git/config` during `pnpm install`; use `persist-credentials: false`, token only for push; pin third-party actions by SHA; `UV_LOCKED=1`; Pages deploy shouldn't cancel in progress on main; `git add` only the four data files.
+### R0. Bug fixes (agent branch `review-fixes`, started 2026-11-30)
 
-**Latent bugs / risks:** ingredient filter matches display name vs record key inconsistently (works only because reviewed names equal their keys); `serializeState` rebuilds `categoryOptions` on every keystroke (~22 ms); `sanitizeSelection` doesn't dedupe (duplicate keyed-each crash); `carryOver` cutoff for catalogs without one; unknown signal words sort first; `localeCompare` without a locale in product sorts; `GroupHeading` sub-headings overwrite `--group-head-h` in the guide's List; `DocLayout` effect tracks the state it writes; pinned guide head with filters open can fill short windows; hard-coded "4"/"14" in copy; pipeline: header recorded on a possibly stale download (check Content-Length), failure output hides the message, non-atomic four-file write, published-catalog tests don't cover label-files/source-references/scope.
+Frontend:
 
-**Duplication / clean-up (refactor plan):**
+- [ ] **Grouped Explore + List view renders cards from page 37 on.** Grouped paging counts listings (crop: 2,104 → 85 pages; purpose 1,472; MOA 1,231) but `pageProducts` (`app-state.svelte.ts` ~204) slices the ungrouped `result.products` (36 pages), and `ProductsTab` ~402 tests `app.pageProducts.length && app.productView === 'list'`, so later pages fall through to the grouped Cards branch while the List pill is on. Fix the `pageProducts`/`pageGroups` contract (null or unique products when grouped) and branch on view + groups; app-state test: last page while grouped, List stays List.
+- [ ] **`?embed` scrolling uses the window.** `embed.css` makes `html` `overflow:hidden` and `body` the scroller. Broken: `CompareBar.svelte` ~45 `window.scrollBy` (focus can sit under the tray), `goTo` (`app-state` ~450) reads `window.scrollY` (never "past the bar"), `ProductsTab` phone `scroll-padding-bottom` is on `html` (App mirrors only `scroll-padding-top` onto the embed body). Add a `scroller()` helper in `sticky.ts` (`document.body` in embed, else `document.scrollingElement`), use it everywhere, mirror the bottom padding, e2e in embed.
+- [ ] **Phone toolbar rules address controls by position.** `ProductsTab` ~673-687 (`:nth-child(2)`/`(3)` written when the 3rd child was Download; Group by is 3rd now) and `IngredientsTab` ~594-606. Give each control a named wrapper class and lay out by name; check 390 px; e2e for Group by and Download positions.
+- [ ] **Ingredient identity mismatch (latent).** Options/facets use display names (`ingredientDisplay` = `reference[norm(name)].name`) but `matchesFilters` compares `norm(display)` with `norm(record name)`, and `serializeState` looks the dialog up by `norm(record name)`. Works only because every reviewed name normalises to its key; a reference name that differs gives a facet count of 28 but 0 results, and drops the dialog from the URL. Match on one identity (the record key), unit test with a reference name ≠ key. (Full identity module: R1.)
+- [ ] **URL rebuild cost.** `urlQuery` re-runs `serializeState` on every change, which calls `categoryOptions` (~21 ms: `shortIngredientName` regexes over every ingredient) and `ingredientFilterOptions`. Cache per catalog (WeakMap) or pass the app's options in.
+- [ ] **`sanitizeSelection` doesn't dedupe** (`compare.ts` ~154): `["x","x"]` in storage → duplicate keyed `{#each}` in MatrixTab throws. `[...new Set(ids)]`.
+- [ ] **`carryOver` cutoff** (`sync.ts` ~101): compare with `defaultEnd(previous, today)`, not `previous.meta.status_date_end`, so a catalog without a cutoff still follows the next one.
+- [ ] **Unknown signal words** (`product-facts.ts` `signalKey`): whitelist against `SIGNAL_VALUES`, else `NOT_SUPPLIED` (today a value like "POISON" gets a NaN/-1 rank and sorts first).
+- [ ] **Locale-dependent product sorts**: `filters.ts` `sortProducts`, `compare.ts`, `ingredients.ts` call `localeCompare` without a locale; one shared `Intl.Collator('en', { sensitivity: 'base', numeric: true })` in `format.ts`.
+- [ ] **`GroupHeading` height**: trait sub-headings in the guide's List share a `<tbody>` with the sticky heading and overwrite `--group-head-h` (smaller), so focused rows can land under the stuck heading. Only sticky headings publish.
+- [ ] **`DocLayout` scroll effect tracks `current`, which it writes** (re-subscribes listeners on every change): `untrack`.
+- [ ] **Hard-coded counts in copy**: "of 4" (CompareBar, `setComparison`, `CAP_MESSAGE`, `pickerStatus`) → `MAX_COMPARE`; "14 seed-treatment sites" (App hero) and "All 14 site names" (DataGrid) → `catalog.scope.sites.length`.
+- [ ] **Matrix stale date**: MatrixTab's `today` only refreshes when the selection changes (`void ps` hack).
 
-1. Shared facets/sorts module for Explore (`filters.ts`) and the guide (`ingredients.ts`); table-driven URL spec per tab; one ingredient-identity module; one collator, one `slug`, one MOA index, per-catalog caches.
-2. Shared tab-head components: `PinnedHead`, `AppliedChips`, `ResultStatus`, `SearchBox`; `tabsBottom()`/`PHONE` in `sticky.ts`.
-3. Control styles: tokens (`tokens.css`), one field-trigger/in-use/clear/popup style for `FilterSelect` + `FilterMultiSelect`, `MatrixDownloadMenu` folded into `DownloadMenu`, tool-button class, tag-button base for `FilterTag`/`ExploreTag`, shared list-table CSS + `SortHeader`, `IngredientPill`.
-4. Logic out of components (filter specs/choices, signal labels/tones, ProductDetail rules); split `app-state` (URL sync) and `ingredients.ts` (CSV).
-5. Pipeline: one `reference.py` loader with validators; shared HTTP/regno/edit-distance helpers; meta built in one place, one timestamp per run; decide on the unused feed/research code (`sources.py`, `enrich`, ~450 lines).
-6. Tests: shared Playwright fixtures/helpers, a11y timeouts configured once, no fixed sleeps; unit tests for `doc-sections`, `clipboard`, grouped paging, ingredient identity.
+Pipeline (then a forced data run; product data should not change except purpose provenance):
+
+- [ ] **`source-references.json` edits never apply.** `refresh_epa.reference_links` (~78-82) copies the previously published Greenbook/CDMS block over the file's entry, so corrections and removals are lost and entries for products that left the catalog live forever (`71532-22-7969`, `7969-418`). The file must win; drop stale entries; schema check; test.
+- [ ] **Reference-driven changes reported as new EPA data.** `scheduled_update.py` `epa_values()`/`DERIVED_FIELDS` cover names, `pesticide_type` and notes only; changes from `label-files.json` (`safety.label_url`, `supplemental_labels`), `source-references.json` (`greenbook`/`cdms`) and fallback purposes from `ingredients.json` count as `product_records` → "Source data published" (bot commit 7851292: workbook unchanged, the 3 changed records = the 3 `label-files.json` entries). One EPA-only view per product; reasons `label_files`, `source_references`; a test per reference file.
+- [ ] **`purpose_basis` provenance** (`appril_workbook.py` ~408-437): when `PEST_CAT` is blank, purposes come from the FRAC/IRAC reference or fall back to `['Unclassified']`, but the basis still says "EPA product row" (20 Sec3 products: 15 Unclassified incl. Bt traits, atrazine, glufosinate, gibberellic acid, Pasteuria; 5 from `ingredients.json`). Two DPs (`5905-491-38167`, `5905-491-51036`) have `purposes: []`. Honest basis text; consider the ingredient type as fallback for PIPs/microbials; test.
+- [ ] **Stale-download risk**: before recording new `source_headers`, check the downloaded size equals HEAD's Content-Length (or Last-Modified); otherwise fail.
+- [ ] **Failure output** (`scheduled_update.py` ~276): print the message (redact URLs/tokens), not just the exception type.
+- [ ] **Write order**: catalog last (or stage and swap); pytest that `sync-status.workbook_sha256 == audit.sha256` and history[0] matches status; published-catalog checks for `label-files.json`, `source-references.json` and `scope.json` excluded codes.
+- [ ] DP with a blank `PESTICIDE_TYPE` inheriting the base type: mark it like `inherit_base_types` (no current instances).
+
+Workflows:
+
+- [ ] `data-update.yml`: `actions/checkout` with `persist-credentials: false`; give the write token only to the push step (npm lifecycle scripts run during `pnpm install` with the token in `.git/config` today). Pin `astral-sh/setup-uv` and `pnpm/action-setup` by commit SHA. `UV_LOCKED=1` (or `uv run --locked`) in both workflows. `git add` only the four data files. Drop the duplicate builds (`pnpm verify` then `pnpm test:e2e` builds twice).
+- [ ] `deploy.yaml`: `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}` (don't cancel a Pages deployment mid-way); same runner image in both workflows.
+
+### R1. One facet/sort engine for Explore and the Ingredient guide (largest win; ~300 lines removed)
+
+The same machinery exists twice, `filters.ts` (Explore) vs `ingredients.ts` (guide):
+
+| Concept                   | Explore                                       | Guide                                                            |
+| ------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Toggle tag values         | `toggleFilterValues`, `allChosen`, `inOrder`  | `toggleIngredientValues`, `ingredientValuesChosen`               |
+| Drop values after refresh | `keepValidSelections`                         | `keepValidIngredientFilters`                                     |
+| Counts per option         | `facetCounts`                                 | `ingredientFacetCounts`                                          |
+| Match all filters         | `LIST_FILTERS.every` loop in `matchesFilters` | `matchesIngredient`                                              |
+| Chips                     | `appliedFilters`, `clearChip`                 | `appliedIngredientFilters`, `clearIngredientChip`                |
+| Sorts and headers         | `SORTS`, `columnSort`, `ariaSort`             | `INGREDIENT_SORTS`, `ingredientColumnSort`, `ingredientAriaSort` |
+| Comparator                | `byText` (no locale)                          | `byText` ('en', base)                                            |
+| Unique A–Z                | `uniq`                                        | `aToZ`                                                           |
+| Count text                | `countText` (no `toLocaleString`)             | `ingredientCountText`                                            |
+
+Plan: a generic `facets.ts` parameterised by field list and `values(item, field)` (match, counts, toggle, keep-valid, chips), and `sorts.ts` (generic `columnSort`/`ariaSort`, shared collator). Move both tabs onto it; keep exported names as thin wrappers first if that keeps the diff reviewable, then remove them. Also:
+
+- **Ingredient identity module** (key = `norm(record name)`, display name, match by key), replacing `filters.ingredientDisplay`, `url-state.ingredientOptions`, `ingredients.ingredientEntries` naming, `compare.commonIngredients`, `product-facts.productsWithIngredient`.
+- **Search text**: `compare.matrixMatches` rebuilds an uncached near-copy of `filters.haystack` per keystroke; reuse the cached one (option to leave out the group).
+- **Signal and restricted-use wording/keys** in one place (`product-facts.ts`): `SIGNAL_VALUES`, labels (today "None reported by EPA" / "None reported" / "Not supplied" / "Not supplied / needs review" in three modules), ranks from the index (drop `SIGNAL_RANK`), a `rupKey(p)` (mapping written 3×: `facetValues`, `matrix.ts`, `rupText`). Also `DataGrid` `label`/`tone` and `GuideContent` `signalTone` duplicate `signalText`/`signalClass`.
+- **MOA index**: `guide.moaRows` builds its own code→classification index beside the cached `product-facts.moaName`; `exploreCount` runs a full `filterProducts` with sorting (~41 ms per scheme): one cached index, count without sorting.
+- **Guide chemistry filter** uses full classification text while Group by/URL/chips use `chemicalGroup()`; filter by `chemicalGroup`.
+- Two `slug()` functions (`url-state.ts` NFKD vs `grouping.ts` no NFKD, `'x'` fallback) → one in `format.ts`. Slugged section ids could collide on labels differing only in punctuation.
+- `preferences.ts` view load/save pairs and `compare.ts` storage try/catch → one `storedPref(key)` helper.
+
+### R2. Table-driven URL state (after R1)
+
+`url-state.ts` handles each tab with parallel code: `LIST_PARAM` vs `INGREDIENT_PARAM`, `listLabel` vs `ingredientLabel`, serialize loops and parse blocks of the same shape. One spec per tab (`{ param, options, label }`) with shared `writeLists`/`readLists`. Fix comments: `ownedQuery` doesn't reorder; old `ing-*` params are rewritten only on `tab=ingredients` (dropped elsewhere). Remove the unused `PARAMS` export.
+
+### R3. Split the big modules
+
+- `app-state.svelte.ts` (~690 lines) is no longer thin glue: move URL/history sync (`#writeUrl`, `#onPopState`, `#applyUrl`, pending search) into a `UrlSync` class with its own tests; move `goTo`/`closeDialog` DOM scrolling/focus into a small helper module (using R0's `scroller()`).
+- `ingredients.ts` (~740 lines): split CSV (`ingredient-csv.ts`) and grouping after R1.
+- Move business rules out of components: filter specs + `choices()` (ProductsTab ~78-109, IngredientsTab ~48-86; their comment says ids are URL params, which isn't true) into lib; `ProductDetail` `epaType`, `baseId`, `docLabel` into `product-facts.ts` with tests.
+
+### R4. Shared tab-head components
+
+ProductsTab and IngredientsTab copy: the sentinel + `flowKeeper` + `publishPinnedHeight` + `onScrollFrame` + view-change effects and the pinned CSS; the applied-chips markup, `removeChip` focus logic and chip CSS; `.result-status`; the search box with `--control-h`. Make `PinnedHead.svelte` (or a `pinnedHead()` attachment in `sticky.ts`), `AppliedChips.svelte` (with a trailing snippet for Reset), `ResultStatus.svelte`, `SearchBox.svelte` (ProductPicker could reuse it). Put `tabsBottom()` (copied in ProductsTab, IngredientsTab, MatrixTab; DocLayout differs) and a `PHONE` media constant in `sticky.ts`. Consider pinning only the guide's toolbar row (with the filter row open the pinned head can take ~300 px of a short window).
+
+### R5. Control and tag styles (visual: user reviews in `pnpm dev`)
+
+- `src/styles/tokens.css` (`:root`, legacy.css untouched): repeated colours `#edf1e8` (8 uses), `#e7efdf` (6), `#d5ded0` (6), `#87967f` (6), `#354936` (6), `#fafbf7` (5), `#b7c8af` (5), popup shadow `#122b3330` (4), `#edf3df` (4), in-use `#e9f2dd`/`#dfeccf` (3), `#e2eadb` (3), thead `#25472f` (2).
+- `FilterSelect` and `FilterMultiSelect` duplicate trigger base, in-use look, clear ×, chevron, popup panel, highlighted item, count, value margin (only the class prefix differs); `.distributors.active` repeats the in-use look a third time. One global field-controls stylesheet with uniquely named classes, plus `ClearButton.svelte`. Remove FilterSelect's now-unused `allLabel`/`ALL` sentinel/`count` (and the CLAUDE.md note about the sentinel); replace the id-targeted min-widths (`:global(#group)`, `#ingredient-group`, `#ingredient-sort`) with a size prop.
+- Fold `MatrixDownloadMenu` into `DownloadMenu` (trigger CSS copied and drifted; matrix version depends on DownloadMenu's global classes; disabled-trigger vs disabled-items behaviour differs; `MatrixTab` `ps.length &&` guard then unreachable). One `.tool-button` look for Download/Filters/ViewToggle borders.
+- `FilterTag` and `ExploreTag` share reset/badge/hover rules (`FilterTag.text` = `ExploreTag.subtle`; `.danger` scoped vs global): a shared tag-button base. `ExploreTag` with count 0 is `disabled` so its title can't be reached: use `aria-disabled`.
+- `ProductList` and `IngredientList` copy table base, sticky thead, sort buttons/marks, `sortMark()`, row hover, `.row-name`, phone "rows become cards", group rows and scroll margins, `onRowClick` (ProductList even has a dead `.subgroup-row` selector): shared list-table CSS, `SortHeader.svelte`, `sortMark`/row-click helpers in lib.
+- `IngredientPill.svelte` (ProductCard and MatrixCellView copy it); `scrollOptionIntoView()` in `multi-select.ts` (FilterMultiSelect and ProductPicker copy `highlight`); doc-section/table CSS shared by DataGrid and GuideContent (`.data-table` = `.doc-table`); one visually-hidden-when-pinned utility (hand-written in App, ProductsTab, IngredientsTab, GuideContent).
+- Breakpoints: 700/701/959/960/420 px hard-coded 27×; some media queries lack `screen` (matters for print); `var(--head-h, 58px)` in ProductList vs `0px` elsewhere. Decide on Tailwind: the convention says scoped styles with `@reference` + `@apply`, but only PreviewBanner uses it.
+- GroupHeading toolbars all named "Groups": name them per group.
+
+### R6. Pipeline structure
+
+- One `reference.py`: `load_json(name)` with a validator per file (scope, education, name-casing, aliases, corrections, label-files, source-references, ingredient types, label specs; most are unvalidated today), consistent `_about`/`schema_version` keys, plus shared `norm`, `ROOT` (duplicated in `catalog.py`/`ingredient_types.py`/`comparison_evidence.py`) and a `base_regno()` helper (the `'-'.join(id.split('-')[:2])` expression appears 4×). Output must stay byte-identical (dry run with `--output`).
+- HTTP: two no-redirect handlers, two User-Agent strings, two size limits (100 vs 300 MiB), `read_feed` re-checks what `download` checks.
+- One edit distance (`typo_distance` with an optional limit; drop `name_audit.edit_distance`).
+- Catalog meta built in one place (today `catalog.publish`, `refresh_epa.publish_workbook` and `args.automation` overwrite each other; drifted text: "External scheduler required", "Host updater; scheduler activation required", `coverage_note` "requested deltamethrin exclusion", constant `quarantined_count: 0`). One timestamp per run (880 distinct `imported_at` today). History cap as a constant. The schedule is written 3× (cron in `data-update.yml`, `SCHEDULE`, `AUTOMATION` text): test that reads the cron from the YAML.
+- Decide on unused code (~450 lines): `sources.py` (+ its tests in `test_catalog.py`), `catalog.enrich`/`read_feed`/`download` and `test_cdms.py` (live Greenbook/CDMS feeds, unconfigured), `reference/refresh-history/`, the single-string `purpose` input branch, `needs_publication` (tests only), unread `scope.json` keys. Delete or move under `tools/`.
+- Reference data: `ingredients.json` has two unused entries (`mefenoxam`, also a synonym of `metalaxyl-m`; `broflanilide`); have `name_audit` report unused reference entries.
+
+### R7. Tests
+
+- Playwright: `open()` defined 6× with different waits; `counted`/`pick` copied between app.spec and ingredients.spec → `fixture.ts` / `test.extend` fixtures (`openApp`, `pick`, `choose`, `downloadText`, `rect`, `headH`). `test.slow()` ×12 in a11y.spec → one `describe.configure` timeout, and scope axe scans (`.include`) to speed them up. Replace `waitForTimeout(200)` in ingredients.spec with `expect.poll`.
+- Unit: `doc-sections.ts`, `clipboard.ts` untested; app-state grouped paging and catalog refresh while grouped or with a dialog open; view-preference tests misfiled in `sorting.test.ts` → `preferences.test.ts`.
+- Dead exports to remove: `catalog.fetchCatalog` and `ingredients.ingredientGuide` (tests only), re-exports of `chemicalGroup`/`moaGroupName` via `ingredients.ts`, `type Facet = ListFilter`. Stale comments: `product-groups.ts` "companies A–Z", `filters.ts` chip order ("crops first"/"search, sites"), `currency.ts` doc comment on the wrong constant.
 
 ## Open decisions
 
