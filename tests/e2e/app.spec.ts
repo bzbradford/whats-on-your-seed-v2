@@ -1409,6 +1409,24 @@ test.describe('hero', () => {
     });
 });
 
+test('site counts come from the catalog scope, not hard-coded copy', async ({ page }) => {
+  const catalog = fixtureCatalog() as ReturnType<typeof fixtureCatalog> & {
+    scope: { sites: string[] };
+  };
+  const used = new Set(catalog.products.flatMap((p) => (p as { sites?: string[] }).sites ?? []));
+  catalog.scope.sites = catalog.scope.sites.filter((site) => used.has(site)).slice(0, 13);
+  catalog.products = catalog.products.filter((p) =>
+    ((p as { sites?: string[] }).sites ?? []).every((s) => catalog.scope.sites.includes(s)),
+  );
+  await freezeClock(page);
+  await serveFixture(page, catalog);
+  await page.goto('./');
+  await page.locator('.product').first().waitFor();
+  await expect(page.locator('.hero-bottom')).toContainText('13 seed-treatment sites');
+  await page.getByRole('tab', { name: /Sources/ }).click();
+  await expect(page.getByText('All 13 site names are matched exactly')).toBeVisible();
+});
+
 test('the full page shows the CPN review banner above the header', async ({ page }) => {
   await open(page);
   const banner = page.locator('#preview-banner');

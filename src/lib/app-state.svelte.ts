@@ -6,6 +6,7 @@ import { Announcer, type LiveRegions } from './announcer';
 import { dataBase, loadEmbedded } from './catalog';
 import {
   CAP_MESSAGE,
+  MAX_COMPARE,
   comparisonProducts,
   loadSelection,
   saveSelection,
@@ -430,7 +431,7 @@ export class AppState {
     saveSelection(this.selected);
     const name = this.catalog.products.find((p) => p.id === id)?.name;
     this.announcer.announce(
-      `${name} ${checked ? 'added to' : 'removed from'} comparison. ${selected.length} of 4 selected.`,
+      `${name} ${checked ? 'added to' : 'removed from'} comparison. ${selected.length} of ${MAX_COMPARE} selected.`,
     );
     return true;
   }

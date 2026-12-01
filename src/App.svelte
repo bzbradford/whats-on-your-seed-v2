@@ -5,6 +5,7 @@
   import { AppState, type View } from './lib/app-state.svelte';
   import { setApp } from './lib/context';
   import { heroModeText, updateWarning } from './lib/currency';
+  import { scopeSitesText } from './lib/format';
   import IconSprite from './components/IconSprite.svelte';
   import Icon, { type IconName } from './components/Icon.svelte';
   import ProductsTab from './components/ProductsTab.svelte';
@@ -128,7 +129,7 @@
         </button>
       </div>
       <div class="hero-bottom">
-        <span>14 seed-treatment sites</span><span>
+        <span>{scopeSitesText(app.catalog.scope.sites.length)}</span><span>
           EPA APPRIL data · saved Greenbook &amp; CDMS references
         </span><span id="hero-mode">
           {heroModeText(app.loadState, app.catalog)}

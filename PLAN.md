@@ -375,7 +375,7 @@ Frontend:
 - [x] **Locale-dependent product sorts**: `filters.ts` `sortProducts`, `compare.ts`, `ingredients.ts` call `localeCompare` without a locale; one shared `Intl.Collator('en', { sensitivity: 'base', numeric: true })` in `format.ts`. Done: `compareText` replaces every locale-less `localeCompare` in `src/lib` (incl. `guide.ts`, `product-facts.ts`); `sorting.test.ts` fails on any locale-less call.
 - [ ] **`GroupHeading` height**: trait sub-headings in the guide's List share a `<tbody>` with the sticky heading and overwrite `--group-head-h` (smaller), so focused rows can land under the stuck heading. Only sticky headings publish.
 - [ ] **`DocLayout` scroll effect tracks `current`, which it writes** (re-subscribes listeners on every change): `untrack`.
-- [ ] **Hard-coded counts in copy**: "of 4" (CompareBar, `setComparison`, `CAP_MESSAGE`, `pickerStatus`) → `MAX_COMPARE`; "14 seed-treatment sites" (App hero) and "All 14 site names" (DataGrid) → `catalog.scope.sites.length`.
+- [x] **Hard-coded counts in copy**: "of 4" (CompareBar, `setComparison`, `CAP_MESSAGE`, `pickerStatus`) → `MAX_COMPARE`; "14 seed-treatment sites" (App hero) and "All 14 site names" (DataGrid) → `catalog.scope.sites.length`. Done: `numberWord(MAX_COMPARE)` ("four") for prose, `scopeSitesText()` for the hero (no number before the catalog loads), also the MatrixTab and DataGrid "up to four" lines. Tests: `format.test.ts`, e2e "site counts come from the catalog scope" (13-site catalog).
 - [ ] **Matrix stale date**: MatrixTab's `today` only refreshes when the selection changes (`void ps` hack).
 
 Pipeline (then a forced data run; product data should not change except purpose provenance):

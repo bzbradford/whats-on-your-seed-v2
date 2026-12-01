@@ -1,13 +1,13 @@
-// Comparison selection (max four, insertion order) and the matrix picker search.
+// Comparison selection (at most MAX_COMPARE, insertion order) and the matrix picker search.
 
-import { compareText, count as countOf, norm } from './format';
+import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
 import { shortIngredientName } from './ingredient-names';
 import { ref } from './product-facts';
 import type { Catalog, Product } from './types';
 
 export const MAX_COMPARE = 4;
 export const STORAGE_KEY = 'cpn-seed-compare';
-export const CAP_MESSAGE = 'Compare up to four formulations. Remove one to add another.';
+export const CAP_MESSAGE = `Compare up to ${numberWord(MAX_COMPARE)} formulations. Remove one to add another.`;
 
 export type SelectResult = 'ok' | 'unknown' | 'full';
 
@@ -143,7 +143,8 @@ export function pickerStatus(
   selectedCount: number,
   query: string,
 ): string {
-  if (selectedCount >= MAX_COMPARE) return 'Four products selected. Remove one to add another.';
+  if (selectedCount >= MAX_COMPARE)
+    return `${capitalize(numberWord(MAX_COMPARE))} products selected. Remove one to add another.`;
   if (!norm(query)) return 'Search by product name, active ingredient, company or EPA number.';
   if (!total) return 'No products match. Try a product name, an ingredient or an EPA number.';
   if (shown < total)

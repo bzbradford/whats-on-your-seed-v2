@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MAX_COMPARE } from '../lib/compare';
   import { getApp } from '../lib/context';
 
   const app = getApp();
@@ -62,7 +63,9 @@
   bind:this={bar}
 >
   <div class="summary">
-    <b id="selected-count">{ps.length} of 4 products selected</b><span id="selected-names">
+    <b id="selected-count">{ps.length} of {MAX_COMPARE} products selected</b><span
+      id="selected-names"
+    >
       {ps.map((p) => p.name).join(' · ')}
     </span>
   </div>
