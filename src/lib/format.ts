@@ -8,6 +8,13 @@ export function norm(value: unknown): string {
     .toLowerCase();
 }
 
+/**
+ * Locale-independent text order for sorting: English rules, case- and accent-insensitive,
+ * digits by value ("Product 2" before "Product 10"). Never depends on the browser's locale.
+ */
+export const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+export const compareText = (a: string, b: string): number => collator.compare(a, b);
+
 /** Today's date (YYYY-MM-DD) in America/Chicago, the catalog's reference time zone. */
 export function localDate(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

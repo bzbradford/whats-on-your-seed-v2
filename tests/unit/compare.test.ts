@@ -74,6 +74,11 @@ describe('saved selection', () => {
     expect(storage.getItem(STORAGE_KEY)).toBe('["100-1508"]');
   });
 
+  it('drops duplicate ids (a duplicate would break the keyed matrix columns)', () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(['100-1508', '100-1508']) });
+    expect(loadSelection(catalog.products, storage)).toEqual(['100-1508']);
+  });
+
   it('survives blocked or broken storage (cross-origin iframes)', () => {
     const throwing = {
       getItem() {

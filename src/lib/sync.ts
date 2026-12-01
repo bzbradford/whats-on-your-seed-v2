@@ -98,7 +98,7 @@ export function carryOver(
   selected: readonly string[],
   today = localDate(),
 ): { filters: Filters; selected: string[] } {
-  const followCutoff = filters.end === previous.meta.status_date_end;
+  const followCutoff = filters.end === defaultEnd(previous, today);
   const kept = keepValidSelections(filters, categoryOptions(next));
   return {
     filters: { ...kept, end: followCutoff ? defaultEnd(next, today) : filters.end },

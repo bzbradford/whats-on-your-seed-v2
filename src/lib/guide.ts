@@ -3,6 +3,7 @@
 // same filters `app.showProducts(patch)` applies (every filter reset, then the patch),
 // so a tag's number is what Explore then shows.
 
+import { compareText } from './format';
 import { filterProducts, resetFilters, type Filters } from './filters';
 import { compareMoaCodes, type Scheme, type SignalKey } from './product-facts';
 import type { Catalog } from './types';
@@ -110,5 +111,5 @@ export function technologyLinks(catalog: Catalog): ExploreLink[] {
   const types = [...new Set(catalog.products.map((p) => p.pesticide_type).filter(Boolean))];
   return types
     .map((tech) => link(catalog, tech, { technology: [tech] }))
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    .sort((a, b) => b.count - a.count || compareText(a.label, b.label));
 }

@@ -1,6 +1,6 @@
 // Comparison selection (max four, insertion order) and the matrix picker search.
 
-import { count as countOf, norm } from './format';
+import { compareText, count as countOf, norm } from './format';
 import { shortIngredientName } from './ingredient-names';
 import { ref } from './product-facts';
 import type { Catalog, Product } from './types';
@@ -43,10 +43,12 @@ export function selectedInCatalogOrder(catalog: Catalog, selected: readonly stri
   return catalog.products.filter((p) => set.has(p.id));
 }
 
-/** Keep only ids present in the catalog, capped at four. */
+/** Keep only ids present in the catalog, each once, capped at `MAX_COMPARE`. */
 export function sanitizeSelection(ids: unknown, products: readonly Product[]): string[] {
   if (!Array.isArray(ids)) return [];
-  return ids.filter((id): id is string => products.some((p) => p.id === id)).slice(0, MAX_COMPARE);
+  return [...new Set(ids)]
+    .filter((id): id is string => products.some((p) => p.id === id))
+    .slice(0, MAX_COMPARE);
 }
 
 /** Read the saved selection. Storage may be unavailable in a cross-origin iframe. */
@@ -129,7 +131,7 @@ export function pickerMatches(
   };
   const matches = matrixMatches(catalog, selected, query)
     .map((p) => ({ p, rank: rank(p) }))
-    .sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name))
+    .sort((a, b) => a.rank - b.rank || compareText(a.p.name, b.p.name))
     .map((x) => x.p);
   return { products: matches.slice(0, limit), total: matches.length };
 }
@@ -165,7 +167,7 @@ export function commonIngredients(catalog: Catalog, n = 4, maxLength = 30): stri
       if (name.length <= maxLength) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || compareText(a[0], b[0]))
     .slice(0, n)
     .map(([name]) => name);
 }

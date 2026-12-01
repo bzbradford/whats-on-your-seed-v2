@@ -103,6 +103,16 @@ describe('catalog refresh', () => {
     expect(carryOver(current, next, filters, [], '2026-10-20').filters.end).toBe('2026-10-20');
   });
 
+  it('follows the next cutoff when the previous catalog had none (end = that day)', () => {
+    const previous = fixtureCatalog();
+    delete (previous.meta as { status_date_end?: string }).status_date_end;
+    const next = fixtureCatalog();
+    next.meta.status_date_end = '2026-10-26';
+    const filters = resetFilters({ sort: 'name' }, previous, '2026-10-20');
+    expect(filters.end).toBe('2026-10-20');
+    expect(carryOver(previous, next, filters, [], '2026-10-20').filters.end).toBe('2026-10-26');
+  });
+
   it('keeps a user-chosen end date', () => {
     const filters = { ...resetFilters({ sort: 'name' }, current, '2026-10-19'), end: '2026-10-01' };
     expect(carryOver(current, fixtureCatalog(), filters, [], '2026-10-20').filters.end).toBe(

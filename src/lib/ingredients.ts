@@ -14,7 +14,7 @@
 
 import { DATA_USE_NOTICE, toCsv } from './csv';
 import { matchesQuery } from './filters';
-import { count, localDate, norm, s, shortSite } from './format';
+import { compareText, count, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import {
   chemicalGroup,
@@ -128,7 +128,7 @@ export function ingredientEntries(catalog: Catalog): IngredientEntry[] {
       products,
       count: products.length,
       sites: [...new Set(products.flatMap((p) => p.sites))].sort(
-        (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+        (a, b) => rank(a) - rank(b) || compareText(a, b),
       ),
       technologies: aToZ(products.map((p) => p.pesticide_type).filter(Boolean)),
     };
@@ -364,14 +364,14 @@ function compareGroups(a: IngredientEntry, b: IngredientEntry): number | null {
   const x = moaCode(a);
   const y = moaCode(b);
   if (!x || !y) return null;
-  return x.field.localeCompare(y.field) || compareMoaCodes(x.value, y.value);
+  return compareText(x.field, y.field) || compareMoaCodes(x.value, y.value);
 }
 
 /** By the name shown (short), then the full name. */
 const byName = (a: IngredientEntry, b: IngredientEntry) =>
   a.short.localeCompare(b.short, 'en', { sensitivity: 'base' }) ||
   a.info.name.localeCompare(b.info.name, 'en', { sensitivity: 'base' }) ||
-  a.key.localeCompare(b.key);
+  compareText(a.key, b.key);
 
 export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
   rows: T[],

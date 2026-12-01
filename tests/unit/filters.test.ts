@@ -20,7 +20,7 @@ import {
   optionLabel,
   type Filters,
 } from '../../src/lib/filters';
-import { norm } from '../../src/lib/format';
+import { compareText, norm } from '../../src/lib/format';
 import { signalKey } from '../../src/lib/product-facts';
 import type { Product } from '../../src/lib/types';
 import { FIXTURE_TODAY, fixtureCatalog } from './fixtures';
@@ -273,7 +273,7 @@ describe('filterProducts (ported from legacy logic_test)', () => {
 
   it('sorts by name or by newest status date', () => {
     const byName = run({}).map((p) => p.name);
-    expect(byName).toEqual([...byName].sort((a, b) => a.localeCompare(b)));
+    expect(byName).toEqual([...byName].sort(compareText));
     const byDate = run({ sort: 'updated' }).map((p) => p.status_date);
     expect(byDate).toEqual([...byDate].sort().reverse());
   });
