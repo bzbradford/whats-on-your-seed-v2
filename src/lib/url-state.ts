@@ -201,7 +201,7 @@ const INGREDIENT_PARAM: Record<IngredientFilter, string> = {
   review: 'review',
 };
 
-/** How a guide filter's options are slugged (crops by short name, chemistry by group). */
+/** How a guide filter's options are slugged (crops by short name; chemical groups as they are). */
 const ingredientLabel = (field: IngredientFilter) =>
   field === 'sites' ? shortSite : field === 'chemistry' ? chemicalGroup : (o: string) => o;
 
@@ -275,6 +275,9 @@ function readOption(
 ): string | undefined {
   if (!raw) return undefined;
   if (options.includes(raw)) return raw;
+  // An option's full text where options are named by part of it (a chemical group's
+  // classification, as guide links named them before 2026-12).
+  if (options.includes(label(raw))) return label(raw);
   const lower = raw.toLowerCase();
   const byCase = options.filter((o) => o.toLowerCase() === lower);
   if (byCase.length === 1) return byCase[0];

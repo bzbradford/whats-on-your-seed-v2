@@ -248,7 +248,10 @@ export interface IngredientFilters {
   /** FRAC / IRAC group codes. */
   frac: string[];
   irac: string[];
-  /** Reviewed classification text ("SDHI fungicides; respiration complex II"). */
+  /**
+   * Chemical groups (`chemicalGroup` of the reviewed classification: "SDHI fungicides"),
+   * as Group by, chips and links name them.
+   */
   chemistry: string[];
   /** Ingredient types (`INGREDIENT_TYPES`). */
   type: string[];
@@ -311,7 +314,7 @@ export function ingredientFacetValues(e: IngredientEntry, field: IngredientFilte
     case 'irac':
       return e.info.irac_code ? [e.info.irac_code] : [];
     case 'chemistry':
-      return e.reviewed ? [e.info.classification] : [];
+      return e.reviewed ? [chemicalGroup(e.info.classification)] : [];
     case 'sites':
       return e.sites;
     case 'type':
@@ -559,7 +562,8 @@ export function ingredientFilterOptions(catalog: Catalog): IngredientOptions {
 
 /**
  * How an option reads in its list: FRAC / IRAC codes with their group names
- * (`moaLabel`: "3 · DMI"), crops by their short site name, review states in words.
+ * (`moaLabel`: "3 · DMI"), chemical groups by their classification text, crops by their
+ * short site name, review states in words.
  */
 export function ingredientOptionLabel(
   catalog: Catalog,
@@ -570,7 +574,30 @@ export function ingredientOptionLabel(
   if (field === 'sites') return shortSite(value);
   if (field === 'frac' || field === 'irac')
     return moaLabel(catalog.ingredient_reference || {}, field, value);
+  if (field === 'chemistry') return chemistryClassifications(catalog).get(value) ?? value;
   return value;
+}
+
+const classificationCache = new WeakMap<Catalog, Map<string, string>>();
+
+/**
+ * A chemical group's option text: its reviewed classifications in the guide ("SDHI
+ * fungicides; respiration complex II"), joined with " / " when there are several.
+ */
+function chemistryClassifications(catalog: Catalog): Map<string, string> {
+  let texts = classificationCache.get(catalog);
+  if (!texts) {
+    const sets = new Map<string, Set<string>>();
+    for (const e of ingredientEntries(catalog)) {
+      if (!e.reviewed) continue;
+      const group = chemicalGroup(e.info.classification);
+      if (!sets.has(group)) sets.set(group, new Set());
+      sets.get(group)!.add(e.info.classification);
+    }
+    texts = new Map([...sets].map(([group, set]) => [group, aToZ(set).join(' / ')]));
+    classificationCache.set(catalog, texts);
+  }
+  return texts;
 }
 
 /** How an applied value reads in the chip row ("FRAC 3", "Chemical group: SDHI fungicides"). */
@@ -581,7 +608,7 @@ export function ingredientValueLabel(field: IngredientFilter, value: string): st
     case 'irac':
       return 'IRAC ' + value;
     case 'chemistry':
-      return 'Chemical group: ' + chemicalGroup(value);
+      return 'Chemical group: ' + value;
     case 'sites':
       return 'Crop: ' + shortSite(value);
     case 'type':

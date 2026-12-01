@@ -2,7 +2,12 @@
   import { getApp } from '../lib/context';
   import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
-  import { moaCode, type IngredientFilter, type IngredientRow } from '../lib/ingredients';
+  import {
+    chemicalGroup,
+    moaCode,
+    type IngredientFilter,
+    type IngredientRow,
+  } from '../lib/ingredients';
   import { moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
@@ -94,8 +99,8 @@
     {#if row.reviewed}<FilterTag
         variant="text"
         label={a.classification}
-        pressed={on('chemistry', a.classification)}
-        ontoggle={() => toggle('chemistry', a.classification)}
+        pressed={on('chemistry', chemicalGroup(a.classification))}
+        ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
       >
         {a.classification}
       </FilterTag>{:else}<span class="awaiting">Classification awaiting review</span>{/if}

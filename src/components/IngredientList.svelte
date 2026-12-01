@@ -115,8 +115,8 @@
       {#if row.reviewed}<FilterTag
           variant="text"
           label={a.classification}
-          pressed={on('chemistry', a.classification)}
-          ontoggle={() => toggle('chemistry', a.classification)}
+          pressed={on('chemistry', chemicalGroup(a.classification))}
+          ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
         >
           <strong>{chemicalGroup(a.classification)}</strong>{a.classification.slice(
             chemicalGroup(a.classification).length,

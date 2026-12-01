@@ -431,7 +431,7 @@ describe('Ingredient guide parameters', () => {
     filters: { ...emptyIngredientFilters(), ...over },
     view,
   });
-  const sdhi = 'SDHI fungicides; respiration complex II';
+  const sdhi = 'SDHI fungicides';
 
   it("are written on the ingredients tab only, with Explore's names where they match", () => {
     const ingredients = ing(
@@ -481,6 +481,11 @@ describe('Ingredient guide parameters', () => {
       filters: emptyIngredientFilters(),
     });
     expect(parse('?tab=ingredients&group=MOA').ingredients?.filters.group).toBe('moa');
+    // A chemical group named by its full classification text (written verbatim before).
+    expect(
+      parse('?tab=ingredients&chem=SDHI+fungicides;+respiration+complex+II').ingredients?.filters
+        .chemistry,
+    ).toEqual([sdhi]);
   });
 
   it('old ing- links are read, then written with the new names', () => {

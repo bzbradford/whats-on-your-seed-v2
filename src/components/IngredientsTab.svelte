@@ -8,7 +8,6 @@
     INGREDIENT_GROUPS,
     INGREDIENT_SORTS,
     appliedIngredientFilters,
-    chemicalGroup,
     clearIngredientChip,
     groupIngredients,
     ingredientCsv,
@@ -78,7 +77,7 @@
       value,
       label: ingredientOptionLabel(app.catalog, field, value),
       ...(field === 'sites' && { short: shortSite(value) }),
-      ...(field === 'chemistry' && { short: chemicalGroup(value) }),
+      ...(field === 'chemistry' && { short: value }),
       ...((field === 'frac' || field === 'irac') && { short: value }),
       ...(ready && { count: app.ingredientFacets[field].get(value) ?? 0 }),
     }));

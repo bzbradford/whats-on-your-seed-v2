@@ -98,11 +98,18 @@ describe('ingredient filters', () => {
     expect(irac.every((e) => e.info.irac_code === '4A')).toBe(true);
   });
 
-  it('filter by chemical group (the reviewed classification)', () => {
+  it('filter by chemical group (the part of the reviewed classification before ";")', () => {
     const value = entries.find((e) => e.info.frac_code === '7')!.info.classification;
     expect(chemicalGroup(value)).toBe('SDHI fungicides');
-    const sdhi = run({ chemistry: [value] });
+    const sdhi = run({ chemistry: ['SDHI fungicides'] });
+    expect(sdhi.length).toBeGreaterThan(0);
     expect(sdhi.every((e) => e.info.frac_code === '7')).toBe(true);
+    expect(run({ chemistry: [value] })).toEqual([]);
+    const options = ingredientFilterOptions(catalog).chemistry;
+    expect(options).toContain('SDHI fungicides');
+    expect(options.every((o) => !o.includes(';'))).toBe(true);
+    // The option still reads as the classification text.
+    expect(ingredientOptionLabel(catalog, 'chemistry', 'SDHI fungicides')).toBe(value);
   });
 
   it('filter by review status', () => {
@@ -167,7 +174,7 @@ describe('ingredient filters', () => {
     ]);
     expect(clearIngredientChip(filters, chips[0].key).query).toBe('');
     expect(clearIngredientChip(filters, chips[1].key).frac).toEqual([]);
-    expect(ingredientValueLabel('chemistry', 'SDHI fungicides; respiration complex II')).toBe(
+    expect(ingredientValueLabel('chemistry', 'SDHI fungicides')).toBe(
       'Chemical group: SDHI fungicides',
     );
     const order = ingredientFilterOptions(catalog).frac;
