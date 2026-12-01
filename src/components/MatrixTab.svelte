@@ -7,7 +7,7 @@
   import { fmt, numberWord } from '../lib/format';
   import { MATRIX_NOTES, matrixRows, matrixSections } from '../lib/matrix';
   import { printMatrix } from '../lib/print';
-  import { DESKTOP, onScrollFrame } from '../lib/sticky';
+  import { DESKTOP, onScrollFrame, tabsBottom } from '../lib/sticky';
   import Icon from './Icon.svelte';
   import MatrixCellView from './MatrixCellView.svelte';
   import MatrixDownloadMenu from './MatrixDownloadMenu.svelte';
@@ -69,8 +69,6 @@
     sizes.observe(box);
     sizes.observe(grid);
     measure();
-    const tabsBottom = () =>
-      document.querySelector('.tabs.stuck')?.getBoundingClientRect().bottom ?? 0;
     const stopScroll = onScrollFrame(() => {
       let y = 0;
       if (desktop.matches && grid.offsetParent && box.scrollWidth > box.clientWidth + 1) {
