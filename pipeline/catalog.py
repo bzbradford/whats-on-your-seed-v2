@@ -13,6 +13,7 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 from fetch import FEED_MAX_BYTES, open_url, read_capped
+from ingredient_types import ingredient_types
 from reference import (
     EDUCATION,
     INGREDIENTS,
@@ -224,18 +225,38 @@ def atomic_write_all(files):
                 os.unlink(tmp)
 
 
-def publish(
-    previous,
-    products,
-    date_end,
-    greenbook_status,
-    allow_large_change=False,
-    cdms_status=None,
-    metadata=None,
-    mode='live',
+def catalog_meta(
+    *, run_at, date_end, audit, downloaded, automation, greenbook, cdms, checked_at=None
 ):
-    """Assemble the public catalog. `previous` is the currently published catalog
-    (or None); the loss guard compares against it."""
+    """The published catalog's `meta`, built in one place. `run_at` is the run's
+    timestamp; `downloaded` says whether the workbook came from EPA (else a local file);
+    `automation` is how the catalog is kept current (scheduled_update.AUTOMATION, or
+    MANUAL_AUTOMATION for a direct refresh_epa.py run). The scheduled job adds
+    `last_update_summary` and `source_updates`."""
+    return {
+        'last_successful_sync': run_at,
+        'source_checked': (checked_at or run_at) if downloaded else None,
+        'status_date_end': date_end,
+        'automation': automation,
+        'complete': True,
+        'epa': 'EPA workbook imported',
+        'greenbook': greenbook,
+        'cdms': cdms,
+        'quarantined_count': 0,
+        'coverage_note': 'All matching Active registrations in this complete workbook, after the requested deltamethrin exclusion. This is not a claim of current EPA website parity.',
+        'imported_at': run_at,
+        'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
+        'source_acquisition': 'Official EPA download'
+        if downloaded
+        else 'User-supplied EPA workbook',
+        'complete_for_uploaded_workbook': True,
+        'audit': audit,
+    }
+
+
+def publish(previous, products, meta, allow_large_change=False, mode='live'):
+    """Assemble the public catalog around `meta` (catalog_meta()). `previous` is the
+    currently published catalog (or None); the loss guard compares against it."""
     if not products:
         raise ValueError('No publishable products; keeping last good snapshot')
     oldids = {p['id'] for p in (previous or {}).get('products', [])}
@@ -244,9 +265,7 @@ def publish(
         raise ValueError(
             'More than 30% of existing registrations would disappear; review source then use --allow-large-change'
         )
-    from ingredient_types import ingredient_types
-
-    catalog = {
+    return {
         'mode': mode,
         'scope': SCOPE,
         'ingredient_reference': INGREDIENTS,
@@ -256,19 +275,5 @@ def publish(
         'education': EDUCATION,
         'label_specs': load_label_specs(),
         'products': products,
-        'meta': {
-            'last_successful_sync': now(),
-            'source_checked': date_end,
-            'status_date_end': date_end,
-            'automation': 'External scheduler required',
-            'complete': True,
-            'epa': 'Connected',
-            'greenbook': greenbook_status,
-            'cdms': cdms_status or {'state': 'Not connected'},
-            'quarantined_count': 0,
-            'coverage_note': 'Validated records from configured APPRIL export. No efficacy or state-authorization assessment.',
-        },
+        'meta': meta,
     }
-    if metadata:
-        catalog['meta'].update(metadata)
-    return catalog

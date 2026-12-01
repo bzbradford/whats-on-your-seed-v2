@@ -93,11 +93,11 @@ class CatalogTests(unittest.TestCase):
             x = copy.deepcopy(products()[0])
             x['id'] = x['registration_number'] = '100-' + str(100 + i)
             many.append(x)
-        previous = publish(None, many, DAY, {})
+        previous = publish(None, many, {})
         with self.assertRaisesRegex(ValueError, '30%'):
-            publish(previous, many[:2], DAY, {})
-        self.assertEqual(len(publish(previous, many[:2], DAY, {}, True)['products']), 2)
-        self.assertEqual(len(publish(previous, many[:4], DAY, {})['products']), 4)
+            publish(previous, many[:2], {})
+        self.assertEqual(len(publish(previous, many[:2], {}, True)['products']), 2)
+        self.assertEqual(len(publish(previous, many[:4], {})['products']), 4)
 
 
 class SourceTests(unittest.TestCase):

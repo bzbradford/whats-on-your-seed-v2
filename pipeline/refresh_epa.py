@@ -12,10 +12,12 @@ import sys
 import tempfile
 
 from appril_workbook import SOURCE_URL, read_workbook
-from catalog import atomic_write_all, enrich, now, publish, read_feed, redact, today
+from catalog import atomic_write_all, catalog_meta, enrich, now, publish, read_feed, redact, today
 from fetch import WORKBOOK_MAX_BYTES, open_url, read_capped
 from reference import ROOT, load_source_references
 
+# A direct run of this script (a local workbook or a one-off download) is not scheduled.
+MANUAL_AUTOMATION = 'Host updater; scheduler activation required'
 EPA_REDIRECT = 'EPA download redirected; review the official download URL'
 
 
@@ -118,36 +120,26 @@ def publish_workbook(products, audit, args, downloaded=False):
             gb_status = status
         else:
             cdms_status = status
-    metadata = {
-        'source_checked': checked,
-        'last_successful_sync': now(),
-        'imported_at': now(),
-        'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
-        'source_acquisition': 'Official EPA download'
-        if downloaded
-        else 'User-supplied EPA workbook',
-        'epa': 'EPA workbook imported',
-        'automation': 'Host updater; scheduler activation required',
-        'complete': True,
-        'complete_for_uploaded_workbook': True,
-        'audit': audit,
-        'coverage_note': 'All matching Active registrations in this complete workbook, after the requested deltamethrin exclusion. This is not a claim of current EPA website parity.',
-    }
+    meta = catalog_meta(
+        run_at=now(),
+        checked_at=checked,
+        date_end=date_end,
+        audit=audit,
+        downloaded=downloaded,
+        automation=getattr(args, 'automation', None) or MANUAL_AUTOMATION,
+        greenbook=gb_status,
+        cdms=cdms_status,
+    )
     if previous:
         prevdate = previous.get('meta', {}).get('source_snapshot_date')
-        newdate = metadata['source_snapshot_date']
+        newdate = meta['source_snapshot_date']
         if prevdate and (not newdate or newdate < prevdate):
             raise ValueError('Older or undated EPA workbook would replace newer source data')
-    if getattr(args, 'automation', None):
-        metadata['automation'] = args.automation
     public = publish(
         previous,
         products,
-        date_end,
-        gb_status,
+        meta,
         getattr(args, 'allow_large_change', False),
-        cdms_status,
-        metadata,
         'live' if downloaded else 'snapshot',
     )
     atomic_write_all(
