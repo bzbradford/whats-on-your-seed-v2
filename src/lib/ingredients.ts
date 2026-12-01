@@ -25,6 +25,8 @@ import {
   productsWithIngredient,
   ref,
 } from './product-facts';
+import { groupRows, moaGroupKey, NO_MOA_KEY, type GroupKey, type Section } from './grouping';
+import type { ReferenceMap } from './product-facts';
 import type { Catalog, IngredientReference, IngredientTypeName, Product } from './types';
 
 export interface IngredientEntry {
@@ -441,102 +443,77 @@ export const INGREDIENT_GROUPS = {
 } as const;
 export type IngredientGroupBy = keyof typeof INGREDIENT_GROUPS;
 
-export interface IngredientGroup<T extends IngredientEntry = IngredientRow> {
-  /** Stable id (for element ids and keys): `<group by>-<slug>`. */
-  id: string;
-  label: string;
-  rows: T[];
-  /** Plant-incorporated protectants by trait protein (Type grouping only). */
-  subgroups?: IngredientGroup<T>[];
+export type IngredientGroup<T extends IngredientEntry = IngredientRow> = Section<T>;
+
+/** The sections an entry is listed under (`groupRows`). */
+function ingredientGroupKeys(
+  row: IngredientEntry,
+  by: Exclude<IngredientGroupBy, 'none'>,
+  reference: ReferenceMap,
+): GroupKey[] {
+  switch (by) {
+    case 'purpose':
+      return row.purposes.map((p) => ({ key: p, label: p, rank: p === 'Unclassified' ? 1 : 0 }));
+    case 'type':
+      return [{ key: row.type, label: row.type, rank: INGREDIENT_TYPES.indexOf(row.type) }];
+    case 'moa': {
+      const code = moaCode(row);
+      if (code)
+        return [
+          moaGroupKey(reference, code.field, code.value, moaGroupName(row.info.classification)),
+        ];
+      return row.reviewed
+        ? [NO_MOA_KEY]
+        : [{ key: 'awaiting', label: 'Not classified (awaiting review)', rank: 3 }];
+    }
+    case 'chemistry': {
+      if (!row.reviewed) return [{ key: 'awaiting', label: 'Awaiting review', rank: 1 }];
+      const group = chemicalGroup(row.info.classification);
+      return [{ key: group, label: group, rank: 0 }];
+    }
+  }
 }
 
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'x';
-
 /**
- * Divide the (filtered, sorted) rows into sections; each keeps the rows' order, so the
- * sort applies within sections. Sections come in a fixed order: purposes A–Z and
- * "Unclassified" last; types in `INGREDIENT_TYPES` order; FRAC then IRAC groups in code
- * order, then those without a group; chemical groups A–Z, "Awaiting review" last. An
- * ingredient with several purposes is listed under each. Plant-incorporated protectants
- * are sub-grouped by trait protein. `none` gives one section without a label.
+ * Divide the (filtered, sorted) rows into sections (`groupRows`: the sort applies within
+ * sections; an ingredient with several purposes is listed under each). Section order:
+ * purposes A–Z, "Unclassified" last; types in `INGREDIENT_TYPES` order; FRAC then IRAC
+ * groups in code order, then those without a group, then those awaiting review;
+ * chemical groups A–Z, "Awaiting review" last. `traits` (the List view) sub-groups
+ * plant-incorporated protectants by trait protein. `none` gives one section without a
+ * label.
  */
 export function groupIngredients<T extends IngredientEntry>(
   rows: readonly T[],
   by: IngredientGroupBy,
+  { reference = {}, traits = false }: { reference?: ReferenceMap; traits?: boolean } = {},
 ): IngredientGroup<T>[] {
-  if (by === 'none') return [{ id: 'all', label: '', rows: [...rows] }];
-  const sections = new Map<string, { label: string; order: (string | number)[]; rows: T[] }>();
-  const add = (key: string, label: string, order: (string | number)[], row: T) => {
-    let section = sections.get(key);
-    if (!section) sections.set(key, (section = { label, order, rows: [] }));
-    section.rows.push(row);
-  };
-  for (const row of rows) {
-    if (by === 'purpose') {
-      for (const p of row.purposes) add(p, p, [p === 'Unclassified' ? 1 : 0, p.toLowerCase()], row);
-    } else if (by === 'type') {
-      add(row.type, row.type, [INGREDIENT_TYPES.indexOf(row.type)], row);
-    } else if (by === 'moa') {
-      const code = moaCode(row);
-      if (code)
-        add(
-          `${code.scheme} ${code.value}`,
-          `${code.scheme} ${code.value} · ${moaGroupName(row.info.classification)}`,
-          [code.field === 'frac' ? 0 : 1, code.value],
-          row,
-        );
-      else if (row.reviewed) add('none', 'No FRAC or IRAC group', [2, ''], row);
-      else add('awaiting', 'Not classified (awaiting review)', [3, ''], row);
-    } else {
-      if (row.reviewed) {
-        const group = chemicalGroup(row.info.classification);
-        add(group, group, [0, group.toLowerCase()], row);
-      } else add('awaiting', 'Awaiting review', [1, ''], row);
-    }
-  }
-  const compareOrder = (a: (string | number)[], b: (string | number)[]) => {
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const x = a[i] ?? '';
-      const y = b[i] ?? '';
-      const c =
-        typeof x === 'number' && typeof y === 'number'
-          ? x - y
-          : by === 'moa' && i === 1
-            ? compareMoaCodes(String(x), String(y))
-            : String(x).localeCompare(String(y), 'en');
-      if (c) return c;
-    }
-    return 0;
-  };
-  return [...sections]
-    .sort(([, a], [, b]) => compareOrder(a.order, b.order))
-    .map(([key, section]) => ({
-      id: `${by}-${slug(key)}`,
-      label: section.label,
-      rows: section.rows,
-      ...(by === 'type' &&
-        key === 'Plant-incorporated protectant' && {
-          subgroups: traitGroups(section.rows, `${by}-${slug(key)}`),
-        }),
-    }));
+  if (by === 'none')
+    return [{ id: 'all', key: 'all', label: '', count: rows.length, items: [...rows] }];
+  const sections = groupRows(
+    rows,
+    (row) => ingredientGroupKeys(row, by, reference),
+    by,
+    by === 'moa' ? compareMoaCodes : undefined,
+  );
+  if (by === 'type' && traits)
+    for (const section of sections)
+      if (section.key === 'Plant-incorporated protectant')
+        section.subsections = traitGroups(section.items, section.id);
+  return sections;
 }
 
 /** Trait sub-sections: one per protein combination ("Cry1F", "Cry34Ab1/Cry35Ab1"), A–Z. */
 function traitGroups<T extends IngredientEntry>(rows: readonly T[], parent: string) {
-  const groups = new Map<string, T[]>();
-  for (const row of rows) {
-    const key = row.traits.join('/') || 'Other';
-    groups.set(key, [...(groups.get(key) ?? []), row]);
-  }
-  return [...groups]
-    .sort(([a], [b]) =>
-      a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b, 'en', { numeric: true }),
-    )
-    .map(([key, list]) => ({ id: `${parent}-${slug(key)}`, label: key, rows: list }));
+  return groupRows(
+    rows,
+    (row) => {
+      const key = row.traits.join('/') || 'Other';
+      return [{ key, label: key, rank: key === 'Other' ? 1 : 0 }];
+    },
+    parent,
+    (a, b) => a.localeCompare(b, 'en', { numeric: true }),
+  );
 }
 
 // ---- options, counts, chips -------------------------------------------------

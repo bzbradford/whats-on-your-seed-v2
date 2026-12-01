@@ -327,13 +327,13 @@ describe('ingredient purposes and types', () => {
 
 describe('ingredient grouping', () => {
   const rows = run({ sort: 'products' });
-  const total = (groups: { rows: unknown[] }[]) => groups.reduce((n, g) => n + g.rows.length, 0);
+  const total = (groups: { items: unknown[] }[]) => groups.reduce((n, g) => n + g.items.length, 0);
 
   it('none: one unlabelled section in the sorted order', () => {
     const [only, ...rest] = groupIngredients(rows, 'none');
     expect(rest).toHaveLength(0);
     expect(only.label).toBe('');
-    expect(only.rows).toEqual(rows);
+    expect(only.items).toEqual(rows);
   });
 
   it('purpose: A–Z, Unclassified last; several purposes list an ingredient in each', () => {
@@ -346,27 +346,31 @@ describe('ingredient grouping', () => {
     expect(total(groups)).toBe(rows.length + multi);
     // The sort applies within each section.
     for (const g of groups)
-      for (let i = 1; i < g.rows.length; i++)
-        expect(g.rows[i - 1].shown).toBeGreaterThanOrEqual(g.rows[i].shown);
+      for (let i = 1; i < g.items.length; i++)
+        expect(g.items[i - 1].shown).toBeGreaterThanOrEqual(g.items[i].shown);
+    expect(groups.every((g) => g.count === g.items.length)).toBe(true);
   });
 
-  it('type: in type order, traits sub-grouped by protein', () => {
-    const groups = groupIngredients(rows, 'type');
+  it('type: in type order; the List sub-groups traits by protein, the Cards do not', () => {
+    expect(groupIngredients(rows, 'type').every((g) => !g.subsections)).toBe(true);
+    const groups = groupIngredients(rows, 'type', { traits: true });
     expect(groups.map((g) => g.label)).toEqual(INGREDIENT_TYPES);
     expect(total(groups)).toBe(rows.length);
     const pip = groups.at(-1)!;
-    expect(pip.subgroups!.length).toBeGreaterThan(5);
-    expect(total(pip.subgroups!)).toBe(pip.rows.length);
-    expect(pip.subgroups!.map((g) => g.label)).toContain('Cry1F');
-    expect(pip.subgroups!.find((g) => g.label === 'Cry1F')!.rows.length).toBeGreaterThan(1);
-    expect(groups[0].subgroups).toBeUndefined();
+    expect(pip.subsections!.length).toBeGreaterThan(5);
+    expect(total(pip.subsections!)).toBe(pip.items.length);
+    expect(pip.subsections!.map((g) => g.label)).toContain('Cry1F');
+    expect(pip.subsections!.find((g) => g.label === 'Cry1F')!.items.length).toBeGreaterThan(1);
+    expect(groups[0].subsections).toBeUndefined();
     expect(new Set(groups.map((g) => g.id)).size).toBe(groups.length);
   });
 
   it('MOA group: FRAC then IRAC in code order, then none and awaiting review', () => {
-    const groups = groupIngredients(rows, 'moa');
+    const groups = groupIngredients(rows, 'moa', { reference: catalog.ingredient_reference });
     const labels = groups.map((g) => g.label);
     expect(labels[0]).toBe('FRAC 1 · MBC');
+    // Without the reference, the ingredient's own classification names the group.
+    expect(groupIngredients(rows, 'moa').map((g) => g.label)).toEqual(labels);
     expect(labels).toContain('FRAC 7 · SDHI');
     const firstIrac = labels.findIndex((l) => l.startsWith('IRAC'));
     expect(labels.slice(firstIrac).some((l) => l.startsWith('FRAC'))).toBe(false);

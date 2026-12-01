@@ -329,14 +329,16 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
         .getByRole('heading', { level: 4 })
         .first(),
     ).toBeVisible();
-    // Traits are sub-grouped by protein.
-    await expect(page.locator('h4.group-heading', { hasText: /^Cry1F/ })).toBeVisible();
+    // Cards list all plant-incorporated protectants together (no protein sub-groups).
+    await expect(page.locator('#ingredient-results h4.group-heading')).toHaveCount(0);
     const cards = await page.locator('.ingredient-card').count();
     expect(cards).toBe(187);
-    // The List view: a heading row per section.
+    // The List view: a heading row per section; traits sub-grouped by protein.
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.locator('.ingredient-list h3.group-title')).toHaveCount(4);
-    await expect(page.locator('.ingredient-list h4.group-title').first()).toBeVisible();
+    await expect(
+      page.locator('.ingredient-list h4.group-title', { hasText: /^Cry1F/ }),
+    ).toBeVisible();
     await expect(page.locator('.ingredient-row')).toHaveCount(187);
     // Purpose grouping lists a two-purpose ingredient under each of its purposes.
     await page.locator('#ingredient-group').click();

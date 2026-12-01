@@ -22,9 +22,7 @@
   // heading (h3; trait sub-sections h4), so headings navigation reaches them.
   let { groups }: { groups: IngredientGroup[] } = $props();
   const app = getApp();
-  const shown = $derived(
-    new Set(groups.flatMap((g) => [...g.rows, ...(g.subgroups ?? []).flatMap((x) => x.rows)])).size,
-  );
+  const shown = $derived(new Set(groups.flatMap((g) => g.items)).size);
 
   const COLUMNS: { key: IngredientSortColumn; label: string; className: string }[] = [
     { key: 'name', label: 'Ingredient', className: 'col-name' },
@@ -168,24 +166,24 @@
         <tr class="group-row">
           <td colspan={COLUMNS.length}>
             <h3 class="group-title" id="ig-group-{group.id}">
-              {group.label}<span class="group-count">{ingredientCountText(group.rows.length)}</span>
+              {group.label}<span class="group-count">{ingredientCountText(group.count)}</span>
             </h3>
           </td>
         </tr>
       {/if}
-      {#if group.subgroups}
-        {#each group.subgroups as sub (sub.id)}
+      {#if group.subsections}
+        {#each group.subsections as sub (sub.id)}
           <tr class="group-row subgroup-row">
             <td colspan={COLUMNS.length}>
               <h4 class="group-title" id="ig-group-{sub.id}">
-                {sub.label}<span class="group-count">{ingredientCountText(sub.rows.length)}</span>
+                {sub.label}<span class="group-count">{ingredientCountText(sub.count)}</span>
               </h4>
             </td>
           </tr>
-          {#each sub.rows as row (row.key)}{@render rowView(row)}{/each}
+          {#each sub.items as row (row.key)}{@render rowView(row)}{/each}
         {/each}
       {:else}
-        {#each group.rows as row (row.key)}{@render rowView(row)}{/each}
+        {#each group.items as row (row.key)}{@render rowView(row)}{/each}
       {/if}
     </tbody>
   {/each}

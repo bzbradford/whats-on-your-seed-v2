@@ -61,8 +61,14 @@
     value,
     label,
   }));
-  /** Sections of the guide (one unlabelled section when not grouped). */
-  const groups = $derived(groupIngredients(rows, app.ingredientFilters.group));
+  /** Sections of the guide (one unlabelled section when not grouped); the List also
+      sub-groups plant-incorporated protectants by trait protein, the Cards don't. */
+  const groups = $derived(
+    groupIngredients(rows, app.ingredientFilters.group, {
+      reference: app.catalog.ingredient_reference,
+      traits: app.ingredientView === 'list',
+    }),
+  );
   const grouped = $derived(app.ingredientFilters.group !== 'none');
 
   /** A filter's options with their ingredient counts (given the other filters). */
@@ -311,24 +317,11 @@
       {#each groups as group (group.id)}
         <section class="ingredient-section" aria-labelledby="ig-group-{group.id}">
           <h3 class="group-heading" id="ig-group-{group.id}">
-            {group.label}<span class="group-count">{ingredientCountText(group.rows.length)}</span>
+            {group.label}<span class="group-count">{ingredientCountText(group.count)}</span>
           </h3>
-          {#if group.subgroups}
-            {#each group.subgroups as sub (sub.id)}
-              <section class="ingredient-subsection" aria-labelledby="ig-group-{sub.id}">
-                <h4 class="group-heading sub" id="ig-group-{sub.id}">
-                  {sub.label}<span class="group-count">{ingredientCountText(sub.rows.length)}</span>
-                </h4>
-                <div class="ingredient-grid">
-                  {#each sub.rows as row (row.key)}<IngredientCard {row} level={5} />{/each}
-                </div>
-              </section>
-            {/each}
-          {:else}
-            <div class="ingredient-grid">
-              {#each group.rows as row (row.key)}<IngredientCard {row} level={4} />{/each}
-            </div>
-          {/if}
+          <div class="ingredient-grid">
+            {#each group.items as row (row.key)}<IngredientCard {row} level={4} />{/each}
+          </div>
         </section>
       {/each}
     {:else}
@@ -513,11 +506,6 @@
     border-bottom: 1px solid var(--line);
     color: var(--green-dark);
     font: 700 1.375rem/1.3 var(--font-heading);
-  }
-  .group-heading.sub {
-    margin: 18px 0 10px;
-    border-bottom: 0;
-    font-size: 1.125rem;
   }
   .group-count {
     color: var(--muted);
