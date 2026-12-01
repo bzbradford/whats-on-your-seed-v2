@@ -15,7 +15,8 @@
     updateWarning,
   } from '../lib/currency';
   import { SIGNAL_VALUES } from '../lib/filters';
-  import { count, fmt } from '../lib/format';
+  import { count, fmt, numberWord } from '../lib/format';
+  import { MAX_COMPARE } from '../lib/compare';
   import { exploreCount, technologyLinks } from '../lib/guide';
   import ExploreTag from './ExploreTag.svelte';
   import ExtLink from './ExtLink.svelte';
@@ -116,7 +117,7 @@
       follow its label link.
     </li>
     <li>
-      Select <strong>Compare</strong> on up to four products, then open the
+      Select <strong>Compare</strong> on up to {numberWord(MAX_COMPARE)} products, then open the
       <strong>Comparison matrix</strong>. Exports sit beside the product search; the matrix has its
       own export and print.
     </li>
@@ -342,9 +343,9 @@
     <dd>{count(a.missing_percent_products ?? 0, 'record')}</dd>
   </dl>
   <p>
-    All 14 site names are matched exactly, ignoring capitalization and extra spaces. Crop groups are
-    not expanded. Known deltamethrin records are excluded; records with missing ingredients are
-    clearly flagged for review.
+    All {count(app.catalog.scope.sites.length, 'site name')} are matched exactly, ignoring capitalization
+    and extra spaces. Crop groups are not expanded. Known deltamethrin records are excluded; records with
+    missing ingredients are clearly flagged for review.
   </p>
   <p>
     Distributor records keep their full EPA numbers. Where their AIS field is blank, related

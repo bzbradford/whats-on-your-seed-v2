@@ -56,7 +56,7 @@
     const target = event.target as HTMLElement;
     if (target.closest('a, button, input, label')) return;
     if (window.getSelection()?.toString()) return; // let people select text
-    app.openDialog({ kind: 'ingredient', name: row.info.name });
+    app.openDialog({ kind: 'ingredient', name: row.key });
   }
 
   function showProducts(row: IngredientRow) {
@@ -190,6 +190,7 @@
             <td colspan={COLUMNS.length}>
               <GroupHeading
                 row
+                sticky={false}
                 level={4}
                 id="ig-group-{sub.id}"
                 label={sub.label}

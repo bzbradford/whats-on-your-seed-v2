@@ -31,7 +31,7 @@ The site goes to a few CPN colleagues for feedback from the Pages URL (feedback 
 
 ## Next
 
-1. R0 bug fixes from the code review (PLAN.md "Code review and refactor"), branch `review-fixes`; then a forced data run (provenance/history only).
+1. R0 bug fixes: done on branch `review-fixes` (every R0 item ticked in PLAN.md with its test; data republished as `reference_updated`, purpose provenance only). To review: the phone toolbar on Explore (pill, then Sort + Group by sharing a row, then Download) in `pnpm dev`; the workflow changes run for the first time on the next push / data job. Merge `review-fixes` into `pre-review`.
 2. Refactor R1–R7 (PLAN.md), behaviour-neutral, suites after every step; visual parts reviewed by the user in `pnpm dev`.
 3. PR `pre-review` → `main`; send the Pages link to CPN (feedback by email). Afterwards: an end-user usability round.
 4. Open questions for CPN reviewers are in PLAN.md "Open decisions" (e.g. Bt trait names).

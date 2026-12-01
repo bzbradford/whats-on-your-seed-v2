@@ -21,6 +21,7 @@
     items,
     triggerId = 'download-menu',
     printId = 'print-results',
+    class: className = '',
   }: {
     /** False before the catalog loads and when nothing matches. */
     canExport: boolean;
@@ -31,6 +32,8 @@
     items?: CsvItem[];
     triggerId?: string;
     printId?: string;
+    /** A class on the root, so a toolbar can lay its controls out by name. */
+    class?: string;
   } = $props();
   const csvItems = $derived<CsvItem[]>(
     items ?? [
@@ -51,7 +54,7 @@
   );
 </script>
 
-<span class="download">
+<span class="download {className}">
   <DropdownMenu.Root>
     <DropdownMenu.Trigger id={triggerId} class="download-trigger">
       <Icon name="download" />Download<span class="chevron" aria-hidden="true"></span>

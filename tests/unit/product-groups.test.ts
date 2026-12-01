@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFilters, filterProducts, pageInfo, PAGE_SIZE } from '../../src/lib/filters';
 import { listedRows, pageSections, sectionPage } from '../../src/lib/grouping';
-import { cropFamily } from '../../src/lib/format';
+import { compareText, cropFamily } from '../../src/lib/format';
 import { groupNote, groupProducts, PRODUCT_GROUPS } from '../../src/lib/product-groups';
 import { moaGroups, signalKey } from '../../src/lib/product-facts';
 import { fixtureCatalog } from './fixtures';
@@ -39,7 +39,7 @@ describe('Explore Group by', () => {
     expect(listedRows(crops)).toBe(expected);
     for (const s of crops) {
       const names = s.items.map((p) => p.name);
-      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+      expect(names).toEqual([...names].sort(compareText));
     }
     // Crop families in the catalog's site order.
     const order = [...new Set(catalog.scope.sites.map(cropFamily))];

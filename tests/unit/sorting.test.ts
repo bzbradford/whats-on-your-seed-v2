@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { commonIngredients, pickerMatches } from '../../src/lib/compare';
+import { compareText } from '../../src/lib/format';
 import { SORTS, ariaSort, columnSort, sortProducts, type SortKey } from '../../src/lib/filters';
 import { signalKey } from '../../src/lib/product-facts';
 import { VIEW_KEY, loadView, saveView } from '../../src/lib/preferences';
@@ -16,7 +18,7 @@ describe('result orders', () => {
 
   it('sorts names both ways', () => {
     const names = sorted('name').map((p) => p.name);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(names).toEqual([...names].sort(compareText));
     expect(sorted('name-desc').map((p) => p.name)).toEqual([...names].reverse());
   });
 
@@ -25,6 +27,17 @@ describe('result orders', () => {
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
     const reversed = sorted('signal-asc').map((p) => RANK.indexOf(signalKey(p)));
     expect(reversed).toEqual([...reversed].sort((a, b) => b - a));
+  });
+
+  it('sorts an unknown signal word with the not-supplied products, not first', () => {
+    const odd = {
+      ...products[0],
+      safety: { ...products[0].safety, signal_word: 'POISON' },
+    } as unknown as (typeof products)[number];
+    const list = sortProducts([odd, ...products], 'signal');
+    expect(list[0]).not.toBe(odd);
+    expect(signalKey(list[list.indexOf(odd)])).toBe('NOT_SUPPLIED');
+    expect(list.slice(list.indexOf(odd)).every((p) => signalKey(p) === 'NOT_SUPPLIED')).toBe(true);
   });
 
   it('puts products without ingredients last in ingredient order (both ways)', () => {
@@ -53,6 +66,34 @@ describe('result orders', () => {
     expect(ariaSort('signal', 'signal')).toBe('descending');
     expect(ariaSort('signal-asc', 'signal')).toBe('ascending');
     expect(ariaSort('updated', 'name')).toBe('none');
+  });
+});
+
+describe('locale-independent text order', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('orders numbers by value and ignores case, whatever the browser locale', () => {
+    const named = (name: string) => ({ ...products[0], name });
+    const names = ['Seed 10', 'seed 2', 'Seed 1'].map(named);
+    expect(sortProducts(names, 'name').map((p) => p.name)).toEqual(['Seed 1', 'seed 2', 'Seed 10']);
+  });
+
+  it('never calls localeCompare without a locale (which would follow the browser)', () => {
+    const real = String.prototype.localeCompare;
+    const spy = vi.spyOn(String.prototype, 'localeCompare').mockImplementation(function (
+      this: string,
+      that: string,
+      locales?: Intl.LocalesArgument,
+      options?: Intl.CollatorOptions,
+    ) {
+      if (locales === undefined) throw new Error('localeCompare without a locale');
+      return real.call(this, that, locales, options);
+    });
+    for (const key of Object.keys(SORTS) as SortKey[]) sorted(key);
+    const catalog = fixtureCatalog();
+    pickerMatches(catalog, [], 'a');
+    commonIngredients(catalog);
+    expect(spy).not.toHaveBeenCalledWith(expect.anything());
   });
 });
 

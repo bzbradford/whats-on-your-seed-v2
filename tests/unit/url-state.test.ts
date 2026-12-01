@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { emptyFilters, type Filters } from '../../src/lib/filters';
+import {
+  categoryOptions,
+  emptyFilters,
+  facetCounts,
+  filterProducts,
+  resetFilters,
+  type Filters,
+} from '../../src/lib/filters';
+import { norm } from '../../src/lib/format';
 import { emptyIngredientFilters, type IngredientFilters } from '../../src/lib/ingredients';
 import {
   onlySearchDiffers,
@@ -565,5 +573,41 @@ describe('Ingredient guide parameters', () => {
     expect(withState('?embed&ing-frac=3&chem=x', query)).toBe('?embed&' + query);
     expect(onlySearchDiffers('tab=ingredients&q=a', 'tab=ingredients&q=ab')).toBe(true);
     expect(onlySearchDiffers('tab=ingredients&q=a', 'tab=ingredients&frac=3')).toBe(false);
+  });
+});
+
+describe('ingredient identity: a reference name that differs from its record key', () => {
+  // Every reviewed name in the fixture normalises to its key; rename one so it doesn't.
+  const renamed = fixtureCatalog();
+  const key = 'thiabendazole';
+  renamed.ingredient_reference[key] = {
+    ...renamed.ingredient_reference[key],
+    name: 'Thiabendazole (TBZ)',
+  };
+  const recordName = renamed.products
+    .flatMap((p) => p.ingredients)
+    .find((a) => norm(a.name) === key)!.name;
+  const listing = renamed.products.filter((p) =>
+    p.ingredients.some((a) => norm(a.name) === key),
+  ).length;
+
+  it('the option, its count and the filter agree', () => {
+    expect(listing).toBeGreaterThan(0);
+    expect(categoryOptions(renamed).ingredient).toContain('Thiabendazole (TBZ)');
+    const f = resetFilters({ sort: 'name' }, renamed);
+    expect(facetCounts(renamed, f).ingredient.get('Thiabendazole (TBZ)')).toBe(listing);
+    const chosen = { ...f, ingredient: ['Thiabendazole (TBZ)'] };
+    expect(filterProducts(renamed, chosen).products).toHaveLength(listing);
+  });
+
+  it('the dialog stays in the URL and reads back as the record name', () => {
+    for (const name of [recordName, 'Thiabendazole (TBZ)']) {
+      const search = serializeState(state({ dialog: { kind: 'ingredient', name } }), renamed);
+      expect(search).toBe('ingredient=thiabendazole-tbz');
+      expect(parseState('?' + search, renamed).dialog).toEqual({
+        kind: 'ingredient',
+        name: recordName,
+      });
+    }
   });
 });

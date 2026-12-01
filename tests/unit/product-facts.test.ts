@@ -117,6 +117,15 @@ describe('EPA signal word and restricted use', () => {
     expect(signalText(withSafety({ signal_word: 'CAUTION' }))).toBe('CAUTION');
   });
 
+  it('reads an unrecognised signal word as not supplied (never an unranked key)', () => {
+    expect(signalKey(withSafety({ signal_word: 'POISON' } as unknown as Product['safety']))).toBe(
+      'NOT_SUPPLIED',
+    );
+    expect(signalText(withSafety({ signal_word: 'POISON' } as unknown as Product['safety']))).toBe(
+      'Not supplied',
+    );
+  });
+
   it('emphasises DANGER and WARNING only', () => {
     expect(signalClass(withSafety({ signal_word: 'DANGER' }))).toBe('danger');
     expect(signalClass(withSafety({ signal_word: 'WARNING' }))).toBe('warning');

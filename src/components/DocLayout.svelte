@@ -2,7 +2,7 @@
   import { tick, untrack, type Snippet } from 'svelte';
   import { getApp } from '../lib/context';
   import { activeSection, sectionFromHash, type DocSection } from '../lib/doc-sections';
-  import { onScrollFrame } from '../lib/sticky';
+  import { onScrollFrame, scroller } from '../lib/sticky';
   import type { View } from '../lib/url-state';
 
   // A reading tab's layout: an "On this page" table of contents beside the sections
@@ -42,13 +42,11 @@
   });
 
   function atPageEnd(): boolean {
-    // The page scrolls the document, or the body in ?embed.
-    return [document.scrollingElement, document.body].some(
-      (el) =>
-        !!el &&
-        el.scrollHeight > el.clientHeight + 4 &&
-        el.scrollTop > 0 &&
-        el.scrollHeight - el.clientHeight - el.scrollTop < 4,
+    const el = scroller();
+    return (
+      el.scrollHeight > el.clientHeight + 4 &&
+      el.scrollTop > 0 &&
+      el.scrollHeight - el.clientHeight - el.scrollTop < 4
     );
   }
 

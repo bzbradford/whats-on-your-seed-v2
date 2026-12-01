@@ -7,6 +7,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import json
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from catalog import SCOPE, enrich, load_ingredient_reference, publish, regno, source_url
 from sources import parse_greenbook, parse_ppis
@@ -142,3 +144,89 @@ class SourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SourceReferenceTests(unittest.TestCase):
+    """reference/source-references.json is the only source of the saved Greenbook/CDMS
+    links: edits and removals there must reach the next publication."""
+
+    GB = {
+        'name': 'Example',
+        'source_url': 'https://www.greenbook.net/products/1/example',
+        'source_updated': '2026-01-02',
+        'retrieved_at': '2026-10-16',
+        'warnings': [],
+    }
+
+    def links(self, refs, products):
+        from refresh_epa import reference_links
+
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'refs.json'
+            path.write_text(json.dumps(refs))
+            return reference_links(products, path)
+
+    def test_the_file_wins_and_stale_entries_are_reported(self):
+        corrected = dict(self.GB, name='Corrected name')
+        products = [{'id': '100-1'}, {'id': '100-2'}]
+        counts = self.links(
+            {'100-1': {'greenbook': corrected}, '9-9': {'greenbook': self.GB}}, products
+        )
+        self.assertEqual(products[0]['greenbook']['name'], 'Corrected name')
+        self.assertEqual(
+            products[0]['greenbook']['state'], 'Saved reference; not automatically refreshed'
+        )
+        # Removed from the file (100-2 had none): nothing is carried over.
+        self.assertNotIn('greenbook', products[1])
+        self.assertEqual(counts, {'Greenbook': 1, 'CDMS': 0, 'stale': ['9-9']})
+
+    def test_publish_ignores_the_previous_catalogs_links(self):
+        """A correction in the file beats the block already published."""
+        from refresh_epa import publish_workbook
+
+        with tempfile.TemporaryDirectory() as d:
+            refs = pathlib.Path(d) / 'refs.json'
+            refs.write_text(json.dumps({}))
+            out = pathlib.Path(d) / 'catalog.json'
+            previous = {
+                'meta': {},
+                'products': [{'id': '100-123', 'greenbook': dict(self.GB, name='Old name')}],
+            }
+            out.write_text(json.dumps(previous))
+            products_ = products()
+            audit = {'status_date_end': '2026-10-16', 'workbook_created_at': '2026-10-16T00:00:00Z'}
+            args = SimpleNamespace(output=str(out), greenbook=None, cdms=None)
+            with patch('refresh_epa.SOURCE_REFERENCES', refs):
+                public = publish_workbook(products_, audit, args)
+            self.assertIsNone(public['products'][0].get('greenbook'))
+
+    def test_malformed_entries_fail(self):
+        from refresh_epa import load_source_references
+
+        bad = [
+            [],
+            {'100-1': {'greenbook': dict(self.GB, source_url='https://example.com/x')}},
+            {'100-1': {'greenbook': dict(self.GB, retrieved_at='16 Oct')}},
+            {'100-1': {'other': {}}},
+            {'not a number': {'greenbook': self.GB}},
+            {
+                '100-1': {
+                    'cdms': {
+                        **self.GB,
+                        'source_url': 'https://www.cdms.net/x',
+                        'documents': [{'url': 'http://evil'}],
+                    }
+                }
+            },
+        ]
+        for refs in bad:
+            with self.subTest(refs=refs), tempfile.TemporaryDirectory() as d:
+                path = pathlib.Path(d) / 'refs.json'
+                path.write_text(json.dumps(refs))
+                with self.assertRaises(ValueError):
+                    load_source_references(path)
+
+    def test_the_committed_file_is_well_formed(self):
+        from refresh_epa import load_source_references
+
+        self.assertTrue(load_source_references())

@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { AppState, SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/app-state.svelte';
+import { POLL_INTERVAL_MS } from '../../src/lib/currency';
 import type { Catalog, SyncStatus } from '../../src/lib/types';
 import { fixtureCatalog, publishedHistory } from './fixtures';
 
@@ -176,6 +177,20 @@ describe('AppState loading and refresh', () => {
   });
 });
 
+describe('AppState date', () => {
+  it("moves today on when the open page crosses midnight (the matrix's date)", async () => {
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'setTimeout', 'clearTimeout', 'Date'],
+      now: new Date('2026-10-19T12:00:00Z'),
+    });
+    const app = await started();
+    expect(app.today).toBe('2026-10-19');
+    vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+    expect(app.today).toBe('2026-10-20');
+  });
+});
+
 describe('AppState comparison and filters', () => {
   it('refuses a fifth product with a toast', async () => {
     const app = await started();
@@ -199,6 +214,21 @@ describe('AppState comparison and filters', () => {
     app.filters.purpose = ['Fungicide'];
     flushSync();
     expect(app.page).toBe(1);
+  });
+
+  it('grouped: every page lists the products its sections show, through the last page', async () => {
+    const app = await started();
+    app.filters.group = 'crop';
+    flushSync();
+    // Listings (a product under each crop) outnumber products, so there are more pages.
+    expect(app.pageInfo.pages).toBeGreaterThan(Math.ceil(app.result.products.length / 25));
+    app.page = app.pageInfo.pages;
+    flushSync();
+    expect(app.page).toBe(app.pageInfo.pages);
+    const shown = app.pageGroups!.flatMap((part) => part.items);
+    expect(shown.length).toBeGreaterThan(0);
+    // The List view renders `pageProducts`: the page's products, each once, never empty.
+    expect(app.pageProducts).toEqual([...new Set(shown)]);
   });
 
   it('reset restores the defaults', async () => {

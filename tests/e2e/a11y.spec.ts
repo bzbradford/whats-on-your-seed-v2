@@ -316,6 +316,38 @@ test.describe('keyboard', () => {
       expect(hidden).toEqual([]);
     });
 
+  test('?embed phone (the body scrolls): a control focused under the compare tray moves clear', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, './?embed');
+    await page.locator('[data-select]').first().check();
+    await expect(page.locator('#comparebar')).toBeVisible();
+    // Put a product name under the tray, then focus it without the browser's own scroll
+    // (as a click or a script would): the tray's handler must scroll the body.
+    const target = page.locator('.product .product-name').nth(3);
+    await target.evaluate((el) => {
+      const bar = document.getElementById('comparebar')!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      document.body.scrollBy(0, r.top - (bar.top + 10));
+      el.focus({ preventScroll: true });
+    });
+    await expect
+      .poll(() =>
+        target.evaluate(
+          (el) =>
+            el.getBoundingClientRect().bottom <=
+            document.getElementById('comparebar')!.getBoundingClientRect().top,
+        ),
+      )
+      .toBe(true);
+    // The body scrolled, not <html> (which embed.css clips: scrolling it shifts the frame).
+    expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
+    // Focus scrolling stops above the tray and "Show filters" (the body's padding).
+    const padding = await page.evaluate(() => getComputedStyle(document.body).scrollPaddingBottom);
+    expect(parseFloat(padding)).toBeGreaterThan(80);
+  });
+
   test('phone, compare tray closed: focus is never hidden under "Show filters"', async ({
     page,
   }) => {

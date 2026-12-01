@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  capitalize,
+  numberWord,
+  scopeSitesText,
   count,
   cropFamilies,
   fmt,
@@ -8,6 +11,16 @@ import {
   safeUrl,
   shortSite,
 } from '../../src/lib/format';
+
+describe('counts in prose', () => {
+  it('spells small counts and states the scope size', () => {
+    expect(numberWord(4)).toBe('four');
+    expect(numberWord(12)).toBe('12');
+    expect(capitalize(numberWord(4))).toBe('Four');
+    expect(scopeSitesText(14)).toBe('14 seed-treatment sites');
+    expect(scopeSitesText(0)).toBe('Seed-treatment sites');
+  });
+});
 
 describe('format helpers', () => {
   it('norm trims, collapses whitespace and lowercases', () => {

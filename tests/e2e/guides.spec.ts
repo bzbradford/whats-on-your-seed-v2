@@ -55,6 +55,34 @@ test.describe('table of contents and section links', () => {
     expect(await belowTabs(page, '#guide .doc-toc')).toBeGreaterThanOrEqual(0);
   });
 
+  test('reading down the guide marks each section without re-adding scroll listeners', async ({
+    page,
+  }) => {
+    // Count scroll listeners added (onScrollFrame's): re-subscribing removes and re-adds.
+    await page.addInitScript(() => {
+      const w = window as unknown as { scrollListeners: number };
+      w.scrollListeners = 0;
+      const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (type, fn, opts) {
+        if (type === 'scroll') w.scrollListeners++;
+        return add.call(this, type, fn, opts);
+      };
+    });
+    await open(page, './?tab=guide');
+    const toc = page.getByRole('navigation', { name: 'Treatment guide sections' });
+    await expect(toc.locator('[aria-current="location"]')).toHaveText('Treatment types');
+    const listeners = () =>
+      page.evaluate(() => (window as unknown as { scrollListeners: number }).scrollListeners);
+    const before = await listeners();
+    const adds: number[] = [];
+    for (const id of ['guide-signals', 'guide-frac', 'guide-terms']) {
+      await page.evaluate((s) => document.getElementById(s)?.scrollIntoView(), id);
+      await page.waitForTimeout(100);
+      adds.push(await listeners());
+    }
+    expect(adds).toEqual([before, before, before]);
+  });
+
   test('a link to a section opens its tab there; leaving the tab drops it', async ({ page }) => {
     await open(page, './?tab=guide#guide-terms');
     await expect(page.locator('#guide-terms')).toBeInViewport();

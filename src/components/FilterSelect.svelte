@@ -25,6 +25,7 @@
     allLabel,
     compact = false,
     clearTo,
+    class: className = '',
   }: {
     id: string;
     label: string;
@@ -38,6 +39,8 @@
      * use (green fill) and gets a × that puts the default back.
      */
     clearTo?: string;
+    /** A class on the root, so a toolbar can lay its controls out by name. */
+    class?: string;
   } = $props();
 
   const changed = $derived(clearTo !== undefined && value !== clearTo);
@@ -61,7 +64,7 @@
   const selectedLabel = $derived(items.find((i) => i.value === internal)?.label ?? allLabel ?? '');
 </script>
 
-<div class="field select-field" class:compact>
+<div class="field select-field {className}" class:compact>
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <label class="select-label" id="{id}-label" for={id} onclick={openFromLabel}>{label}</label>

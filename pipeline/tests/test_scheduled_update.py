@@ -2,11 +2,13 @@
 
 import copy
 import gzip
+import io
 import json
 import pathlib
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -124,7 +126,8 @@ class ScheduledTests(unittest.TestCase):
             self.assertEqual(run(self.args), 0)
         self.assertEqual(self.status()['source_headers'], {'etag': '"v2"'})
 
-    def test_provider_revision_triggers_publication_without_epa_change(self):
+    def test_saved_reference_revision_publishes_without_claiming_epa_data(self):
+        """source-references.json: a revised saved CDMS link is reference data."""
         self.candidate = copy.deepcopy(self.catalog)
         p = next(p for p in self.candidate['products'] if p.get('cdms'))
         p['cdms']['source_updated'] = '2026-10-19'
@@ -133,9 +136,47 @@ class ScheduledTests(unittest.TestCase):
         history = json.loads(self.out.with_name('update-history.json').read_text())
         self.assertIn('cdms', history['updates'][0]['records'][0]['fields'])
         status = json.loads(self.out.with_name('sync-status.json').read_text())
-        self.assertEqual(status['outcome'], 'updated')
-        self.assertEqual(status['publication_reasons'], ['product_records'])
-        self.assertEqual(status['message'], 'Source data published.')
+        self.assertEqual(status['outcome'], 'reference_updated')
+        self.assertEqual(status['publication_reasons'], ['source_references'])
+        self.assertEqual(
+            status['message'], 'Reference or scope changes published; source data unchanged.'
+        )
+
+    def test_label_file_review_is_reference_data(self):
+        """label-files.json: marking the newest file supplemental-only moves the link to the
+        newest full label; EPA's file list is unchanged."""
+        self.candidate = copy.deepcopy(self.catalog)
+        p = next(x for x in self.candidate['products'] if x['safety'].get('label_url'))
+        newest = {'url': p['safety']['label_url'], 'date': p['safety']['label_date']}
+        p['safety']['label_url'] = newest['url'].replace('.pdf', '-older.pdf')
+        p['safety']['label_date'] = '2001-01-01'
+        p['safety']['label_basis'] = 'Latest full label; supplemental listed separately'
+        p['safety']['supplemental_labels'] = [dict(newest, description='Supplemental')]
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['label_files'])
+        status = self.run_candidate()
+        self.assertEqual(status['outcome'], 'reference_updated')
+        # EPA listing a newer label file is a source change.
+        published = json.loads(self.out.read_text())
+        relabelled = copy.deepcopy(published)
+        q = next(x for x in relabelled['products'] if x['safety'].get('label_url'))
+        q['safety']['label_url'] = q['safety']['label_url'].replace('.pdf', '-newer.pdf')
+        q['safety']['label_date'] = '2099-01-01'
+        self.assertEqual(publication_reasons(published, relabelled), ['product_records'])
+
+    def test_reference_purposes_are_derived_not_epa_data(self):
+        """ingredients.json: purposes that fall back to the reviewed ingredient reference
+        (EPA lists no pest category) and their basis are derived fields."""
+        self.candidate = copy.deepcopy(self.catalog)
+        p = next(x for x in self.candidate['products'] if not x.get('pest_categories'))
+        p['purposes'] = ['Herbicide']
+        p['purpose_basis'] = 'Reviewed ingredient reference; EPA lists no pest category'
+        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['derived_fields'])
+        self.assertEqual(self.run_candidate()['outcome'], 'reference_updated')
+        # EPA's own pest categories changing is a source change.
+        published = json.loads(self.out.read_text())
+        recategorised = copy.deepcopy(published)
+        recategorised['products'][0]['pest_categories'] = ['Nematicide']
+        self.assertEqual(publication_reasons(published, recategorised), ['product_records'])
 
     def test_failed_refresh_writes_nothing(self):
         status_path = self.out.with_name('sync-status.json')
@@ -379,6 +420,7 @@ class ScheduledTests(unittest.TestCase):
 
         def fake_download(destination):
             fixture(destination, rows)
+            return {'bytes': destination.stat().st_size, 'last_modified': None}
 
         with patch('refresh_epa.download_workbook', side_effect=fake_download):
             self.assertEqual(run(self.args), 0)
@@ -391,6 +433,105 @@ class ScheduledTests(unittest.TestCase):
         ):
             self.assertEqual(run(self.args), 1)
         self.assertEqual(published, self.out.read_bytes())
+
+    def test_a_failure_while_writing_publishes_nothing(self):
+        """All four files are staged before any is replaced."""
+        import catalog
+
+        self.candidate = copy.deepcopy(self.catalog)
+        self.candidate['products'][0]['name_raw'] = 'Revised by EPA'
+        before = self.out.read_bytes()
+        real = catalog._stage
+        calls = []
+
+        def failing(path, text):
+            calls.append(path)
+            if len(calls) == 4:  # sync-status.json, the last one staged
+                raise OSError('disk full')
+            return real(path, text)
+
+        with (
+            patch('scheduled_update.refresh', side_effect=self.fake_refresh),
+            patch('catalog._stage', side_effect=failing),
+        ):
+            self.assertEqual(run(self.args), 1)
+        self.assertEqual(before, self.out.read_bytes())
+        for name in ('update-history.json', 'epa-import-audit.json', 'sync-status.json'):
+            self.assertFalse(self.out.with_name(name).exists(), name)
+        self.assertEqual(sorted(p.name for p in self.out.parent.iterdir()), ['catalog.json'])
+
+    def test_failure_says_why_without_urls_or_tokens(self):
+        error = ValueError(
+            'CDMS feed https://feeds.example/x?token=abc returned 500; api_key=s3cr3t '
+            'Bearer abcdef ' + 'A' * 40
+        )
+        stderr = io.StringIO()
+        with (
+            patch('scheduled_update.refresh', side_effect=error),
+            patch.dict('os.environ', {'CDMS_FEED_TOKEN': 'abcdef'}),
+            redirect_stderr(stderr),
+        ):
+            self.assertEqual(run(self.args), 1)
+        text = stderr.getvalue()
+        self.assertIn('Scheduled update failed (ValueError): CDMS feed [url] returned 500', text)
+        self.assertIn('Nothing was written', text)
+        for secret in ('https://', 'feeds.example', 'abc', 's3cr3t', 'abcdef', 'A' * 40):
+            self.assertNotIn(secret, text)
+
+    def test_download_must_match_the_header_check(self):
+        """A download that isn't the file EPA's HEAD described (stale cache, mid-upload)
+        fails: recording the new headers against it would skip the real update next week."""
+        rows = [record(REG_NUM='100-' + str(i)) for i in range(1, 6)]
+        fixture(self.root / 'first.xlsx', rows)
+        products, audit = read_workbook(self.root / 'first.xlsx', '2026-10-19')
+        self.out.write_text(
+            json.dumps(
+                {
+                    'mode': 'live',
+                    'products': products,
+                    'meta': {
+                        'audit': audit,
+                        'source_snapshot_date': '2026-09-21',
+                        'imported_at': 'x',
+                    },
+                }
+            )
+        )
+        before = self.out.read_bytes()
+        rows[0]['STATUS'] = 'Conditional'
+        received = {}
+
+        def fake_download(destination):
+            fixture(destination, rows)
+            return dict(received, bytes=destination.stat().st_size)
+
+        size = None
+        with patch('refresh_epa.download_workbook', side_effect=fake_download):
+            fixture(self.root / 'probe.xlsx', rows)
+            size = (self.root / 'probe.xlsx').stat().st_size
+            for headers, got in (
+                ({'etag': '"v2"', 'content_length': str(size + 1)}, {}),
+                (
+                    {'etag': '"v2"', 'content_length': str(size), 'last_modified': 'Tue'},
+                    {'last_modified': 'Mon'},
+                ),
+            ):
+                with self.subTest(headers=headers):
+                    self.probe_mock.return_value = headers
+                    received.clear()
+                    received.update(got)
+                    self.assertEqual(run(self.args), 1)
+                    self.assertEqual(before, self.out.read_bytes())
+                    self.assertFalse(self.out.with_name('sync-status.json').exists())
+            self.probe_mock.return_value = {
+                'etag': '"v2"',
+                'content_length': str(size),
+                'last_modified': 'Tue',
+            }
+            received.clear()
+            received.update({'last_modified': 'Tue'})
+            self.assertEqual(run(self.args), 0)
+        self.assertEqual(self.status()['source_headers']['content_length'], str(size))
 
 
 if __name__ == '__main__':

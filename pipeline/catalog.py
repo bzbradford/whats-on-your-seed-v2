@@ -78,6 +78,26 @@ def source_url(value, hosts=None):
     return value
 
 
+SECRET_ENV = ('GREENBOOK_FEED_TOKEN', 'CDMS_FEED_TOKEN', 'GREENBOOK_FEED_URL', 'CDMS_FEED_URL')
+
+
+def redact(message):
+    """An error message safe for a public job log: no URLs (feed endpoints may carry
+    credentials), no configured secrets, no long token-like strings; at most 500 chars."""
+    text = str(message)
+    for name in SECRET_ENV:
+        value = os.getenv(name)
+        if value:
+            text = text.replace(value, '[redacted]')
+    text = re.sub(r'[a-zA-Z][a-zA-Z0-9+.-]*://\S+', '[url]', text)
+    text = re.sub(r'(?i)\bbearer\s+\S+', 'Bearer [redacted]', text)
+    text = re.sub(
+        r'(?i)\b(\w*(?:token|key|secret|password))(\s*[=:]\s*)\S+', r'\1\2[redacted]', text
+    )
+    text = re.sub(r'\b[A-Za-z0-9_\-]{32,}\b', '[redacted]', text)
+    return text[:500]
+
+
 def download(url, token=None):
     source_url(url)
     headers = {
@@ -220,7 +240,8 @@ def product_facts(product):
     return q
 
 
-def atomic_write(path, text):
+def _stage(path, text):
+    """Write `text` to a new temporary file beside `path` (fsynced); returns its name."""
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix='.catalog-', dir=path.parent)
@@ -229,10 +250,32 @@ def atomic_write(path, text):
             out.write(text)
             out.flush()
             os.fsync(out.fileno())
-        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    return tmp
+
+
+def atomic_write(path, text):
+    atomic_write_all([(path, text)])
+
+
+def atomic_write_all(files):
+    """Write several files as one step, as far as a filesystem allows: every file is
+    staged first (a failure there writes nothing), then each is renamed into place in
+    the given order, so the window for a partial publication is a few renames."""
+    staged = []
+    try:
+        for path, text in files:
+            staged.append((_stage(path, text), path))
+        while staged:
+            tmp, path = staged[0]
+            os.replace(tmp, path)
+            staged.pop(0)
     finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        for tmp, _ in staged:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
 
 def publish(

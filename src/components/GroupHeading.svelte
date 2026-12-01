@@ -12,8 +12,10 @@
   // buttons are one toolbar with one tab stop (arrow keys move between them), so each
   // heading adds a single stop to the tab order.
   //
-  // The heading's height is published on its section (`--group-head-h`), so items in it
-  // scroll clear of the stuck heading when focused (`scroll-margin-top`).
+  // A sticky heading's height is published on its section (`--group-head-h`), so items in
+  // it scroll clear of the stuck heading when focused (`scroll-margin-top`). Headings
+  // that don't stick (`sticky={false}`: the guide List's trait sub-headings, which share
+  // their section's <tbody>) don't publish, or they would overwrite it.
   let {
     id,
     label,
@@ -21,6 +23,7 @@
     continued = false,
     level = 3,
     row = false,
+    sticky = true,
     prev,
     next,
     onjump,
@@ -31,6 +34,8 @@
     continued?: boolean;
     level?: number;
     row?: boolean;
+    /** Sticks while its section is in view, so it publishes `--group-head-h`. */
+    sticky?: boolean;
     /** The previous group's name; undefined for the first. */
     prev?: string;
     next?: string;
@@ -44,7 +49,7 @@
 
   let el: HTMLElement | undefined = $state();
   $effect(() => {
-    if (!el) return;
+    if (!el || !sticky) return;
     const band = (row ? el.closest<HTMLElement>('td') : null) ?? el;
     const section = band.closest<HTMLElement>('section, tbody');
     if (!section) return;

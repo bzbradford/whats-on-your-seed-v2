@@ -715,6 +715,15 @@ test.describe('list view', () => {
     await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  test('grouped: the List stays a list through the last page', async ({ page }) => {
+    // Grouped paging counts listings (a product under each crop), so there are more pages
+    // than the ungrouped results fill; the late pages used to fall back to cards.
+    await open(page, './?group=crop&view=list&page=999');
+    await expect(page.locator('#page-label')).toContainText(/Page (\d+) of \1/);
+    await expect(page.locator('.product-row').first()).toBeVisible();
+    await expect(page.locator('.product')).toHaveCount(0);
+  });
+
   test('rows show the key facts, open the dialog, and compare', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
     await page.locator('#query').fill('100-1508');
@@ -1400,6 +1409,24 @@ test.describe('hero', () => {
     });
 });
 
+test('site counts come from the catalog scope, not hard-coded copy', async ({ page }) => {
+  const catalog = fixtureCatalog() as ReturnType<typeof fixtureCatalog> & {
+    scope: { sites: string[] };
+  };
+  const used = new Set(catalog.products.flatMap((p) => (p as { sites?: string[] }).sites ?? []));
+  catalog.scope.sites = catalog.scope.sites.filter((site) => used.has(site)).slice(0, 13);
+  catalog.products = catalog.products.filter((p) =>
+    ((p as { sites?: string[] }).sites ?? []).every((s) => catalog.scope.sites.includes(s)),
+  );
+  await freezeClock(page);
+  await serveFixture(page, catalog);
+  await page.goto('./');
+  await page.locator('.product').first().waitFor();
+  await expect(page.locator('.hero-bottom')).toContainText('13 seed-treatment sites');
+  await page.getByRole('tab', { name: /Sources/ }).click();
+  await expect(page.getByText('All 13 site names are matched exactly')).toBeVisible();
+});
+
 test('the full page shows the CPN review banner above the header', async ({ page }) => {
   await open(page);
   const banner = page.locator('#preview-banner');
@@ -1450,15 +1477,28 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones: Sort and Download share a row without overlapping', async ({ page }) => {
+test('phones (390 px): the view pill, then Sort and Group by sharing a row, then Download', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
-  const [sort, download] = [
-    (await page.locator('#sort').boundingBox())!,
-    (await page.locator('#download-menu').boundingBox())!,
-  ];
-  expect(Math.abs(sort.y - download.y)).toBeLessThan(sort.height);
-  expect(sort.x + sort.width).toBeLessThanOrEqual(download.x);
+  // Group by in use: its × must fit too.
+  await open(page, './?group=signal');
+  const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  const [pill, sort, group, clear, download] = await Promise.all(
+    ['.results-head .view-toggle', '#sort', '#group', '#group-clear', '#download-menu'].map(box),
+  );
+  const row = (a: { y: number; height: number }, b: { y: number }) =>
+    Math.abs(a.y - b.y) < a.height / 2;
+  // Sort and Group by: one row below the pill, each a fair share of it, not overlapping.
+  expect(sort.y).toBeGreaterThanOrEqual(pill.y + pill.height);
+  expect(row(sort, group)).toBe(true);
+  expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
+  expect(sort.width).toBeGreaterThan(130);
+  expect(group.width + clear.width).toBeGreaterThan(130);
+  expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
+  // Download: on the next row.
+  expect(download.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
 });
 
 test('applied filters stay in view in the pinned search row', async ({ page }) => {
@@ -1805,6 +1845,24 @@ test('switching tabs starts at the top of the new tab, not mid-page', async ({ p
   expect(g.gap).toBeGreaterThanOrEqual(0);
   expect(g.gap).toBeLessThan(40);
   expect(g.tabsBottom).toBeLessThan(80); // the tab bar is pinned at the top of the window
+});
+
+test('?embed (the body scrolls): switching tabs starts at the top of the new tab', async ({
+  page,
+}) => {
+  await open(page, './?embed');
+  const body = () => page.evaluate(() => document.body.scrollTop);
+  await page.evaluate(() => document.body.scrollTo(0, 4000));
+  expect(await body()).toBeGreaterThan(1000);
+  const box = (await page.locator('#tab-matrix').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const gap = await page.evaluate(
+    () =>
+      document.getElementById('matrix')!.getBoundingClientRect().top -
+      document.querySelector('.tabs')!.getBoundingClientRect().bottom,
+  );
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(40);
 });
 
 test.describe('Group by (4i)', () => {

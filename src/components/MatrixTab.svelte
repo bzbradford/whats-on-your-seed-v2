@@ -4,7 +4,7 @@
   import { MAX_COMPARE, commonIngredients } from '../lib/compare';
   import { getApp } from '../lib/context';
   import { downloadCsv, exportFileNames, matrixCsv } from '../lib/csv';
-  import { fmt, localDate } from '../lib/format';
+  import { fmt, numberWord } from '../lib/format';
   import { MATRIX_NOTES, matrixRows, matrixSections } from '../lib/matrix';
   import { printMatrix } from '../lib/print';
   import { DESKTOP, onScrollFrame } from '../lib/sticky';
@@ -14,12 +14,9 @@
   import ProductPicker from './ProductPicker.svelte';
 
   const app = getApp();
+  const maxWord = numberWord(MAX_COMPARE);
   const ps = $derived(app.comparison);
-  const today = $derived.by(() => {
-    void ps;
-    return localDate();
-  });
-  const sections = $derived(matrixSections(matrixRows(app.catalog, today)));
+  const sections = $derived(matrixSections(matrixRows(app.catalog, app.today)));
   const suggestions = $derived(app.loadState === 'ready' ? commonIngredients(app.catalog, 4) : []);
 
   /** Row ids are numbered across sections, as in legacy. */
@@ -103,7 +100,7 @@
     <div>
       <h2 id="matrix-title" tabindex="-1">Seed Treatment Side-by-Side Comparison Matrix</h2>
       <p class="small muted">
-        Compare registration, composition, target pests and label specifications for up to four
+        Compare registration, composition, target pests and label specifications for up to {maxWord}
         products.
       </p>
     </div>
@@ -141,7 +138,7 @@
       <div class="empty matrix-empty">
         <h3>Build your side-by-side comparison</h3>
         <p>
-          Add up to four products to see their registration, active ingredients, FRAC/IRAC groups,
+          Add up to {maxWord} products to see their registration, active ingredients, FRAC/IRAC groups,
           crops and label details in one table.
         </p>
         <ul class="matrix-steps">
@@ -195,7 +192,7 @@
       >
         <table class="matrix-table" bind:this={table}>
           <caption>
-            Selected products · prepared {fmt(today)} · EPA workbook {fmt(
+            Selected products · prepared {fmt(app.today)} · EPA workbook {fmt(
               app.catalog.meta.source_snapshot_date,
             )}
           </caption>

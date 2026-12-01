@@ -2,7 +2,7 @@
 // EPA signal word / restricted-use classification and ingredient-data quality.
 // Ported from the legacy script; wording is part of the parity target.
 
-import { count, norm } from './format';
+import { compareText, count, norm } from './format';
 import type { Ingredient, IngredientReference, Product } from './types';
 
 export type ReferenceMap = Record<string, IngredientReference>;
@@ -63,7 +63,7 @@ export function compareMoaCodes(a: string, b: string): number {
   return (
     x.num - y.num ||
     x.rest.localeCompare(y.rest, 'en', { numeric: true, sensitivity: 'base' }) ||
-    a.localeCompare(b)
+    compareText(a, b)
   );
 }
 
@@ -143,8 +143,15 @@ export function coverageText(reference: ReferenceMap, p: Product): string {
 /** Signal word key; a missing word is 'NOT_SUPPLIED', which differs from an explicit 'NONE'. */
 export type SignalKey = 'DANGER' | 'WARNING' | 'CAUTION' | 'NONE' | 'NOT_SUPPLIED';
 
+/** Signal-word keys, most severe first. */
+export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'] as const;
+
+/** The product's signal word; a missing or unrecognised value reads 'NOT_SUPPLIED'. */
 export function signalKey(p: Product): SignalKey {
-  return (p.safety?.signal_word as SignalKey | null | undefined) || 'NOT_SUPPLIED';
+  const word = p.safety?.signal_word;
+  return (SIGNAL_VALUES as readonly string[]).includes(word ?? '')
+    ? (word as SignalKey)
+    : 'NOT_SUPPLIED';
 }
 
 export function signalText(p: Product): string {

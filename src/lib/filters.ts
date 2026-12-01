@@ -2,7 +2,7 @@
 // Ported from legacy `render()`; semantics (token search over a haystack, exact
 // site matching, signal "None reported" vs "Not supplied", date range) unchanged.
 
-import { cropFamily, fmt, localDate, norm, s, shortSite } from './format';
+import { compareText, cropFamily, fmt, localDate, norm, s, shortSite } from './format';
 import { shortIngredientName } from './ingredient-names';
 import {
   compareMoaCodes,
@@ -10,6 +10,7 @@ import {
   moaLabel,
   ref,
   signalKey,
+  SIGNAL_VALUES,
   type ReferenceMap,
 } from './product-facts';
 import type { ProductGroupBy } from './product-groups';
@@ -78,7 +79,7 @@ export type RupFilter = (typeof RUP_VALUES)[number];
 export const QUALITY_VALUES = ['verified', 'base-linked', 'needs-review'] as const;
 export type QualityFilter = (typeof QUALITY_VALUES)[number];
 /** Signal-word filter values, most severe first (`signalKey`). */
-export const SIGNAL_VALUES = ['DANGER', 'WARNING', 'CAUTION', 'NONE', 'NOT_SUPPLIED'] as const;
+export { SIGNAL_VALUES };
 
 /**
  * The filters that take a list of values: a product matches a filter when it has any of
@@ -218,14 +219,17 @@ export function matchesQuery(hay: string, query: string): boolean {
 export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
   const { start, end } = f;
+  // Ingredients match on the identity the options and counts use, the display name
+  // (`ingredientDisplay`), ignoring case and spacing, so spellings of one ingredient merge.
   const ingredients = new Set(f.ingredient.map((name) => norm(name)));
   return (
-    (!ingredients.size || p.ingredients.some((a) => ingredients.has(norm(a.name)))) &&
+    (!ingredients.size ||
+      p.ingredients.some((a) => ingredients.has(norm(ingredientDisplay(reference, a.name))))) &&
     (!f.hideDistributors || p.record_type !== 'DP') &&
     matchesQuery(haystack(reference, p), f.query) &&
     LIST_FILTERS.every((field) => {
       const wanted: readonly string[] = f[field];
-      // Ingredients match by normalised name (above), so any spelling of one works.
+      // Ingredients match by normalised display name (above).
       if (!wanted.length || field === 'ingredient') return true;
       const values = facetValues(reference, p, field);
       return wanted.some((v) => values.includes(v));
@@ -236,13 +240,13 @@ export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolea
 }
 
 export function sortProducts(products: Product[], sort: SortKey): Product[] {
-  const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
+  const byName = (a: Product, b: Product) => compareText(a.name, b.name);
   /** Compare by a text key; empty values always last; ties by name. */
   const byText = (key: (p: Product) => string, dir: 1 | -1) => (a: Product, b: Product) => {
     const x = key(a);
     const y = key(b);
     if (!x !== !y) return x ? -1 : 1;
-    return dir * x.localeCompare(y) || byName(a, b);
+    return dir * compareText(x, y) || byName(a, b);
   };
   const signal = (dir: 1 | -1) => (a: Product, b: Product) =>
     dir * (SIGNAL_RANK[signalKey(a)] - SIGNAL_RANK[signalKey(b)]) || byName(a, b);
@@ -250,7 +254,7 @@ export function sortProducts(products: Product[], sort: SortKey): Product[] {
     name: byName,
     'name-desc': (a, b) => byName(b, a),
     // Legacy order: newest status date first; no tie-break (stable).
-    updated: (a, b) => (b.status_date || '').localeCompare(a.status_date || ''),
+    updated: (a, b) => compareText(b.status_date || '', a.status_date || ''),
     'updated-asc': byText((p) => p.status_date, 1),
     registrant: byText((p) => p.registrant, 1),
     'registrant-desc': byText((p) => p.registrant, -1),

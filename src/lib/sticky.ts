@@ -63,6 +63,17 @@ export function publishPinnedHeight(
 }
 
 /**
+ * The element that scrolls the page: in ?embed the body (embed.css makes <html>
+ * `overflow: hidden` and the body the scroller), else the document's scrolling element.
+ * Use it, not `window.scroll*` / `scrollY`, which do nothing (or read 0) in ?embed.
+ */
+export function scroller(): HTMLElement {
+  return document.documentElement.dataset.view === 'embed'
+    ? document.body
+    : ((document.scrollingElement as HTMLElement | null) ?? document.documentElement);
+}
+
+/**
  * Call `update` on any scroll (window or the ?embed body scroller) and resize, once per
  * frame. Returns a cleanup.
  */

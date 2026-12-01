@@ -286,6 +286,53 @@ class WorkbookTests(unittest.TestCase):
         self.assertNotIn('pesticide_type_raw', by['100-5-3'])
         self.assertEqual(a['inherited_pesticide_types'], 1)
 
+    def test_purpose_basis_says_where_purposes_came_from(self):
+        p, _ = self.parse(
+            [
+                record(REG_NUM='100-1'),
+                # No EPA pest category: purposes from the reviewed ingredient reference.
+                record(REG_NUM='100-2', PEST_CAT=''),
+                # Neither: Unclassified, and the basis says nothing was supplied.
+                record(
+                    REG_NUM='100-3', PEST_CAT='', AIS='Unreviewed thing (999999/1-1-1) - (5%), '
+                ),
+                # A distributor without ingredients or category: its base's, said so.
+                record(REG_NUM='100-1-7', REG_TYPE='DP', AIS='', PEST_CAT=''),
+                # A distributor with its own category but its base's ingredients: its own row.
+                record(REG_NUM='100-1-8', REG_TYPE='DP', AIS='', PEST_CAT='Insecticide'),
+                # Nothing at all (no base, no ingredients): never an empty purpose list.
+                record(REG_NUM='100-9-1', REG_TYPE='DP', AIS='', PEST_CAT=''),
+            ]
+        )
+        by = {x['id']: x for x in p}
+        self.assertEqual(by['100-1']['purpose_basis'], 'EPA product row')
+        self.assertEqual(by['100-2']['purposes'], ['Fungicide'])
+        self.assertEqual(by['100-2']['pest_categories'], [])
+        self.assertIn('Reviewed ingredient reference', by['100-2']['purpose_basis'])
+        self.assertEqual(by['100-3']['purposes'], ['Unclassified'])
+        self.assertTrue(by['100-3']['purpose_basis'].startswith('Not supplied'))
+        self.assertEqual(by['100-1-7']['purposes'], ['Fungicide'])
+        self.assertEqual(by['100-1-7']['purpose_basis'], 'Related EPA base registration')
+        self.assertEqual(by['100-1-8']['purpose_basis'], 'EPA product row')
+        self.assertEqual(by['100-1-8']['ingredient_basis'], 'Related EPA base registration')
+        self.assertEqual(by['100-9-1']['purposes'], ['Unclassified'])
+        self.assertTrue(by['100-9-1']['purpose_basis'].startswith('Not supplied'))
+
+    def test_distributor_blank_type_from_its_base_is_marked(self):
+        p, _ = self.parse(
+            [
+                # Base not published (no seed-treatment site), so inherit_base_types()
+                # doesn't apply; the row is read with the base's ingredients and type.
+                record(REG_NUM='100-5', PESTICIDE_TYPE='Microbial', SITES='Apples'),
+                record(REG_NUM='100-5-3', REG_TYPE='DP', AIS='', PESTICIDE_TYPE=''),
+            ]
+        )
+        r = p[0]
+        self.assertEqual(r['pesticide_type'], 'Microbial')
+        self.assertEqual(r['pesticide_type_raw'], '')
+        self.assertIn('EPA lists this distributor record as blank', r['notes'])
+        self.assertIn('base registration 100-5 (Microbial)', r['notes'])
+
     def test_unavailable_formulation_retained_with_visible_uncertainty(self):
         p, a = self.parse([record(REG_NUM='100-8-99', REG_TYPE='DP', AIS='')])
         self.assertEqual(len(p), 1)

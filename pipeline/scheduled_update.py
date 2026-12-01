@@ -22,7 +22,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from catalog import ROOT, atomic_write, now, product_facts, source_url
+from catalog import ROOT, atomic_write, atomic_write_all, now, product_facts, redact, source_url
 from names import NOT_SUPPLIED
 from refresh_epa import probe_source
 from refresh_epa import run as refresh
@@ -82,9 +82,22 @@ def history_records(changes):
 # Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
 DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
 # Fields the pipeline derives from EPA's values (name cleaning, a distributor record's
-# pesticide type inherited from its base registration, the notes describing both).
-# EPA's own values are kept in the *_raw fields and compared by `epa_values()`.
-DERIVED_FIELDS = DISPLAY_FIELDS | {'pesticide_type', 'pesticide_type_raw', 'notes'}
+# pesticide type inherited from its base registration, the notes describing both, and
+# purposes, which fall back to the reviewed ingredient reference when EPA lists no pest
+# category; `pest_categories` keeps EPA's). EPA's own values are compared by
+# `epa_values()`.
+DERIVED_FIELDS = DISPLAY_FIELDS | {
+    'pesticide_type',
+    'pesticide_type_raw',
+    'notes',
+    'purposes',
+    'purpose_basis',
+}
+# Saved Greenbook / CDMS links: reference/source-references.json, not EPA data.
+SOURCE_REFERENCE_FIELDS = {'greenbook', 'cdms'}
+# The label link and its supplemental-only files: EPA's file list, split by the review in
+# reference/label-files.json.
+LABEL_FIELDS = ('label_url', 'label_date', 'label_basis', 'supplemental_labels')
 
 
 def epa_name_values(p):
@@ -96,25 +109,68 @@ def epa_name_values(p):
     )
 
 
+def newest_label_file(safety):
+    """The newest label file EPA lists (full or supplemental): unchanged by how
+    label-files.json classifies the files."""
+    files = [(safety.get('label_date') or '', safety.get('label_url'))] + [
+        (x.get('date') or '', x.get('url')) for x in safety.get('supplemental_labels') or []
+    ]
+    files = [f for f in files if f[1]]
+    return list(max(files)) if files else None
+
+
 def epa_values(p):
-    """A product's EPA values: derived fields replaced by what EPA published."""
-    q = {k: v for k, v in product_facts(p).items() if k not in DERIVED_FIELDS}
+    """A product's EPA values only: derived and reference-driven fields replaced by (or
+    reduced to) what EPA published."""
+    q = {
+        k: v
+        for k, v in product_facts(p).items()
+        if k not in DERIVED_FIELDS | SOURCE_REFERENCE_FIELDS
+    }
     q['name'], q['registrant'] = epa_name_values(p)
     q['pesticide_type'] = p.get('pesticide_type_raw', p.get('pesticide_type'))
+    if isinstance(q.get('safety'), dict):
+        safety = {k: v for k, v in q['safety'].items() if k not in LABEL_FIELDS}
+        safety['newest_label_file'] = newest_label_file(p['safety'])
+        q['safety'] = safety
     return q
 
 
-def derived_only(old, new, changes):
-    """True when every product change is in derived fields: EPA's own values are unchanged."""
+def label_fields(p):
+    return {k: (p.get('safety') or {}).get(k) for k in LABEL_FIELDS}
+
+
+def product_change_reasons(old, new, changes):
+    """Why product records changed: 'product_records' when EPA's own values changed (or a
+    record was added or removed), else which derivation or reference file changed them:
+    'name_cleaning' (display names only), 'derived_fields', 'label_files' (label link
+    review), 'source_references' (saved Greenbook / CDMS links)."""
     before = {p['id']: p for p in old['products']}
     after = {p['id']: p for p in new['products']}
-    return all(
-        c['action'] == 'changed'
-        and set(c['fields']) <= DERIVED_FIELDS
-        and epa_values(before[c['registration_number']])
-        == epa_values(after[c['registration_number']])
-        for c in changes
+    found = set()
+    for c in changes:
+        rid = c['registration_number']
+        if c['action'] != 'changed' or epa_values(before[rid]) != epa_values(after[rid]):
+            found.add('product_records')
+            continue
+        fields = set(c['fields'])
+        if fields & SOURCE_REFERENCE_FIELDS:
+            found.add('source_references')
+        if 'safety' in fields and label_fields(before[rid]) != label_fields(after[rid]):
+            found.add('label_files')
+        rest = fields - SOURCE_REFERENCE_FIELDS - {'safety'}
+        if rest:
+            found.add('name_cleaning' if rest <= DISPLAY_FIELDS else 'derived_fields')
+    if 'derived_fields' in found:
+        found.discard('name_cleaning')
+    order = (
+        'product_records',
+        'name_cleaning',
+        'derived_fields',
+        'label_files',
+        'source_references',
     )
+    return [r for r in order if r in found]
 
 
 # Top-level catalog keys built from reviewed reference files (and rules), not EPA data.
@@ -130,14 +186,7 @@ def publication_reasons(old, new):
         reasons.append('automation')
     if old['meta'].get('audit', {}).get('sha256') != new['meta'].get('audit', {}).get('sha256'):
         reasons.append('epa_workbook')
-    changes = changes_between(old, new)
-    if changes:
-        if not derived_only(old, new, changes):
-            reasons.append('product_records')
-        elif all(set(c['fields']) <= DISPLAY_FIELDS for c in changes):
-            reasons.append('name_cleaning')
-        else:
-            reasons.append('derived_fields')
+    reasons += product_change_reasons(old, new, changes_between(old, new))
     # Reviewed references and scope can change independently of source data.
     for key in REFERENCE_KEYS:
         if old.get(key) != new.get(key):
@@ -162,11 +211,38 @@ def publication_report(reasons):
         return 'updated', 'Source data published.'
     if reasons == ['name_cleaning']:
         return 'reference_updated', 'Name display cleaning published; source data unchanged.'
-    if any(k in reasons for k in (*REFERENCE_KEYS, 'name_cleaning', 'derived_fields')):
+    if any(
+        k in reasons
+        for k in (
+            *REFERENCE_KEYS,
+            'name_cleaning',
+            'derived_fields',
+            'label_files',
+            'source_references',
+        )
+    ):
         return 'reference_updated', 'Reference or scope changes published; source data unchanged.'
     if reasons:
         return 'metadata_updated', 'Catalog metadata published; source data unchanged.'
     return 'unchanged', 'Sources checked; no new data. Published catalog unchanged.'
+
+
+def check_download(headers, received):
+    """The downloaded workbook must be the one the HEAD check described, or the new
+    headers would be recorded against older content (a stale cache or a mid-upload
+    replacement) and next week's check would skip the real update."""
+    if not headers:
+        return
+    length = headers.get('content_length')
+    if length and str(received.get('bytes')) != str(length).strip():
+        raise ValueError(
+            'Downloaded workbook size does not match the size EPA reported; try again later'
+        )
+    modified = headers.get('last_modified')
+    if modified and received.get('last_modified') and received['last_modified'] != modified:
+        raise ValueError(
+            'Downloaded workbook date does not match the date EPA reported; try again later'
+        )
 
 
 def source_states(args, catalog, checked, success):
@@ -229,9 +305,11 @@ def run(args):
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
+                download={},
             )
             if refresh(job):
                 raise RuntimeError('Source update did not complete')
+            check_download(headers, job.download)
             candidate = read_json(staged)
         changes = changes_between(old, candidate)
         reasons = publication_reasons(old, candidate)
@@ -280,22 +358,31 @@ def run(args):
         history['updates'] = ([entry] + history['updates'])[:52]
         candidate['meta']['last_update_summary'] = counts
         candidate['meta']['source_updates'] = status['sources']
-        # All acquisition and validation has completed before publication.
-        atomic_write(history_path, json.dumps(history, ensure_ascii=False, indent=2))
-        atomic_write(
-            output.with_name('epa-import-audit.json'),
-            json.dumps(candidate['meta']['audit'], ensure_ascii=False, indent=2),
+        # All acquisition and validation has completed before publication. Every file is
+        # staged before any is replaced; sync-status.json goes last because its
+        # source_headers decide whether the next run downloads at all (written early, a
+        # failed swap would leave the old catalog behind headers that skip the update).
+        atomic_write_all(
+            [
+                (history_path, json.dumps(history, ensure_ascii=False, indent=2)),
+                (
+                    output.with_name('epa-import-audit.json'),
+                    json.dumps(candidate['meta']['audit'], ensure_ascii=False, indent=2),
+                ),
+                (output, json.dumps(candidate, ensure_ascii=False)),
+                (status_path, json.dumps(status, ensure_ascii=False, indent=2)),
+            ]
         )
-        atomic_write(output, json.dumps(candidate, ensure_ascii=False))
-        atomic_write(status_path, json.dumps(status, ensure_ascii=False, indent=2))
         print(json.dumps(summary))
         return 0
     except Exception as exc:
-        # Do not put endpoint URLs, tokens, or arbitrary server errors in output.
+        # The reason, with endpoint URLs and tokens removed (`redact`).
         print(
             'Scheduled update failed ('
             + type(exc).__name__
-            + '). Nothing was written; the published catalog is unchanged.',
+            + '): '
+            + redact(exc)
+            + ' Nothing was written; the published catalog is unchanged.',
             file=sys.stderr,
         )
         return 1

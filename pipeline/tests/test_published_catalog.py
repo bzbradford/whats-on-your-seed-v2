@@ -50,7 +50,8 @@ class PublishedCatalogTests(unittest.TestCase):
         for p in self.products:
             self.assertNotIn(p['id'], excluded)
             for ai in p['ingredients']:
-                self.assertNotIn('deltamethrin', ai['name'].lower())
+                for name in SCOPE['excluded_ingredient_names']:
+                    self.assertNotIn(name.lower(), ai['name'].lower())
                 self.assertNotIn(ai.get('pc_code'), SCOPE['excluded_pc_codes'])
                 self.assertNotIn(ai.get('cas'), SCOPE['excluded_cas'])
             if not p['ingredients']:
@@ -82,6 +83,47 @@ class PublishedCatalogTests(unittest.TestCase):
         )
         self.assertEqual(len(self.audit['sha256']), 64)
         self.assertEqual(self.catalog['scope']['sites'], SCOPE['sites'])
+
+    def test_status_audit_and_history_describe_the_same_publication(self):
+        status = json.loads((ROOT.parent / 'public/data/sync-status.json').read_text())
+        history = json.loads((ROOT.parent / 'public/data/update-history.json').read_text())
+        latest = history['updates'][0]
+        self.assertEqual(status['workbook_sha256'], self.audit['sha256'])
+        self.assertEqual(latest['workbook_sha256'], status['workbook_sha256'])
+        self.assertEqual(latest['published_at'], status['last_publication_at'])
+        self.assertEqual(status['last_publication_at'], self.catalog['meta']['imported_at'])
+        for key in ('outcome', 'publication_reasons', 'message'):
+            self.assertEqual(latest[key], status[key], key)
+        self.assertEqual(latest['counts'], status['changes'])
+
+    def test_label_links_follow_the_label_file_review(self):
+        from catalog import LABEL_FILES
+
+        supplemental = LABEL_FILES['supplemental_only']
+        for p in self.products:
+            s = p['safety']
+            if s['label_url']:
+                self.assertNotIn(s['label_url'].rsplit('/', 1)[1], supplemental, p['id'])
+            for x in s.get('supplemental_labels', []):
+                name = x['url'].rsplit('/', 1)[1]
+                self.assertIn(name, supplemental, p['id'])
+                self.assertEqual(
+                    x['description'],
+                    supplemental[name].get('description', 'Supplemental labeling'),
+                )
+
+    def test_saved_links_are_the_source_reference_file(self):
+        from refresh_epa import load_source_references
+
+        refs = load_source_references()
+        for p in self.products:
+            for key in ('greenbook', 'cdms'):
+                saved = refs.get(p['id'], {}).get(key)
+                if saved:
+                    expected = dict(saved, state='Saved reference; not automatically refreshed')
+                    self.assertEqual(p[key], expected, p['id'])
+                else:
+                    self.assertFalse(p.get(key), p['id'])
 
     def test_product_hazard_counts_and_no_distributor_label_guess(self):
         counts = collections.Counter(

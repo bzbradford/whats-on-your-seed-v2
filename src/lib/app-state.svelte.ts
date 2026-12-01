@@ -6,6 +6,7 @@ import { Announcer, type LiveRegions } from './announcer';
 import { dataBase, loadEmbedded } from './catalog';
 import {
   CAP_MESSAGE,
+  MAX_COMPARE,
   comparisonProducts,
   loadSelection,
   saveSelection,
@@ -13,6 +14,8 @@ import {
   setSelection,
 } from './compare';
 import { PUBLISHED_DATA_URL, POLL_INTERVAL_MS, type SyncFlags } from './currency';
+import { localDate } from './format';
+import { scroller } from './sticky';
 import { listedRows, pageSections } from './grouping';
 import { groupProducts } from './product-groups';
 import {
@@ -163,6 +166,12 @@ export class AppState {
   /** Cards or List on the Ingredient guide; remembered per viewer. */
   ingredientView = $state<ProductView>(loadIngredientView());
 
+  /**
+   * Today (America/Chicago) for date-dependent views (the matrix's label-review status and
+   * "prepared" date). Refreshed on every poll and tab switch, so an open page crosses midnight.
+   */
+  today = $state(localDate());
+
   #pageState = $state({ key: '', page: 1 });
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #polling = false;
@@ -201,15 +210,22 @@ export class AppState {
       this.#listed > this.result.products.length ? 'listings' : '',
     ),
   );
-  pageProducts = $derived(
-    this.result.products.slice(
-      (this.pageInfo.page - 1) * PAGE_SIZE,
-      this.pageInfo.page * PAGE_SIZE,
-    ),
-  );
-  /** Grouped: the sections (or parts of them) the current page shows. */
+  /** Grouped: the sections (or parts of them) the current page shows; null when not grouped. */
   pageGroups = $derived(
     this.productSections ? pageSections(this.productSections, this.pageInfo.page, PAGE_SIZE) : null,
+  );
+  /**
+   * The products the current page shows, each once. Grouped, paging counts listings (a
+   * product under each of its groups), so these come from `pageGroups`, not a slice of the
+   * ungrouped results (which runs out pages before the listings do).
+   */
+  pageProducts = $derived(
+    this.pageGroups
+      ? this.pageGroups.flatMap((part) => part.items).filter((p, i, all) => all.indexOf(p) === i)
+      : this.result.products.slice(
+          (this.pageInfo.page - 1) * PAGE_SIZE,
+          this.pageInfo.page * PAGE_SIZE,
+        ),
   );
   /** Every ingredient of the catalog, its classification and products. */
   ingredients = $derived(ingredientEntries(this.catalog));
@@ -298,6 +314,7 @@ export class AppState {
    * catalog is displayed yet. A newer catalog keeps the user's filters and selection.
    */
   async poll(): Promise<void> {
+    this.today = localDate();
     if (this.#polling) return;
     this.#polling = true;
     try {
@@ -423,7 +440,7 @@ export class AppState {
     saveSelection(this.selected);
     const name = this.catalog.products.find((p) => p.id === id)?.name;
     this.announcer.announce(
-      `${name} ${checked ? 'added to' : 'removed from'} comparison. ${selected.length} of 4 selected.`,
+      `${name} ${checked ? 'added to' : 'removed from'} comparison. ${selected.length} of ${MAX_COMPARE} selected.`,
     );
     return true;
   }
@@ -447,12 +464,14 @@ export class AppState {
     // Measure before swapping content: the browser's scroll anchoring moves the page as
     // the old tab hides, so measuring afterwards misses the case.
     const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
-    const barTop = sentinel ? sentinel.getBoundingClientRect().top + window.scrollY : null;
-    const pastBar = this.view !== id && barTop !== null && window.scrollY > barTop;
+    const page = sentinel ? scroller() : null;
+    const barTop = sentinel && page ? sentinel.getBoundingClientRect().top + page.scrollTop : null;
+    const pastBar = this.view !== id && barTop !== null && page!.scrollTop > barTop;
+    this.today = localDate();
     this.view = id as View;
     await tick();
     // Floor: scrollTo rounds, and landing a fraction past the sentinel would pin the bar.
-    if (pastBar) window.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
+    if (pastBar) page!.scrollTo({ top: Math.floor(barTop!), behavior: 'instant' });
     // Phones: the tab row scrolls sideways; keep the active tab in view. Only the row
     // scrolls: scrollIntoView would also move the page vertically (it honours the pinned
     // header's scroll-padding) and undo the jump above.

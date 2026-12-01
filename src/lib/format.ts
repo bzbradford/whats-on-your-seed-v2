@@ -8,6 +8,42 @@ export function norm(value: unknown): string {
     .toLowerCase();
 }
 
+/**
+ * Locale-independent text order for sorting: English rules, case- and accent-insensitive,
+ * digits by value ("Product 2" before "Product 10"). Never depends on the browser's locale.
+ */
+export const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+export const compareText = (a: string, b: string): number => collator.compare(a, b);
+
+const NUMBER_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
+
+/** A small count in words for prose ("four"); digits from 11 up. */
+export function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? n.toLocaleString();
+}
+
+/** First letter upper-cased ("Four"). */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The hero's scope line: "14 seed-treatment sites" (no number before the catalog loads). */
+export function scopeSitesText(sites: number): string {
+  return sites ? count(sites, 'seed-treatment site') : 'Seed-treatment sites';
+}
+
 /** Today's date (YYYY-MM-DD) in America/Chicago, the catalog's reference time zone. */
 export function localDate(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
