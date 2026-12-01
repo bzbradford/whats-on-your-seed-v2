@@ -1,6 +1,23 @@
 # Handoff
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-01 (early morning)_
+
+## For Ben to check (start here)
+
+The R1–R7 refactor is done and merged into `pre-review` (not pushed: PR #4 still shows the older head). Everything passes locally on `decf83c`: `pnpm verify` (485 unit), `pnpm test:e2e` (174), pytest (137).
+
+1. **Look at R5's visible changes in `pnpm dev`** (everything else in R1–R7 was checked pixel-identical by before/after screenshots):
+   - Comparison tab after "Clear all": the Download button is now enabled and reachable by Tab; its menu opens with Comparison (CSV) and Print greyed out (was: the whole button dimmed and skipped). Matches Explore and the guide.
+   - Ingredient guide "Filters" button hover (closed): border stays grey-green like Download's (was light green).
+   - Print (Print this view): a List view printed on a narrow page (<700 px, e.g. A4 with wide margins) stays a table instead of cards; Explore's print drops the sort marks and the Sort / Group by / Cards-List row (matching the guide).
+   - Not visible, for screen readers: a tag with 0 products (none today) is focusable with its title, `aria-disabled`; group heading toolbars are named "Alfalfa: other groups" etc.
+2. **Toolbar order** (done with you 2026-11-30, committed): Sort, Group by, Cards|List, (Filters), Download on both tabs; Explore phones two rows. The guide on phones is still three rows (pill + Filters, then Download): fine, or make Download icon-only on phones?
+3. **Guide chemistry filter** (R1 now filters by chemical group; options should look the same): quick look at the guide's Chemical group filter and card tags.
+4. **Decide on Tailwind** (R5 recommendation: drop it). No component uses a utility or `@apply`; `svelte.config.js` has no `vitePreprocess`, so `@apply` wouldn't even work, and PreviewBanner's `@reference '../app.css'` is never processed (both builds warn "Unknown at rule: @reference" and it ships verbatim in the CSS). Options: (a) add `vitePreprocess()` and really use `@apply`, (b) utilities in markup, (c) remove Tailwind (dependency, plugin, `app.css`, the `@reference`) and rewrite the Styling convention as "scoped CSS + `src/styles/tokens.css` and the shared stylesheets". At minimum remove the dead `@reference`.
+5. **Keep the new `catalog_metadata` publication reason?** (R6) Before, only `meta.automation` changes triggered a publication, so meta text fixes could never publish. Now other descriptive meta does ("Catalog metadata published"). Kept; revert `6fe0c69`'s logic if you'd rather meta waits for real EPA changes.
+6. **Pin only the guide's toolbar row?** With the filter row open the pinned head can take ~300 px of a short window. After R4 it's a small IngredientsTab-only change.
+7. **Then:** push `pre-review`, let PR #4's CI run, mark it ready and merge; send the Pages link to CPN.
+8. **For CPN** (PLAN.md "Open decisions"): Bt trait names; **why deltamethrin is excluded** (new: no reason recorded anywhere; six products removed).
 
 ## Where things stand
 
@@ -28,14 +45,14 @@ The site goes to a few CPN colleagues for feedback from the Pages URL (feedback 
 - Ingredient data and cards (PLAN 4h, branch `ingredient-data`): distributor records take their published base registration's pesticide type (`pesticide_type_raw` keeps EPA's; Technology counts Biochemical 254 → 82, PIP 85 → 259); a type per ingredient (`ingredient_types`, `pipeline/ingredient_types.py` + `reference/ingredient-types.json`); short ingredient names (`src/lib/ingredient-names.ts`); purposes as lists; new guide cards, Type filter (`ing-type`, old `ing-tech` read) and Group by (`ing-group`). Data republished from the same EPA workbook as `reference_updated` (`derived_fields`, `ingredient_reference`, `ingredient_types`).
 - Grouping and controls (PLAN 4i, branch `group-and-controls`): one MOA label source (`moaLabel`: "4A · Neonicotinoids") for both tabs' FRAC/IRAC options, the guide's tags and group headings; Sort and Group by labels above their controls (label click opens; named label + value); the guide's filters behind a Filters button with a green count badge (also on phones); shared Group by lib (`grouping.ts`), Explore Group by (`product-groups.ts`; paged listings, "(continued)" headings); sticky group headings with a ↑ / ↓ toolbar (`GroupHeading.svelte`, `group-nav.ts`); the guide's URL params share Explore's names (`ing-*` still read).
 - Data cleaning (PLAN "Data cleaning"): `pipeline/names.py` cleans EPA's naive casing for display (`name_raw`/`registrant_raw` keep EPA's spelling; search matches both; CSVs export both); `reference/name-casing.json`, `reference/registrant-aliases.json` (Albaugh, BASF merged: 274 → 272 companies); `name_audit.py` fuzzy report (also in the data job's run summary). update-history entries keep at most 100 records.
+- **Refactor R1–R7 (2026-11-30/12-01, PLAN.md "Code review and refactor", all ticked):** shared facet/sort engine (`facets.ts`, `sorts.ts`), `ingredient-identity.ts`, table-driven URL state, `url-sync.ts` / `page-dom.ts` out of AppState, `ingredient-csv.ts` / `ingredient-groups.ts`; shared tab heads (`PinnedHead`, `SearchBox`, `AppliedChips`, `ResultStatus`); shared styles (`src/styles/tokens.css`, `field-controls.css`, `tags.css`, `list-table.css`, `doc.css`; `ClearButton`, `SortHeader`, `IngredientPill`; `MatrixDownloadMenu` folded into `DownloadMenu`); pipeline `reference.py` (loader + checks per reference file), `fetch.py`, `catalog_meta()`, one timestamp per run, schedule test against the workflow cron; removed `sources.py`, the unconfigured Greenbook/CDMS feed path (and its secrets in `data-update.yml`), `refresh-history/`, `mefenoxam`; e2e helpers in `tests/e2e/fixture.ts`. `public/data` republished (`102c9e8`, same EPA workbook, no EPA values changed). Agent worktrees now live in `.claude/worktrees/` (ignored by git, Prettier, ESLint).
 
 ## Next
 
-1. Refactor R1–R7 (PLAN.md "Code review and refactor"), starting with R1, on `pre-review` (or a branch off it). Behaviour-neutral: run `pnpm verify`, e2e and pytest after every step; visual parts (R5) go to the user in `pnpm dev` first.
-2. Draft PR `pre-review` → `main` is open; its CI is the first run of the R0 workflow changes (action SHA pins, `UV_LOCKED`, `persist-credentials: false`). Mark it ready and merge after R1–R7; then send the Pages link to CPN (feedback by email). Afterwards: an end-user usability round.
-3. R0 bug fixes are merged (all ticked in PLAN.md). Still to review in `pnpm dev`: the phone toolbar on Explore (pill, then Sort + Group by sharing a row, then Download).
-4. Open questions for CPN reviewers are in PLAN.md "Open decisions" (e.g. Bt trait names).
-5. Parked: state registration; "widely used" ranking.
+1. The checks in "For Ben to check" above, then push and merge PR #4; send the Pages link to CPN (feedback by email). Afterwards: an end-user usability round.
+2. `data-update.yml` changes (R0 pins, `persist-credentials: false`, push token; R6 dropped the feed secrets) are untested until the next Monday run or a manual dispatch: watch the first run.
+3. Open questions for CPN reviewers are in PLAN.md "Open decisions".
+4. Parked: state registration; "widely used" ranking; App's tab bar still has its own pinning wiring (`pinnedHead()` in `sticky.ts` could cover it).
 
 ## Things to know
 
