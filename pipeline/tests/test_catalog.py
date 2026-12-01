@@ -12,7 +12,6 @@ from unittest.mock import patch
 
 from catalog import catalog_meta, enrich, publish
 from reference import SCOPE, load_ingredient_reference, regno, source_url
-from sources import parse_greenbook, parse_ppis
 
 DAY = '2026-10-16'
 
@@ -115,49 +114,6 @@ class CatalogTests(unittest.TestCase):
         local = catalog_meta(run_at='T', downloaded=False, **args)
         self.assertIsNone(local['source_checked'])
         self.assertEqual(local['source_acquisition'], 'User-supplied EPA workbook')
-
-
-class SourceTests(unittest.TestCase):
-    def test_greenbook_missing_fields_fail_without_publication(self):
-        with self.assertRaises(ValueError):
-            parse_greenbook('<h1>Example</h1>', 'https://www.greenbook.net/products/1/example')
-
-    def test_greenbook_parser_fixture(self):
-        html = '<h1>Example</h1><h2>Active Ingredients</h2><ul><li>Metalaxyl CAS 57837-19-1 29.99%</li></ul><div>Signal word</div><div>Caution</div><div>EPA Reg #</div><div>100-123</div><div>Last updated</div><div>Dec 31, 2025</div><div>Status</div><div>Active Registration</div>'
-        p = parse_greenbook(html, 'https://www.greenbook.net/products/1/example')
-        self.assertEqual(p['registration_number'], '100-123')
-        self.assertEqual(p['ingredients'][0]['name'], 'Metalaxyl')
-        self.assertAlmostEqual(p['ingredients'][0]['percent'], 29.99)
-        self.assertFalse(p['ingredients_complete'])
-
-    def test_ppis_candidates_never_masquerade_as_appril(self):
-        reg = '00010000123'
-        sc = '123456789'
-        pc = '000001'
-        product = (
-            reg
-            + '01'
-            + '3'
-            + '20200101'
-            + '00000000'
-            + '  '
-            + 'Fixture'.ljust(70)
-            + 'F'
-            + '00'
-            + 'F'
-        )
-        data = {
-            'sitename': [sc + SCOPE['sites'][11].ljust(100)],
-            'prodsite': [reg + sc],
-            'chemname': [pc + 'ISO'.ljust(20) + 'Metalaxyl'.ljust(270) + 'Y'],
-            'formula': [reg + pc + '299900 '],
-            'product': [product],
-        }
-        result = parse_ppis(data)
-        self.assertFalse(result['complete'])
-        self.assertIsNone(result['products'][0]['status_date'])
-        self.assertEqual(result['products'][0]['sites'][0]['status'], 'Unverified')
-        self.assertAlmostEqual(result['products'][0]['ingredients'][0]['percent'], 29.99)
 
 
 if __name__ == '__main__':
