@@ -87,7 +87,7 @@ function productGroupKeys(
 
 /**
  * The (filtered, sorted) products in sections, or null when not grouped. Section order:
- * purposes, technologies and companies A–Z ("none" last); FRAC then IRAC groups in code
+ * purposes and technologies A–Z ("none" last); FRAC then IRAC groups in code
  * order, then products without one; signal words most severe first; crops in the
  * catalog's site order. The sort applies within sections.
  */

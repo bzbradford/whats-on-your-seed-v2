@@ -152,7 +152,7 @@ export function moaLabel(reference: ReferenceMap, scheme: Scheme, code: string):
   return name ? `${code} · ${name}` : code;
 }
 
-export function unmappedCount(reference: ReferenceMap, p: Product): number {
+function unmappedCount(reference: ReferenceMap, p: Product): number {
   return p.ingredients.filter((a) => !ref(reference, a).frac_code && !ref(reference, a).irac_code)
     .length;
 }

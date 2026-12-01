@@ -108,7 +108,7 @@ const firstIngredient = (p: Product) =>
   p.ingredients.map((a) => a.name.toLowerCase()).sort()[0] ?? '';
 
 /** Values of the ingredient-data filter (`needs-review`: missing or partial ingredients). */
-export const QUALITY_VALUES = ['verified', 'base-linked', 'needs-review'] as const;
+const QUALITY_VALUES = ['verified', 'base-linked', 'needs-review'] as const;
 export type QualityFilter = (typeof QUALITY_VALUES)[number];
 
 /**
@@ -263,7 +263,7 @@ export function matchesQuery(hay: string, query: string): boolean {
   return !q || q.split(/\s+/).every((t) => hay.includes(t));
 }
 
-export function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
+function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
   const reference = catalog.ingredient_reference || {};
   const { start, end } = f;
   return (
@@ -334,7 +334,7 @@ export function selectionSummary(labels: readonly string[], allLabel: string, ro
   return labels.length === 2 && joined.length <= room ? joined : `${labels.length} selected`;
 }
 
-export const QUALITY_LABELS: Record<QualityFilter, string> = {
+const QUALITY_LABELS: Record<QualityFilter, string> = {
   verified: 'EPA row · complete percentages',
   'base-linked': 'Related base formulation',
   'needs-review': 'Missing ingredients or percentages',
@@ -433,7 +433,10 @@ export interface AppliedChip {
   key: ChipKey;
 }
 
-/** Chip order of the list filters (the sidebar's order, crops first). */
+/**
+ * Chip order of the list filters: ingredient and crop first, then purpose, technology,
+ * company, FRAC / IRAC, signal word, restricted use and quality (not the sidebar's order).
+ */
 const CHIP_ORDER: readonly ListFilter[] = [
   'ingredient',
   'sites',
@@ -448,9 +451,9 @@ const CHIP_ORDER: readonly ListFilter[] = [
 ];
 
 /**
- * Applied-filter summary, in display order: search, sites, then the select filters,
- * then the date range (only when it differs from the default: blank start, end at the
- * import cutoff `defaultEndDate`).
+ * Applied-filter summary, in display order: search, the list filters' values (in
+ * `CHIP_ORDER`), the hidden-distributors toggle, then the date range (only when it differs
+ * from the default: blank start, end at the import cutoff `defaultEndDate`).
  */
 export function appliedFilters(f: Filters, defaultEndDate = ''): AppliedChip[] {
   const chips: AppliedChip[] = [];

@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CatalogError,
   dataBase,
-  fetchCatalog,
   fetchJson,
   parseCatalog,
   parseSyncStatus,
@@ -88,7 +87,7 @@ describe('sync status and history', () => {
 describe('fetching', () => {
   it('revalidates (no-cache) and parses a successful response', async () => {
     const fetchFn = vi.fn(async () => Response.json(minimal()));
-    await expect(fetchCatalog('data/catalog.json', fetchFn)).resolves.toEqual(minimal());
+    await expect(fetchJson('data/catalog.json', fetchFn)).resolves.toEqual(minimal());
     expect(fetchFn).toHaveBeenCalledWith(
       'data/catalog.json',
       expect.objectContaining({ cache: 'no-cache' }),

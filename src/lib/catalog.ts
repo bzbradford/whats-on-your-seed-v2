@@ -92,11 +92,6 @@ export async function fetchJson(
   }
 }
 
-/** Fetch and validate a catalog JSON file. `fetchFn` is injectable for tests. */
-export async function fetchCatalog(url: string, fetchFn: typeof fetch = fetch): Promise<Catalog> {
-  return parseCatalog(await fetchJson(url, fetchFn));
-}
-
 export interface EmbeddedData {
   catalog: Catalog;
   status: SyncStatus | null;

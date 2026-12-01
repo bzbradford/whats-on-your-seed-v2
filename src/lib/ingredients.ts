@@ -26,14 +26,7 @@ import { aToZ, compareBase, compareText, norm, shortSite } from './format';
 import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import { filterChoices, type FilterControl, type MultiOption } from './multi-select';
-import {
-  chemicalGroup,
-  compareMoaCodes,
-  ingredientPurposes,
-  moaGroupName,
-  moaLabel,
-  ref,
-} from './product-facts';
+import { chemicalGroup, compareMoaCodes, ingredientPurposes, moaLabel, ref } from './product-facts';
 import type { IngredientGroupBy } from './ingredient-groups';
 import { byTextKey, type SortTable } from './sorts';
 import type { Catalog, IngredientReference, IngredientTypeName, Product } from './types';
@@ -158,16 +151,10 @@ export function typeBasisText(basis: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The guide narrowed by a search text only, A–Z. */
-export function ingredientGuide(catalog: Catalog, query: string): IngredientRow[] {
-  return filterIngredients(ingredientEntries(catalog), { ...emptyIngredientFilters(), query })
-    .entries;
-}
-
 // ---- filters ----------------------------------------------------------------
 
 /** Values of the classification-status filter. */
-export const REVIEW_VALUES = ['reviewed', 'awaiting'] as const;
+const REVIEW_VALUES = ['reviewed', 'awaiting'] as const;
 export type ReviewValue = (typeof REVIEW_VALUES)[number];
 export const REVIEW_LABELS: Record<ReviewValue, string> = {
   reviewed: 'Reviewed classification',
@@ -293,7 +280,7 @@ export function resetIngredientFilters(
   return { ...emptyIngredientFilters(), sort: f.sort, group: f.group };
 }
 
-export { chemicalGroup, moaGroupName };
+export { chemicalGroup };
 
 /** An entry's FRAC or IRAC code, as a filter field and value, or null. */
 export function moaCode(
@@ -305,7 +292,7 @@ export function moaCode(
 }
 
 /** An entry's values for a filter. Crops come from its products; the rest from the ingredient. */
-export function ingredientFacetValues(e: IngredientEntry, field: IngredientFilter): string[] {
+function ingredientFacetValues(e: IngredientEntry, field: IngredientFilter): string[] {
   switch (field) {
     case 'purpose':
       return e.purposes;
@@ -412,7 +399,7 @@ const byName = (a: IngredientEntry, b: IngredientEntry) =>
   compareBase(a.info.name, b.info.name) ||
   compareText(a.key, b.key);
 
-export function sortIngredients<T extends IngredientEntry & { shown?: number }>(
+function sortIngredients<T extends IngredientEntry & { shown?: number }>(
   rows: T[],
   sort: IngredientSortKey,
 ): T[] {
