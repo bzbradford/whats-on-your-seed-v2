@@ -37,6 +37,10 @@ SITE_PATTERNS = [
     (s, re.compile(r'(?:^|,\s*)' + re.escape(s).replace(r'\ ', r'\s+') + r'(?=,|$)', re.I))
     for s in SCOPE['sites']
 ]
+# Ingredients the scope excludes by name (a match anywhere in the EPA name), besides
+# its excluded CAS numbers and PC codes; the label names them in notes and reasons.
+EXCLUDED_NAMES = [norm(n) for n in SCOPE['excluded_ingredient_names']]
+EXCLUDED_LABEL = ' / '.join(SCOPE['excluded_ingredient_names'])
 AI_END = re.compile(r'\s+\((\d{6})/([^)]*)\)\s*-\s*\(([\d.]*)%\)\s*(?:,\s*|$)')
 
 
@@ -420,7 +424,7 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
         if not complete:
             basis = 'Not supplied'
         if any(
-            'deltamethrin' in norm(a['name'])
+            any(n in norm(a['name']) for n in EXCLUDED_NAMES)
             or a['cas'] in SCOPE['excluded_cas']
             or a['pc_code'] in SCOPE['excluded_pc_codes']
             for a in ais
@@ -429,7 +433,7 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
                 {
                     'registration_number': rid,
                     'name': raw['PRODUCT_NAME'],
-                    'reason': 'Deltamethrin excluded',
+                    'reason': EXCLUDED_LABEL[:1].upper() + EXCLUDED_LABEL[1:] + ' excluded',
                     'source_row': rownum,
                 }
             )
@@ -498,7 +502,9 @@ def read_workbook(path, date_end, progress=False, tracked=(), imported_at=None):
         }
         if basis == 'Not supplied':
             p['notes'] += (
-                ' Active ingredients are missing; the deltamethrin exclusion cannot be independently confirmed for this record.'
+                ' Active ingredients are missing; the '
+                + EXCLUDED_LABEL
+                + ' exclusion cannot be independently confirmed for this record.'
             )
         if base and ais:
             p['notes'] += (
