@@ -39,7 +39,7 @@
       </section>
       <section class="footer-section" aria-labelledby="label-links-title">
         <h3 id="label-links-title">About label links</h3>
-        <p id="label-help">
+        <p id="label-help" class="label-help">
           <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration:
           EPA’s acceptance letter first, then the EPA-accepted master label, which can differ from
           the label on the container. <strong>Find product label</strong> opens EPA’s label search
