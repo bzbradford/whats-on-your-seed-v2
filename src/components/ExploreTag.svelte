@@ -48,6 +48,7 @@
 <button
   type="button"
   class="tag-button explore-tag {variant} {className || (variant === 'badge' ? 'plain' : '')}"
+  data-testid="explore-tag"
   {title}
   aria-label={ariaLabel}
   data-explore={field}

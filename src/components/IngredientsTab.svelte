@@ -168,6 +168,7 @@
   <PinnedHead
     class="ingredient-head"
     sentinelClass="ingredient-sentinel"
+    testid="ingredient-head"
     {visible}
     bind:pinned={headPinned}
   >

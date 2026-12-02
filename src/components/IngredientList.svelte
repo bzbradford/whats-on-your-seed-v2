@@ -60,7 +60,11 @@
 {#snippet rowView(row: IngredientRow)}
   {@const a = row.info}
   {@const c = moaCode(row)}
-  <tr class="list-row ingredient-row" onclick={(e) => onRowClick(e, row)}>
+  <tr
+    class="list-row ingredient-row"
+    data-testid="ingredient-row"
+    onclick={(e) => onRowClick(e, row)}
+  >
     <th scope="row" class="col-name">
       <button
         class="row-name"
@@ -94,7 +98,7 @@
         {row.type}
       </FilterTag>
     </td>
-    <td class="col-group" data-label="Group">
+    <td class="col-group" data-testid="moa" data-label="Group">
       {#if c}<FilterTag
           variant="subtle"
           label="{c.scheme} {c.value}"
@@ -140,7 +144,7 @@
   </tr>
 {/snippet}
 
-<table class="list-table ingredient-list" bind:this={table}>
+<table class="list-table ingredient-list" data-testid="ingredient-list" bind:this={table}>
   <caption class="sr-only">
     Ingredients, {shown} shown. Select an ingredient name for its classification and products.
   </caption>
@@ -162,7 +166,7 @@
   {#each groups as group, i (group.id)}
     <tbody class="ingredient-group" data-group={group.id}>
       {#if group.label}
-        <tr class="group-row">
+        <tr class="group-row" data-testid="group-row">
           <td colspan={COLUMNS.length}>
             <GroupHeading
               row
@@ -178,7 +182,7 @@
       {/if}
       {#if group.subsections}
         {#each group.subsections as sub (sub.id)}
-          <tr class="group-row subgroup-row">
+          <tr class="group-row subgroup-row" data-testid="group-row">
             <td colspan={COLUMNS.length}>
               <GroupHeading
                 row

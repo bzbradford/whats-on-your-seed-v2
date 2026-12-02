@@ -117,7 +117,7 @@
         Get to know the ingredients in seed treatments. Explore their purpose, compare product
         facts, and connect every decision to the source.
       </p>
-      <div class="hero-actions">
+      <div class="hero-actions" data-testid="hero-actions">
         <button class="solid" data-start="products" onclick={() => app.start('products')}>
           Explore products <Icon name="arrow" />
         </button><button

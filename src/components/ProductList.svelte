@@ -97,10 +97,16 @@
   {@const selected = app.selected.includes(p.id)}
   {@const access = labelAccess(p)}
   {@const g = groups(p)}
-  <tr class="list-row product-row" class:selected onclick={(e) => onRowClick(e, p)}>
+  <tr
+    class="list-row product-row"
+    data-testid="product-row"
+    class:selected
+    onclick={(e) => onRowClick(e, p)}
+  >
     <th scope="row" class="col-product">
       <button
         class="row-name"
+        data-testid="product-name"
         aria-haspopup="dialog"
         data-detail={p.id}
         onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -119,7 +125,7 @@
       </span>
       <RecordFlag product={p} />
     </th>
-    <td class="col-ingredients">
+    <td class="col-ingredients" data-testid="ingredients">
       {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
         <span class="row-ingredient">
           <span class="row-ingredient-name" title={a.name}>
@@ -134,14 +140,14 @@
         </span>{/if}
     </td>
     <td class="col-purpose">
-      {#each p.purposes as purpose (purpose)}<span class="row-purpose">
+      {#each p.purposes as purpose (purpose)}<span class="row-purpose" data-testid="purpose">
           <FilterTag field="purpose" values={[purpose]} label={purpose} variant="subtle">
             {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
           </FilterTag>
         </span>{/each}
     </td>
     <td class="col-signal">
-      <span class="row-signal {signalClass(p)}">
+      <span class="row-signal {signalClass(p)}" data-testid="signal-word">
         <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="subtle">
           {signalText(p)}
         </FilterTag>
@@ -173,7 +179,12 @@
           —
         </span>{/each}
     </td>
-    <td class="col-crops" data-label="Crops" title={p.sites.map(shortSite).join('; ')}>
+    <td
+      class="col-crops"
+      data-testid="crops"
+      data-label="Crops"
+      title={p.sites.map(shortSite).join('; ')}
+    >
       {#each cropFamilies(p.sites) as family, fi (family)}<span class="tag-item">
           <FilterTag
             field="sites"
@@ -187,7 +198,10 @@
     </td>
     <td class="col-label">
       <LabelAction product={p} compact />
-      {#each access.supplemental as s (s.url)}<span class="label-supplemental">
+      {#each access.supplemental as s (s.url)}<span
+          class="label-supplemental"
+          data-testid="supplemental-label"
+        >
           <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
         </span>{/each}
     </td>
@@ -206,7 +220,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-  <table class="list-table product-list" bind:this={table}>
+  <table class="list-table product-list" data-testid="product-list" bind:this={table}>
     <caption class="sr-only">
       Products, {app.pageInfo.label}. Select a product name for its full record.
     </caption>
@@ -239,7 +253,7 @@
     {#if sections}
       {#each sections as part (part.section.id)}
         <tbody class="product-group" data-group={part.section.id}>
-          <tr class="group-row">
+          <tr class="group-row" data-testid="group-row">
             <td colspan={COLUMNS.length}>
               <GroupHeading
                 row

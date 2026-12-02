@@ -22,7 +22,7 @@
   });
 </script>
 
-<div class="ingredient-tags">
+<div class="ingredient-tags" data-testid="ingredient-tags">
   {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<span
     class="chip"
   >

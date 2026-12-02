@@ -32,7 +32,7 @@
 </script>
 
 {#if warning}<div class="notice">{warning}</div>{/if}
-<section class="panel label-panel">
+<section class="panel label-panel" data-testid="label-panel">
   <h3>Product label downloads</h3>
   <p><strong>EPA registration {p.registration_number}</strong> · {p.registrant}</p>
   <div class="label-actions">
@@ -43,7 +43,7 @@
   </div>
   {#if x.supplemental.length}
     <p><strong>Newer supplemental labeling</strong> (adds to or changes the label above):</p>
-    <ul class="label-supplemental-list">
+    <ul class="label-supplemental-list" data-testid="supplemental-labels">
       {#each x.supplemental as s (s.url)}
         <li><ExtLink url={s.url} text={s.description + ' · ' + fmt(s.date)} /></li>
       {/each}
@@ -65,7 +65,7 @@
       : ''}
   </p>
 </section>
-<section class="safety-panel">
+<section class="safety-panel" data-testid="safety-panel">
   <h3>EPA signal word &amp; warnings</h3>
   <SafetyBadges product={p} />
   <p>
@@ -170,15 +170,15 @@
       <dt>Registrant / manufacturer</dt>
       <dd>{p.registrant}</dd>
       {#if epaName}<dt>EPA lists the name as</dt>
-        <dd class="epa-spelling">{epaName}</dd>{/if}
+        <dd class="epa-spelling" data-testid="epa-spelling">{epaName}</dd>{/if}
       {#if epaRegistrant}<dt>EPA lists the registrant as</dt>
-        <dd class="epa-spelling">{epaRegistrant}</dd>{/if}
+        <dd class="epa-spelling" data-testid="epa-spelling">{epaRegistrant}</dd>{/if}
       <dt>Record type</dt>
       <dd>{recordTypeText(p.record_type)}</dd>
       {#if p.pesticide_type}<dt>Technology (EPA pesticide type)</dt>
         <dd>{p.pesticide_type}</dd>{/if}
       {#if epaType}<dt>EPA lists the type as</dt>
-        <dd class="epa-type">
+        <dd class="epa-type" data-testid="epa-type">
           {epaType}<br /><span class="small muted">
             The type shown is its base registration’s (EPA {baseRegistration(p.id)}).
           </span>

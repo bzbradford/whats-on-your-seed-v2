@@ -156,6 +156,7 @@
            to it (the sticky header could otherwise move the button out from under it). -->
         <Popover.Content
           class="popup-panel multi-content"
+          data-testid="filter-popup"
           aria-labelledby="{id}-label"
           align="start"
           sideOffset={4}
@@ -221,7 +222,10 @@
                   class="multi-option-label"
                 >
                   {option.label}
-                </span>{#if option.count !== undefined}<span class="field-count multi-count">
+                </span>{#if option.count !== undefined}<span
+                    class="field-count multi-count"
+                    data-testid="option-count"
+                  >
                     ({option.count.toLocaleString()})
                   </span>{/if}
               </li>
