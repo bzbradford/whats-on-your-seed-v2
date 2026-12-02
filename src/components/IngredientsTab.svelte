@@ -326,6 +326,26 @@
 </section>
 
 <style>
+  .ingredient-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 17px;
+  }
+  @media (max-width: 1000px) {
+    .ingredient-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 700px) {
+    .ingredient-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    .ingredient-grid {
+      display: none !important;
+    }
+  }
   :global(.ingredient-head) {
     /* Contain the last child's margins, so flowKeeper measures them (see ProductsTab). */
     display: flow-root;

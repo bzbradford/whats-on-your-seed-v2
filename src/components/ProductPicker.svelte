@@ -165,6 +165,11 @@
 </div>
 
 <style>
+  @media print {
+    #matrix-matches {
+      display: none !important;
+    }
+  }
   .picker {
     position: relative;
     flex: 1 1 22rem;

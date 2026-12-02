@@ -10,6 +10,5 @@ legacy/
 pipeline/
 # Generated fact sheet
 public/assets/
-src/styles/legacy.css
 # Agent worktrees (Claude Code)
 .claude/worktrees/

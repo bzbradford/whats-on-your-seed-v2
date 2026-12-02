@@ -18,7 +18,7 @@
   import SafetyBadges from './SafetyBadges.svelte';
 
   // `level`: the name's heading level (4 inside Group by sections; the element stays an
-  // h3 for the legacy styles, aria-level says the level).
+  // h3 for the card styles, aria-level says the level).
   let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);

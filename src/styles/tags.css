@@ -134,8 +134,8 @@ button.ingredient-pill {
  * aria-disabled (ExploreTag with a count of 0): no hover look.
  */
 
-/* Undo the legacy button look (size, centring); badges keep their class's border.
-   Qualified by `button` to outrank the legacy button rules and the badge classes. */
+/* Undo the base button look (size, centring); badges keep their class's border.
+   Qualified by `button` to outrank the base button rules and the badge classes. */
 button.tag-button {
   min-height: 0;
   font: inherit;
@@ -152,7 +152,7 @@ button.tag-button.badge {
     background-color 0.12s,
     border-color 0.12s;
 }
-/* Hover: a slightly darker badge (the legacy button hover would turn every badge green). */
+/* Hover: a slightly darker badge (the base button hover would turn every badge green). */
 button.tag-button.badge:hover:not(:disabled, [aria-disabled='true']) {
   border-color: #6f8f68;
   background: #e6ecdf;

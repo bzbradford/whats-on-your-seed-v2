@@ -117,6 +117,72 @@
 </article>
 
 <style>
+  /* ---- The Oct 19 ingredient card. */
+  .ingredient-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 22px;
+  }
+  .ingredient-card h3 {
+    font: 700 24px/1.25 var(--font-heading);
+    color: var(--green);
+    margin: 12px 0 2px;
+  }
+  .ingredient-card p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ingredient-card .classification {
+    font-weight: 600;
+    color: var(--ink);
+    min-height: 38px;
+  }
+  .ingredient-card footer {
+    border-top: 1px solid var(--line);
+    margin-top: 18px;
+    padding-top: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .ingredient-card h3 {
+    overflow-wrap: anywhere;
+  }
+  .ingredient-card p,
+  .ingredient-card footer {
+    font-size: 0.875rem;
+  }
+  .ingredient-card footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media screen {
+    .ingredient-card {
+      border-radius: 10px;
+    }
+    .ingredient-card {
+      padding: 24px;
+    }
+    .ingredient-card h3 {
+      margin-top: 16px;
+      font-size: 1.75rem;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ingredient-card {
+        transition:
+          background-color 0.16s ease,
+          border-color 0.16s ease,
+          box-shadow 0.16s ease;
+      }
+    }
+    @media (max-width: 700px) {
+      .ingredient-card {
+        padding: 20px;
+      }
+    }
+  }
   .guide-card {
     display: flex;
     flex-direction: column;

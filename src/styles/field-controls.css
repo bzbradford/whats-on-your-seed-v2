@@ -143,8 +143,8 @@
 /*
  * Tool buttons on a toolbar row (Download, the guide's Filters): outlined, green text,
  * the row's --control-h height (44px; 40px in a pinned head). Qualified by `button` so
- * it outranks the legacy `button:hover` rule. The view pill (ViewToggle) shares the
- * border, height and hover tint.
+ * it outranks the base `button:hover` rule (base.css). The view pill (ViewToggle)
+ * shares the border, height and hover tint.
  */
 button.tool-button {
   display: inline-flex;

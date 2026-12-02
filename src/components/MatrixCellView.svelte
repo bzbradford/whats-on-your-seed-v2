@@ -70,6 +70,25 @@
 {/if}
 
 <style>
+  .matrix-pests summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .matrix-pests p {
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+  @media print {
+    .matrix-pests p {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+  .matrix-pests summary {
+    min-height: 44px;
+    padding-block: 10px;
+  }
   .cell-tags {
     display: flex;
     flex-wrap: wrap;

@@ -184,7 +184,7 @@
     #tool-disclaimer :global(.guide-copy) {
       columns: auto;
     }
-    /* Printing a product dialog prints the dialog only (legacy print CSS). */
+    /* Printing a product dialog prints the dialog only (as base.css does for the page). */
     :global(body:has(dialog[open])) .disclaimer {
       display: none !important;
     }
