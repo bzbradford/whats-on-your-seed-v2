@@ -1,6 +1,6 @@
 // Shared e2e setup and helpers: the fixture catalog and clock, opening the app, the
 // filter controls, downloads and layout measurements.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -53,21 +53,60 @@ export async function serveFixture(page: Page, catalog: unknown = fixtureCatalog
   );
 }
 
-/** The first product card or List row: what `openApp` waits for unless told otherwise. */
-export const PRODUCTS = '.product, .product-row';
+type Scope = Page | Locator;
+
+// Locators for the app's repeated parts. Classes are for styling: where nothing
+// user-facing (a role and name, a label, text) pins an element down, the component
+// carries a `data-testid`.
+
+/** Explore's product cards (Cards view). */
+export const productCards = (scope: Scope) => scope.getByTestId('product-card');
+/** Explore's List rows. */
+export const productRows = (scope: Scope) => scope.getByTestId('product-row');
+/** The name buttons that open a product's dialog (on cards, or in List rows). */
+export const productNames = (scope: Scope) => scope.getByTestId('product-name');
+/** The Ingredient guide's cards. */
+export const ingredientCards = (scope: Scope) => scope.getByTestId('ingredient-card');
+/** The Ingredient guide's List rows. */
+export const ingredientRows = (scope: Scope) => scope.getByTestId('ingredient-row');
+
+/** The removable chips of an applied-filters row (`#applied`, `#ingredient-applied`). */
+export const chips = (scope: Scope, id = 'applied') =>
+  scope
+    .locator('#' + id)
+    // includeHidden: chips on a hidden tab count too.
+    .getByRole('button', { name: /^Remove filter: /, includeHidden: true });
+
+/** The tab bar. */
+export const tabBar = (scope: Scope) => scope.getByRole('tablist', { name: 'Database sections' });
+
+/**
+ * Group by section headings (GroupHeading) in `scope`: level 3, or 4 for the
+ * Ingredient guide List's trait sub-groups.
+ */
+export const groupHeadings = (scope: Scope, level: 3 | 4 = 3) =>
+  scope
+    .getByTestId('group-heading')
+    .and(scope.getByRole('heading', { level, includeHidden: true }));
+
+/** The product cards or List rows: what `openApp` waits for unless told otherwise. */
+export const PRODUCTS = (page: Page) => productCards(page).or(productRows(page));
 
 export interface OpenOptions {
   /**
-   * What shows the page is ready: a selector whose first match must reach `state`
-   * (default: the first product card or row), a function to await, or `false` to wait
-   * for nothing after `goto`.
+   * What shows the page is ready: a function giving a locator whose first match must
+   * reach `state` (default: the first product card or row) or a promise to await, or
+   * `false` to wait for nothing after `goto`.
    */
-  ready?: string | ((page: Page) => Promise<unknown>) | false;
-  /** The state `ready` (a selector) waits for. Default 'visible'. */
+  ready?: ((page: Page) => Locator | Promise<unknown>) | false;
+  /** The state a `ready` locator waits for. Default 'visible'. */
   state?: 'visible' | 'attached';
   /** The catalog to serve. Default: the frozen fixture. */
   catalog?: unknown;
 }
+
+const isLocator = (x: unknown): x is Locator =>
+  !!x && typeof (x as Locator).waitFor === 'function' && typeof (x as Locator).first === 'function';
 
 /** Freeze the clock, serve the fixture catalog, open `url` and wait until it is ready. */
 export async function openApp(page: Page, url = './', options: OpenOptions = {}) {
@@ -75,8 +114,10 @@ export async function openApp(page: Page, url = './', options: OpenOptions = {})
   await freezeClock(page);
   await serveFixture(page, catalog);
   await page.goto(url);
-  if (typeof ready === 'string') await page.locator(ready).first().waitFor({ state });
-  else if (ready) await ready(page);
+  if (!ready) return;
+  const target = ready(page);
+  if (isLocator(target)) await target.first().waitFor({ state });
+  else await target;
 }
 
 /** An option's accessible name: its label, then its product count if it has one. */
@@ -112,8 +153,8 @@ export const downloadText = async (page: Page, click: () => Promise<unknown>) =>
   (await download(page, click)).text;
 
 /** An element's viewport box. */
-export const rect = (page: Page, sel: string) =>
-  page.locator(sel).evaluate((e) => {
+export const rect = (target: Locator) =>
+  target.evaluate((e) => {
     const r = e.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, height: r.height, left: r.left, right: r.right };
   });

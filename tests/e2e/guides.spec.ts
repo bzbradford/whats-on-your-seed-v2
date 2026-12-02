@@ -2,24 +2,24 @@
 // `#section` links, links into Explore with counts, the glossary filter, the citation
 // copy button, and the phone layout.
 
-import { expect, test, type Page } from '@playwright/test';
-import { fixtureCatalog, frames, hash, openApp, search } from './fixture';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { chips, fixtureCatalog, frames, hash, openApp, search } from './fixture';
 
 /** Open `url` once the product list is in the DOM (it is hidden on the reading tabs). */
 const open = (page: Page, url = './') => openApp(page, url, { state: 'attached' });
 
 /** The number at the end of a tag's text ("FRAC 4 · 52" → 52). */
-async function tagCount(tag: ReturnType<Page['locator']>) {
+async function tagCount(tag: Locator) {
   const text = (await tag.textContent()) ?? '';
   return Number(/·\s*([\d,]+)\s*$/.exec(text)![1].replace(/,/g, ''));
 }
 
 /** Top of an element relative to the bottom of the (pinned) tab bar. */
-const belowTabs = (page: Page, selector: string) =>
-  page.evaluate((s) => {
-    const bar = document.querySelector('.tabs')!.getBoundingClientRect().bottom;
-    return document.querySelector(s)!.getBoundingClientRect().top - bar;
-  }, selector);
+const belowTabs = (target: Locator) =>
+  target.evaluate((el) => {
+    const bar = document.querySelector('[role="tablist"]')!.getBoundingClientRect().bottom;
+    return el.getBoundingClientRect().top - bar;
+  });
 
 test.describe('table of contents and section links', () => {
   test('the guide lists its sections; a link scrolls below the tab bar and marks it', async ({
@@ -37,15 +37,15 @@ test.describe('table of contents and section links', () => {
     ]);
     await toc.getByRole('link', { name: 'Best management practices' }).click();
     await expect.poll(() => hash(page)).toBe('#guide-bmps');
-    await expect.poll(() => belowTabs(page, '#guide-bmps')).toBeGreaterThanOrEqual(0);
-    expect(await belowTabs(page, '#guide-bmps')).toBeLessThan(40);
+    await expect.poll(() => belowTabs(page.locator('#guide-bmps'))).toBeGreaterThanOrEqual(0);
+    expect(await belowTabs(page.locator('#guide-bmps'))).toBeLessThan(40);
     await expect(toc.getByRole('link', { name: 'Best management practices' })).toHaveAttribute(
       'aria-current',
       'location',
     );
     // The contents stay in view beside the sections (desktop).
     await expect(toc).toBeInViewport();
-    expect(await belowTabs(page, '#guide .doc-toc')).toBeGreaterThanOrEqual(0);
+    expect(await belowTabs(toc)).toBeGreaterThanOrEqual(0);
   });
 
   test('reading down the guide marks each section without re-adding scroll listeners', async ({
@@ -101,14 +101,14 @@ test.describe('table of contents and section links', () => {
 test.describe('links into Explore', () => {
   test('a FRAC group opens Explore with just that filter and the same count', async ({ page }) => {
     await open(page, './?q=maxim&tab=guide');
-    const tag = page.locator('#guide-frac .explore-tag', { hasText: /^FRAC 4\b/ });
+    const tag = page.locator('#guide-frac').getByRole('button', { name: /^FRAC 4\b/ });
     const n = await tagCount(tag);
     expect(n).toBeGreaterThan(0);
     await tag.click();
     await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#count')).toHaveText(`${n} products`);
     await expect(page.locator('#count')).toBeFocused();
-    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(chips(page)).toHaveCount(1);
     await expect(page.locator('#query')).toHaveValue('');
   });
 
@@ -122,7 +122,11 @@ test.describe('links into Explore', () => {
       ['#guide-terms', 'FRAC 3'],
     ] as const) {
       await page.locator('#tab-guide').click();
-      const tag = page.locator(`${selector} .explore-tag`, { hasText: text }).first();
+      const tag = page
+        .locator(selector)
+        .getByTestId('explore-tag')
+        .filter({ hasText: text })
+        .first();
       const n = await tagCount(tag);
       await tag.click();
       await expect(page.locator('#count')).toHaveText(`${n} products`);
@@ -136,7 +140,9 @@ test.describe('links into Explore', () => {
     };
     for (const p of catalog.products) if (p.safety) p.safety.restricted_use = false;
     await openApp(page, './?tab=data', { state: 'attached', catalog });
-    const tag = page.locator('#sources-signals .explore-tag', { hasText: 'Restricted-use flag' });
+    const tag = page
+      .locator('#sources-signals')
+      .getByRole('button', { name: /^Restricted-use flag/ });
     await expect(tag).toHaveText(/·\s*0$/);
     await expect(tag).toHaveAttribute('aria-disabled', 'true');
     // Not natively disabled (Playwright's toBeEnabled counts aria-disabled as disabled).
@@ -148,7 +154,7 @@ test.describe('links into Explore', () => {
     await tag.click({ force: true });
     await expect(page.locator('#tab-data')).toHaveAttribute('aria-selected', 'true');
     // A tag with products is a plain button.
-    const other = page.locator('#sources-signals .explore-tag').first();
+    const other = page.locator('#sources-signals').getByTestId('explore-tag').first();
     await expect(other).not.toHaveAttribute('aria-disabled');
   });
 
@@ -160,7 +166,7 @@ test.describe('links into Explore', () => {
     const n = (await row.locator('td').textContent())!.trim();
     await row.getByRole('button', { name: 'Soybeans (seed treatment)' }).click();
     await expect(page.locator('#count')).toHaveText(`${n} products`);
-    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(chips(page)).toHaveCount(1);
   });
 });
 
@@ -214,12 +220,13 @@ test.describe('phones (390 px)', () => {
       page,
     }) => {
       await open(page, './?tab=' + tab);
-      await expect(page.locator(`#${tab} .doc-toc`)).toBeVisible();
+      const toc = page.getByRole('navigation', {
+        name: tab === 'guide' ? 'Treatment guide sections' : 'Sources and updates sections',
+      });
+      await expect(toc).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
       ).toBeLessThanOrEqual(0);
-      expect(
-        await page.locator(`#${tab} .doc-toc`).evaluate((el) => getComputedStyle(el).position),
-      ).toBe('static');
+      expect(await toc.evaluate((el) => getComputedStyle(el).position)).toBe('static');
     });
 });
