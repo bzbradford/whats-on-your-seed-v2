@@ -43,7 +43,7 @@ const isFocused = (target: Locator) => target.evaluate((e) => e === document.act
 const resultsHead = (page: Page) => page.getByTestId('results-head');
 /** The product dialog's body. */
 const dialogBody = (page: Page) => page.locator('#dialog-body');
-/** The comparison matrix table and its product column headers. */
+/** The comparison matrix: its table, and the region that scrolls it sideways. */
 const matrixTable = (page: Page) => page.getByRole('table', { name: /^Selected products/ });
 const matrixScroller = (page: Page) =>
   page.getByRole('region', { name: 'Selected product comparison' });
