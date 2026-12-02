@@ -1249,7 +1249,7 @@ test.describe('guides and sources', () => {
     await expect(page.getByRole('contentinfo')).toContainText('Educational reference only.');
     await expect(page.getByRole('contentinfo')).not.toContainText('not been reviewed');
     await expect(page.locator('#tool-disclaimer-title')).toContainText(
-      'Draft disclaimer & limitation of liability',
+      'Disclaimer & limitation of liability',
     );
     // Acknowledgments CPN asked for: EPA's data credit and the USDA NIFA funding statement.
     await expect(page.getByRole('contentinfo')).toContainText(
