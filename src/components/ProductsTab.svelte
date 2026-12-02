@@ -444,6 +444,212 @@
 </section>
 
 <style>
+  /* ---- The Oct 19 layout: filter sidebar beside the results, toolbar, pager. */
+  .workspace {
+    display: grid;
+    grid-template-columns: 255px 1fr;
+    gap: 30px;
+  }
+  .filter {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: white;
+    padding: 19px;
+    height: max-content;
+  }
+  .filter-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .filter h2 {
+    font: 700 22px/1.25 var(--font-heading);
+    margin: 0;
+    color: var(--green);
+  }
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  .check input {
+    accent-color: var(--green);
+    margin-top: 4px;
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+  .side-note {
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    margin-top: 20px;
+  }
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .mobile-filters {
+    display: none;
+  }
+  @media (max-width: 1000px) {
+    .workspace {
+      grid-template-columns: 220px 1fr;
+      gap: 20px;
+    }
+  }
+  @media (max-width: 700px) {
+    .workspace {
+      display: block;
+    }
+    .filter {
+      margin-bottom: 17px;
+      display: none;
+    }
+    .filter.open {
+      display: block;
+    }
+    .mobile-filters {
+      display: inline-block;
+    }
+    .toolbar {
+      flex-wrap: wrap;
+    }
+  }
+  @media print {
+    .workspace {
+      display: none !important;
+    }
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .pager span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .check,
+  .side-note,
+  .pager span {
+    font-size: 0.875rem;
+  }
+  .toolbar {
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .workspace > * {
+    min-width: 0;
+  }
+  .check {
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .check {
+    align-items: center;
+  }
+  .check input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .pager {
+    flex-wrap: wrap;
+  }
+  @media (max-width: 700px) {
+    .mobile-filters {
+      display: inline-block;
+      margin: 0 0 16px;
+    }
+    #apply-filters {
+      margin: 20px 0 0;
+      width: 100%;
+    }
+    .toolbar :global(.search) {
+      flex-basis: 100%;
+    }
+  }
+  @media (max-width: 420px) {
+    .pager span {
+      flex-basis: 100%;
+      order: 3;
+    }
+  }
+  @media print {
+    .mobile-filters {
+      display: none !important;
+    }
+  }
+  @media screen {
+    .workspace {
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 28px;
+    }
+    .filter {
+      border-radius: 10px;
+      padding: 20px;
+      background: #fff;
+    }
+    .filter-title {
+      margin: 0 0 16px;
+      gap: 8px;
+    }
+    .filter h2 {
+      font-size: 1.5rem;
+      color: var(--ink);
+    }
+    .side-note {
+      line-height: 1.7;
+      font-size: 0.8125rem;
+      padding-top: 18px;
+    }
+    .toolbar {
+      gap: 14px;
+    }
+    @media (max-width: 1100px) {
+      .workspace {
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 22px;
+      }
+    }
+    @media (max-width: 700px) {
+      .workspace {
+        display: block;
+      }
+      .mobile-filters {
+        width: 100%;
+        border-color: var(--green);
+        color: var(--green-dark);
+        font-weight: 700;
+        padding: 12px;
+        background: #eef3e6;
+        border-radius: 7px;
+        margin-bottom: 20px;
+      }
+      .filter {
+        padding: 20px;
+        margin-bottom: 24px;
+      }
+      .filter h2 {
+        font-size: 1.5rem;
+      }
+    }
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .toolbar :global(.search) {
+    flex-basis: 100%;
+  }
   /* Print this view: the Oct 19 print CSS hides the whole workspace; print the results. */
   @media print {
     .workspace {
