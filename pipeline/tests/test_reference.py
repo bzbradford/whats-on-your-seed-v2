@@ -16,6 +16,7 @@ from reference import (
     load_json,
     load_label_files,
     load_name_casing,
+    load_registrant_aliases,
     load_scope,
 )
 
@@ -71,7 +72,21 @@ class ReferenceFileTests(unittest.TestCase):
             {'sites': []},
             {'sites': ['A', 'A']},
             {'timezone': 'Mars/Olympus'},
-            {'excluded_cas': '52918-63-5'},
+            {'excluded_registrations': '101563-4'},
+            {'excluded_registrations': [{'registration_number': '101563-4', 'name': 'X'}]},
+            {
+                'excluded_registrations': [
+                    {'registration_number': '1-2-3', 'name': 'X', 'reason': 'DP'}
+                ]
+            },
+            {
+                'excluded_registrations': [
+                    {'registration_number': '1-2', 'name': 'X', 'reason': 'r'}
+                ],
+                'kept_storage_products': [
+                    {'registration_number': '1-2', 'name': 'X', 'reason': 'r'}
+                ],
+            },
             {'status_date_start': 'yesterday'},
         ):
             with self.subTest(change=change), self.assertRaises(ValueError):
@@ -98,6 +113,16 @@ class ReferenceFileTests(unittest.TestCase):
         for change in ({'acronyms': 'BASF'}, {'words': ['']}, {'legal_suffixes': ['LLC']}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 load_name_casing(self.write({**good, **change}))
+
+    def test_malformed_kept_separate_fails(self):
+        good = json.loads((REFERENCE / 'registrant-aliases.json').read_text(encoding='utf-8'))
+        for kept in (
+            [{'companies': ['100'], 'reason': 'One company only.'}],
+            [{'companies': ['100', 'Syngenta'], 'reason': 'Not a number.'}],
+            [{'companies': ['100', '67979']}],
+        ):
+            with self.subTest(kept=kept), self.assertRaises(ValueError):
+                load_registrant_aliases(self.write({**good, 'kept_separate': kept}))
 
     def test_base_registration(self):
         self.assertEqual(base_regno('5905-491-38167'), '5905-491')

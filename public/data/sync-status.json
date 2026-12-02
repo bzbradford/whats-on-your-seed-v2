@@ -1,13 +1,16 @@
 {
   "state": "success",
-  "outcome": "reference_updated",
+  "outcome": "updated",
   "publication_reasons": [
     "catalog_metadata",
-    "ingredient_reference"
+    "product_records",
+    "derived_fields",
+    "scope",
+    "ingredient_types"
   ],
-  "checked_at": "2026-12-01T03:32:05.799481+00:00",
-  "last_publication_at": "2026-12-01T03:32:05.799481+00:00",
-  "message": "Reference or scope changes published; source data unchanged.",
+  "checked_at": "2026-12-01T19:24:11.974438+00:00",
+  "last_publication_at": "2026-12-01T19:24:11.974438+00:00",
+  "message": "Source data published.",
   "scheduler": {
     "kind": "GitHub Actions",
     "cron": "30 6 * * 1",
@@ -17,8 +20,8 @@
   "sources": {
     "EPA": {
       "state": "checked",
-      "checked_at": "2026-12-01T03:32:05.799481+00:00",
-      "attempted_at": "2026-12-01T03:32:05.799481+00:00",
+      "checked_at": "2026-12-01T19:24:11.974438+00:00",
+      "attempted_at": "2026-12-01T19:24:11.974438+00:00",
       "workbook_created": "2026-09-21",
       "source_url": "https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx"
     },
@@ -41,7 +44,7 @@
   },
   "changes": {
     "added": 0,
-    "changed": 0,
-    "removed": 0
+    "changed": 2,
+    "removed": 4
   }
 }

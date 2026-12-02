@@ -196,19 +196,23 @@ class WorkbookTests(unittest.TestCase):
             fixture(p, records, **kwargs)
             return read_workbook(p, '2026-10-16')
 
-    def test_active_exact_site_census_and_deltamethrin(self):
+    def test_active_exact_site_census_and_stored_grain_exclusion(self):
         p, a = self.parse(
             [
                 record(),
                 record(REG_NUM='100-2', STATUS_GROUP='Inactive'),
                 record(REG_NUM='100-3', SITES='Wheat (Grain Storage), '),
-                record(REG_NUM='100-4', AIS='Chemical synonym (097805/52918-63-5) - (4.75%), '),
+                # A reviewed stored-grain product (scope.json excluded_registrations).
+                record(REG_NUM='101563-4'),
             ]
         )
         self.assertEqual([r['id'] for r in p], ['100-1'])
         self.assertEqual(a['row_count'], 4)
         self.assertEqual(a['active_matching_site_rows'], 2)
         self.assertEqual(len(a['excluded_records']), 1)
+        self.assertTrue(
+            a['excluded_records'][0]['reason'].startswith('Stored-grain product excluded: ')
+        )
 
     def test_display_names_keep_the_epa_values(self):
         p, _ = self.parse(
@@ -337,33 +341,37 @@ class WorkbookTests(unittest.TestCase):
         p, a = self.parse([record(REG_NUM='100-8-99', REG_TYPE='DP', AIS='')])
         self.assertEqual(len(p), 1)
         self.assertEqual(p[0]['ingredient_quality'], 'missing')
-        self.assertIn('exclusion cannot be independently confirmed', p[0]['notes'])
+        self.assertIn('Active ingredients are missing', p[0]['notes'])
         self.assertEqual(a['missing_formulation_products'], 1)
 
-    def test_base_deltamethrin_excludes_distributor(self):
+    def test_a_stored_grain_base_excludes_its_distributors(self):
+        p, a = self.parse([record(), record(REG_NUM='101563-4-99', REG_TYPE='DP', AIS='')])
+        self.assertEqual([x['id'] for x in p], ['100-1'])
+        [excluded] = a['excluded_records']
+        self.assertEqual(excluded['registration_number'], '101563-4-99')
+        self.assertIn('(base registration 101563-4)', excluded['reason'])
+
+    def test_storage_sites_need_review(self):
+        storage = 'Wheat (Seed Treatment), Stored Grain, Grain Bins (Empty) (Non-Residual Treatment), Warehouses, '
         p, a = self.parse(
             [
-                record(),
-                record(
-                    REG_NUM='100-9', SITES='Apples', AIS='Deltamethrin (097805/52918-63-5) - (1%), '
-                ),
-                record(REG_NUM='100-9-99', REG_TYPE='DP', AIS=''),
+                record(REG_NUM='100-2', SITES=storage),
+                # Reviewed and kept (scope.json kept_storage_products), also its distributors.
+                record(REG_NUM='264-957', SITES=storage),
+                record(REG_NUM='264-957-5', REG_TYPE='DP', SITES=storage),
             ]
         )
-        self.assertEqual(len(p), 1)
-        self.assertEqual(a['excluded_records'][0]['registration_number'], '100-9-99')
-
-    def test_excluded_names_come_from_the_scope(self):
-        rows = [record(), record(REG_NUM='100-2', AIS='Ipconazole (125700/125225-28-7) - (1%), ')]
-        p, a = self.parse(rows)
-        self.assertEqual(len(p), 2)
-        with (
-            patch('appril_workbook.EXCLUDED_NAMES', ['ipconazole']),
-            patch('appril_workbook.EXCLUDED_LABEL', 'ipconazole'),
-        ):
-            p, a = self.parse(rows)
-        self.assertEqual([x['id'] for x in p], ['100-1'])
-        self.assertEqual(a['excluded_records'][0]['reason'], 'Ipconazole excluded')
+        self.assertEqual(len(p), 3)
+        self.assertEqual(
+            [
+                (x['registration_number'], x['storage_sites'])
+                for x in a['unreviewed_storage_products']
+            ],
+            [('100-2', ['Stored Grain', 'Grain Bins (Empty) (Non-Residual Treatment)'])],
+        )
+        # Every reviewed entry but the one seen is stale in this export.
+        self.assertNotIn('264-957', a['stale_storage_entries'])
+        self.assertIn('101563-4', a['stale_storage_entries'])
 
     def test_missing_percentage_not_zero_or_dropped(self):
         p, a = self.parse([record(AIS='Clothianidin (044309/210880-92-5) - (%), ')])

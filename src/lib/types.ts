@@ -145,15 +145,22 @@ export interface IngredientTypeEntry {
   basis: string;
 }
 
+export interface ScopeEntry {
+  registration_number: string;
+  name: string;
+  reason: string;
+}
+
 export interface Scope {
   status_group: string;
   status_date_start: string | null;
   status_date_end: string;
   timezone: string;
   sites: string[];
-  excluded_ingredient_names: string[];
-  excluded_cas: string[];
-  excluded_pc_codes: string[];
+  /** Reviewed stored-grain lists (catalogs from 2026-12-01; older ones had
+   * `excluded_ingredient_names`, `excluded_cas`, `excluded_pc_codes`). */
+  excluded_registrations?: ScopeEntry[];
+  kept_storage_products?: ScopeEntry[];
   notes: string;
 }
 

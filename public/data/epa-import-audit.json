@@ -10,59 +10,126 @@
     "Inactive": 308939,
     "Active": 57898
   },
-  "tracked_out_of_scope": [],
+  "tracked_out_of_scope": [
+    {
+      "registration_number": "1015-81",
+      "found": true,
+      "status_group": "Active",
+      "epa_status": "Conditionally Registered",
+      "epa_status_description": "Active - Conditionally Registered",
+      "status_date": "2015-12-02",
+      "source_row": 349395,
+      "reason": "Stored-grain product excluded: Sulfuryl fluoride fumigant for grain silos and stored commodities."
+    },
+    {
+      "registration_number": "1021-2575",
+      "found": true,
+      "status_group": "Active",
+      "epa_status": "Registered",
+      "epa_status_description": "Active - Registered",
+      "status_date": "2011-10-07",
+      "source_row": 341110,
+      "reason": "Stored-grain product excluded: Stored-product fogging/fumigant insecticide (pyrethrins + piperonyl butoxide) for stored grain and grain storage areas."
+    },
+    {
+      "registration_number": "47000-187",
+      "found": true,
+      "status_group": "Active",
+      "epa_status": "Conditionally Registered",
+      "epa_status_description": "Active - Conditionally Registered",
+      "status_date": "1991-12-17",
+      "source_row": 288086,
+      "reason": "Stored-grain product excluded: Stored-product space and grain storage treatment (pyrethrins + piperonyl butoxide), not a seed-treatment formulation."
+    },
+    {
+      "registration_number": "8622-55",
+      "found": true,
+      "status_group": "Active",
+      "epa_status": "Conditionally Registered",
+      "epa_status_description": "Active - Conditionally Registered",
+      "status_date": "1997-04-30",
+      "source_row": 18187,
+      "reason": "Stored-grain product excluded: Methyl bromide fumigant for stored commodities, grain bins and elevators."
+    }
+  ],
   "all_status_matching_site_rows": 2127,
   "active_matching_site_rows": 886,
-  "published_products": 880,
+  "published_products": 876,
   "excluded_records": [
+    {
+      "registration_number": "8622-55",
+      "name": "Metabrom Q",
+      "reason": "Stored-grain product excluded: Methyl bromide fumigant for stored commodities, grain bins and elevators.",
+      "source_row": 18187
+    },
+    {
+      "registration_number": "47000-187",
+      "name": "Turbocide Gold With Pyrocide",
+      "reason": "Stored-grain product excluded: Stored-product space and grain storage treatment (pyrethrins + piperonyl butoxide), not a seed-treatment formulation.",
+      "source_row": 288086
+    },
     {
       "registration_number": "101563-4",
       "name": "K-Othrine Sc Insecticide",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities.",
       "source_row": 307145
     },
     {
       "registration_number": "53883-276",
       "name": "Delta 4.75% Sc",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities.",
       "source_row": 340228
+    },
+    {
+      "registration_number": "1021-2575",
+      "name": "Mgk Agripest Cropfume P-H With Pyrethrins/Pbo",
+      "reason": "Stored-grain product excluded: Stored-product fogging/fumigant insecticide (pyrethrins + piperonyl butoxide) for stored grain and grain storage areas.",
+      "source_row": 341110
     },
     {
       "registration_number": "89459-57",
       "name": "Equil D-Methrin 4.75% Sc Insecticide",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin): stored grain and structural insecticide; its seed-treatment sites are grain commodities.",
       "source_row": 343602
+    },
+    {
+      "registration_number": "1015-81",
+      "name": "Drexel Master Fume Ag ",
+      "reason": "Stored-grain product excluded: Sulfuryl fluoride fumigant for grain silos and stored commodities.",
+      "source_row": 349395
     },
     {
       "registration_number": "89459-86",
       "name": "Rf2226 Dm Combo Grain Ec ",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin + S-methoprene) for stored grain, grain bins and warehouses.",
       "source_row": 353620
     },
     {
       "registration_number": "89459-115",
       "name": "Rf2293 Dp Mec",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin + piperonyl butoxide) for stored grain, grain bins and warehouses.",
       "source_row": 362633
     },
     {
       "registration_number": "91234-243",
       "name": "A146.01",
-      "reason": "Deltamethrin excluded",
+      "reason": "Stored-grain product excluded: Stored-grain protectant (deltamethrin): stored grain, granaries and structural uses; its seed-treatment sites are grain commodities.",
       "source_row": 362945
     }
   ],
+  "unreviewed_storage_products": [],
+  "stale_storage_entries": [],
   "record_type_counts": {
-    "Sec3": 693,
+    "Sec3": 689,
     "DP": 187
   },
   "counts_by_site": {
     "Alfalfa (seed treatment)": 99,
-    "Barley (seed treatment)": 299,
+    "Barley (seed treatment)": 296,
     "Cereal crops (seed treatment)": 74,
-    "Corn (seed treatment)": 225,
+    "Corn (seed treatment)": 223,
     "Corn (field) (seed treatment)": 446,
-    "Cotton (seed treatment)": 289,
+    "Cotton (seed treatment)": 287,
     "Cotton (acid delinted) (seed treatment)": 43,
     "Cotton (machine delinted) (seed treatment)": 16,
     "Cotton (reginned) (seed treatment)": 20,
@@ -70,10 +137,10 @@
     "Small grains (seed treatment)": 16,
     "Soybeans (seed treatment)": 374,
     "Soybeans, Edible (Seed and Pod Vegetable) (seed treatment)": 3,
-    "Wheat (seed treatment)": 334
+    "Wheat (seed treatment)": 332
   },
   "status_date_start": null,
-  "status_date_end": "2026-11-30",
+  "status_date_end": "2026-12-01",
   "min_published_status_date": "1962-05-28",
   "max_published_status_date": "2026-03-23",
   "base_linked_formulations": 185,
@@ -81,19 +148,19 @@
   "base_status_conflicts": 0,
   "missing_formulation_products": 2,
   "missing_percent_products": 1,
-  "distinct_ingredients": 187,
-  "first_registration_dates": 880,
-  "product_pest_indexes": 879,
+  "distinct_ingredients": 184,
+  "first_registration_dates": 876,
+  "product_pest_indexes": 875,
   "signal_word_counts": {
-    "DANGER": 33,
+    "DANGER": 31,
     "NOT_SUPPLIED": 187,
-    "CAUTION": 594,
+    "CAUTION": 592,
     "WARNING": 41,
     "NONE": 25
   },
-  "restricted_use_products": 19,
+  "restricted_use_products": 17,
   "missing_restricted_use_products": 0,
-  "exact_registration_label_links": 628,
+  "exact_registration_label_links": 625,
   "complete_for_uploaded_workbook": true,
   "currency_note": "Workbook creation metadata is shown as provenance; it does not prove that the file is the latest EPA release or that every source field was current on that date."
 }

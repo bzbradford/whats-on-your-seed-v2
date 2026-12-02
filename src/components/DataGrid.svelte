@@ -99,9 +99,9 @@
     Greenbook and CDMS references are distinguished from EPA data.
   </p>
   <p>
-    Known deltamethrin products and grain-storage-only entries are excluded. Crop groups are not
-    expanded into unverified uses. Missing ingredient information is flagged for review. Federal
-    registration does not establish state approval.
+    Stored-grain products are excluded. Crop groups are not expanded into unverified uses. Missing
+    ingredient information is flagged for review. Federal registration does not establish state
+    approval.
   </p>
   <h4>How to use it</h4>
   <ol class="steps">
@@ -210,7 +210,7 @@
     </div>
     <div>
       <strong>{a.excluded_records?.length ?? '—'}</strong><small>
-        Deltamethrin / cutoff exclusions
+        Stored-grain / cutoff exclusions
       </small>
     </div>
     <div>
@@ -341,8 +341,8 @@
   </dl>
   <p>
     All {count(app.catalog.scope.sites.length, 'site name')} are matched exactly, ignoring capitalization
-    and extra spaces. Crop groups are not expanded. Known deltamethrin records are excluded; records with
-    missing ingredients are clearly flagged for review.
+    and extra spaces. Crop groups are not expanded. Stored-grain products are excluded; records with missing
+    ingredients are clearly flagged for review.
   </p>
   <p>
     Distributor records keep their full EPA numbers. Where their AIS field is blank, related

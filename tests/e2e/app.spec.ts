@@ -208,9 +208,7 @@ test.describe('products', () => {
 
   test('records without ingredients carry their own flag, in both views', async ({ page }) => {
     await page.locator('#query').fill('5905-491-38167');
-    await expect(page.locator('.product .record-flag')).toHaveText(
-      'Ingredients missing · deltamethrin exclusion not confirmed',
-    );
+    await expect(page.locator('.product .record-flag')).toHaveText('Ingredients missing');
     await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.locator('.product-row .record-flag')).toBeVisible();
     await page.locator('#query').fill('100-1508');
