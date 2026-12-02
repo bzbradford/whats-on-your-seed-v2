@@ -28,9 +28,17 @@
 - **Tests:** Vitest for pure logic (filter/search/compare/CSV in `src/lib/`, framework-free TS), Playwright for browser/e2e, pytest for the pipeline.
 - **Pipeline:** Python managed with uv, run by the weekly GitHub Actions job. It writes validated JSON that the frontend loads at runtime (Pages) or embeds at build time (single-file).
 
+## Working here
+
+- **Plan first** when a change touches the pipeline or data, spans several components, involves a real design choice, or you're unsure what the user would want. Keep plans short: recommendation first, then numbered open questions, each with your suggested answer. Consider alternatives, but prefer the simplest and most efficient change that fits the existing code. Small, clear fixes can go straight ahead.
+- **Stay in scope, but keep your eyes open.** An approved plan covers that plan. Do point out bugs, inefficient, duplicated or dead code you notice along the way; fix them in passing when they're small and clearly related, otherwise mention them so they can be planned.
+- **Branches:** work on `main` unless the scope justifies a branch, and ask first.
+- **Frontend changes:** make the agreed change, run the quick checks (`pnpm check`, `pnpm test`) so nothing is obviously broken, then hand over: what changed, where to look in the user's dev server (tab, width), and anything you didn't verify. Wait for feedback before writing or updating e2e tests, running `pnpm test:e2e`, or committing: don't assert behaviour that is still being iterated on. (Visual tweaks: see Conventions.)
+- **Larger scopes:** once the user is happy, suggest an agent review of the final diff before committing.
+
 ## Conventions
 
-- **Visual tweaks: fix first, the user reviews, tests follow.** For purely visual changes, make the change and let the user look at it in their own dev server (`pnpm dev`, usually running in their VS Code terminal) instead of producing screenshot sets. Once they're happy, update the tests to match and commit. Behaviour, data and accessibility changes still get tests in the same change.
+- **Visual tweaks: fix first, the user reviews, tests follow.** For purely visual changes, make the change and let the user look at it in their own dev server (`pnpm dev`, usually running in their VS Code terminal) instead of producing screenshot sets. Once they're happy, update the tests to match and commit. Behaviour, data and accessibility changes still get tests in the same change (the same commit): unit tests for `src/lib/` logic as it's written, e2e once the behaviour has settled (see Working here).
 
 - **README features index:** when a change adds, removes or significantly changes a user-facing feature, data-handling behaviour or build target, update `README.md` "Features" (mark items new in v2 with _(v2)_) and, if it differs from the original tool, "Changes from the original", in the same change. Write both for non-developers (CPN reviewers read them).
 - Keep business logic out of `.svelte` files: put it in typed `src/lib/*.ts` modules with Vitest coverage. Components render state and dispatch.
