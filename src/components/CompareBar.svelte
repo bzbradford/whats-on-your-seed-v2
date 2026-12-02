@@ -81,3 +81,145 @@
     Compare products →
   </button>
 </div>
+
+<style>
+  /* `:where(.comparebar)`: the button rules keep the specificity they had as global
+     rules, so the base button hover (base.css) still applies to Compare products. */
+  .comparebar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(850px, calc(100% - 36px));
+    background: var(--green-dark);
+    color: white;
+    box-shadow: 0 10px 40px #122b3330;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    z-index: 10;
+  }
+  .comparebar .summary {
+    flex: 1;
+    font-size: 12px;
+  }
+  .comparebar b {
+    font-size: 14px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  :where(.comparebar) button {
+    background: var(--accent);
+    border: 0;
+    color: var(--green-dark);
+  }
+  :where(.comparebar) .quiet {
+    background: transparent;
+    color: white;
+  }
+  @media (max-width: 700px) {
+    .comparebar {
+      padding: 12px 14px;
+      gap: 7px;
+    }
+    .comparebar .summary span {
+      display: none;
+    }
+    :where(.comparebar) .quiet {
+      font-size: 11px;
+    }
+    :where(.comparebar) button {
+      font-size: 12px;
+    }
+  }
+  @media print {
+    .comparebar {
+      display: none !important;
+    }
+  }
+  .comparebar .summary,
+  .comparebar b {
+    font-size: 0.875rem;
+  }
+  .comparebar {
+    gap: 12px;
+    bottom: 16px;
+  }
+  .comparebar .summary {
+    min-width: 0;
+  }
+  .comparebar .summary span {
+    overflow-wrap: anywhere;
+  }
+  .comparebar .quiet:hover:not(:disabled) {
+    background: #326139;
+    color: white;
+  }
+  :where(.comparebar) button {
+    color: var(--green-dark);
+  }
+  :where(.comparebar) .quiet {
+    color: white;
+  }
+  @media (max-width: 700px) {
+    .comparebar {
+      flex-wrap: wrap;
+      gap: 8px;
+      width: calc(100% - 24px);
+      padding: 12px;
+      bottom: 12px;
+    }
+    .comparebar .summary {
+      flex-basis: 100%;
+    }
+    .comparebar b,
+    .comparebar button,
+    :where(.comparebar) .quiet {
+      font-size: 0.875rem;
+    }
+    .comparebar .summary span {
+      display: none;
+    }
+    .comparebar #compare {
+      flex: 1;
+    }
+  }
+  @media (max-height: 500px) {
+    .comparebar {
+      position: static;
+      transform: none;
+      margin: 16px auto;
+    }
+  }
+  @media (forced-colors: active) {
+    .comparebar {
+      border: 1px solid CanvasText;
+    }
+  }
+  @media screen {
+    .comparebar {
+      border-radius: 10px;
+      background: #173e25;
+      box-shadow: 0 6px 30px #122b3335;
+    }
+    :where(.comparebar) button {
+      background: #f2e9b4;
+    }
+    :where(.comparebar) .quiet {
+      background: transparent;
+    }
+    .comparebar b {
+      font-size: 1rem;
+    }
+    @media (max-width: 700px) {
+      .comparebar {
+        border-radius: 8px;
+      }
+      .comparebar b {
+        font-size: 0.9375rem;
+      }
+    }
+  }
+</style>

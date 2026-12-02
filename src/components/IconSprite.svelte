@@ -40,3 +40,20 @@
     </symbol>
   </defs>
 </svg>
+
+<style>
+  @media screen {
+    .icon-sprite {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+  }
+  @media print {
+    .icon-sprite {
+      display: none !important;
+    }
+  }
+</style>

@@ -192,6 +192,583 @@
 <div id="a11y-alert" class="sr-only" role="alert" aria-atomic="true">{app.live.alert}</div>
 
 <style>
+  /* ---- From the Oct 19 page styles: header, hero, tab bar, skip link, toast. */
+  header {
+    background: white;
+    border-top: 5px solid var(--green);
+    border-bottom: 1px solid var(--line);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 140px;
+    gap: 24px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 336px;
+    min-width: 0;
+  }
+  .brand-logo {
+    display: block;
+    width: 336px;
+    max-width: 100%;
+    height: auto;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    border-radius: 3px;
+    padding: 9px 13px;
+    background: var(--link-hover);
+    color: var(--green);
+    text-align: center;
+  }
+  .hero {
+    background: var(--green);
+    color: white;
+    padding: 44px 0 30px;
+    border-bottom: 6px solid var(--accent);
+  }
+  .hero .shell {
+    position: relative;
+  }
+  .hero small {
+    color: var(--yellow);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .hero h1 {
+    font: 700 clamp(36px, 4.6vw, 58px) / 1.1 var(--font-heading);
+    margin: 12px 0 16px;
+    letter-spacing: 0.2px;
+  }
+  .hero p {
+    max-width: 740px;
+    color: #fff;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .hero-bottom {
+    display: flex;
+    gap: 24px;
+    margin-top: 25px;
+    font-size: 12px;
+    color: #f1f6e5;
+  }
+  .tabs {
+    display: flex;
+    gap: 25px;
+    padding-top: 6px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .tabs button {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: 17px 2px 13px;
+    font: 700 20px/1.4 var(--font-heading);
+    border-bottom: 4px solid transparent;
+  }
+  .tabs button[aria-selected='true'] {
+    border-bottom-color: var(--green);
+    color: var(--green);
+  }
+  .toast {
+    position: fixed;
+    bottom: 105px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green-dark);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    z-index: 100;
+    font-size: 13px;
+  }
+  .jump {
+    position: absolute;
+    left: 16px;
+    top: -100px;
+    background: white;
+    padding: 10px;
+    z-index: 50;
+  }
+  .jump:focus {
+    top: 10px;
+  }
+  @media (max-width: 700px) {
+    .top {
+      min-height: 104px;
+      gap: 10px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    .brand {
+      flex-basis: 270px;
+    }
+    .brand-logo {
+      width: 270px;
+    }
+    .top .tag {
+      max-width: 118px;
+      font-size: 9px;
+      padding: 7px 9px;
+      letter-spacing: 0.6px;
+    }
+    .hero {
+      padding: 30px 0;
+    }
+    .hero p {
+      font-size: 14px;
+    }
+    .hero-bottom {
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      gap: 22px;
+      overflow: auto;
+      white-space: nowrap;
+    }
+    .tabs button {
+      font-size: 18px;
+    }
+    .tag {
+      font-size: 9px;
+    }
+  }
+  @media print {
+    .top,
+    .hero,
+    .tabs,
+    .toast {
+      display: none !important;
+    }
+  }
+  @media (max-width: 420px) {
+    .top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      padding-top: 8px;
+      padding-bottom: 14px;
+    }
+    .brand {
+      flex-basis: auto;
+      width: 252px;
+    }
+    .brand-logo {
+      width: 252px;
+    }
+    .top .tag {
+      max-width: none;
+      text-align: left;
+    }
+    .hero {
+      padding-top: 30px;
+    }
+    .hero h1 {
+      font-size: 38px;
+    }
+    .hero-bottom {
+      gap: 10px 18px;
+    }
+    .tabs {
+      gap: 18px;
+    }
+  }
+  .jump {
+    top: 0;
+    transform: translateY(-150%);
+    font-size: 1rem;
+    border: 2px solid var(--green);
+    border-radius: 4px;
+    max-width: calc(100% - 32px);
+  }
+  .jump:focus {
+    top: 10px;
+    transform: none;
+  }
+  .toast {
+    font-size: 0.875rem;
+  }
+  .hero small,
+  .hero-bottom {
+    font-size: 0.875rem;
+  }
+  .hero p {
+    font-size: 1.0625rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.25rem, 4.6vw, 3.625rem);
+  }
+  .tag {
+    font-size: 0.75rem;
+  }
+  .tabs {
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    overflow: visible;
+    white-space: normal;
+  }
+  .tabs button {
+    font-size: 1.25rem;
+    padding-inline: 4px;
+  }
+  .tabs button[aria-selected='true'] {
+    font-weight: 800;
+  }
+  .toast {
+    bottom: calc(var(--comparison-clearance) + 16px);
+    max-width: calc(100% - 32px);
+    width: max-content;
+    pointer-events: none;
+  }
+  @media (max-width: 700px) {
+    .tabs {
+      gap: 4px 16px;
+      overflow: visible;
+      white-space: normal;
+    }
+    .tabs button {
+      font-size: 1.125rem;
+    }
+    .top .tag {
+      font-size: 0.75rem;
+      max-width: 160px;
+    }
+    .hero p {
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 420px) {
+    .top .tag {
+      max-width: none;
+    }
+    .brand {
+      max-width: 100%;
+    }
+  }
+  @media (max-height: 500px) {
+    .toast {
+      position: static;
+      transform: none;
+      margin: 16px auto;
+    }
+  }
+  @media (forced-colors: active) {
+    .tabs button[aria-selected='true'] {
+      border-bottom-color: Highlight;
+    }
+  }
+  @media print {
+    .jump {
+      display: none !important;
+    }
+  }
+  @media screen {
+    header {
+      border-top: 4px solid var(--green);
+    }
+    .top {
+      min-height: 108px;
+      padding-block: 12px;
+      gap: 24px;
+    }
+    .brand {
+      flex-basis: 240px;
+    }
+    .brand-logo {
+      width: 240px;
+    }
+    .top .tag {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      padding: 8px 0;
+      max-width: none;
+    }
+    .hero {
+      background: var(--cream);
+      color: var(--ink);
+      border-bottom: 1px solid #e2dfd2;
+      padding: 0;
+      overflow: hidden;
+    }
+    .hero .shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+      align-items: center;
+      gap: 40px;
+      padding-block: 38px;
+    }
+    .hero-copy {
+      position: relative;
+      z-index: 1;
+    }
+    .hero small {
+      color: var(--green-dark);
+      font-size: 0.75rem;
+      letter-spacing: 0.13em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero small::before {
+      content: '';
+      width: 22px;
+      height: 4px;
+      background: var(--yellow);
+      border: 1px solid #a3831e;
+      border-radius: 2px;
+    }
+    .hero h1 {
+      color: var(--green-dark);
+      font-size: clamp(2.5rem, 5vw, 4.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      margin: 16px 0 20px;
+      max-width: 650px;
+    }
+    .hero h1 span {
+      display: block;
+    }
+    .hero p {
+      color: var(--muted);
+      max-width: 580px;
+      font-size: 1.0625rem;
+      line-height: 1.7;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .hero-actions button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 11px 19px;
+      border-radius: 7px;
+    }
+    /* `:where()`: below the base button hover, as before (hover tints it). */
+    :where(.hero-actions) .secondary {
+      background: transparent;
+      border-color: #7b8975;
+      color: var(--green-dark);
+    }
+    .hero-bottom {
+      margin-top: 22px;
+      gap: 10px 22px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.8125rem;
+    }
+    .hero-bottom > span {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .tabs {
+      padding: 16px 0;
+      margin-bottom: 20px;
+      gap: 8px;
+      border-bottom: 0;
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1 1 auto;
+      padding: 11px 13px;
+      font: 600 1rem/1.4 var(--font-body);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--muted);
+      background: transparent;
+    }
+    .tabs button[aria-selected='true'] {
+      background: var(--green-dark);
+      color: white;
+      border-color: var(--green-dark);
+      font-weight: 700;
+    }
+    .tabs button:hover:not([aria-selected='true']) {
+      background: #e8eee2;
+      border-color: var(--popup-border);
+    }
+    @media (max-width: 1100px) {
+      .hero .shell {
+        gap: 20px;
+      }
+      .tabs button {
+        font-size: 0.875rem;
+        padding-inline: 10px;
+      }
+      .tabs {
+        gap: 5px;
+      }
+    }
+    @media (max-width: 850px) {
+      .hero .shell {
+        grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr);
+      }
+      .hero h1 {
+        font-size: 3.25rem;
+      }
+      .tabs button {
+        flex-basis: 30%;
+      }
+    }
+    @media (max-width: 700px) {
+      .top {
+        min-height: 96px;
+        flex-direction: row;
+        align-items: center;
+        padding-block: 12px;
+        gap: 12px;
+      }
+      .brand {
+        width: auto;
+        flex-basis: 210px;
+      }
+      .brand-logo {
+        width: 210px;
+      }
+      .top .tag {
+        max-width: 115px;
+        text-align: right;
+        font-size: 0.625rem;
+        letter-spacing: 0.08em;
+      }
+      .hero .shell {
+        display: block;
+        padding-block: 30px;
+        position: relative;
+      }
+      .hero-copy {
+        z-index: 1;
+      }
+      .hero h1 {
+        font-size: clamp(2.4rem, 7.5vw, 3.1rem);
+        max-width: 66%;
+        margin-bottom: 24px;
+      }
+      .hero small {
+        font-size: 0.625rem;
+        letter-spacing: 0.1em;
+      }
+      .hero p {
+        font-size: 1rem;
+        max-width: 100%;
+        line-height: 1.65;
+      }
+      .hero-actions {
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .hero-actions button {
+        font-size: 0.875rem;
+        padding: 10px 13px;
+        flex: 1 1 auto;
+      }
+      .hero-bottom {
+        font-size: 0.75rem;
+        gap: 7px 15px;
+        margin-top: 20px;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding-block: 16px;
+        margin-bottom: 8px;
+      }
+      .tabs button {
+        font-size: 0.8125rem;
+        padding: 10px 7px;
+        justify-content: flex-start;
+        gap: 7px;
+        min-height: 46px;
+        line-height: 1.4;
+        background: #edf1e7;
+        border-color: #dce2d6;
+      }
+      .tabs button:last-child {
+        grid-column: 1/-1;
+        justify-content: center;
+      }
+      .tabs :global(.icon) {
+        width: 17px;
+        height: 17px;
+      }
+    }
+    @media (max-width: 380px) {
+      .brand {
+        flex-basis: 185px;
+      }
+      .brand-logo {
+        width: 185px;
+      }
+      .top .tag {
+        max-width: 88px;
+        font-size: 0.5625rem;
+      }
+      .hero h1 {
+        max-width: 70%;
+        font-size: 2.35rem;
+      }
+      .hero small {
+        letter-spacing: 0.04em;
+      }
+      .hero small::before {
+        width: 14px;
+      }
+      .hero-actions button {
+        padding-inline: 10px;
+      }
+      .tabs button {
+        font-size: 0.75rem;
+        gap: 5px;
+      }
+      .tabs :global(.icon) {
+        width: 16px;
+      }
+    }
+    @media (forced-colors: active) {
+      .tabs button[aria-selected='true'] {
+        border: 3px solid Highlight;
+      }
+      .hero-actions button {
+        border: 1px solid CanvasText;
+      }
+      .hero small::before {
+        background: CanvasText;
+      }
+    }
+  }
+  @media print {
+    .hero-actions {
+      display: none !important;
+    }
+  }
   /*
    * Hero (4a.2 of Phase 3c, 4a.4): full width without the art; the title on one line; a
    * shorter hero; the 01/02/03 strip is gone (the tabs say the same). The paragraph keeps

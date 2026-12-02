@@ -92,6 +92,41 @@
 </footer>
 
 <style>
+  .disclaimer {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 24px 0 110px;
+    max-width: 1000px;
+  }
+  .disclaimer strong {
+    color: var(--ink);
+  }
+  @media print {
+    .disclaimer {
+      display: none !important;
+    }
+  }
+  .disclaimer {
+    font-size: 0.875rem;
+  }
+  @media screen {
+    .disclaimer {
+      line-height: 1.8;
+      padding-top: 30px;
+    }
+    .disclaimer strong {
+      color: var(--green-dark);
+    }
+  }
+  .label-help {
+    margin: 12px 0 0;
+    line-height: 1.6;
+  }
+  @media print {
+    .label-help {
+      display: none;
+    }
+  }
   .site-footer {
     max-width: none;
     margin-top: 48px;
