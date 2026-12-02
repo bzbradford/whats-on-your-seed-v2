@@ -235,6 +235,94 @@
 </div>
 
 <style>
+  /* ---- The Oct 19 product details: label panel, safety panel, details grid. */
+  .details-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 25px;
+  }
+  .details-grid h3 {
+    font: 700 22px/1.3 var(--font-heading);
+    color: var(--green);
+    margin: 0 0 12px;
+  }
+  .details-grid dl {
+    font-size: 13px;
+  }
+  .details-grid dt {
+    color: var(--muted);
+    margin-top: 12px;
+  }
+  .details-grid dd {
+    margin: 3px 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  @media (max-width: 700px) {
+    .details-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .safety-panel {
+    background: #fffaf0;
+    border-left: 4px solid #b9801c;
+    padding: 16px 20px;
+    margin: 0 0 22px;
+  }
+  .safety-panel h3 {
+    margin: 0 0 8px;
+    font: 700 23px var(--font-heading);
+  }
+  .safety-panel p {
+    font-size: 13px;
+  }
+  .details-grid dl,
+  .safety-panel p {
+    font-size: 0.875rem;
+  }
+  .details-grid > * {
+    min-width: 0;
+  }
+  .links :global(a) {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 700px) {
+    .details-grid {
+      gap: 18px;
+    }
+    /* The phone .panel spacing (base.css) still wins over the dd margin above. */
+    .details-grid .panel dd {
+      margin-bottom: 8px;
+    }
+  }
+  @media screen {
+    .safety-panel {
+      border-radius: 0 8px 8px 0;
+    }
+  }
+  .label-panel {
+    margin: 0 0 22px;
+  }
+  .label-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .label-actions > :global(a) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  @media (max-width: 700px) {
+    .label-panel :global(.label-action) {
+      width: 100%;
+    }
+  }
   .label-supplemental-list {
     margin: 0 0 12px;
     padding-left: 1.25rem;

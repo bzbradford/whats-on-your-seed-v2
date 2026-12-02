@@ -33,6 +33,76 @@
 </div>
 
 <style>
+  /* The box's own size and flex: `:where()` keeps them below the placing rules of the
+     components that use it (IngredientsTab, ProductPicker). */
+  :where(.search) {
+    position: relative;
+    flex: 1;
+  }
+  .search span {
+    position: absolute;
+    left: 14px;
+    top: 11px;
+    font-size: 21px;
+    color: #75847a;
+  }
+  .search input {
+    width: 100%;
+    border: 1px solid #cad6c9;
+    border-radius: 9px;
+    padding: 13px 14px 13px 42px;
+    background: white;
+    color: var(--ink);
+  }
+  @media (max-width: 700px) {
+    :where(.search) {
+      min-width: 220px;
+    }
+  }
+  .search input {
+    border-color: var(--control-border);
+    font-size: 1rem;
+  }
+  .search label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .search span {
+    top: auto;
+    bottom: 9px;
+    pointer-events: none;
+  }
+  .search input {
+    padding-block: 12px;
+  }
+  :where(.search) {
+    min-width: min(100%, 220px);
+  }
+  @media screen {
+    .search input {
+      padding-left: 44px;
+      border-radius: 8px;
+      min-height: 50px;
+    }
+    .search span {
+      left: 15px;
+      bottom: 13px;
+      font-size: 1rem;
+      color: var(--green-dark);
+      line-height: 1;
+    }
+    @media (max-width: 700px) {
+      .search label {
+        font-size: 0.8125rem;
+      }
+      .search input {
+        font-size: 1rem;
+        padding-right: 10px;
+      }
+    }
+  }
   .search.sized input {
     box-sizing: border-box;
     height: var(--control-h, 44px);

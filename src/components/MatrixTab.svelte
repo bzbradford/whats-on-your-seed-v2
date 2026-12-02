@@ -265,6 +265,330 @@
 </section>
 
 <style>
+  /* ---- The Oct 19 matrix: heading, notes, the scrolling table. */
+  .result-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 20px 0 14px;
+    gap: 12px;
+  }
+  @media (max-width: 700px) {
+    .result-heading {
+      align-items: flex-start;
+    }
+  }
+  .matrix-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .matrix-heading h2 {
+    font: 700 32px/1.2 var(--font-heading);
+    margin: 0;
+    color: var(--green);
+  }
+  .matrix-context {
+    border-left: 4px solid var(--accent);
+    padding: 10px 16px;
+    margin: 18px 0;
+    background: var(--link-hover);
+    font-size: 12px;
+  }
+  .matrix-scroll {
+    overflow: auto;
+    max-height: 75vh;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: white;
+  }
+  .matrix-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    min-width: calc(200px + var(--matrix-columns, 4) * 220px);
+  }
+  .matrix-table caption {
+    text-align: left;
+    padding: 12px;
+    background: #f0f4e9;
+    color: var(--muted);
+  }
+  .matrix-table th,
+  .matrix-table td {
+    padding: 14px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+  }
+  .matrix-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--green-dark);
+    color: white;
+  }
+  .matrix-table tr > th:first-child {
+    width: 200px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #f3f6ef;
+    text-align: left;
+  }
+  .matrix-table thead tr > th:first-child {
+    z-index: 4;
+    background: var(--green-dark);
+  }
+  .matrix-table .matrix-section th {
+    background: #dfe9d1;
+    position: static;
+    color: var(--green-dark);
+    font-size: 14px;
+  }
+  @media (max-width: 850px) {
+    .matrix-heading {
+      display: block;
+    }
+    .matrix-table tr > th:first-child {
+      width: 160px;
+    }
+    .matrix-table {
+      min-width: calc(160px + var(--matrix-columns, 4) * 210px);
+    }
+  }
+  @media (max-width: 500px) {
+    .matrix-heading h2 {
+      font-size: 27px;
+    }
+    .matrix-table tr > th:first-child {
+      width: 135px;
+    }
+    .matrix-table {
+      min-width: calc(135px + var(--matrix-columns, 4) * 210px);
+    }
+  }
+  @media print {
+    .matrix-heading h2 {
+      font-size: 21pt;
+    }
+    .matrix-heading {
+      display: block;
+    }
+    #matrix-count {
+      display: none !important;
+    }
+    .matrix-context {
+      padding: 7px;
+      border: 1px solid #aaa;
+      font-size: 8pt;
+    }
+    .matrix-scroll {
+      overflow: visible;
+      max-height: none;
+      border: 0;
+    }
+    .matrix-table {
+      min-width: 0 !important;
+      width: 100%;
+      font-size: 8pt;
+      table-layout: fixed;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      position: static !important;
+      padding: 6px;
+      color: black !important;
+      background: white !important;
+    }
+    .matrix-table tr > th:first-child {
+      width: 17%;
+    }
+    .matrix-table .matrix-section th {
+      border-top: 2px solid black;
+    }
+    .matrix-table tr {
+      break-inside: avoid;
+    }
+    .matrix-table thead {
+      display: table-header-group;
+    }
+    #matrix-body :global(button) {
+      display: none;
+    }
+  }
+  .matrix-context {
+    font-size: 0.875rem;
+  }
+  .result-heading {
+    flex-wrap: wrap;
+  }
+  .matrix-heading > * {
+    min-width: 0;
+  }
+  .matrix-context {
+    overflow-wrap: anywhere;
+  }
+  .matrix-scroll {
+    position: relative;
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
+    scroll-padding: 8px;
+  }
+  .matrix-table {
+    font-size: 0.875rem;
+  }
+  .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
+    background: #f8faf5;
+  }
+  .matrix-table .matrix-section th {
+    font-size: 1rem;
+  }
+  .matrix-table .matrix-section > th:first-child {
+    position: static;
+    background: #dfe9d1;
+    width: auto;
+  }
+  .matrix-scroll {
+    scroll-padding-top: 110px;
+    scroll-padding-left: 210px;
+  }
+  @media (max-width: 850px) {
+    .matrix-scroll {
+      scroll-padding-left: 170px;
+    }
+  }
+  @media (max-width: 700px) {
+    .matrix-scroll {
+      scroll-padding-left: 145px;
+    }
+  }
+  @media (forced-colors: active) {
+    .matrix-table thead th,
+    .matrix-table .matrix-section th {
+      border-bottom: 2px solid CanvasText;
+    }
+  }
+  @media print {
+    #matrix-scroll-help {
+      display: none !important;
+    }
+    .matrix-table {
+      font-size: 8pt;
+    }
+  }
+  @media screen {
+    .result-heading {
+      margin: 23px 0 16px;
+    }
+    .result-heading h3 {
+      font: 700 1.5rem/1.2 var(--font-heading);
+      margin: 0;
+    }
+    .matrix-heading h2 {
+      font-size: 2.1rem;
+      line-height: 1.2;
+      color: var(--green-dark);
+    }
+    .matrix-heading p {
+      font-size: 0.9375rem;
+      max-width: 670px;
+      line-height: 1.65;
+    }
+    .matrix-heading {
+      gap: 24px;
+    }
+    .matrix-context {
+      border-color: #8d9e7a;
+      background: #edf1e7;
+      line-height: 1.7;
+      padding: 14px 18px;
+      border-radius: 0 6px 6px 0;
+    }
+    .matrix-scroll {
+      border-radius: 10px;
+      border-color: #c9d3c0;
+      max-height: 75vh;
+    }
+    .matrix-table {
+      font-size: 0.875rem;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      padding: 18px 16px;
+      line-height: 1.65;
+      border-color: #dce2d6;
+    }
+    .matrix-table thead th,
+    .matrix-table thead tr > th:first-child {
+      background: var(--thead);
+    }
+    .matrix-table tr > th:first-child {
+      background: #f0f3ea;
+      font-weight: 600;
+    }
+    .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
+      background: #f8f9f5;
+    }
+    .matrix-table .matrix-section th,
+    .matrix-table .matrix-section > th:first-child {
+      background: #dfe7d5;
+      color: #27432c;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      padding: 12px 16px;
+      border-bottom: 1px solid #b8c5ac;
+    }
+    .matrix-table tbody:nth-of-type(even) .matrix-section th {
+      background: #e9e6d8;
+      color: #4f4937;
+      border-bottom-color: #cbc5ae;
+    }
+    @media (max-width: 700px) {
+      .result-heading {
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .result-heading h3 {
+        font-size: 1.375rem;
+      }
+      .matrix-heading h2 {
+        font-size: 1.875rem;
+      }
+      .matrix-heading p {
+        font-size: 0.875rem;
+      }
+      .matrix-table th,
+      .matrix-table td {
+        padding: 14px 12px;
+      }
+      .matrix-table .matrix-section th {
+        font-size: 0.875rem;
+      }
+      .matrix-context {
+        font-size: 0.8125rem;
+      }
+    }
+    @media (max-width: 380px) {
+      .result-heading {
+        align-items: center;
+      }
+    }
+  }
+  @media screen {
+    #matrix,
+    #matrix-body,
+    .matrix-scroll {
+      min-width: 0;
+      width: 100%;
+    }
+  }
   /* ---- controls: the picker, then count · Download · Clear (the Explore toolbar row) */
   .matrix-head {
     margin: 0 0 6px;
@@ -399,8 +723,10 @@
     outline: 2px solid #fff;
     outline-offset: 2px;
   }
-  /* Row groups: a quiet band with a small heading, not another wall of text. */
-  .matrix-table .matrix-section th {
+  /* Row groups: a quiet band with a small heading, not another wall of text. (The row's
+     one cell, named as the first child to outrank the section rules above; the even
+     sections' band colour above still wins.) */
+  .matrix-table .matrix-section > th:first-child {
     padding: 8px 14px;
     background: #eef3e7;
     color: var(--green-dark);
@@ -442,7 +768,7 @@
     .matrix-table thead th {
       transform: none !important;
     }
-    /* The legacy print CSS hides every button in the matrix; keep names and tags. */
+    /* The print rule above hides every button in the matrix; keep names and tags. */
     #matrix-body .matrix-table :global(button:not(.col-remove)) {
       display: inline !important;
       padding: 0;

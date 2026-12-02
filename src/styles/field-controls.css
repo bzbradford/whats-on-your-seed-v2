@@ -6,6 +6,28 @@
  * Sizing, the multi-select's text box and checkboxes stay in the components.
  */
 
+/* The field wrapper (FilterSelect, FilterMultiSelect) and its label (the Oct 19 look). */
+.field {
+  display: block;
+  margin: 18px 0;
+}
+.field > label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+@media screen {
+  .field {
+    margin: 15px 0;
+  }
+  .field > label {
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 7px;
+  }
+}
+
 /* Label above the button. */
 .field .field-label {
   display: block;
@@ -121,8 +143,8 @@
 /*
  * Tool buttons on a toolbar row (Download, the guide's Filters): outlined, green text,
  * the row's --control-h height (44px; 40px in a pinned head). Qualified by `button` so
- * it outranks the legacy `button:hover` rule. The view pill (ViewToggle) shares the
- * border, height and hover tint.
+ * it outranks the base `button:hover` rule (base.css). The view pill (ViewToggle)
+ * shares the border, height and hover tint.
  */
 button.tool-button {
   display: inline-flex;

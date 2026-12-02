@@ -93,6 +93,134 @@
 </dialog>
 
 <style>
+  dialog {
+    border: 0;
+    border-radius: 8px;
+    max-width: 1100px;
+    width: calc(100% - 38px);
+    padding: 0;
+    color: var(--ink);
+    box-shadow: 0 20px 90px #10302340;
+    max-height: 90vh;
+  }
+  dialog::backdrop {
+    background: #092b24aa;
+  }
+  dialog .dialog-head {
+    padding: 23px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  dialog h2 {
+    margin: 0;
+    font: 700 32px/1.25 var(--font-heading);
+  }
+  dialog .dialog-body {
+    padding: 24px 28px;
+  }
+  dialog .dialog-foot {
+    padding: 18px 28px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+  }
+  @media (max-width: 700px) {
+    .dialog-head h2 {
+      font-size: 23px;
+    }
+    dialog .dialog-body {
+      padding: 18px;
+    }
+    dialog .dialog-head,
+    dialog .dialog-foot {
+      padding: 17px;
+    }
+  }
+  @media print {
+    dialog[open] {
+      display: block;
+      position: static;
+      width: 100%;
+      max-width: none;
+      max-height: none;
+      overflow: visible;
+      box-shadow: none;
+    }
+    dialog .dialog-head button,
+    dialog .dialog-foot button {
+      display: none;
+    }
+  }
+  dialog {
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  dialog .dialog-head {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 5;
+    padding: 20px;
+    align-items: flex-start;
+  }
+  dialog h2 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  dialog #close-dialog {
+    flex-shrink: 0;
+    min-width: 44px;
+  }
+  dialog .dialog-foot {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  dialog :global(:where(a, button, input, select, summary, [tabindex])) {
+    scroll-margin-block: 8rem 1rem;
+  }
+  @media (max-height: 500px) {
+    dialog .dialog-head {
+      position: static;
+    }
+  }
+  @media (forced-colors: active) {
+    dialog {
+      border: 1px solid CanvasText;
+    }
+  }
+  @media print {
+    dialog .dialog-head {
+      position: static;
+    }
+    dialog {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+  @media screen {
+    dialog {
+      border-radius: 12px;
+    }
+    dialog .dialog-head {
+      padding: 24px 28px;
+    }
+    dialog .dialog-body {
+      padding: 26px 28px;
+    }
+    @media (max-width: 700px) {
+      dialog .dialog-head,
+      dialog .dialog-body {
+        padding: 18px;
+      }
+    }
+  }
   /* The title takes focus when the dialog opens (for screen readers); show the legacy focus
      ring only for keyboard focus, not when the title is clicked. */
   #dialog-title:focus:not(:focus-visible) {

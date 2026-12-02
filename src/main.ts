@@ -1,6 +1,6 @@
 import { mount } from 'svelte';
 import './styles/fonts.css';
-import './styles/legacy.css';
+import './styles/base.css';
 import './styles/tokens.css';
 import './styles/field-controls.css';
 import './styles/tags.css';
@@ -12,7 +12,7 @@ import { getViewMode } from './lib/view-mode';
 
 document.documentElement.dataset.view = getViewMode(window.location.search);
 
-// Mount straight into <body>: legacy print rules select `body > header` / `body > main`.
+// Mount straight into <body>: base.css print rules select `body > header` / `body > main`.
 const app = mount(App, { target: document.body });
 
 export default app;

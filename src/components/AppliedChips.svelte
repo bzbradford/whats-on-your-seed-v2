@@ -48,6 +48,17 @@
 
 <style>
   .applied {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  @media screen {
+    .applied:empty {
+      margin: 0;
+    }
+  }
+  .applied {
     display: none;
   }
   .applied.has-chips {

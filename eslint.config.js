@@ -32,6 +32,7 @@ export default ts.config(
       'legacy/',
       'pipeline/',
       'test-results/',
+      'tmp/',
       'playwright-report/',
     ],
   },

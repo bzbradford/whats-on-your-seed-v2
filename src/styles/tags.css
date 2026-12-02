@@ -1,4 +1,131 @@
 /*
+ * Badge looks several components share: chips (applied filters, groups, sites), purpose
+ * badges, signal-word / RUP badges and ingredient pills (IngredientPill, the matrix's
+ * suggestions).
+ */
+.chip {
+  display: inline-block;
+  font-size: 11px;
+  background: var(--link-hover);
+  border: 1px solid #dbe6d3;
+  border-radius: 30px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.ingredient-pill {
+  font-size: 12px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f6f8ef;
+}
+.ingredient-pill .pct {
+  color: var(--muted);
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ingredient-pill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.safety-badge {
+  border: 1px solid #b2b8af;
+  background: #f5f5f0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.safety-badge.danger {
+  color: #8b1e13;
+  background: #fff0ed;
+  border-color: #cb736b;
+}
+.safety-badge.warning {
+  color: #764100;
+  background: #fff5df;
+  border-color: #bf9958;
+}
+.chip,
+.ingredient-pill {
+  font-size: 0.875rem;
+}
+button.ingredient-pill {
+  border-color: var(--control-border);
+}
+.chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .chip,
+  .safety-badge {
+    border: 1px solid CanvasText;
+  }
+}
+@media screen {
+  .chip {
+    background: var(--hover-tint);
+    color: var(--ink-soft);
+    border-color: #d0dbc7;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+  }
+  .purpose-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f0f2eb;
+    border: 1px solid #d5ddcd;
+    border-radius: 5px;
+    padding: 5px 9px;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .purpose-badge .icon {
+    width: 16px;
+    height: 16px;
+  }
+  .ingredient-pill {
+    background: #fff;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    min-height: 44px;
+  }
+  button.ingredient-pill {
+    border-color: var(--tool-border);
+  }
+  .ingredient-pill .pct {
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+    margin-left: 8px;
+  }
+  .safety-badge {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 4px 8px;
+  }
+  @media (forced-colors: active) {
+    .purpose-badge {
+      border: 1px solid CanvasText;
+    }
+  }
+}
+@media print {
+  .purpose-badge {
+    display: inline-block;
+    margin-right: 6px;
+  }
+}
+
+/*
  * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered) share
  * this base. `badge` keeps the look of the class it is given (purpose-badge, chip,
  * safety-badge …) with a slightly darker hover; `subtle` reads as text with a dotted
@@ -7,8 +134,8 @@
  * aria-disabled (ExploreTag with a count of 0): no hover look.
  */
 
-/* Undo the legacy button look (size, centring); badges keep their class's border.
-   Qualified by `button` to outrank the legacy button rules and the badge classes. */
+/* Undo the base button look (size, centring); badges keep their class's border.
+   Qualified by `button` to outrank the base button rules and the badge classes. */
 button.tag-button {
   min-height: 0;
   font: inherit;
@@ -25,7 +152,7 @@ button.tag-button.badge {
     background-color 0.12s,
     border-color 0.12s;
 }
-/* Hover: a slightly darker badge (the legacy button hover would turn every badge green). */
+/* Hover: a slightly darker badge (the base button hover would turn every badge green). */
 button.tag-button.badge:hover:not(:disabled, [aria-disabled='true']) {
   border-color: #6f8f68;
   background: #e6ecdf;

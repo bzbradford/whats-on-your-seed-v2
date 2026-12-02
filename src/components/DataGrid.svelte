@@ -422,6 +422,26 @@
 </section>
 
 <style>
+  /* Coverage figures (the Oct 19 metrics row). */
+  .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 18px 0;
+  }
+  .metrics strong {
+    font: 700 34px/1.2 var(--font-heading);
+    color: var(--green);
+    display: block;
+  }
+  .metrics > div {
+    background: var(--link-hover);
+    border-radius: 10px;
+    padding: 12px 18px;
+  }
+  .metrics small {
+    font-size: 0.875rem;
+  }
   /* Sections, sub-headings and tables: styles/doc.css. */
   .doc-section > p {
     max-width: 80ch;
