@@ -102,11 +102,7 @@
   </p>
   <footer>
     <span class="product-count">In {row.shown} product{s(row.shown)}</span>
-    <button
-      class="quiet small ingredient-products"
-      data-show-products={a.name}
-      onclick={showProducts}
-    >
+    <button class="quiet small" data-testid="show-products" onclick={showProducts}>
       Show in Explore →<span class="sr-only">
         ({row.shown} product{s(row.shown)} with {row.short}{app.ingredientResult.narrowed
           ? ' for the chosen crops'

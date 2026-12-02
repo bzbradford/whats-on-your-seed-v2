@@ -170,15 +170,15 @@
       <dt>Registrant / manufacturer</dt>
       <dd>{p.registrant}</dd>
       {#if epaName}<dt>EPA lists the name as</dt>
-        <dd class="epa-spelling">{epaName}</dd>{/if}
+        <dd data-testid="epa-spelling">{epaName}</dd>{/if}
       {#if epaRegistrant}<dt>EPA lists the registrant as</dt>
-        <dd class="epa-spelling">{epaRegistrant}</dd>{/if}
+        <dd data-testid="epa-spelling">{epaRegistrant}</dd>{/if}
       <dt>Record type</dt>
       <dd>{recordTypeText(p.record_type)}</dd>
       {#if p.pesticide_type}<dt>Technology (EPA pesticide type)</dt>
         <dd>{p.pesticide_type}</dd>{/if}
       {#if epaType}<dt>EPA lists the type as</dt>
-        <dd class="epa-type">
+        <dd data-testid="epa-type">
           {epaType}<br /><span class="small muted">
             The type shown is its base registration’s (EPA {baseRegistration(p.id)}).
           </span>

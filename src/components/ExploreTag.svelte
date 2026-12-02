@@ -47,7 +47,7 @@
 
 <button
   type="button"
-  class="tag-button explore-tag {variant} {className || (variant === 'badge' ? 'plain' : '')}"
+  class={['tag-button', 'explore-tag', variant, className || (variant === 'badge' && 'plain')]}
   {title}
   aria-label={ariaLabel}
   data-explore={field}

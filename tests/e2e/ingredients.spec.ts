@@ -149,7 +149,7 @@ test.describe('ingredient guide controls', () => {
     await pick(page, 'ig-crop', 'Soybeans');
     await expect(page.locator('#ingredient-narrowed')).toBeVisible();
     await page.locator('#ingredient-search').fill('thiamethoxam');
-    const button = page.locator('.ingredient-products').first();
+    const button = page.getByTestId('show-products').first();
     const n = Number((await button.innerText()).match(/\d+/)![0]);
     const expected = fixture.products.filter(
       (p) =>
@@ -169,7 +169,7 @@ test.describe('ingredient guide controls', () => {
     // Sort menu: most products first.
     await page.locator('#ingredient-sort').click();
     await page.getByRole('option', { name: 'Most products first' }).click();
-    const counts = (await page.locator('.ingredient-products').allInnerTexts())
+    const counts = (await page.getByTestId('show-products').allInnerTexts())
       .slice(0, 10)
       .map((t) => Number(t.match(/\d+/)![0]));
     expect(counts).toEqual([...counts].sort((a, b) => b - a));
@@ -282,7 +282,7 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
       'Type: Conventional chemical',
     ]);
     await expect(card.locator('.product-count')).toHaveText(/^In \d+ products?$/);
-    await card.locator('.ingredient-products').click();
+    await card.getByTestId('show-products').click();
     await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
     expect(await search(page)).toBe('?ai=fluopyram');
   });
@@ -373,7 +373,7 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('./?tab=ingredients&group=type&view=list');
-    const body = page.locator('tbody.ingredient-group', { has: page.locator('.subgroup-row') });
+    const body = page.getByRole('rowgroup').filter({ has: page.locator('.subgroup-row') });
     await expect(body.locator('h4.group-heading').first()).toBeVisible();
     await expect
       .poll(() =>

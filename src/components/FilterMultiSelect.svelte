@@ -221,7 +221,10 @@
                   class="multi-option-label"
                 >
                   {option.label}
-                </span>{#if option.count !== undefined}<span class="field-count multi-count">
+                </span>{#if option.count !== undefined}<span
+                    class="field-count"
+                    data-testid="option-count"
+                  >
                     ({option.count.toLocaleString()})
                   </span>{/if}
               </li>

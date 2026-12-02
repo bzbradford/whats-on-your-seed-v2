@@ -41,7 +41,7 @@
 
 <button
   type="button"
-  class="tag-button filter-tag {variant} {className}"
+  class={['tag-button', 'filter-tag', variant, className]}
   aria-pressed={pressed}
   aria-label="Filter by {label}"
   title={pressed ? `Remove the ${label} filter` : `Filter by ${label}`}

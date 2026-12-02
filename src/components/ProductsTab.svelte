@@ -260,7 +260,7 @@
   </div>
   <div class="workspace">
     {#if !phone.current}{@render filterPanel()}{/if}
-    <div class="results-column">
+    <div>
       <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
            compact row while pinned. Phones pin only the tab bar. -->
       <PinnedHead

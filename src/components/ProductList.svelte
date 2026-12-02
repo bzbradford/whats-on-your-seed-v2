@@ -238,7 +238,7 @@
     </thead>
     {#if sections}
       {#each sections as part (part.section.id)}
-        <tbody class="product-group" data-group={part.section.id}>
+        <tbody data-group={part.section.id}>
           <tr class="group-row">
             <td colspan={COLUMNS.length}>
               <GroupHeading

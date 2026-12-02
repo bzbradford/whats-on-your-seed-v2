@@ -73,7 +73,7 @@
       </button>
     </th>
     <td class="col-purpose">
-      {#each row.purposes as purpose, i (purpose)}{#if i}<span class="sep" aria-hidden="true">
+      {#each row.purposes as purpose, i (purpose)}{#if i}<span aria-hidden="true">
             ,
           </span>{/if}<FilterTag
           variant="subtle"
@@ -128,8 +128,8 @@
     <td class="col-products">
       <button
         type="button"
-        class="row-products ingredient-products"
-        data-show-products={a.name}
+        class="row-products"
+        data-testid="show-products"
         onclick={() => showProducts(row)}
       >
         {row.shown} product{s(row.shown)}<span class="sr-only">
@@ -160,7 +160,7 @@
     </tr>
   </thead>
   {#each groups as group, i (group.id)}
-    <tbody class="ingredient-group" data-group={group.id}>
+    <tbody data-group={group.id}>
       {#if group.label}
         <tr class="group-row">
           <td colspan={COLUMNS.length}>

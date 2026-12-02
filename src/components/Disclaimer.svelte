@@ -19,10 +19,17 @@
     <div class="footer-top">
       <section class="footer-section" aria-labelledby="about-data-title">
         <h3 id="about-data-title">About these data</h3>
-        {#if details}<p class="catalog-details" id="catalog-details">
+        {#if details}<p id="catalog-details">
             <strong>{details.title}.</strong>
             {details.message}
           </p>{/if}
+        <p>
+          Pesticide registration data used in this work were obtained from the Active Pesticide
+          Product Registration Informational Listing (APPRIL) database, developed and maintained by
+          the U.S. Environmental Protection Agency (EPA), Office of Pesticide Programs (OPP). The
+          views and conclusions expressed herein are those of the authors and do not necessarily
+          reflect the official policies or endorsements of the U.S. Environmental Protection Agency.
+        </p>
         <p>
           <strong>Educational reference only.</strong> Data may be incomplete, inaccurate, or out of date.
           Verify the exact product, current label, federal and state registration, and applicable restrictions
@@ -32,7 +39,7 @@
       </section>
       <section class="footer-section" aria-labelledby="label-links-title">
         <h3 id="label-links-title">About label links</h3>
-        <p id="label-help" class="label-help">
+        <p id="label-help">
           <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration:
           EPA’s acceptance letter first, then the EPA-accepted master label, which can differ from
           the label on the container. <strong>Find product label</strong> opens EPA’s label search
@@ -42,12 +49,21 @@
           <strong>Label links (CSV)</strong> (in the Download menu) saves the links for all matching products
           across every page.
         </p>
+        <h3 id="funding-title">Funding sources</h3>
+        <p>
+          This work is supported by the Regional Integrated Pest Management Centers through the Crop
+          Protection and Pest Management Program, project award nos. 2026-70006-46985,
+          2026-70006-46996, 2026-70006-46995, and 2026-70006-46994 from the U.S. Department of
+          Agriculture’s National Institute of Food and Agriculture.
+        </p>
       </section>
     </div>
     <section id="tool-disclaimer" class="footer-section" aria-labelledby="tool-disclaimer-title">
-      <h3 id="tool-disclaimer-title">Draft disclaimer &amp; limitation of liability</h3>
+      <h3 id="tool-disclaimer-title">
+        Draft disclaimer &amp; limitation of liability <br />
+        <strong> [Proposed language — pending CPN legal review.] </strong>
+      </h3>
       <div class="guide-copy">
-        <p><strong>Proposed language — pending CPN legal review.</strong></p>
         <p>
           “What’s on Your Seed?” is an educational reference for identifying and comparing seed
           treatment products. It is not legal advice, a product recommendation, or authorization to
@@ -96,8 +112,9 @@
     max-width: none;
     margin-top: 48px;
     padding: 32px 0 calc(48px + var(--comparison-clearance, 0px));
+    --footer-rule: #e2dfd2;
     background: var(--cream);
-    border-top: 1px solid #e2dfd2;
+    border-top: 1px solid var(--footer-rule);
   }
   /* Phones: clear the pinned "Show filters" button. */
   @media screen and (max-width: 700px) {
@@ -120,7 +137,7 @@
     max-width: none;
     margin-top: 24px;
     padding-top: 20px;
-    border-top: 1px solid #e2dfd2;
+    border-top: 1px solid var(--footer-rule);
   }
   /* The long legal text reads in two columns on wide screens. */
   #tool-disclaimer :global(.guide-copy) {

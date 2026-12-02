@@ -302,7 +302,7 @@ test.describe('products', () => {
       await expect(page.locator('.product')).toHaveCount(1);
       await page.locator('.product-name').click();
       await expect(page.locator('#dialog-title')).toHaveText(p.name);
-      const rows = page.locator('#dialog-body .epa-spelling');
+      const rows = page.locator('#dialog-body').getByTestId('epa-spelling');
       await expect(rows).toHaveCount(shown);
       if (shown) {
         await expect(rows.first()).toHaveText(corrected.name.replace(/\w+$/, 'Typpo'));
@@ -328,8 +328,8 @@ test.describe('products', () => {
     await expect(body).toContainText(
       /Technology \(EPA pesticide type\)\s*Plant-Incorp\. Protectant/,
     );
-    await expect(body.locator('.epa-type')).toContainText('Biochemical');
-    await expect(body.locator('.epa-type')).toContainText(
+    await expect(body.getByTestId('epa-type')).toContainText('Biochemical');
+    await expect(body.getByTestId('epa-type')).toContainText(
       `its base registration’s (EPA ${dp.base_registration})`,
     );
     await page.keyboard.press('Escape');
@@ -338,7 +338,7 @@ test.describe('products', () => {
     await expect(body).toContainText(
       new RegExp('Technology \\(EPA pesticide type\\)\\s*' + plain.pesticide_type),
     );
-    await expect(body.locator('.epa-type')).toHaveCount(0);
+    await expect(body.getByTestId('epa-type')).toHaveCount(0);
   });
 
   test('ingredient dialog links to products', async ({ page }) => {
@@ -1215,9 +1215,14 @@ test.describe('guides and sources', () => {
     );
     await expect(page.locator('footer.disclaimer')).toContainText('Educational reference only.');
     await expect(page.locator('footer.disclaimer')).not.toContainText('not been reviewed');
-    await expect(page.locator('#tool-disclaimer-title')).toHaveText(
+    await expect(page.locator('#tool-disclaimer-title')).toContainText(
       'Draft disclaimer & limitation of liability',
     );
+    // Acknowledgments CPN asked for: EPA's data credit and the USDA NIFA funding statement.
+    await expect(page.locator('footer.disclaimer')).toContainText(
+      'Active Pesticide Product Registration Informational Listing (APPRIL)',
+    );
+    await expect(page.locator('footer.disclaimer')).toContainText('2026-70006-46985');
     await expect(page.locator('#tool-disclaimer')).toBeVisible();
     await expect(page.locator('#tool-disclaimer')).toContainText('pending CPN legal review');
   });
@@ -1664,7 +1669,7 @@ test.describe('filter counts and ingredient links', () => {
     /** The product count an open list shows for an option. */
     const optionCount = async (name: string) => {
       const option = page.getByRole('option', { name: counted(name) });
-      return Number((await option.locator('.multi-count').innerText()).replace(/\D/g, ''));
+      return Number((await option.getByTestId('option-count').innerText()).replace(/\D/g, ''));
     };
     await page.locator('#crop').click();
     const cornBefore = await optionCount('Corn (seed treatment)');
@@ -1705,7 +1710,7 @@ test.describe('filter counts and ingredient links', () => {
 
   test('the ingredient guide links each ingredient to its products', async ({ page }) => {
     await openApp(page, './?tab=ingredients', { ready: false });
-    const button = page.locator('.ingredient-products').first();
+    const button = page.getByTestId('show-products').first();
     const n = Number((await button.innerText()).match(/\d+/)![0]);
     await button.click();
     await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
