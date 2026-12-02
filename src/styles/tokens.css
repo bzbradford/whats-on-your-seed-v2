@@ -1,5 +1,5 @@
 /*
- * Colours the components share (legacy.css keeps its own :root tokens: --ink, --green,
+ * Colours the components share (base.css holds the page tokens: --ink, --green,
  * --line, --muted …). Use these in scoped styles instead of repeating the hex value.
  *
  * Breakpoints (media queries can't read custom properties, so they are written out):

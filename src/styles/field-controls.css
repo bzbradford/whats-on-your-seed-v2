@@ -6,6 +6,28 @@
  * Sizing, the multi-select's text box and checkboxes stay in the components.
  */
 
+/* The field wrapper (FilterSelect, FilterMultiSelect) and its label (the Oct 19 look). */
+.field {
+  display: block;
+  margin: 18px 0;
+}
+.field > label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+@media screen {
+  .field {
+    margin: 15px 0;
+  }
+  .field > label {
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 7px;
+  }
+}
+
 /* Label above the button. */
 .field .field-label {
   display: block;
