@@ -156,6 +156,7 @@
            to it (the sticky header could otherwise move the button out from under it). -->
         <Popover.Content
           class="popup-panel multi-content"
+          data-testid="filter-popup"
           aria-labelledby="{id}-label"
           align="start"
           sideOffset={4}

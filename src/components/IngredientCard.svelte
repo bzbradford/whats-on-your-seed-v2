@@ -27,7 +27,7 @@
   }
 </script>
 
-<article class="ingredient-card guide-card">
+<article class="ingredient-card guide-card" data-testid="ingredient-card">
   <svelte:element this={heading} class="card-name">
     <button
       class="card-name-button"
@@ -42,7 +42,7 @@
   <dl class="card-facts">
     <div>
       <dt>Purpose:</dt>
-      <dd>
+      <dd data-testid="purposes">
         {#each row.purposes as purpose (purpose)}<FilterTag
             class="purpose-badge"
             label={purpose}
@@ -55,7 +55,7 @@
     </div>
     <div>
       <dt>MOA:</dt>
-      <dd>
+      <dd data-testid="moa">
         {#if code}
           {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
           <FilterTag
@@ -78,7 +78,7 @@
     </div>
     <div>
       <dt>Type:</dt>
-      <dd>
+      <dd data-testid="type">
         <FilterTag
           class="chip type-tag"
           label={row.type}

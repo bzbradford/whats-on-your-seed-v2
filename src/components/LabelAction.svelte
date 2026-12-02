@@ -11,6 +11,7 @@
 
 <a
   class="label-action"
+  data-testid="label-action"
   data-label-link={product.id}
   href={action.href}
   target="_blank"

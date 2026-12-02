@@ -6,7 +6,14 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './fixture';
+import {
+  chips,
+  groupHeadings,
+  ingredientCards,
+  openApp,
+  productCards,
+  productNames,
+} from './fixture';
 
 // Axe scans of the whole page and 40-120 key presses with a check after each are slow,
 // more so when the whole suite runs in parallel.
@@ -14,11 +21,16 @@ test.describe.configure({ timeout: 90_000 });
 
 /** Open `url` once the first product card (Ingredient guide links: ingredient card) shows. */
 const open = (page: Page, url = './') =>
-  openApp(page, url, { ready: url.includes('tab=ingredients') ? '.ingredient-card' : '.product' });
+  openApp(page, url, { ready: url.includes('tab=ingredients') ? ingredientCards : productCards });
+
+/** Axe `include` selectors for regions scanned on their own. */
+const FILTER_POPUP = '[data-testid="filter-popup"]';
+const MENU = '[role="menu"]';
+const INGREDIENT_HEAD = '[data-testid="ingredient-head"]';
 
 /**
- * Run axe over the whole page, or only the regions matching `include` (selectors), and
- * expect no WCAG A/AA violations.
+ * Run axe over the whole page, or only the regions matching `include` (CSS selectors),
+ * and expect no WCAG A/AA violations.
  */
 async function expectNoViolations(page: Page, ...include: string[]) {
   const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
@@ -53,14 +65,14 @@ test.describe('axe: open states', () => {
 
   test('product detail dialog', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
-    await page.locator('.product-name').click();
+    await productNames(page).click();
     await expect(page.locator('#dialog[open]')).toBeVisible();
     await expectNoViolations(page);
   });
 
   test('ingredient dialog', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
-    await page.locator('.ingredient-pill[data-ingredient="Sedaxane"]').click();
+    await productCards(page).locator('[data-ingredient="Sedaxane"]').click();
     await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
     await expectNoViolations(page);
   });
@@ -80,21 +92,21 @@ test.describe('axe: open states', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('n');
     await expect(page.getByRole('option', { selected: true })).toHaveCount(1);
-    await expectNoViolations(page, '.multi-content', '#filters', '#applied');
+    await expectNoViolations(page, FILTER_POPUP, '#filters', '#applied');
     await page.keyboard.type('zzz');
     await expect(page.getByRole('option')).toHaveCount(0);
-    await expectNoViolations(page, '.multi-content', '#filters');
+    await expectNoViolations(page, FILTER_POPUP, '#filters');
   });
 
   test('Download menu open', async ({ page }) => {
     await page.locator('#download-menu').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page, '.download-content', '#download-menu');
+    await expectNoViolations(page, MENU, '#download-menu');
   });
 
   test('List view', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.product-list')).toBeVisible();
+    await expect(page.getByTestId('product-list')).toBeVisible();
     await expectNoViolations(page);
   });
 
@@ -102,7 +114,7 @@ test.describe('axe: open states', () => {
     await page.locator('#query').fill('100-1648');
     await page.locator('[data-select="100-1648"]').check();
     await expect(page.locator('#comparebar')).toBeVisible();
-    await expect(page.locator('#applied .chip')).toHaveCount(1);
+    await expect(chips(page)).toHaveCount(1);
     await expectNoViolations(page);
   });
 
@@ -112,7 +124,7 @@ test.describe('axe: open states', () => {
       await page.locator(`[data-select="${reg}"]`).check();
     }
     await page.locator('#compare').click();
-    await expect(page.locator('.matrix-table')).toBeVisible();
+    await expect(page.getByRole('table', { name: /^Selected products/ })).toBeVisible();
     await page.locator('#matrix-body details summary').first().click();
     await expectNoViolations(page);
   });
@@ -124,23 +136,25 @@ test.describe('axe: open states', () => {
     await page.locator('#matrix-search').fill('cruiser');
     await expect(page.locator('#matrix-picker-list [role=option]').first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    await expectNoViolations(page, '.picker');
+    await expectNoViolations(page, '[data-testid="matrix-picker"]');
   });
 
   test('matrix with four products, scrolled, and its Download menu', async ({ page }) => {
     await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
-    await expect(page.locator('.matrix-table thead .col-head')).toHaveCount(4);
+    await expect(page.locator('th[id^="matrix-col-"]')).toHaveCount(4);
     await page.evaluate(() => scrollTo(0, 2000));
     await expectNoViolations(page);
     await page.locator('#matrix-download').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page, '.download-content', '#matrix-download');
+    await expectNoViolations(page, MENU, '#matrix-download');
   });
 
   test('matrix with four products in a narrow window (sideways scrolling)', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
-    await expect(page.locator('.matrix-scroll[tabindex="0"]')).toBeVisible();
+    const scroller = page.getByRole('region', { name: 'Selected product comparison' });
+    await expect(scroller).toBeVisible();
+    await expect(scroller).toHaveAttribute('tabindex', '0');
     await page.evaluate(() => scrollTo(0, 1500));
     await expectNoViolations(page);
   });
@@ -152,43 +166,47 @@ test.describe('axe: Ingredient guide states', () => {
   test('filters applied (active fields, chips, pressed tags) and a filter list open', async ({
     page,
   }) => {
-    await page.locator('.ingredient-card').first().locator('.filter-tag').first().click();
+    await ingredientCards(page)
+      .first()
+      .getByRole('button', { name: /^Filter by / })
+      .first()
+      .click();
     await page.locator('#ingredient-search').fill('a');
-    await expect(page.locator('#ingredient-applied .chip')).toHaveCount(2);
+    await expect(chips(page, 'ingredient-applied')).toHaveCount(2);
     await expectNoViolations(page);
     await page.locator('#ingredient-filters-toggle').click();
     await expect(page.locator('#ingredient-filters-toggle')).toHaveAttribute(
       'aria-expanded',
       'true',
     );
-    await expectNoViolations(page, '.ingredient-head');
+    await expectNoViolations(page, INGREDIENT_HEAD);
     await page.locator('#ig-frac').click();
     await expect(page.getByRole('listbox')).toBeVisible();
-    await expectNoViolations(page, '.multi-content', '.ingredient-head');
+    await expectNoViolations(page, FILTER_POPUP, INGREDIENT_HEAD);
   });
 
   test('List view, pinned head, Download menu', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
     await page.evaluate(() => window.scrollTo(0, 2000));
-    await expect(page.locator('.ingredient-head')).toHaveClass(/pinned/);
+    await expect(page.getByTestId('ingredient-head')).toHaveClass(/pinned/);
     await expectNoViolations(page);
     await page.locator('#ingredient-download').click();
     await expect(page.getByRole('menu')).toBeVisible();
-    await expectNoViolations(page, '.download-content', '#ingredient-download');
+    await expectNoViolations(page, MENU, '#ingredient-download');
   });
 
   test('grouped by type: cards, then the List', async ({ page }) => {
     await page.goto('./?tab=ingredients&group=type');
-    await expect(page.locator('h3.group-heading')).toHaveCount(4);
+    await expect(groupHeadings(page)).toHaveCount(4);
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.ingredient-list h3.group-heading')).toHaveCount(4);
+    await expect(groupHeadings(page.getByTestId('ingredient-list'))).toHaveCount(4);
     await expectNoViolations(page, '#ingredients');
   });
 
   test('no matches', async ({ page }) => {
     await page.locator('#ingredient-search').fill('zzzz');
-    await expect(page.locator('#ingredients .empty')).toBeVisible();
+    await expect(page.locator('#ingredients').getByText('No matching ingredients.')).toBeVisible();
     await expectNoViolations(page);
   });
 });
@@ -197,12 +215,12 @@ test.describe('axe: Explore grouped', () => {
   test.beforeEach(async ({ page }) => open(page, './?group=crop&page=2'));
 
   test('cards, then the List, with continued sections and a stuck heading', async ({ page }) => {
-    await expect(page.locator('#results h3.group-heading').first()).toContainText('(continued)');
+    await expect(groupHeadings(page.locator('#results')).first()).toContainText('(continued)');
     await expectNoViolations(page);
     await page.evaluate(() => window.scrollTo(0, 1800));
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.product-list h3.group-heading').first()).toBeVisible();
+    await expect(groupHeadings(page.getByTestId('product-list')).first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 1800));
     await expectNoViolations(page);
   });
@@ -218,7 +236,7 @@ test.describe('axe: phone layout', () => {
     await expectNoViolations(page);
     await page.locator('#crop').click();
     await expect(page.getByRole('listbox')).toBeVisible();
-    await expectNoViolations(page, '.multi-content', '#filters');
+    await expectNoViolations(page, FILTER_POPUP, '#filters');
   });
 
   test('List view', async ({ page }) => {
@@ -228,7 +246,7 @@ test.describe('axe: phone layout', () => {
 
   test('matrix with two products', async ({ page }) => {
     await page.goto('./?tab=matrix&compare=100-1648,352-937');
-    await expect(page.locator('.matrix-table thead .col-head')).toHaveCount(2);
+    await expect(page.locator('th[id^="matrix-col-"]')).toHaveCount(2);
     await expectNoViolations(page);
   });
 
@@ -238,7 +256,7 @@ test.describe('axe: phone layout', () => {
     await expect(page.locator('#ig-purpose')).toBeVisible();
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'List' }).click();
-    await expect(page.locator('.ingredient-list')).toBeVisible();
+    await expect(page.getByTestId('ingredient-list')).toBeVisible();
     await expectNoViolations(page, '#ingredients');
   });
 });
@@ -254,14 +272,16 @@ test.describe('keyboard', () => {
     page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
       const a = e.getBoundingClientRect();
-      // Group by headings stick too (cards: the band; the List: its heading row's cell).
+      // Group by headings stick too (cards: the band; the List: its heading row's cell,
+      // except the Ingredient guide's trait sub-group rows, which don't stick). The
+      // `stuck` / `pinned` classes are the sticky state under test.
       return [
         '#comparebar',
-        '.tabs.stuck',
-        '.results-head.pinned',
-        '.ingredient-head.pinned',
-        '.group-head:not(.row)',
-        '.group-row:not(.subgroup-row) > td',
+        '[role="tablist"].stuck',
+        '[data-testid="results-head"].pinned',
+        '[data-testid="ingredient-head"].pinned',
+        '[data-testid="group-head"]:not(td > *)',
+        '[data-testid="group-row"]:not(:has(h4)) > td',
       ]
         .flatMap((sel) =>
           [...document.querySelectorAll(sel)].map((o) => ({ sel, o: o as HTMLElement })),
@@ -315,7 +335,7 @@ test.describe('keyboard', () => {
     await expect(page.locator('#comparebar')).toBeVisible();
     // Put a product name under the tray, then focus it without the browser's own scroll
     // (as a click or a script would): the tray's handler must scroll the body.
-    const target = page.locator('.product .product-name').nth(3);
+    const target = productNames(productCards(page)).nth(3);
     await target.evaluate((el) => {
       const bar = document.getElementById('comparebar')!.getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -384,7 +404,7 @@ test.describe('keyboard', () => {
       const hidden: string[] = [];
       for (const view of ['Cards', 'List']) {
         await page.getByRole('radio', { name: view }).click();
-        await page.locator('#results .group-heading').first().waitFor();
+        await page.locator('#results').getByTestId('group-heading').first().waitFor();
         await page.locator('#query').focus();
         for (let i = 0; i < 40; i++) {
           await page.keyboard.press('Tab');
@@ -419,7 +439,7 @@ test.describe('keyboard', () => {
 
   test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
     await open(page);
-    const opener = page.locator('.product-name').first();
+    const opener = productNames(page).first();
     await opener.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#dialog-title')).toBeFocused();
@@ -470,7 +490,7 @@ test.describe('axe: reading tabs', () => {
     await expect(page.getByRole('link', { name: 'FRAC & IRAC groups' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#guide-frac')).toBeInViewport();
-    const tag = page.locator('#guide-frac .explore-tag').first();
+    const tag = page.locator('#guide-frac').getByTestId('explore-tag').first();
     await tag.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');

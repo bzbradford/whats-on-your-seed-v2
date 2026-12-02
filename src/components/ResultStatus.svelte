@@ -18,7 +18,7 @@
   } = $props();
 </script>
 
-<div class="result-status">
+<div class="result-status" data-testid="result-status">
   <h3 {id} tabindex="-1">{count}</h3>
   {#if note}<span class={noteClass} id={noteId}>· {note}</span>{/if}
 </div>

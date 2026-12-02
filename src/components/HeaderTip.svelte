@@ -42,7 +42,9 @@
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Portal>
-    <Tooltip.Content class="header-tip" sideOffset={6}>{tip}</Tooltip.Content>
+    <Tooltip.Content class="header-tip" data-testid="header-tip" sideOffset={6}>
+      {tip}
+    </Tooltip.Content>
   </Tooltip.Portal>
 </Tooltip.Root>
 

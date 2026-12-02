@@ -94,7 +94,7 @@
       {/each}
     </ol>
   </nav>
-  <div class="doc-body">
+  <div class="doc-body" data-testid="doc-body">
     {@render children()}
   </div>
 </div>

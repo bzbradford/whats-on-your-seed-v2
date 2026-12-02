@@ -258,7 +258,7 @@
       side-by-side view.
     </p>
   </div>
-  <div class="workspace">
+  <div class="workspace" data-testid="workspace">
     {#if !phone.current}{@render filterPanel()}{/if}
     <div>
       <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
@@ -266,6 +266,7 @@
       <PinnedHead
         class="results-head"
         sentinelClass="head-sentinel"
+        testid="results-head"
         visible={app.view === 'products'}
       >
         <!-- One row of controls; then the applied filters; then the result count with any

@@ -41,12 +41,13 @@
   }
 </script>
 
-<article class="product {selected ? 'selected' : ''}">
+<article class="product {selected ? 'selected' : ''}" data-testid="product-card">
   <div class="product-top">
     <div>
       <h3 aria-level={level === 3 ? undefined : level}>
         <button
           class="product-name"
+          data-testid="product-name"
           aria-haspopup="dialog"
           data-detail={p.id}
           onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -94,7 +95,7 @@
     </div>
     <div>
       <div class="eyebrow">Matching crop sites</div>
-      <div class="crop-text">
+      <div class="crop-text" data-testid="crop-sites">
         {#each p.sites as site (site)}<span class="crop-site">
             <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="subtle">
               {shortSite(site)}
@@ -104,7 +105,10 @@
     </div>
   </div>
   <div class="safety-strip">
-    <SafetyBadges product={p} filter />{#if groups.length}<span class="groups">
+    <SafetyBadges product={p} filter />{#if groups.length}<span
+        class="groups"
+        data-testid="resistance-groups"
+      >
         {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
           {#each g.codes as code, ci (code)}<span class="tag-item">
               <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
@@ -116,6 +120,7 @@
   <div class="product-labels">
     <LabelAction product={p} />{#each labelAccess(p).supplemental as s (s.url)}<span
         class="label-supplemental"
+        data-testid="supplemental-label"
       >
         <ExtLink url={s.url} text={'Supplemental labeling · ' + fmt(s.date)} />
       </span>{/each}

@@ -103,7 +103,7 @@
       </p>
     </div>
   </div>
-  <div class="matrix-head">
+  <div class="matrix-head" data-testid="matrix-head">
     <ProductPicker />
     <div class="result-heading matrix-toolbar">
       <h3 id="matrix-count">{ps.length} of {MAX_COMPARE} products selected</h3>

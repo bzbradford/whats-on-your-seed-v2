@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { fixtureCatalog, publishedJson } from './fixture';
+import { fixtureCatalog, productCards, productNames, publishedJson } from './fixture';
 
 const FILE = fileURLToPath(new URL('../../dist-standalone/index.html', import.meta.url));
 const PUBLISHED = 'https://bzbradford.github.io/whats-on-your-seed-v2/data/';
@@ -52,10 +52,12 @@ test('is one self-contained file', async ({ page }) => {
     route.request().url().startsWith('file:') ? route.continue() : route.abort(),
   );
   await page.goto('file://' + FILE);
-  await page.locator('.product').first().waitFor();
-  expect(await page.locator('.brand-logo').evaluate((e) => (e as HTMLImageElement).src)).toMatch(
-    /^data:image\/png/,
-  );
+  await productCards(page).first().waitFor();
+  expect(
+    await page
+      .getByRole('img', { name: /^Crop Protection Network/ })
+      .evaluate((e) => (e as HTMLImageElement).src),
+  ).toMatch(/^data:image\/png/);
   // The favicons too.
   for (const href of await page
     .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
@@ -81,15 +83,18 @@ test('offline: shows the embedded snapshot and says so', async ({ page }) => {
   const remote: Remote = { available: false, catalog: null, status: {}, requests: [] };
   await serveRemote(page, remote);
   await page.goto('file://' + FILE);
-  await page.locator('.product').first().waitFor();
+  await productCards(page).first().waitFor();
   await expect(page.locator('#notice')).toContainText('Offline snapshot displayed.');
   await expect(page.locator('#count')).toHaveText(/^\d+ products$/);
   await page.locator('#tab-data').click();
   await expect(page.locator('#data')).toContainText('Embedded snapshot; online checks enabled');
   await page.locator('#tab-guide').click();
-  expect(await page.locator('#guide a.guide-action').getAttribute('href')).toMatch(
-    /^data:application\/pdf;base64,/,
-  );
+  expect(
+    await page
+      .locator('#guide')
+      .getByRole('link', { name: /fact sheet/ })
+      .getAttribute('href'),
+  ).toMatch(/^data:application\/pdf;base64,/);
   // Offline, it only got as far as the small status file.
   expect(remote.requests).toContain(PUBLISHED + 'sync-status.json');
 });
@@ -110,7 +115,7 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   await page.goto('file://' + FILE);
   const id = catalog.products[0].id;
   await page.locator('#query').fill(id);
-  await expect(page.locator('.product').first()).toContainText('Browser online refresh fixture');
+  await expect(productCards(page).first()).toContainText('Browser online refresh fixture');
   await expect(page.locator('#notice')).toHaveText('');
   await expect(page.locator('#catalog-details')).toContainText('EPA workbook loaded');
   await expect(page.locator('#catalog-details')).not.toContainText('embedded snapshot');
@@ -131,7 +136,7 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   remote.available = false;
   await page.clock.runFor(FIVE_MINUTES);
   await expect(page.locator('#notice')).toContainText('Published updates unavailable.');
-  await expect(page.locator('.product').first()).toContainText('Browser online refresh fixture');
+  await expect(productCards(page).first()).toContainText('Browser online refresh fixture');
   await expect(page.locator('#query')).toHaveValue(id);
   await expect(page.locator(`[data-select="${id}"]`)).toBeChecked();
 
@@ -153,7 +158,7 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   await page.locator('#tab-products').click();
   await page.clock.runFor(FIVE_MINUTES);
   await expect(page.locator('#toast')).toHaveText('The published catalog has been updated.');
-  await expect(page.locator('.product').first()).toContainText('Second refresh fixture');
+  await expect(productCards(page).first()).toContainText('Second refresh fixture');
   await expect(page.locator('#query')).toHaveValue(id);
 });
 
@@ -164,7 +169,7 @@ test('links work from file://: the URL follows the state, Back closes the dialog
   await serveRemote(page, remote);
   const search = () => decodeURIComponent(new URL(page.url()).search);
   await page.goto('file://' + FILE + '?crop=wheat&product=nope');
-  await page.locator('.product').first().waitFor();
+  await productCards(page).first().waitFor();
   await expect(page.locator('#crop')).toHaveText('Wheat');
   // replaceState: the invalid product is tidied away, and filters are written.
   await expect.poll(search).toBe('?crop=wheat');
@@ -172,7 +177,7 @@ test('links work from file://: the URL follows the state, Back closes the dialog
   await expect.poll(search).toBe('?q=thiram&crop=wheat');
   expect(page.url()).toMatch(/^file:\/\/.*index\.html\?q=thiram&crop=wheat$/);
   // pushState: a dialog adds a step that Back removes.
-  await page.locator('.product-name').first().click();
+  await productNames(page).first().click();
   await expect(page.locator('#dialog')).toBeVisible();
   await expect.poll(search).toMatch(/^\?q=thiram&crop=wheat&product=[\w-]+$/);
   await page.goBack();

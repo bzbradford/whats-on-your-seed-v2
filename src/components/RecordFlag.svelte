@@ -7,7 +7,7 @@
 </script>
 
 {#if product.ingredient_quality === 'missing'}
-  <span class="record-flag">Ingredients missing</span>
+  <span class="record-flag" data-testid="record-flag">Ingredients missing</span>
 {/if}
 
 <style>

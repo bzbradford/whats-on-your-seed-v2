@@ -34,7 +34,7 @@
 >
   <svg class="funnel" viewBox="0 0 16 16" aria-hidden="true">
     <path d="M1.5 2.5h13l-5 6v5l-3-1.5v-3.5z" />
-  </svg>Filters{#if count}<span class="filter-badge" aria-hidden="true">
+  </svg>Filters{#if count}<span class="filter-badge" data-testid="filter-badge" aria-hidden="true">
       {count}
     </span><span class="sr-only">({count} in use)</span>{/if}
 </button>

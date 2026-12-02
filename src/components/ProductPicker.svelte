@@ -87,6 +87,7 @@
 
 <div
   class="picker"
+  data-testid="matrix-picker"
   onfocusout={(event) => {
     const next = event.relatedTarget as Node | null;
     if (!next || !event.currentTarget.contains(next)) open = false;
@@ -153,7 +154,10 @@
           </li>
         {/each}
       </ul>
-      {#if full || !shown.length || result.total > shown.length}<p class="picker-note">
+      {#if full || !shown.length || result.total > shown.length}<p
+          class="picker-note"
+          data-testid="picker-note"
+        >
           {status}
         </p>{/if}
     </div>

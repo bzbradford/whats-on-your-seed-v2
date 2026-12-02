@@ -72,8 +72,14 @@
   }
 </script>
 
-<div class="group-head" class:row bind:this={el}>
-  <svelte:element this={'h' + level} class="group-heading" {id} tabindex="-1">
+<div class="group-head" data-testid="group-head" class:row bind:this={el}>
+  <svelte:element
+    this={'h' + level}
+    class="group-heading"
+    data-testid="group-heading"
+    {id}
+    tabindex="-1"
+  >
     <span>
       {label}{#if continued}<span class="continued">&nbsp;(continued)</span>{/if}
     </span><span class="group-count">{count}</span>

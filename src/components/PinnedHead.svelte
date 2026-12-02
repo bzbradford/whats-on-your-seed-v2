@@ -11,6 +11,7 @@
   let {
     class: className,
     sentinelClass,
+    testid,
     visible,
     pinned = $bindable(false),
     children,
@@ -19,6 +20,8 @@
     class: string;
     /** The zero-height sentinel's class. */
     sentinelClass: string;
+    /** The head's test id (`results-head`, `ingredient-head`), for the e2e tests. */
+    testid: string;
     /** The tab is showing (the head starts or stops publishing --head-h). */
     visible: boolean;
     /** Whether it is pinned now (read-only for the tab). */
@@ -43,7 +46,7 @@
 </script>
 
 <div class={sentinelClass} aria-hidden="true" bind:this={sentinel}></div>
-<div class="tab-head {className}" class:pinned bind:this={head}>
+<div class="tab-head {className}" data-testid={testid} class:pinned bind:this={head}>
   {@render children()}
 </div>
 
