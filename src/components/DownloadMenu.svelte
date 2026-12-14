@@ -12,7 +12,7 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
   import Icon from './Icon.svelte';
-  import { button } from './ui/variants';
+  import { button, popupOption, popupPanel } from './ui/variants';
 
   // "Download ▾" (Bits UI DropdownMenu) on a tab's toolbar: its CSV files, then printing.
   // Each tab passes its items; they keep the ids the old buttons had (Explore: #export,
@@ -43,25 +43,34 @@
     /** A class on the root, so a toolbar can lay its controls out by name. */
     class?: string;
   } = $props();
+
+  // A menu item: the option look, a touch-sized row with its icon and a hint line.
+  const itemClass = popupOption().base({
+    class: [
+      'min-h-11 items-start gap-2.5 outline-none',
+      'data-disabled:cursor-default data-disabled:opacity-50',
+      '[&_.icon]:mt-px [&_.icon]:size-4.5 [&_.icon]:flex-none [&_.icon]:text-brand-700',
+    ],
+  });
 </script>
 
 {#snippet itemText(item: DownloadItem)}
   <span>
-    {item.label}{#if item.hint}<small>{item.hint}</small>{/if}
+    {item.label}{#if item.hint}<small class="block text-xs text-ink-muted">{item.hint}</small>{/if}
   </span>
 {/snippet}
 
-<span class="download {className}" class:icon-on-phone={iconOnPhone}>
+<span class={['print:hidden', className]}>
   <DropdownMenu.Root>
     <DropdownMenu.Trigger id={triggerId} class={button({ size: 'toolbar' })}>
-      <Icon name="download" /><span class="download-label">Download</span><span
-        class="chevron"
+      <Icon name="download" /><span class={[iconOnPhone && 'phone:sr-only']}>Download</span><span
+        class="field-chevron"
         aria-hidden="true"
       ></span>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content
-        class="popup-panel download-content"
+        class={popupPanel({ class: 'min-w-60 p-1' })}
         align="end"
         sideOffset={4}
         preventScroll
@@ -69,7 +78,7 @@
         {#each items as item (item.id)}
           <DropdownMenu.Item
             id={item.id}
-            class="download-item"
+            class={itemClass}
             disabled={!canExport}
             aria-describedby={item.describedby}
             onSelect={item.onSelect}
@@ -77,10 +86,10 @@
             <Icon name="download" />{@render itemText(item)}
           </DropdownMenu.Item>
         {/each}
-        <DropdownMenu.Separator class="download-separator" />
+        <DropdownMenu.Separator class="my-1 h-px bg-line" />
         <DropdownMenu.Item
           id={print.id}
-          class="download-item"
+          class={itemClass}
           disabled={!canPrint}
           onSelect={print.onSelect}
         >
@@ -90,70 +99,3 @@
     </DropdownMenu.Portal>
   </DropdownMenu.Root>
 </span>
-
-<style>
-  .chevron {
-    width: 7px;
-    height: 7px;
-    margin: 0 2px 3px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
-  }
-  /* A crowded phone toolbar: icon and chevron only; the label stays for screen readers. */
-  @media screen and (max-width: 700px) {
-    .icon-on-phone .download-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-  /* Portalled to <body>: global, uniquely named. */
-  :global(.download-content) {
-    min-width: 15rem;
-    padding: 4px;
-  }
-  :global(.download-item) {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    outline: none;
-  }
-  :global(.download-item .icon) {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
-    color: var(--color-brand-700);
-  }
-  :global(.download-item small) {
-    display: block;
-    color: var(--color-ink-muted);
-    font-size: 0.8125rem;
-  }
-  :global(.download-item[data-highlighted]) {
-    background: var(--color-brand-100);
-    color: var(--color-brand-700);
-  }
-  :global(.download-item[data-disabled]) {
-    opacity: 0.5;
-    cursor: default;
-  }
-  :global(.download-separator) {
-    height: 1px;
-    margin: 4px 0;
-    background: var(--color-line);
-  }
-  @media print {
-    .download {
-      display: none;
-    }
-  }
-</style>
