@@ -137,7 +137,7 @@ export type CardVariants = VariantProps<typeof card>;
  * (the data tiles, the citation, the matrix's context line). 14px text.
  */
 export const callout = tv({
-  base: 'rounded-md border border-l-4 px-4.5 py-3.5 text-sm',
+  base: 'rounded-md border border-l-4 px-4.5 py-3.5 text-sm/[1.6]',
   variants: {
     tone: {
       caution: 'border-caution-line border-l-caution-strong bg-caution-soft text-caution',
@@ -164,7 +164,7 @@ export const eyebrow = tv({
  */
 export const factList = tv({
   slots: {
-    root: 'm-0 grid text-sm',
+    root: 'm-0 grid text-sm/[1.6]',
     term: 'text-ink-muted',
     value: 'm-0 wrap-anywhere',
   },
@@ -179,8 +179,10 @@ export const factList = tv({
         value: 'mt-0.5',
       },
     },
+    /** Semibold values (the data facts): the value is what the reader scans for. */
+    strong: { true: { value: 'font-semibold' }, false: {} },
   },
-  defaultVariants: { layout: 'columns' },
+  defaultVariants: { layout: 'columns', strong: false },
 });
 
 /**
@@ -193,18 +195,25 @@ export const popupPanel = tv({
 
 /**
  * An option row in a popup (`base`), highlighted by the pointer or the arrow keys
- * (`data-highlighted`), bold when chosen; `count`: the number of products it would show.
+ * (`data-highlighted`; an outline in forced colours), bold when chosen (`data-selected`, or
+ * `checked` in a multi-select, where aria-selected means ticked); `count`: the number of
+ * products it would show.
  */
 export const popupOption = tv({
   slots: {
     base: [
       'group/option flex min-h-9 cursor-pointer items-baseline rounded-md px-2.5 py-2',
       'data-highlighted:bg-brand-100 data-highlighted:text-brand-700',
-      'data-selected:font-bold aria-selected:font-bold',
+      'data-selected:font-bold',
+      'forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:outline-[Highlight]',
     ],
     count: [
       'ml-auto pl-3 font-normal text-ink-muted tabular-nums',
       'group-data-highlighted/option:text-inherit',
     ],
   },
+  variants: {
+    checked: { true: { base: 'font-bold' }, false: {} },
+  },
+  defaultVariants: { checked: false },
 });

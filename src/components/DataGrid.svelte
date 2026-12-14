@@ -44,7 +44,7 @@
   const tiles = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3';
   const tileValue = 'block font-heading text-2xl/tight font-bold text-brand-700';
   const tileNote = 'mt-0.5 block text-xs/[1.45] text-ink-muted';
-  const facts = factList();
+  const facts = factList({ strong: true });
   const tagRow = 'flex flex-wrap items-center gap-1.5';
 
   let citationEl: HTMLElement | undefined = $state();

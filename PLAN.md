@@ -285,10 +285,10 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Stage 2, step 0 (2026-12-14): every colour literal is a token (~120 hex values → 50 tokens by role; near-duplicate tints, lines, caution/danger/info sets collapsed), Tailwind's radius scale (cards 10px → 8px, 5/7px → 6px, 3px → 4px), shadow tokens, one transition, a `--z-*` scale; one focus ring (base.css's earlier `a/button/input/summary:focus-visible` rule outranked it and also beat the forced-colours Highlight ring)
 - [x] Step 1 (2026-12-14): `src/components/ui/` with tailwind-variants: `Button` (outline / solid / quiet; md / sm / toolbar / lg), `nameLink`, `textLink`, `Badge` (tones neutral / green / caution / danger / info, interactive, sm); base.css buttons start unstyled; `.solid`, `.quiet`, `.guide-action`, `.tool-button`, `.chip`, `.purpose-badge`, `.safety-badge` and the copies (row-rup, type tags, record flag, plain ExploreTag) replaced; `phone:` / `narrow:` / `desktop:` / `wide:` variants
 - [x] Wave A (2026-12-14, lead): decisions (Ben): Tailwind's standard type scale (no 13/15/11px), one card frame, this app leads the shared look (tailwind-variants here; port to the ROI app or a parent-site package later). `variants.ts`: `card` (+ `Card.svelte`; `raised`, `selected`), `callout` (+ `Callout.svelte`; `caution` / `brand`), `eyebrow`, `factList` (slots; `columns` / `stacked`), `popupPanel`, `popupOption` (slots). Badges 13 → 12px; phone notices 13 → 14px. The primitives are wired up by the steps below
-- [ ] Step 2: fields and popups share one panel/option look
-- [ ] Step 3: reading tabs; `TabIntro` on all five tabs; `Callout`, `FactList`, eyebrow
+- [x] Step 2 (wave B, 2026-12-14): fields and popups share `popupPanel` / `popupOption`; trigger text 14px, brand-50 hover
+- [x] Step 3 (wave B, 2026-12-14): reading tabs on `Card` / `Callout` / `eyebrow` / `factList`; TabIntro ready for all five tabs (Explore, guide, matrix swap in steps 6/7)
 - [ ] Step 4: cards and detail dialogs
-- [ ] Step 5: List views
+- [x] Step 5 (wave B, 2026-12-14): List views; one name/meta/cell type scale; Group by ↓ / ↑ in a List lands the heading row exactly below the column headers (was 1rem low, showing a strip of the previous heading)
 - [ ] Step 6: tab heads (`:global()` child overrides → props)
 - [ ] Step 7: matrix and compare bar
 - [ ] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later)

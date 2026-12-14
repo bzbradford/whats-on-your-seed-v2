@@ -223,7 +223,7 @@
               <!-- Keyboard use goes through the text box (aria-activedescendant). -->
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <li
-                class={optionClass({ class: 'multi-option gap-2' })}
+                class={optionClass({ checked, class: 'gap-2' })}
                 id={optionId(option)}
                 role="option"
                 aria-selected={checked}
@@ -287,9 +287,6 @@
     transform: rotate(45deg);
   }
   @media (forced-colors: active) {
-    :global(.multi-option[data-highlighted]) {
-      outline: 2px solid Highlight;
-    }
     .multi-box.checked {
       background: Highlight;
     }

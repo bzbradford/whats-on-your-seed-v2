@@ -1991,6 +1991,16 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     const cells = page.getByTestId('product-list').getByTestId('group-row').locator(':scope > td');
     const tops = await cells.evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
     expect(tops.some((t) => Math.abs(t - (th.y + th.height)) <= 1)).toBe(true);
+    // ↓ lands the next heading row exactly where it sticks (not the root scroll-padding's
+    // 1rem lower), so no strip of the previous section's stuck heading shows above it.
+    const heads = page.getByTestId('product-list').getByTestId('group-head');
+    await heads
+      .first()
+      .getByRole('button', { name: /^Next group/ })
+      .click();
+    await expect(groupHeadings(page).nth(1)).toBeFocused();
+    const rowTop = await cells.nth(1).evaluate((td) => td.getBoundingClientRect().top);
+    expect(Math.abs(rowTop - (th.y + th.height))).toBeLessThanOrEqual(1);
   });
 
   test('phones: headings stick below the tab bar; no sideways scroll', async ({ page }) => {

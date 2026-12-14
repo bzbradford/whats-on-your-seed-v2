@@ -62,10 +62,12 @@
 }
 
 /* Group by: a heading row per section, a quiet band across the table. The current
-   section's heading row sticks below the column headers; heading rows scroll clear of
-   them. */
+   section's heading row sticks below the column headers; a heading row scrolled to
+   (the ↑ / ↓ toolbar) lands exactly where it sticks: below the column headers, without
+   the root scroll-padding's 1rem gap, which would leave a strip of the previous
+   section's stuck heading showing above it. */
 .group-row {
-  scroll-margin-top: var(--list-head-h, 0px);
+  scroll-margin-top: calc(var(--list-head-h, 0px) - 1rem);
 }
 .group-row td {
   padding: 14px 10px 8px;

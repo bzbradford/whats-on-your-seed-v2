@@ -31,9 +31,8 @@
   );
   const expanded = $derived(open && (full || !!app.matrixQuery.trim()));
   const optionId = (p: Product) => 'matrix-option-' + p.id;
-  // aria-selected follows the highlight here (a single pick), so it mustn't bold the row.
   const optionClass = popupOption().base({
-    class: 'picker-option flex-col items-stretch gap-px aria-selected:font-normal',
+    class: 'flex-col items-stretch gap-px',
   });
   const subClass = 'text-xs text-ink-muted group-data-highlighted/option:text-ink-soft';
 
@@ -190,11 +189,3 @@
     {status}
   </p>
 </div>
-
-<style>
-  @media (forced-colors: active) {
-    :global(.picker-option[data-highlighted]) {
-      outline: 2px solid Highlight;
-    }
-  }
-</style>

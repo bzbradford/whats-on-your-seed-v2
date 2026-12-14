@@ -106,6 +106,26 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
 | C (parallel, after B) | agents | C1 step 4, C2 step 7                                                |
 | D                     | lead   | step 6, then 8, then 9                                              |
 
+### Notes from wave B (steps 2, 3, 5)
+
+- Each section of the reading tabs is `<Card as="section" class="doc-section">`; doc.css
+  keeps the section defaults (padding, h3/h4, muted 14px text, 80ch measure, `.doc-table`)
+  so 16 sections don't repeat them.
+- `factList({ strong: true })` for semibold values (the data facts); callouts and fact
+  lists use `text-sm/[1.6]`. `popupOption({ checked })` bolds a ticked multi-select row
+  (aria-selected follows the highlight in the matrix picker, so it can't mean bold);
+  options get a forced-colours outline from the variant.
+- `.field-trigger` (+ `.active`, `.in-use`), `.field-label`, `.field-chevron` stay in
+  field-controls.css until there is a `fieldTrigger` variant.
+- TabIntro takes `title`, `intro` or children, `titleId`, `focusTitle`, `printed`,
+  `actions`. ProductsTab, IngredientsTab (step 6) and MatrixTab (step 7) still hand-roll
+  their intro: swap them, then delete `.section-intro` from base.css.
+- Primitives the agents asked for (add before wave C): `nameLink` sizes (List row 18px,
+  card title, matrix column), a quiet button on dark green (sort headers, compare bar), a
+  compact in-table button size, a tooltip panel, `fieldTrigger`, one text-input look, a
+  soft inset card (`card({ inset })`), a `small:` (420px) variant, `DocSection.svelte`,
+  and LabelAction `compact` owning its plain-link look (step 4).
+
 Suggested order (from the audit below):
 
 0. _Done 2026-12-14._ Tokens: collapse near-duplicate literals into the theme (light green tints ~19 → ~4,
