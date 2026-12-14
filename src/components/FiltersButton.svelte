@@ -50,9 +50,9 @@
     }
   }
   button.filters-toggle.open {
-    border-color: var(--green-dark);
-    background: var(--hover-tint-strong);
-    box-shadow: inset 0 0 0 1px var(--green-dark);
+    border-color: var(--color-brand-700);
+    background: var(--color-brand-100);
+    box-shadow: inset 0 0 0 1px var(--color-brand-700);
   }
   .funnel {
     width: 15px;
@@ -71,9 +71,9 @@
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border-radius: 10px;
-    background: var(--green);
-    color: #fff;
+    border-radius: var(--radius-lg);
+    background: var(--color-brand-600);
+    color: white;
     font-size: 0.75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;

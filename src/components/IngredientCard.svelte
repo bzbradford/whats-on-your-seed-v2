@@ -59,7 +59,7 @@
         {#if code}
           {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
           <FilterTag
-            class="chip moa-tag"
+            class="chip"
             label={text}
             pressed={on(code.field, code.value)}
             ontoggle={() => toggle(code.field, code.value)}
@@ -67,7 +67,7 @@
             {text}
           </FilterTag>
         {:else if row.reviewed}<span class="none">No FRAC or IRAC group</span>{:else}<FilterTag
-            class="chip moa-tag"
+            class="chip"
             label="Not classified"
             pressed={on('review', 'awaiting')}
             ontoggle={() => toggle('review', 'awaiting')}
@@ -115,27 +115,27 @@
 <style>
   /* ---- The Oct 19 ingredient card. */
   .ingredient-card {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
     padding: 22px;
   }
   .ingredient-card h3 {
     font: 700 24px/1.25 var(--font-heading);
-    color: var(--green);
+    color: var(--color-brand-600);
     margin: 12px 0 2px;
   }
   .ingredient-card p {
     font-size: 13px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .ingredient-card .classification {
     font-weight: 600;
-    color: var(--ink);
+    color: var(--color-ink);
     min-height: 38px;
   }
   .ingredient-card footer {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-line);
     margin-top: 18px;
     padding-top: 13px;
     display: flex;
@@ -156,7 +156,7 @@
   }
   @media screen {
     .ingredient-card {
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
     }
     .ingredient-card {
       padding: 24px;
@@ -168,9 +168,10 @@
     @media (prefers-reduced-motion: no-preference) {
       .ingredient-card {
         transition:
-          background-color 0.16s ease,
-          border-color 0.16s ease,
-          box-shadow 0.16s ease;
+          background-color var(--default-transition-duration)
+            var(--default-transition-timing-function),
+          border-color var(--default-transition-duration) var(--default-transition-timing-function),
+          box-shadow var(--default-transition-duration) var(--default-transition-timing-function);
       }
     }
     @media (max-width: 700px) {
@@ -187,7 +188,7 @@
   .guide-card .card-name {
     margin: 0 0 12px;
     font: 700 1.5rem/1.2 var(--font-heading);
-    color: var(--green);
+    color: var(--color-brand-600);
     overflow-wrap: anywhere;
   }
   .card-name-button {
@@ -204,7 +205,7 @@
   }
   .card-name-button:hover:not(:disabled) {
     background: none;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     text-decoration-color: currentColor;
   }
   /* Labelled rows: "Purpose:", "MOA:", "Type:" then the tags. */
@@ -220,7 +221,7 @@
   }
   .card-facts dt {
     padding-top: 5px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-weight: 600;
   }
   .card-facts dd {
@@ -233,17 +234,22 @@
   .guide-card :global(.filter-tag.chip) {
     font-size: 0.8125rem;
     font-weight: 600;
-    border-radius: 5px;
+    border-radius: var(--radius-md);
     padding: 4px 8px;
   }
   .guide-card :global(.filter-tag.type-tag) {
-    background: #eef2fb;
-    border-color: #dbe4f3;
-    color: #3c567f;
+    background: var(--color-info-bg);
+    border-color: var(--color-info-line);
+    color: var(--color-info);
+  }
+  /* The badge hover (tags.css), restated: the rule above outranks it. */
+  .guide-card :global(.filter-tag.type-tag:hover:not(:disabled)) {
+    border-color: var(--color-control-hover);
+    background: var(--color-brand-100);
   }
   .none {
     padding-top: 5px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .guide-card .classification {
     min-height: 0;
@@ -254,7 +260,7 @@
     text-align: left;
   }
   .awaiting {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-style: italic;
     font-weight: 400;
   }
@@ -265,6 +271,6 @@
   }
   .product-count {
     font-weight: 700;
-    color: var(--ink);
+    color: var(--color-ink);
   }
 </style>

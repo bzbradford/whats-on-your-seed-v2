@@ -73,7 +73,7 @@
     <Select.Root type="single" items={options} {value} bind:open onValueChange={(v) => (value = v)}>
       <Select.Trigger
         {id}
-        class="field-trigger select-trigger{changed ? ' active' : ''}"
+        class="field-trigger select-trigger {changed ? 'active' : ''}"
         aria-labelledby="{id}-label {id}-value"
       >
         <span class="field-value" id="{id}-value">{selectedLabel}</span><span
@@ -171,6 +171,6 @@
   .select-check {
     flex: none;
     width: 1em;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
   }
 </style>

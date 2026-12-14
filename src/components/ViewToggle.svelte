@@ -53,18 +53,18 @@
     height: var(--control-h, 44px);
     padding: 3px;
     gap: 2px;
-    border: 1px solid var(--tool-border);
-    border-radius: 999px;
-    background: #fff;
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-raised);
   }
   .pill :global(.view-toggle-item) {
     min-height: 0;
     height: 100%;
     padding: 4px 16px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     background: transparent;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-size: 0.875rem;
     font-weight: 600;
   }
@@ -75,10 +75,10 @@
     }
   }
   .pill :global(.view-toggle-item:hover:not([data-state='on'])) {
-    background: var(--hover-tint);
+    background: var(--color-brand-50);
   }
   .pill :global(.view-toggle-item[data-state='on']) {
-    background: var(--green-dark);
-    color: #fff;
+    background: var(--color-brand-700);
+    color: white;
   }
 </style>

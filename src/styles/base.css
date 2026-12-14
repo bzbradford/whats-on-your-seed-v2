@@ -1,5 +1,6 @@
 /*
- * Page-wide base styles: the colour and font variables, reset, element defaults (body,
+ * Page-wide base styles (layer `base`, see app.css; the colour and font tokens are its
+ * @theme): reset, element defaults (body,
  * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
  * few looks several components share (.shell, .notice, .panel, .empty, .section-intro,
  * .table-scroll, .guide-action, .icon). Grown out of the Oct 19 reference's <style> block
@@ -7,40 +8,18 @@
  * select `body > header` / `body > main`, which is why App mounts straight into <body>.
  * Its @font-face is in fonts.css.
  */
-:root {
-  --ink: #203527;
-  --green: #0b6623;
-  --green-dark: #084d1a;
-  --accent: #a7c339;
-  --yellow: #feda2f;
-  --paper: #f7f8f4;
-  --line: #dde3d6;
-  --muted: #5b675e;
-  --font-heading: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  --font-body: Arial, 'Helvetica Neue', sans-serif;
-  --white: #fff;
-  --amber: #815514;
-  --amberbg: #fff5df;
-  --red: #9c4239;
-}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  color: var(--ink);
-  background: var(--paper);
-  font: 15px/1.6 var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font: 15px/1.6 var(--font-sans);
 }
 button,
 input {
   font: inherit;
-}
-button,
-a,
-input,
-summary {
-  outline-offset: 4px;
 }
 button {
   cursor: pointer;
@@ -50,28 +29,28 @@ button:disabled {
   cursor: default;
 }
 a {
-  color: var(--green);
+  color: var(--color-brand-600);
   text-underline-offset: 3px;
 }
 button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
   padding: 9px 14px;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: 600;
 }
 button:hover:not(:disabled) {
-  background: var(--link-hover);
-  border-color: #99b59e;
+  background: var(--color-brand-50);
+  border-color: var(--color-line-hover);
 }
 .solid {
-  background: var(--green);
+  background: var(--color-brand-600);
   color: white;
-  border-color: var(--green);
+  border-color: var(--color-brand-600);
 }
 .solid:hover:not(:disabled) {
-  background: var(--green-dark);
+  background: var(--color-brand-700);
   color: white;
 }
 .quiet {
@@ -83,7 +62,7 @@ button:hover:not(:disabled) {
   font-size: 12px;
 }
 .muted {
-  color: var(--muted);
+  color: var(--color-ink-muted);
 }
 [hidden] {
   display: none !important;
@@ -94,10 +73,10 @@ button:hover:not(:disabled) {
   margin: auto;
 }
 .notice {
-  border: 1px solid #e7d5ae;
-  background: var(--amberbg);
-  color: #6e511f;
-  border-radius: 10px;
+  border: 1px solid var(--color-caution-line);
+  background: var(--color-caution-bg);
+  color: var(--color-caution);
+  border-radius: var(--radius-lg);
   padding: 13px 17px;
   font-size: 13px;
   margin-bottom: 25px;
@@ -106,33 +85,33 @@ button:hover:not(:disabled) {
   align-items: flex-start;
 }
 .notice strong {
-  color: #684718;
+  color: var(--color-caution);
 }
 .empty {
-  background: white;
-  border: 1px dashed #c0cfbd;
+  background: var(--color-surface-raised);
+  border: 1px dashed var(--color-line-strong);
   padding: 50px 24px;
   text-align: center;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .empty h3 {
   margin: 0 0 8px;
 }
 .panel {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
   padding: 25px;
 }
 .panel h3 {
   margin: 0 0 12px;
   font: 700 25px/1.25 var(--font-heading);
-  color: var(--green);
+  color: var(--color-brand-600);
 }
 .panel p,
 .panel li {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--color-ink-muted);
 }
 .panel li {
   margin-bottom: 9px;
@@ -144,7 +123,7 @@ button:hover:not(:disabled) {
   font-size: 13px;
 }
 .panel dt {
-  color: var(--muted);
+  color: var(--color-ink-muted);
 }
 .panel dd {
   margin: 0;
@@ -161,23 +140,17 @@ table {
 th,
 td {
   padding: 13px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
   vertical-align: top;
   text-align: left;
 }
 th {
-  background: #eef3e8;
+  background: var(--color-surface-tint);
   font-weight: 600;
 }
 td ul {
   padding-left: 16px;
   margin: 0;
-}
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-summary:focus-visible {
-  outline: 3px solid #0b6623;
 }
 
 @media (max-width: 1000px) {
@@ -197,7 +170,7 @@ summary:focus-visible {
 
 @media print {
   body {
-    background: white;
+    background: var(--color-surface-raised);
     font-size: 10pt;
   }
   .notice {
@@ -222,12 +195,12 @@ summary:focus-visible {
 .guide-action {
   display: inline-block;
   padding: 11px 17px;
-  border: 1px solid var(--green);
-  border-radius: 5px;
+  border: 1px solid var(--color-brand-600);
+  border-radius: var(--radius-md);
   font-weight: 600;
-  color: var(--green);
+  color: var(--color-brand-600);
   text-decoration: none;
-  background: white;
+  background: var(--color-surface-raised);
 }
 @media (max-width: 700px) {
   .guide-action {
@@ -248,7 +221,6 @@ summary:focus-visible {
 
 /* Accessibility: readable controls, clear focus, reflow, and user preferences. */
 :root {
-  --control-border: #71816e;
   --comparison-clearance: 0px;
 }
 html {
@@ -275,16 +247,17 @@ body:has(dialog[open]) {
 :where(a, button, input, select, summary, [tabindex]) {
   scroll-margin-block: 1rem calc(var(--comparison-clearance) + 1rem);
 }
+/* One focus ring everywhere (also select and [tabindex]; forced colours use Highlight). */
 :where(a, button, input, select, summary, [tabindex]):focus-visible {
-  outline: 3px solid #084d1a;
+  outline: 3px solid var(--color-brand-700);
   outline-offset: 3px;
-  box-shadow: 0 0 0 6px #fff;
+  box-shadow: 0 0 0 6px white;
 }
 #count:focus,
 #filter-title:focus,
 #matrix-title:focus,
 #dialog-title:focus {
-  outline: 3px solid #084d1a;
+  outline: 3px solid var(--color-brand-700);
   outline-offset: 3px;
 }
 button,
@@ -293,10 +266,10 @@ input:not([type='checkbox']),
   min-height: 44px;
 }
 button {
-  border-color: var(--control-border);
+  border-color: var(--color-control-strong);
 }
 .solid {
-  border-color: var(--green);
+  border-color: var(--color-brand-600);
 }
 button,
 input,
@@ -308,7 +281,7 @@ input:not([type='checkbox']) {
   min-width: 0;
 }
 input::placeholder {
-  color: #59665d;
+  color: var(--color-ink-muted);
   opacity: 1;
 }
 .small,
@@ -342,7 +315,7 @@ table {
   min-width: 480px;
 }
 tbody th[scope='row'] {
-  background: #f3f6ef;
+  background: var(--color-surface-tint);
 }
 @media (max-width: 700px) {
   .notice {
@@ -395,14 +368,6 @@ tbody th[scope='row'] {
 
 /* Visual design: neutral treatment categories; color never ranks efficacy or safety. */
 @media screen {
-  :root {
-    --paper: #f7f7f2;
-    --line: #dce2d7;
-    --ink: #233b2d;
-    --muted: #566359;
-    --cream: #f6f3ea;
-    --earth: #725b3e;
-  }
   .shell {
     max-width: 1320px;
     padding-inline: 40px;
@@ -420,38 +385,39 @@ tbody th[scope='row'] {
     flex-shrink: 0;
   }
   .notice {
-    background: #faf5e7;
-    border: 1px solid #deceb0;
-    border-left: 4px solid #b28a3d;
-    border-radius: 6px;
+    background: var(--color-caution-soft);
+    border: 1px solid var(--color-caution-line);
+    border-left: 4px solid var(--color-caution-strong);
+    border-radius: var(--radius-md);
     padding: 15px 18px;
     line-height: 1.65;
     margin-bottom: 30px;
-    color: #604b2b;
+    color: var(--color-caution);
   }
   .section-intro {
     margin-bottom: 22px;
   }
   .section-intro h2 {
     font: 700 2rem/1.2 var(--font-heading);
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     margin: 0 0 7px;
   }
   .section-intro p {
     margin: 0;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.9375rem;
   }
   .panel {
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
   @media (prefers-reduced-motion: no-preference) {
     button,
     a {
       transition:
-        background-color 0.16s ease,
-        border-color 0.16s ease,
-        box-shadow 0.16s ease;
+        background-color var(--default-transition-duration)
+          var(--default-transition-timing-function),
+        border-color var(--default-transition-duration) var(--default-transition-timing-function),
+        box-shadow var(--default-transition-duration) var(--default-transition-timing-function);
     }
   }
   @media (max-width: 1100px) {

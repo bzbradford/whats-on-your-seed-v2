@@ -83,23 +83,25 @@
 </div>
 
 <style>
-  /* `:where(.comparebar)`: the button rules keep the specificity they had as global
-     rules, so the base button hover (base.css) still applies to Compare products. */
+  /* Compare products takes the light base button hover; Clear has its own. */
+  .comparebar button:hover:not(:disabled) {
+    background: var(--color-brand-50);
+  }
   .comparebar {
     position: fixed;
     bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
     width: min(850px, calc(100% - 36px));
-    background: var(--green-dark);
+    background: var(--color-brand-700);
     color: white;
-    box-shadow: 0 10px 40px #122b3330;
-    border-radius: 6px;
+    box-shadow: var(--shadow-bar);
+    border-radius: var(--radius-md);
     display: flex;
     align-items: center;
     gap: 14px;
     padding: 14px 20px;
-    z-index: 10;
+    z-index: var(--z-bar);
   }
   .comparebar .summary {
     flex: 1;
@@ -111,9 +113,9 @@
     margin-bottom: 2px;
   }
   :where(.comparebar) button {
-    background: var(--accent);
+    background: var(--color-accent);
     border: 0;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
   }
   :where(.comparebar) .quiet {
     background: transparent;
@@ -154,11 +156,11 @@
     overflow-wrap: anywhere;
   }
   .comparebar .quiet:hover:not(:disabled) {
-    background: #326139;
+    background: var(--color-dark-hover);
     color: white;
   }
   :where(.comparebar) button {
-    color: var(--green-dark);
+    color: var(--color-brand-700);
   }
   :where(.comparebar) .quiet {
     color: white;
@@ -200,12 +202,12 @@
   }
   @media screen {
     .comparebar {
-      border-radius: 10px;
-      background: #173e25;
-      box-shadow: 0 6px 30px #122b3335;
+      border-radius: var(--radius-lg);
+      background: var(--color-brand-900);
+      box-shadow: var(--shadow-bar);
     }
     :where(.comparebar) button {
-      background: #f2e9b4;
+      background: var(--color-yellow-soft);
     }
     :where(.comparebar) .quiet {
       background: transparent;
@@ -215,7 +217,7 @@
     }
     @media (max-width: 700px) {
       .comparebar {
-        border-radius: 8px;
+        border-radius: var(--radius-lg);
       }
       .comparebar b {
         font-size: 0.9375rem;

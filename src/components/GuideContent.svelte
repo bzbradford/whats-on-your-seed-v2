@@ -223,16 +223,16 @@
     flex-direction: column;
     margin: 0;
     padding: 16px 18px 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--paper-soft);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
   }
   .type-card h4 {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 0 0 10px;
-    color: var(--green);
+    color: var(--color-brand-600);
   }
   .type-card h4 :global(.icon) {
     width: 20px;
@@ -252,12 +252,12 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .doc-section .type-card dd {
     margin: 2px 0 0;
     font-weight: 400;
-    color: var(--ink);
+    color: var(--color-ink);
     font-size: 0.875rem;
     line-height: 1.5;
   }
@@ -269,7 +269,7 @@
     gap: 8px 12px;
     margin: auto 0 0;
     padding-top: 10px;
-    border-top: 1px solid #edf0e9;
+    border-top: 1px solid var(--color-line-subtle);
   }
   .explore-links {
     display: inline-flex;
@@ -291,7 +291,7 @@
     white-space: nowrap;
   }
   .doc-table td {
-    color: var(--ink);
+    color: var(--color-ink);
   }
 
   /* Signal-word table: rows stack as cards on phones (no sideways scrolling). */
@@ -312,7 +312,7 @@
     }
     .doc-table.stack tr {
       padding: 10px 0;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--color-line);
     }
     .doc-table.stack th,
     .doc-table.stack td {
@@ -323,7 +323,7 @@
     .doc-table.stack td::before {
       content: attr(data-label) ': ';
       font-weight: 700;
-      color: var(--muted);
+      color: var(--color-ink-muted);
     }
   }
 
@@ -348,10 +348,10 @@
     position: relative;
     margin: 0;
     padding: 14px 16px 12px 52px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--paper-soft);
-    color: var(--ink);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
+    color: var(--color-ink);
     font-size: 0.875rem;
     counter-increment: bmp;
   }
@@ -365,7 +365,7 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--green);
+    background: var(--color-brand-600);
     color: white;
     font:
       700 0.875rem/1 var(--font-heading),
@@ -374,7 +374,7 @@
   .bmp-list strong {
     display: block;
     margin-bottom: 2px;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font:
       700 1rem/1.3 var(--font-heading),
       sans-serif;
@@ -396,12 +396,12 @@
     gap: 10px;
     margin: 0;
     padding: 8px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
   }
   .source-id {
     font-size: 0.75rem;
     font-weight: 700;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     letter-spacing: 0.02em;
   }
   @media (max-width: 420px) {

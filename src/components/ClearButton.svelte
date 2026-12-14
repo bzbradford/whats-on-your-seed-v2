@@ -34,12 +34,12 @@
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-size: 1.25rem;
     line-height: 1;
     transform: translateY(-50%);
   }
   .field-clear:hover {
-    background: #c9dcb4;
+    background: var(--color-brand-200);
   }
 </style>

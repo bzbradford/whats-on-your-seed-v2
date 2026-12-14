@@ -53,8 +53,8 @@
 <style>
   /* Pressed: a darker, inset badge with a check. The base and hover are in tags.css. */
   .filter-tag.badge[aria-pressed='true'] {
-    border-color: var(--green-dark);
-    box-shadow: inset 0 1px 3px #23452f40;
+    border-color: var(--color-brand-700);
+    box-shadow: var(--shadow-pressed);
     filter: brightness(0.93);
   }
   .filter-tag.badge[aria-pressed='true']::after {
@@ -63,11 +63,11 @@
     font-weight: 700;
   }
   .filter-tag.subtle[aria-pressed='true'] {
-    background: #dde9d2;
-    color: var(--green-dark);
+    background: var(--color-brand-200);
+    color: var(--color-brand-700);
     font-weight: 700;
     text-decoration: none;
-    box-shadow: inset 0 0 0 1px #9db592;
+    box-shadow: inset 0 0 0 1px var(--color-line-hover);
   }
   @media print {
     .filter-tag[aria-pressed='true']::after {

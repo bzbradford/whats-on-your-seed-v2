@@ -67,16 +67,21 @@
     cursor: default;
     opacity: 0.6;
   }
-  /* A plain badge (no class given): Explore's purpose-badge look. */
+  /* A plain badge (no class given): Explore's purpose-badge look, with the badge hover
+     (tags.css), restated because this scoped rule outranks it. */
+  .explore-tag.plain:hover:not(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-control-hover);
+    background: var(--color-brand-100);
+  }
   .explore-tag.plain {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 5px 9px;
-    background: #f0f2eb;
-    border: 1px solid #d5ddcd;
-    border-radius: 5px;
-    color: var(--ink-soft);
+    background: var(--color-surface-tint);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-ink-soft);
   }
   .n {
     margin-left: 0.25em;
@@ -88,16 +93,16 @@
     padding: 0 2px;
     margin: 0 -2px;
     border: 0;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: none;
-    color: var(--green);
+    color: var(--color-brand-600);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   .explore-tag.text:hover:not([aria-disabled='true']) {
-    background: var(--link-hover);
-    color: var(--green-dark);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
   }
   @media print {
     .explore-tag.text {

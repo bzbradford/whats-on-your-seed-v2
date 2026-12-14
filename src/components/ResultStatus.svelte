@@ -34,10 +34,10 @@
   .result-status h3 {
     margin: 0;
     font: 700 1.25rem/1.3 var(--font-heading);
-    color: var(--ink);
+    color: var(--color-ink);
   }
   .result-status span {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.875rem;
   }
 </style>

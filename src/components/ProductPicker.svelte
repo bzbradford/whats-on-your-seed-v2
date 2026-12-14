@@ -188,19 +188,19 @@
   /* The list hangs under the box, over the page (below the pinned tab bar). */
   .picker-popup {
     position: absolute;
-    z-index: 25;
+    z-index: var(--z-overlay);
     top: calc(100% + 4px);
     left: 0;
     right: 0;
     display: flex;
     flex-direction: column;
     max-height: min(26rem, 60vh);
-    border: 1px solid var(--popup-border);
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: var(--popup-shadow);
-    font: 0.9375rem/1.4 var(--font-body);
-    color: var(--ink);
+    border: 1px solid var(--color-line-popup);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-popup);
+    font: 0.9375rem/1.4 var(--font-sans);
+    color: var(--color-ink);
   }
   .picker-popup[hidden] {
     display: none;
@@ -223,24 +223,24 @@
     flex-direction: column;
     gap: 1px;
     padding: 8px 10px;
-    border-radius: 5px;
+    border-radius: var(--radius-md);
     cursor: pointer;
   }
   .picker-option[data-highlighted] {
-    background: var(--highlight);
-    color: var(--green-dark);
+    background: var(--color-brand-100);
+    color: var(--color-brand-700);
   }
   .picker-name {
     font-weight: 700;
   }
   .picker-sub,
   .picker-ai {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.8125rem;
   }
   .picker-option[data-highlighted] .picker-sub,
   .picker-option[data-highlighted] .picker-ai {
-    color: #3e5a40;
+    color: var(--color-ink-soft);
   }
   .picker-ai {
     overflow: hidden;
@@ -250,8 +250,8 @@
   .picker-note {
     margin: 0;
     padding: 10px 14px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
+    border-top: 1px solid var(--color-line);
+    color: var(--color-ink-muted);
     font-size: 0.875rem;
   }
   .picker-list:empty + .picker-note {

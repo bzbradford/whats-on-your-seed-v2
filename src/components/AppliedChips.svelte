@@ -73,14 +73,14 @@
     min-height: 32px;
     padding: 4px 10px;
     font-weight: 400;
-    color: var(--ink-soft);
-    background: var(--hover-tint);
-    border: 1px solid #d0dbc7;
-    border-radius: 5px;
+    color: var(--color-ink-soft);
+    background: var(--color-brand-50);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
   }
   .applied .chip.removable:hover {
-    background: var(--hover-tint-strong);
-    border-color: #99b59e;
+    background: var(--color-brand-100);
+    border-color: var(--color-line-hover);
   }
   .applied .chip.removable span {
     font-size: 1rem;

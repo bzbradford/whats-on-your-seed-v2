@@ -44,15 +44,15 @@
     left: 14px;
     top: 11px;
     font-size: 21px;
-    color: #75847a;
+    color: var(--color-control);
   }
   .search input {
     width: 100%;
-    border: 1px solid #cad6c9;
-    border-radius: 9px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
     padding: 13px 14px 13px 42px;
-    background: white;
-    color: var(--ink);
+    background: var(--color-surface-raised);
+    color: var(--color-ink);
   }
   @media (max-width: 700px) {
     :where(.search) {
@@ -60,7 +60,7 @@
     }
   }
   .search input {
-    border-color: var(--control-border);
+    border-color: var(--color-control-strong);
     font-size: 1rem;
   }
   .search label {
@@ -83,14 +83,14 @@
   @media screen {
     .search input {
       padding-left: 44px;
-      border-radius: 8px;
+      border-radius: var(--radius-lg);
       min-height: 50px;
     }
     .search span {
       left: 15px;
       bottom: 13px;
       font-size: 1rem;
-      color: var(--green-dark);
+      color: var(--color-brand-700);
       line-height: 1;
     }
     @media (max-width: 700px) {

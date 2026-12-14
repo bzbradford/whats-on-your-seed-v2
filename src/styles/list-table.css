@@ -11,14 +11,14 @@
   border-spacing: 0;
   table-layout: fixed;
   font-size: 0.875rem;
-  background: #fff;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
 }
 .list-table th,
 .list-table td {
   padding: 10px 8px;
-  border-bottom: 1px solid #e5e9df;
+  border-bottom: 1px solid var(--color-line-subtle);
   vertical-align: top;
   text-align: left;
   overflow-wrap: anywhere;
@@ -29,16 +29,16 @@
   position: sticky;
   top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
   z-index: 2;
-  background: var(--thead);
-  color: #fff;
+  background: var(--color-thead);
+  color: white;
   font-weight: 600;
   font-size: 0.8125rem;
 }
 .list-table thead th:first-child {
-  border-top-left-radius: 9px;
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
 }
 .list-table thead th:last-child {
-  border-top-right-radius: 9px;
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
 }
 
 /* Column header sort buttons (SortHeader; HeaderTip renders the button for a header
@@ -51,14 +51,14 @@
   padding: 2px 4px;
   margin: -2px -4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
 }
 .list-table .sort-button:hover:not(:disabled) {
-  background: #33593d;
+  background: var(--color-dark-hover);
 }
 .list-table .sort-mark {
   font-size: 0.6875rem;
@@ -70,13 +70,13 @@
   cursor: pointer;
 }
 .list-row:hover > * {
-  background: var(--row-hover);
+  background: var(--color-surface-tint);
 }
 .list-row.selected > * {
-  background: var(--highlight);
+  background: var(--color-brand-100);
 }
 .list-table tbody th {
-  background: #fff;
+  background: var(--color-surface-raised);
   font-weight: 400;
 }
 .list-table .row-name {
@@ -84,7 +84,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--green-dark);
+  color: var(--color-brand-700);
   font: 700 1.0625rem/1.25 var(--font-heading);
   text-align: left;
   text-decoration: underline;
@@ -99,12 +99,12 @@
 /* Group by: a heading row per section, a quiet band across the table. */
 .group-row td {
   padding: 14px 10px 8px;
-  background: var(--row-hover);
-  border-bottom-color: var(--border-soft);
+  background: var(--color-surface-tint);
+  border-bottom-color: var(--color-line-strong);
 }
 .subgroup-row td {
   padding: 8px 10px 6px 22px;
-  background: var(--paper-soft);
+  background: var(--color-surface-soft);
 }
 
 /* Phones: each row becomes a compact stacked card; sort with the Sort menu. */
@@ -139,9 +139,9 @@
     grid-template-columns: minmax(0, 1fr) auto;
     margin-bottom: 10px;
     padding: 12px;
-    background: #fff;
-    border: 1px solid var(--border-soft);
-    border-radius: 8px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
   }
   .list-table .list-row > * {
     grid-column: 1;
@@ -152,7 +152,7 @@
   .list-table [data-label]::before {
     content: attr(data-label) ': ';
     font-weight: 600;
-    color: var(--ink);
+    color: var(--color-ink);
   }
 }
 
@@ -177,7 +177,7 @@
     position: sticky;
     top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
     z-index: 1;
-    background: var(--paper);
+    background: var(--color-surface);
   }
 }
 

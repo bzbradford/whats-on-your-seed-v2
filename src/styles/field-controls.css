@@ -23,7 +23,7 @@
   }
   .field > label {
     font-weight: 600;
-    color: var(--ink);
+    color: var(--color-ink);
     margin-bottom: 7px;
   }
 }
@@ -33,7 +33,7 @@
   display: block;
   margin-bottom: 7px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 /* Positions the clear × (ClearButton) over the button's right end. */
@@ -47,17 +47,17 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid var(--color-control-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
   font-size: 0.9375rem;
   font-weight: 400;
   text-align: left;
 }
 .field .field-trigger:hover:not(:disabled) {
-  background: #f7f9f3;
-  border-color: #4f6b4d;
+  background: var(--color-surface-soft);
+  border-color: var(--color-control-hover);
 }
 
 /* In use (a filter with choices, a Group by other than None, the distributor toggle on):
@@ -65,17 +65,17 @@
    the ones left at their default (the text says what was chosen). */
 .field .field-trigger.active,
 .in-use {
-  background: var(--in-use);
-  box-shadow: inset 3px 0 0 var(--green);
-  color: var(--green-dark);
+  background: var(--color-brand-100);
+  box-shadow: inset 3px 0 0 var(--color-brand-600);
+  color: var(--color-brand-700);
 }
 .field .field-trigger.active {
-  border-color: var(--green);
+  border-color: var(--color-brand-600);
   font-weight: 600;
 }
 .field .field-trigger.active:hover:not(:disabled) {
-  background: var(--in-use-hover);
-  border-color: var(--green-dark);
+  background: var(--color-brand-200);
+  border-color: var(--color-brand-700);
 }
 
 .field-value {
@@ -101,13 +101,13 @@
 
 /* Popup panel (select list, filter list, Download menu). */
 .popup-panel {
-  z-index: 60;
-  border: 1px solid var(--popup-border);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: var(--popup-shadow);
-  font: 0.9375rem/1.4 var(--font-body);
-  color: var(--ink);
+  z-index: var(--z-popup);
+  border: 1px solid var(--color-line-popup);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-popup);
+  font: 0.9375rem/1.4 var(--font-sans);
+  color: var(--color-ink);
 }
 
 /* An option row; highlighted by the pointer or the arrow keys. */
@@ -116,12 +116,12 @@
   align-items: baseline;
   min-height: 36px;
   padding: 8px 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 .field-option[data-highlighted] {
-  background: var(--highlight);
-  color: var(--green-dark);
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
 }
 .field-option[data-selected],
 .field-option[aria-selected='true'] {
@@ -132,7 +132,7 @@
 .field-count {
   margin-left: auto;
   padding-left: 12px;
-  color: var(--muted);
+  color: var(--color-ink-muted);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -154,17 +154,17 @@ button.tool-button {
   height: var(--control-h, 44px);
   min-height: 0;
   padding: 0 12px;
-  border: 1px solid var(--tool-border);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--green-dark);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-brand-700);
   font-size: 0.875rem;
   font-weight: 600;
 }
 button.tool-button:hover:not(:disabled),
 button.tool-button[data-state='open'] {
-  border-color: var(--tool-border);
-  background: var(--hover-tint);
+  border-color: var(--color-control);
+  background: var(--color-brand-50);
 }
 button.tool-button .icon {
   width: 18px;

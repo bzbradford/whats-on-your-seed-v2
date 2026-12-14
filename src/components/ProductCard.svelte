@@ -143,19 +143,20 @@
 <style>
   /* ---- The Oct 19 product card. */
   .product {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
     margin-bottom: 12px;
     overflow: hidden;
-    transition: box-shadow 0.15s;
+    transition: box-shadow var(--default-transition-duration)
+      var(--default-transition-timing-function);
   }
   .product:hover {
-    box-shadow: 0 3px 13px #23422b09;
+    box-shadow: var(--shadow-card);
   }
   .product.selected {
-    border-color: #6c9564;
-    box-shadow: 0 0 0 1px #6c9564;
+    border-color: var(--color-control-hover);
+    box-shadow: 0 0 0 1px var(--color-control-hover);
   }
   .product-top {
     display: flex;
@@ -166,7 +167,7 @@
   .product h3 {
     margin: 0;
     font: 700 23px/1.25 var(--font-heading);
-    color: var(--green);
+    color: var(--color-brand-600);
     overflow-wrap: anywhere;
   }
   .product-name {
@@ -184,7 +185,7 @@
   }
   .product-sub {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     margin-top: 4px;
   }
   .product-main {
@@ -197,7 +198,7 @@
     font-size: 10px;
     letter-spacing: 0.8px;
     font-weight: 650;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     text-transform: uppercase;
     margin: 7px 0;
   }
@@ -210,15 +211,15 @@
     font-size: 12px;
   }
   .product-bottom {
-    border-top: 1px solid #edf0e9;
+    border-top: 1px solid var(--color-line-subtle);
     padding: 10px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
     font-size: 11px;
-    color: var(--muted);
-    background: var(--paper-soft);
+    color: var(--color-ink-muted);
+    background: var(--color-surface-soft);
   }
   .comparecheck {
     display: flex;
@@ -229,7 +230,7 @@
     cursor: pointer;
   }
   .comparecheck input {
-    accent-color: var(--green);
+    accent-color: var(--color-brand-600);
     width: 16px;
     height: 16px;
   }
@@ -308,7 +309,7 @@
     display: block;
   }
   .product-name {
-    color: var(--green);
+    color: var(--color-brand-600);
     min-height: 44px;
   }
   .product-bottom {
@@ -356,14 +357,14 @@
   }
   @media screen {
     .product {
-      border-radius: 10px;
-      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-line-strong);
       margin-bottom: 18px;
-      box-shadow: 0 2px 5px #233b2d03;
+      box-shadow: var(--shadow-card);
     }
     .product.selected {
-      border-color: var(--green);
-      box-shadow: 0 0 0 1px var(--green);
+      border-color: var(--color-brand-600);
+      box-shadow: 0 0 0 1px var(--color-brand-600);
     }
     .product-top {
       padding: 22px 24px 14px;
@@ -382,7 +383,7 @@
       line-height: 1.16;
     }
     .product-name {
-      color: var(--green-dark);
+      color: var(--color-brand-700);
       line-height: 1.2;
       min-height: 44px;
     }
@@ -401,7 +402,7 @@
       letter-spacing: 0.09em;
       font-weight: 700;
       margin: 8px 0;
-      color: #566451;
+      color: var(--color-ink-muted);
     }
     .ingredients {
       gap: 7px;
@@ -409,19 +410,19 @@
     .crop-text {
       font-size: 0.875rem;
       line-height: 1.75;
-      color: var(--ink-soft);
+      color: var(--color-ink-soft);
     }
     .crop-site {
       display: inline;
     }
     .crop-site + .crop-site::before {
       content: ' · ';
-      color: #6d7867;
+      color: var(--color-ink-muted);
     }
     .safety-strip {
       margin: 0 24px;
       padding: 14px 0 16px;
-      border-top: 1px solid #e5e9df;
+      border-top: 1px solid var(--color-line-subtle);
       font-size: 0.8125rem;
       gap: 8px 12px;
       line-height: 1.65;
@@ -429,39 +430,40 @@
     .product-bottom {
       padding: 12px 24px;
       gap: 14px;
-      background: var(--row-hover);
-      border-top: 1px solid #dfe5d7;
+      background: var(--color-surface-tint);
+      border-top: 1px solid var(--color-line-subtle);
       font-size: 0.8125rem;
       line-height: 1.6;
     }
     .comparecheck {
-      border: 1px solid var(--tool-border);
-      background: white;
-      border-radius: 6px;
+      border: 1px solid var(--color-control);
+      background: var(--color-surface-raised);
+      border-radius: var(--radius-md);
       padding: 8px 12px;
-      color: var(--green-dark);
+      color: var(--color-brand-700);
       font-weight: 600;
       font-size: 0.875rem;
       flex-shrink: 0;
     }
     .selected .comparecheck {
-      background: var(--highlight);
-      border-color: var(--green);
+      background: var(--color-brand-100);
+      border-color: var(--color-brand-600);
     }
     @media (prefers-reduced-motion: no-preference) {
       .product {
         transition:
-          background-color 0.16s ease,
-          border-color 0.16s ease,
-          box-shadow 0.16s ease;
+          background-color var(--default-transition-duration)
+            var(--default-transition-timing-function),
+          border-color var(--default-transition-duration) var(--default-transition-timing-function),
+          box-shadow var(--default-transition-duration) var(--default-transition-timing-function);
       }
       .product:hover {
-        box-shadow: 0 5px 18px #213b2c10;
+        box-shadow: var(--shadow-card-hover);
       }
       .product.selected:hover {
         box-shadow:
-          0 0 0 1px var(--green),
-          0 5px 18px #213b2c10;
+          0 0 0 1px var(--color-brand-600),
+          var(--shadow-card-hover);
       }
     }
     @media (max-width: 1100px) {
@@ -584,7 +586,7 @@
   }
   .groups {
     font-weight: 600;
-    color: var(--ink-soft);
+    color: var(--color-ink-soft);
   }
   .label-supplemental {
     font-size: 0.8125rem;
@@ -611,7 +613,7 @@
     padding: 2px 0;
     border: 0;
     background: none;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-size: 0.875rem;
     font-weight: 600;
     text-decoration: underline;

@@ -55,13 +55,13 @@
     cursor: help;
   }
   :global(.header-tip) {
-    z-index: 70;
+    z-index: var(--z-tooltip);
     max-width: 18rem;
     padding: 8px 10px;
-    border-radius: 6px;
-    background: #173e25;
-    color: #fff;
-    font: 0.8125rem/1.5 var(--font-body);
-    box-shadow: 0 6px 20px #122b3340;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-900);
+    color: white;
+    font: 0.8125rem/1.5 var(--font-sans);
+    box-shadow: var(--shadow-popup);
   }
 </style>

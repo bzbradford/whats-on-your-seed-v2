@@ -124,7 +124,7 @@
     <Popover.Root bind:open {onOpenChange}>
       <Popover.Trigger
         {id}
-        class="field-trigger multi-trigger{value.length ? ' active' : ''}"
+        class="field-trigger multi-trigger {value.length ? 'active' : ''}"
         aria-labelledby="{id}-label {id}-value"
         onkeydown={(event: KeyboardEvent) => {
           // As a select: ↓ / ↑ open the list too.
@@ -258,19 +258,19 @@
     margin: 6px 6px 2px;
     min-height: 40px;
     padding: 7px 10px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--ink);
+    border: 1px solid var(--color-control-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    color: var(--color-ink);
     font: inherit;
   }
   /* Focus ring drawn inside the box: the global ring (offset plus a white halo) spilled
      past the overlay's edge and looked cut off behind it. */
   :global(.multi-content) .multi-search:focus-visible {
-    outline: 2px solid var(--green-dark);
+    outline: 2px solid var(--color-brand-700);
     outline-offset: -1px;
     box-shadow: none;
-    border-color: var(--green-dark);
+    border-color: var(--color-brand-700);
   }
   :global(.multi-content) .multi-list {
     position: relative;
@@ -292,13 +292,13 @@
     top: 3px;
     width: 16px;
     height: 16px;
-    border: 1.5px solid #6c7f69;
-    border-radius: 3px;
-    background: #fff;
+    border: 1.5px solid var(--color-control-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
   }
   .multi-box.checked {
-    border-color: var(--green);
-    background: var(--green);
+    border-color: var(--color-brand-600);
+    background: var(--color-brand-600);
   }
   .multi-box.checked::after {
     content: '';
@@ -307,7 +307,7 @@
     top: 0;
     width: 5px;
     height: 10px;
-    border: solid #fff;
+    border: solid white;
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
@@ -317,7 +317,7 @@
   .multi-empty {
     margin: 0;
     padding: 10px 14px 14px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.875rem;
   }
   @media (forced-colors: active) {

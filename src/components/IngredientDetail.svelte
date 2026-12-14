@@ -93,14 +93,14 @@
     margin: 12px 0 16px;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-line);
   }
   .product-links li {
     display: flex;
     flex-direction: column;
     gap: 0;
     padding: 8px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
   }
   .product-link {
     align-self: flex-start;
@@ -108,23 +108,24 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-weight: 700;
     text-align: left;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   .product-link:hover {
-    color: var(--green);
+    background: var(--color-brand-50);
+    color: var(--color-brand-600);
     text-decoration-thickness: 2px;
   }
   .epa-name {
     overflow-wrap: anywhere;
   }
   .type-chip {
-    background: #eef2fb;
-    border-color: #dbe4f3;
-    color: #3c567f;
+    background: var(--color-info-bg);
+    border-color: var(--color-info-line);
+    color: var(--color-info);
   }
   /* The purpose badge and the group chip differ in size: centre them on one line. */
   .ingredient-tags {

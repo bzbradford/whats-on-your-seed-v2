@@ -1,0 +1,121 @@
+# Tailwind v4 migration
+
+_Started 2026-12-14, branch `tailwind`._
+
+**Why.** A CPN parent site will house this tool beside the other CPN web tools. Those tools
+already use Tailwind v4, so this app moves back to it (it was removed 2026-12-01, when no
+component used it). The reference is the Fungicide ROI app, `../cpn-roi-app/web`: its
+`src/app.css` (`@theme` tokens), `eslint.config.js` (better-tailwindcss rules), `.prettierrc`
+(Tailwind class sorting) and `src/components/AppHeader.svelte`. Unifying the header across
+the apps comes later, but the conversion should leave it easy to share.
+
+**Goals for the whole migration** (agreed with the maintainer):
+
+1. Styles are consistent across the app: one value per role (colour, radius, type step,
+   spacing, shadow, z-index), and one look per kind of element.
+2. As little repeated code as is feasible: fold duplicated looks together, don't
+   transliterate each copy into utilities.
+3. Reusable components where they make sense (buttons, badges, callouts, cards, fact
+   lists, popups), so each look is defined once.
+4. Tokens and names follow the ROI app, so a shared theme (and later a shared header) can
+   be extracted into a package for the parent site.
+
+## Stage 1: set up, no visual change (done 2026-12-14)
+
+- `src/app.css` is the one stylesheet entry. Layers, lowest first:
+  `theme < base < components < utilities`; base.css is in `base`, the shared sheets
+  (field-controls, tags, list-table, doc, embed) in `components`. Component `<style>`
+  blocks stay unlayered, so they beat every layer: **a scoped rule and a utility must not
+  set the same property on one element**. Convert a component's rules as a whole.
+- No Tailwind preflight yet: base.css is the reset. Utilities scan `src/` only
+  (`source('.')`).
+- Tokens: an `@theme static` block with the ROI app's names (`brand-50/100/600/700/800`,
+  `accent`, `yellow`, `surface`, `surface-raised`, `ink`, `ink-muted`, `line`, `control`)
+  plus this app's extra roles (`surface-soft`, `cream`, `ink-soft`, `line-soft`,
+  `line-popup`, `control-strong`, `hover`, `row-hover`, `highlight`, `in-use`,
+  `in-use-hover`, `thead`, `caution`, `caution-bg`, `shadow-popup`). The old `--green`,
+  `--ink`, `--muted` … variables and `tokens.css` are gone; scoped CSS reads
+  `var(--color-…)`. The print-only colour values (slightly different inks and lines) went
+  with them: print now uses the screen values. The values already matched the ROI app.
+- Lint: `better-tailwindcss` with the ROI app's rules, plus `no-unknown-classes`: every
+  class is a Tailwind utility or one our CSS styles (replaces `svelte/no-unused-class-name`,
+  which can't know utilities; it also now checks class props on components, which found two
+  dead classes). Prettier sorts classes (`prettier-plugin-tailwindcss`).
+- Name collisions: a semantic class that is also a utility name gets the utility's styles.
+  Explore's sidebar `.filter` became `.filter-panel`. `sr-only` is both ours (base.css) and
+  Tailwind's; equivalent.
+- `scripts/style-snapshot.mjs` records the computed style of every element (and while
+  hovering and focusing each kind of control) across ~30 scenarios, and diffs two runs.
+  Stage 1 was checked with it (see the script header for the commands). Use it for every
+  "no visual change" step of stage 2.
+
+## Stage 2: convert, consolidating as we go
+
+Each step: flatten the component's CSS to its final values (most files restate selectors
+in later "accessibility" and `@media screen` passes), fold duplicates into tokens and
+shared components, then move what fits to utilities. A step that only moves CSS to
+utilities should be snapshot-identical; consolidation (one hover tint instead of seven)
+changes the look slightly and goes to the maintainer for review in `pnpm dev`.
+
+Leave as CSS: the sticky stack (PinnedHead, `.pinned` / `.stuck` rules, GroupHeading,
+sticky `thead`, the matrix's scripted header variables), Bits UI portalled parts (uniquely
+named globals), print / forced-colors / reduced-motion rules, `?embed`, the List views'
+phone-card transformation in list-table.css, the matrix's zebra and section bands,
+counters and other pseudo-element rules.
+
+Suggested order (from the audit below):
+
+0. _Done 2026-12-14._ Tokens: collapse near-duplicate literals into the theme (light green tints ~19 → ~4,
+   borders ~12 → ~3, one caution/amber set, radius scale 4/6/10/full, a z-index scale,
+   one transition). Use tokens where a literal repeats one (`#fff` ×54, `#084d1a`, …).
+   Fix the focus-ring inconsistency (base.css `a:focus-visible` outranks the later
+   `:where()` ring).
+1. Primitives: a `Button` with variants (solid, outline/tool, quiet, text/name link)
+   replacing the ~12 rules that undo the global `button` look, and a `Badge` with tones
+   (purpose, safety, type, ingredient pill, record flag; FilterTag / ExploreTag wrap it).
+   tags.css, field-controls' tool-button, LabelAction, PrintViewButton, FiltersButton,
+   ViewToggle, ClearButton, AppliedChips.
+2. Fields and popups: FilterSelect, FilterMultiSelect, DownloadMenu, ProductPicker,
+   SearchBox share one popup panel and option look.
+3. Reading tabs: TabIntro for all five tabs, DocLayout, GuideContent, DataGrid,
+   Abbreviations, Disclaimer, doc.css, `.panel` / `.notice` / `.empty`; new `Callout`,
+   `FactList`, eyebrow label.
+4. Cards and details: a shared card frame and name button for ProductCard and
+   IngredientCard; DetailDialog, ProductDetail, IngredientDetail.
+5. List views: ProductList, IngredientList, SortHeader, HeaderTip (keep list-table.css's
+   structure).
+6. Tab heads: ProductsTab, IngredientsTab, PinnedHead, ResultStatus, GroupHeading; replace
+   `:global()` child overrides with props.
+7. Matrix: MatrixTab, MatrixCellView, CompareBar.
+8. App.svelte (header, hero, tabs): last, as the shared `AppHeader` candidate.
+9. Turn on preflight (and maybe `@tailwindcss/forms`, as in the ROI app) once base.css has
+   shrunk to what preflight doesn't cover.
+
+## Audit (2026-12-14, before stage 1)
+
+Summary of a read-only audit of the CSS (file:line references are to the pre-stage-1 tree).
+
+- **Restated selectors:** 194 selectors are declared more than once in the same file (440
+  extra declarations). `.tabs` 11× and `.hero h1` 9× in App.svelte, `.product-main` 9× in
+  ProductCard, `.comparebar` 9× in CompareBar, `.matrix-scroll` 9× in MatrixTab, `.shell`
+  8× and `.notice` 7× in base.css.
+- **Literals:** 125 distinct hex values in use. `white` / `#fff` ~54 uses. Near-duplicate
+  families: light green tints (19 values), borders (12), amber/caution (14), dark-green
+  hovers (`#33593d`, `#326139`, `#173e25` ×2). Font sizes written two ways (13px and
+  0.8125rem, 12px and 0.75rem). Radii: 11 values (6px ×22, 5px ×11, 10px ×11, 8px ×8 …).
+  13 z-index values, each used once. 16 box-shadow literals. Three transition durations.
+- **Repeated looks:** about 12 buttons undo the global `button` rule; 5 "name as button"
+  variants; about 6 outlined tool buttons; popup panel and option copied in ProductPicker
+  and DownloadMenu; badge copies (ExploreTag plain = purpose badge, the blue type tag
+  twice, `.row-rup` = the warning badge); 4 soft inset boxes; 4 left-bar callouts; 7 card
+  frames; 7 eyebrow labels; 5 label/value grids; 7 auto-fill card grids; 3 hand-rolled
+  `sr-only` copies.
+- **Inconsistencies:** 7 hover tints for comparable light buttons and 5 hover border
+  colours. Card radius and border vary (10px with or without shadow, 6px, 8px). Same-level
+  headings vary: the matrix title is 2.1rem against 2rem on the other tabs, card titles
+  range from 1.5 to 1.75rem, and the dialog title is 23px in one rule and a clamp in
+  another. Table header fills: 4 values.
+- **Components to share:** TabIntro (only two of the five tabs use it), Button / ToolButton,
+  Badge, PopupPanel + option, Callout, Card, FactList, Eyebrow.
+- **Dead code:** PrintViewButton's default `export` class (both callers pass
+  `guide-action`); IngredientCard's transition, which has no hover change to animate.

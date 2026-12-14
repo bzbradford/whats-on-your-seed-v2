@@ -236,28 +236,29 @@
     word-break: normal;
   }
   td.col-chemistry {
-    color: var(--ink-soft);
+    color: var(--color-ink-soft);
   }
   .col-chemistry :global(.awaiting) {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-style: italic;
   }
   .none {
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .row-products {
     min-height: 32px;
     padding: 2px 8px;
-    border: 1px solid var(--tool-border);
-    border-radius: 5px;
-    background: #fff;
-    color: var(--green-dark);
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    color: var(--color-brand-700);
     font-size: 0.8125rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .row-products:hover:not(:disabled) {
-    background: var(--hover-tint);
+    background: var(--color-brand-50);
+    border-color: var(--color-line-hover);
   }
 
   /* Phones: the cards (list-table.css) put the product count at the top right. */

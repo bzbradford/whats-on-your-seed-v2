@@ -103,20 +103,20 @@
 <style>
   dialog {
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     max-width: 1100px;
     width: calc(100% - 38px);
     padding: 0;
-    color: var(--ink);
-    box-shadow: 0 20px 90px #10302340;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-dialog);
     max-height: 90vh;
   }
   dialog::backdrop {
-    background: #092b24aa;
+    background: var(--color-backdrop);
   }
   dialog .dialog-head {
     padding: 23px 28px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -131,7 +131,7 @@
   }
   dialog .dialog-foot {
     padding: 18px 28px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-line);
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -183,7 +183,7 @@
   dialog .dialog-head {
     position: sticky;
     top: 0;
-    background: white;
+    background: var(--color-surface-raised);
     z-index: 5;
     padding: 20px;
     align-items: flex-start;
@@ -225,7 +225,7 @@
   }
   @media screen {
     dialog {
-      border-radius: 12px;
+      border-radius: var(--radius-xl);
     }
     dialog .dialog-head {
       padding: 24px 28px;

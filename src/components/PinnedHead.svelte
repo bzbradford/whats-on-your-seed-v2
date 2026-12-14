@@ -56,12 +56,12 @@
     .tab-head {
       position: sticky;
       top: var(--tabs-h, 51px);
-      z-index: 20;
-      background: var(--paper);
+      z-index: var(--z-head);
+      background: var(--color-surface);
     }
     .tab-head.pinned {
       --control-h: 40px;
-      box-shadow: 0 8px 10px -10px #233b2d40;
+      box-shadow: var(--shadow-pinned);
     }
     /* Visually hidden, still read out (as .sr-only): the search and field labels. */
     .tab-head.pinned :global(.search label),

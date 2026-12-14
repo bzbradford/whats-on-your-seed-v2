@@ -126,8 +126,8 @@
     gap: 8px 12px;
     margin: 0 0 12px;
     padding: 6px 0;
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-surface);
   }
   .group-head.row {
     position: static;
@@ -150,10 +150,10 @@
     height: 32px;
     min-height: 32px;
     padding: 0;
-    border: 1px solid var(--popup-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--green-dark);
+    border: 1px solid var(--color-line-popup);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    color: var(--color-brand-700);
     font-size: 1rem;
     font-weight: 700;
     line-height: 1;
@@ -164,8 +164,8 @@
     fill: currentColor;
   }
   .group-nav button:hover:not(:disabled) {
-    background: var(--hover-tint);
-    border-color: var(--tool-border);
+    background: var(--color-brand-50);
+    border-color: var(--color-control);
   }
   .group-nav button:disabled {
     opacity: 0.4;
@@ -187,7 +187,7 @@
     align-items: baseline;
     gap: 2px 12px;
     margin: 0;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font: 700 1.375rem/1.3 var(--font-heading);
     overflow-wrap: anywhere;
   }
@@ -201,17 +201,17 @@
     outline: none;
   }
   .group-heading:focus-visible {
-    outline: 2px solid var(--green);
+    outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
   }
   .continued {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-weight: 400;
     font-size: 0.8em;
   }
   .group-count {
-    color: var(--muted);
-    font: 400 0.875rem/1.3 var(--font-body);
+    color: var(--color-ink-muted);
+    font: 400 0.875rem/1.3 var(--font-sans);
   }
   .row .group-count {
     font-size: 0.8125rem;

@@ -15,11 +15,11 @@
     display: inline-block;
     margin-top: 6px;
     padding: 2px 8px;
-    border: 1px solid #bf9958;
+    border: 1px solid var(--color-caution-border);
     border-left-width: 4px;
-    border-radius: 4px;
-    background: #fff5df;
-    color: #6e511f;
+    border-radius: var(--radius-sm);
+    background: var(--color-caution-bg);
+    color: var(--color-caution);
     font-size: 0.8125rem;
     font-weight: 600;
   }

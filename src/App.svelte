@@ -207,9 +207,9 @@
 <style>
   /* ---- From the Oct 19 page styles: header, hero, tab bar, skip link, toast. */
   header {
-    background: white;
-    border-top: 5px solid var(--green);
-    border-bottom: 1px solid var(--line);
+    background: var(--color-surface-raised);
+    border-top: 5px solid var(--color-brand-600);
+    border-bottom: 1px solid var(--color-line);
   }
   .top {
     display: flex;
@@ -237,23 +237,23 @@
     font-weight: 700;
     letter-spacing: 1.2px;
     text-transform: uppercase;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     padding: 9px 13px;
-    background: var(--link-hover);
-    color: var(--green);
+    background: var(--color-brand-50);
+    color: var(--color-brand-600);
     text-align: center;
   }
   .hero {
-    background: var(--green);
+    background: var(--color-brand-600);
     color: white;
     padding: 44px 0 30px;
-    border-bottom: 6px solid var(--accent);
+    border-bottom: 6px solid var(--color-accent);
   }
   .hero .shell {
     position: relative;
   }
   .hero small {
-    color: var(--yellow);
+    color: var(--color-yellow);
     letter-spacing: 1.8px;
     text-transform: uppercase;
     font-size: 12px;
@@ -265,7 +265,7 @@
     letter-spacing: 0.2px;
   }
   .hero p {
-    color: #fff;
+    color: white;
     margin: 0;
     font-size: 17px;
     line-height: 1.65;
@@ -275,22 +275,22 @@
     gap: 24px;
     margin-top: 25px;
     font-size: 12px;
-    color: #f1f6e5;
+    color: var(--color-on-dark-muted);
   }
   /* The short disclaimer: always shown (embed too), linking to the full one in the footer. */
   .hero-notice {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid #e2dfd2;
-    color: var(--muted);
+    border-top: 1px solid var(--color-cream-line);
+    color: var(--color-ink-muted);
     font-size: 0.875rem;
     line-height: 1.55;
   }
   .hero-notice strong {
-    color: var(--ink);
+    color: var(--color-ink);
   }
   .hero-notice a {
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -298,7 +298,7 @@
     display: flex;
     gap: 25px;
     padding-top: 6px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
     margin-bottom: 24px;
   }
   .tabs button {
@@ -310,28 +310,28 @@
     border-bottom: 4px solid transparent;
   }
   .tabs button[aria-selected='true'] {
-    border-bottom-color: var(--green);
-    color: var(--green);
+    border-bottom-color: var(--color-brand-600);
+    color: var(--color-brand-600);
   }
   .toast {
     position: fixed;
     bottom: 105px;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--green-dark);
+    background: var(--color-brand-700);
     color: white;
     padding: 10px 20px;
-    border-radius: 8px;
-    z-index: 100;
+    border-radius: var(--radius-lg);
+    z-index: var(--z-toast);
     font-size: 13px;
   }
   .jump {
     position: absolute;
     left: 16px;
     top: -100px;
-    background: white;
+    background: var(--color-surface-raised);
     padding: 10px;
-    z-index: 50;
+    z-index: var(--z-skip);
   }
   .jump:focus {
     top: 10px;
@@ -421,8 +421,8 @@
     top: 0;
     transform: translateY(-150%);
     font-size: 1rem;
-    border: 2px solid var(--green);
-    border-radius: 4px;
+    border: 2px solid var(--color-brand-600);
+    border-radius: var(--radius-sm);
     max-width: calc(100% - 32px);
   }
   .jump:focus {
@@ -508,7 +508,7 @@
   }
   @media screen {
     header {
-      border-top: 4px solid var(--green);
+      border-top: 4px solid var(--color-brand-600);
     }
     .top {
       min-height: 108px;
@@ -523,16 +523,16 @@
     }
     .top .tag {
       background: transparent;
-      color: var(--muted);
+      color: var(--color-ink-muted);
       font-size: 0.75rem;
       letter-spacing: 0.12em;
       padding: 8px 0;
       max-width: none;
     }
     .hero {
-      background: var(--cream);
-      color: var(--ink);
-      border-bottom: 1px solid #e2dfd2;
+      background: var(--color-cream);
+      color: var(--color-ink);
+      border-bottom: 1px solid var(--color-cream-line);
       padding: 0;
       overflow: hidden;
     }
@@ -548,7 +548,7 @@
       z-index: 1;
     }
     .hero small {
-      color: var(--green-dark);
+      color: var(--color-brand-700);
       font-size: 0.75rem;
       letter-spacing: 0.13em;
       display: flex;
@@ -559,12 +559,12 @@
       content: '';
       width: 22px;
       height: 4px;
-      background: var(--yellow);
-      border: 1px solid #a3831e;
-      border-radius: 2px;
+      background: var(--color-yellow);
+      border: 1px solid var(--color-caution-strong);
+      border-radius: var(--radius-xs);
     }
     .hero h1 {
-      color: var(--green-dark);
+      color: var(--color-brand-700);
       font-size: clamp(2.5rem, 5vw, 4.4rem);
       line-height: 1.02;
       letter-spacing: -0.025em;
@@ -575,7 +575,7 @@
       display: block;
     }
     .hero p {
-      color: var(--muted);
+      color: var(--color-ink-muted);
       font-size: 1.0625rem;
       line-height: 1.7;
     }
@@ -591,19 +591,22 @@
       justify-content: center;
       gap: 10px;
       padding: 11px 19px;
-      border-radius: 7px;
+      border-radius: var(--radius-md);
     }
-    /* `:where()`: below the base button hover, as before (hover tints it). */
-    :where(.hero-actions) .secondary {
+    .secondary {
       background: transparent;
-      border-color: #7b8975;
-      color: var(--green-dark);
+      border-color: var(--color-control);
+      color: var(--color-brand-700);
+    }
+    .secondary:hover:not(:disabled) {
+      background: var(--color-brand-50);
+      border-color: var(--color-line-hover);
     }
     .hero-bottom {
       margin-top: 22px;
       gap: 10px 22px;
       flex-wrap: wrap;
-      color: var(--muted);
+      color: var(--color-ink-muted);
       font-size: 0.8125rem;
     }
     .hero-bottom > span {
@@ -626,21 +629,21 @@
       gap: 8px;
       flex: 1 1 auto;
       padding: 11px 13px;
-      font: 600 1rem/1.4 var(--font-body);
+      font: 600 1rem/1.4 var(--font-sans);
       border: 1px solid transparent;
-      border-radius: 7px;
-      color: var(--muted);
+      border-radius: var(--radius-md);
+      color: var(--color-ink-muted);
       background: transparent;
     }
     .tabs button[aria-selected='true'] {
-      background: var(--green-dark);
+      background: var(--color-brand-700);
       color: white;
-      border-color: var(--green-dark);
+      border-color: var(--color-brand-700);
       font-weight: 700;
     }
     .tabs button:hover:not([aria-selected='true']) {
-      background: #e8eee2;
-      border-color: var(--popup-border);
+      background: var(--color-brand-50);
+      border-color: var(--color-line-popup);
     }
     @media (max-width: 1100px) {
       .hero .shell {
@@ -736,8 +739,8 @@
         gap: 7px;
         min-height: 46px;
         line-height: 1.4;
-        background: #edf1e7;
-        border-color: #dce2d6;
+        background: var(--color-brand-50);
+        border-color: var(--color-line);
       }
       .tabs button:last-child {
         grid-column: 1/-1;
@@ -903,14 +906,14 @@
     .tabs {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: var(--paper);
-      box-shadow: 0 0 0 100vmax var(--paper);
+      z-index: var(--z-tabs);
+      background: var(--color-surface);
+      box-shadow: 0 0 0 100vmax var(--color-surface);
       clip-path: inset(0 -100vmax);
     }
     .tabs.stuck {
       padding-block: 6px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--color-line);
       margin-bottom: 14px;
     }
     .tabs.stuck button {

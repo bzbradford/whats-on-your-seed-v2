@@ -180,7 +180,7 @@
 {#snippet filterPanel()}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <aside
-    class="filter {app.filtersOpen ? 'open' : ''}"
+    class="filter-panel {app.filtersOpen ? 'open' : ''}"
     id="filters"
     aria-label="Product filters"
     bind:this={filtersEl}
@@ -451,10 +451,10 @@
     grid-template-columns: 255px 1fr;
     gap: 30px;
   }
-  .filter {
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: white;
+  .filter-panel {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
     padding: 19px;
     height: max-content;
   }
@@ -464,10 +464,10 @@
     justify-content: space-between;
     margin-bottom: 18px;
   }
-  .filter h2 {
+  .filter-panel h2 {
     font: 700 22px/1.25 var(--font-heading);
     margin: 0;
-    color: var(--green);
+    color: var(--color-brand-600);
   }
   .check {
     display: flex;
@@ -477,7 +477,7 @@
     font-size: 12px;
   }
   .check input {
-    accent-color: var(--green);
+    accent-color: var(--color-brand-600);
     margin-top: 4px;
     flex: none;
     width: 15px;
@@ -485,8 +485,8 @@
   }
   .side-note {
     font-size: 11px;
-    color: var(--muted);
-    border-top: 1px solid var(--line);
+    color: var(--color-ink-muted);
+    border-top: 1px solid var(--color-line);
     padding-top: 16px;
     margin-top: 20px;
   }
@@ -508,11 +508,11 @@
     .workspace {
       display: block;
     }
-    .filter {
+    .filter-panel {
       margin-bottom: 17px;
       display: none;
     }
-    .filter.open {
+    .filter-panel.open {
       display: block;
     }
     .mobile-filters {
@@ -536,7 +536,7 @@
   }
   .pager span {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .check,
   .side-note,
@@ -595,18 +595,18 @@
       grid-template-columns: 272px minmax(0, 1fr);
       gap: 28px;
     }
-    .filter {
-      border-radius: 10px;
+    .filter-panel {
+      border-radius: var(--radius-lg);
       padding: 20px;
-      background: #fff;
+      background: var(--color-surface-raised);
     }
     .filter-title {
       margin: 0 0 16px;
       gap: 8px;
     }
-    .filter h2 {
+    .filter-panel h2 {
       font-size: 1.5rem;
-      color: var(--ink);
+      color: var(--color-ink);
     }
     .side-note {
       line-height: 1.7;
@@ -628,19 +628,24 @@
       }
       .mobile-filters {
         width: 100%;
-        border-color: var(--green);
-        color: var(--green-dark);
+        border-color: var(--color-brand-600);
+        color: var(--color-brand-700);
         font-weight: 700;
         padding: 12px;
-        background: #eef3e6;
-        border-radius: 7px;
+        background: var(--color-brand-50);
+        border-radius: var(--radius-md);
         margin-bottom: 20px;
       }
-      .filter {
+      .mobile-filters:hover:not(:disabled) {
+        background: var(--color-brand-700);
+        border-color: var(--color-line-hover);
+        color: white;
+      }
+      .filter-panel {
         padding: 20px;
         margin-bottom: 24px;
       }
-      .filter h2 {
+      .filter-panel h2 {
         font-size: 1.5rem;
       }
     }
@@ -656,7 +661,7 @@
     .workspace {
       display: block !important;
     }
-    .filter,
+    .filter-panel,
     .toolbar,
     .result-controls,
     .pager,
@@ -694,7 +699,7 @@
     /* The pinned search/toolbar row spans only the results column, so the sidebar pins
        beside it, level with the search box (the row's 6px top padding), not below it. */
     /* The title row stays put; the filters scroll beneath it. */
-    .filter {
+    .filter-panel {
       position: sticky;
       top: calc(var(--tabs-h, 51px) + 6px);
       display: flex;
@@ -703,13 +708,13 @@
       padding: 0;
       overflow: hidden;
     }
-    .filter .filter-title {
+    .filter-panel .filter-title {
       flex: none;
       margin: 0;
       padding: 12px 14px 10px 20px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--color-line);
     }
-    .filter .filter-title h2 {
+    .filter-panel .filter-title h2 {
       font-size: 1.25rem;
       white-space: nowrap;
     }
@@ -771,14 +776,14 @@
       justify-content: center;
     }
     /* The filter panel under the toolbar: the filters in two columns. */
-    .filter {
+    .filter-panel {
       margin: 0 0 12px;
       padding: 12px;
     }
-    .filter .filter-title {
+    .filter-panel .filter-title {
       margin-bottom: 10px;
     }
-    .filter .filter-title h2 {
+    .filter-panel .filter-title h2 {
       font-size: 1.25rem;
     }
     /* Compact fields, as in the Ingredient guide's filter panel. */
@@ -800,7 +805,7 @@
     .filter-body > :not(:global(.multi-field)) {
       grid-column: 1 / -1;
     }
-    .filter .filter-body :global(.multi-field) {
+    .filter-panel .filter-body :global(.multi-field) {
       margin: 0;
     }
     #apply-filters {
@@ -831,7 +836,7 @@
     align-items: flex-start;
     margin: 4px -8px 0;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     font-size: 0.9375rem;
     font-weight: 600;
   }
@@ -840,7 +845,7 @@
   }
   .distributor-count {
     margin-left: 0.3em;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
   }

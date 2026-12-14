@@ -29,10 +29,10 @@
     gap: 8px;
     min-height: 44px;
     padding: 9px 12px;
-    border: 1px solid var(--green);
-    border-radius: 6px;
-    color: var(--green-dark);
-    background: #fff;
+    border: 1px solid var(--color-brand-600);
+    border-radius: var(--radius-md);
+    color: var(--color-brand-700);
+    background: var(--color-surface-raised);
     font-size: 0.875rem;
     font-weight: 700;
     text-decoration: underline;
@@ -41,14 +41,14 @@
     position: relative;
   }
   .label-action:hover {
-    background: var(--hover-tint);
+    background: var(--color-brand-50);
   }
   @media print {
     .label-action {
       border: 0;
       padding: 0;
       min-height: 0;
-      color: #000;
+      color: black;
     }
   }
 </style>

@@ -227,7 +227,7 @@
       </p>
     {/if}
     {#if p.greenbook?.warnings?.length}
-      <p class="small" style="color:var(--amber)">
+      <p class="small" style="color:var(--color-caution)">
         {#each p.greenbook.warnings as w, i (i)}{#if i}<br />{/if}{w}{/each}
       </p>
     {/if}
@@ -243,14 +243,14 @@
   }
   .details-grid h3 {
     font: 700 22px/1.3 var(--font-heading);
-    color: var(--green);
+    color: var(--color-brand-600);
     margin: 0 0 12px;
   }
   .details-grid dl {
     font-size: 13px;
   }
   .details-grid dt {
-    color: var(--muted);
+    color: var(--color-ink-muted);
     margin-top: 12px;
   }
   .details-grid dd {
@@ -268,8 +268,8 @@
     }
   }
   .safety-panel {
-    background: #fffaf0;
-    border-left: 4px solid #b9801c;
+    background: var(--color-caution-soft);
+    border-left: 4px solid var(--color-caution-strong);
     padding: 16px 20px;
     margin: 0 0 22px;
   }
@@ -301,7 +301,7 @@
   }
   @media screen {
     .safety-panel {
-      border-radius: 0 8px 8px 0;
+      border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     }
   }
   .label-panel {

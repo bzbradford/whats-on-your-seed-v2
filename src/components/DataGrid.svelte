@@ -431,12 +431,12 @@
   }
   .metrics strong {
     font: 700 34px/1.2 var(--font-heading);
-    color: var(--green);
+    color: var(--color-brand-600);
     display: block;
   }
   .metrics > div {
-    background: var(--link-hover);
-    border-radius: 10px;
+    background: var(--color-brand-50);
+    border-radius: var(--radius-lg);
     padding: 12px 18px;
   }
   .metrics small {
@@ -447,7 +447,7 @@
     max-width: 80ch;
   }
   .doc-section .steps li {
-    color: var(--ink);
+    color: var(--color-ink);
   }
 
   /* At a glance: four tiles, then quick links. */
@@ -459,17 +459,17 @@
   }
   .tiles > div {
     padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--green);
-    border-radius: 6px;
-    background: var(--paper-soft);
+    border: 1px solid var(--color-line);
+    border-left: 3px solid var(--color-brand-600);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
   }
   .doc-section .tiles dt {
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .doc-section .tiles dd {
     margin: 2px 0 0;
@@ -477,7 +477,7 @@
   }
   .tile-value {
     display: block;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font:
       700 1.375rem/1.25 var(--font-heading),
       sans-serif;
@@ -485,7 +485,7 @@
   .tile-note {
     display: block;
     margin-top: 2px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.75rem;
     line-height: 1.45;
   }
@@ -547,15 +547,15 @@
     align-items: flex-start;
     gap: 12px;
     padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--green);
-    border-radius: 6px;
-    background: var(--paper-soft);
+    border: 1px solid var(--color-line);
+    border-left: 3px solid var(--color-brand-600);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
   }
   .doc-section .citation p {
     flex: 1 1 22rem;
     margin: 0;
-    color: var(--ink);
+    color: var(--color-ink);
     font-size: 0.875rem;
     overflow-wrap: anywhere;
   }

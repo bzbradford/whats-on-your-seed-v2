@@ -277,6 +277,22 @@ Findings: 174 of the 187 distributor (DP) records are Bt-corn seed that EPA type
 - [ ] Parity check against the legacy app using the "Try these checks" table in `legacy/README-upstream.md`
 - [ ] Delete `legacy/` (keep anything still useful from its docs)
 
+### 6. Tailwind v4 migration (2026-12-14, branch `tailwind`)
+
+The tool will live under a CPN parent site beside the other CPN tools, which use Tailwind v4, so this app moves back to it (removed 2026-12-01), with the ROI app (`../cpn-roi-app/web`) as the reference. Plan, goals (consistent styles, little repetition, shared components, tokens shared with the ROI app) and the CSS audit: `docs/tailwind-migration.md`.
+
+- [x] Stage 1: Tailwind v4 set up with no visual change: `src/app.css` entry with cascade layers (base.css in `base`, shared sheets in `components`, scoped styles unlayered), no preflight, `@theme static` tokens with the ROI app's names (old `--green`/`--ink`/… and `tokens.css` removed), better-tailwindcss lint (`no-unknown-classes` replaces `svelte/no-unused-class-name`) and Prettier class sorting, `scripts/style-snapshot.mjs` (computed-style diff of two builds, incl. hover/focus) to check it
+- [x] Stage 2, step 0 (2026-12-14): every colour literal is a token (~120 hex values → 50 tokens by role; near-duplicate tints, lines, caution/danger/info sets collapsed), Tailwind's radius scale (cards 10px → 8px, 5/7px → 6px, 3px → 4px), shadow tokens, one transition, a `--z-*` scale; one focus ring (base.css's earlier `a/button/input/summary:focus-visible` rule outranked it and also beat the forced-colours Highlight ring)
+- [ ] Step 1: `Button` and `Badge` primitives (tags.css, tool buttons, the name buttons)
+- [ ] Step 2: fields and popups share one panel/option look
+- [ ] Step 3: reading tabs; `TabIntro` on all five tabs; `Callout`, `FactList`, eyebrow
+- [ ] Step 4: cards and detail dialogs
+- [ ] Step 5: List views
+- [ ] Step 6: tab heads (`:global()` child overrides → props)
+- [ ] Step 7: matrix and compare bar
+- [ ] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later)
+- [ ] Step 9: Tailwind preflight once base.css has shrunk
+
 ## Feature inventory (parity checklist)
 
 Taken from the legacy `static/index.html`. Tick items when ported **and** tested.

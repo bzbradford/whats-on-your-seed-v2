@@ -137,7 +137,7 @@
     font:
       700 1.125rem/1.3 var(--font-heading),
       sans-serif;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
   }
   .term-search {
     max-width: 34rem;
@@ -158,15 +158,15 @@
     flex: 1 1 auto;
     min-width: 0;
     padding: 9px 12px;
-    border: 1px solid #cad6c9;
-    border-radius: 7px;
-    background: white;
-    color: var(--ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    color: var(--color-ink);
     font-size: 0.9375rem;
   }
   .term-count {
     flex: none;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
@@ -180,17 +180,17 @@
     grid-template-columns: minmax(74px, 120px) minmax(0, 1fr);
     gap: 12px;
     padding: 10px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
   }
   .abbreviations .abbreviation-list dt {
     font-weight: 700;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     overflow-wrap: anywhere;
   }
   .abbreviations .abbreviation-list dd {
     margin: 0;
     font-weight: 400;
-    color: var(--ink);
+    color: var(--color-ink);
     overflow-wrap: anywhere;
   }
   .term-links {

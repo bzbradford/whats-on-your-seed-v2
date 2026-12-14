@@ -52,7 +52,7 @@
 
 <span class="download {className}" class:icon-on-phone={iconOnPhone}>
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger id={triggerId} class="tool-button download-trigger">
+    <DropdownMenu.Trigger id={triggerId} class="tool-button">
       <Icon name="download" /><span class="download-label">Download</span><span
         class="chevron"
         aria-hidden="true"
@@ -121,7 +121,7 @@
     gap: 10px;
     min-height: 44px;
     padding: 8px 10px;
-    border-radius: 5px;
+    border-radius: var(--radius-md);
     cursor: pointer;
     outline: none;
   }
@@ -130,16 +130,16 @@
     width: 18px;
     height: 18px;
     margin-top: 1px;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
   }
   :global(.download-item small) {
     display: block;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     font-size: 0.8125rem;
   }
   :global(.download-item[data-highlighted]) {
-    background: var(--highlight);
-    color: var(--green-dark);
+    background: var(--color-brand-100);
+    color: var(--color-brand-700);
   }
   :global(.download-item[data-disabled]) {
     opacity: 0.5;
@@ -148,7 +148,7 @@
   :global(.download-separator) {
     height: 1px;
     margin: 4px 0;
-    background: var(--line);
+    background: var(--color-line);
   }
   @media print {
     .download {

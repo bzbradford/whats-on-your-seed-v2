@@ -107,12 +107,12 @@
 <style>
   .disclaimer {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--color-ink-muted);
     padding: 24px 0 110px;
     max-width: 1000px;
   }
   .disclaimer strong {
-    color: var(--ink);
+    color: var(--color-ink);
   }
   @media print {
     .disclaimer {
@@ -128,7 +128,7 @@
       padding-top: 30px;
     }
     .disclaimer strong {
-      color: var(--green-dark);
+      color: var(--color-brand-700);
     }
   }
   .label-help {
@@ -144,8 +144,8 @@
     max-width: none;
     margin-top: 48px;
     padding: 32px 0 calc(48px + var(--comparison-clearance, 0px));
-    --footer-rule: #e2dfd2;
-    background: var(--cream);
+    --footer-rule: var(--color-cream-line);
+    background: var(--color-cream);
     border-top: 1px solid var(--footer-rule);
   }
   /* Phones: clear the pinned "Show filters" button. */
@@ -181,7 +181,7 @@
   }
   .footer-section h3 {
     margin: 0 0 6px;
-    color: var(--ink);
+    color: var(--color-ink);
     font: 700 1rem/1.4 var(--font-heading);
   }
   .footer-section p {

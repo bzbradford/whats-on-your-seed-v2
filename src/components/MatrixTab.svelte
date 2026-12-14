@@ -288,21 +288,21 @@
   .matrix-heading h2 {
     font: 700 32px/1.2 var(--font-heading);
     margin: 0;
-    color: var(--green);
+    color: var(--color-brand-600);
   }
   .matrix-context {
-    border-left: 4px solid var(--accent);
+    border-left: 4px solid var(--color-accent);
     padding: 10px 16px;
     margin: 18px 0;
-    background: var(--link-hover);
+    background: var(--color-brand-50);
     font-size: 12px;
   }
   .matrix-scroll {
     overflow: auto;
     max-height: 75vh;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: white;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
   }
   .matrix-table {
     width: 100%;
@@ -315,22 +315,22 @@
   .matrix-table caption {
     text-align: left;
     padding: 12px;
-    background: #f0f4e9;
-    color: var(--muted);
+    background: var(--color-surface-tint);
+    color: var(--color-ink-muted);
   }
   .matrix-table th,
   .matrix-table td {
     padding: 14px;
     vertical-align: top;
     overflow-wrap: anywhere;
-    border-bottom: 1px solid var(--line);
-    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
+    border-right: 1px solid var(--color-line);
   }
   .matrix-table thead th {
     position: sticky;
     top: 0;
     z-index: 3;
-    background: var(--green-dark);
+    background: var(--color-brand-700);
     color: white;
   }
   .matrix-table tr > th:first-child {
@@ -338,17 +338,17 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: #f3f6ef;
+    background: var(--color-surface-tint);
     text-align: left;
   }
   .matrix-table thead tr > th:first-child {
     z-index: 4;
-    background: var(--green-dark);
+    background: var(--color-brand-700);
   }
   .matrix-table .matrix-section th {
-    background: #dfe9d1;
+    background: var(--color-brand-200);
     position: static;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     font-size: 14px;
   }
   @media (max-width: 850px) {
@@ -385,7 +385,7 @@
     }
     .matrix-context {
       padding: 7px;
-      border: 1px solid #aaa;
+      border: 1px solid var(--color-control);
       font-size: 8pt;
     }
     .matrix-scroll {
@@ -404,7 +404,7 @@
       position: static !important;
       padding: 6px;
       color: black !important;
-      background: white !important;
+      background: var(--color-surface-raised) !important;
     }
     .matrix-table tr > th:first-child {
       width: 17%;
@@ -445,14 +445,14 @@
     font-size: 0.875rem;
   }
   .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
-    background: #f8faf5;
+    background: var(--color-surface-soft);
   }
   .matrix-table .matrix-section th {
     font-size: 1rem;
   }
   .matrix-table .matrix-section > th:first-child {
     position: static;
-    background: #dfe9d1;
+    background: var(--color-brand-200);
     width: auto;
   }
   .matrix-scroll {
@@ -494,7 +494,7 @@
     .matrix-heading h2 {
       font-size: 2.1rem;
       line-height: 1.2;
-      color: var(--green-dark);
+      color: var(--color-brand-700);
     }
     .matrix-heading p {
       font-size: 0.9375rem;
@@ -505,15 +505,15 @@
       gap: 24px;
     }
     .matrix-context {
-      border-color: #8d9e7a;
-      background: #edf1e7;
+      border-color: var(--color-line-hover);
+      background: var(--color-brand-50);
       line-height: 1.7;
       padding: 14px 18px;
-      border-radius: 0 6px 6px 0;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
     }
     .matrix-scroll {
-      border-radius: 10px;
-      border-color: #c9d3c0;
+      border-radius: var(--radius-lg);
+      border-color: var(--color-line-strong);
       max-height: 75vh;
     }
     .matrix-table {
@@ -523,32 +523,32 @@
     .matrix-table td {
       padding: 18px 16px;
       line-height: 1.65;
-      border-color: #dce2d6;
+      border-color: var(--color-line);
     }
     .matrix-table thead th,
     .matrix-table thead tr > th:first-child {
-      background: var(--thead);
+      background: var(--color-thead);
     }
     .matrix-table tr > th:first-child {
-      background: #f0f3ea;
+      background: var(--color-surface-tint);
       font-weight: 600;
     }
     .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
-      background: #f8f9f5;
+      background: var(--color-surface-soft);
     }
     .matrix-table .matrix-section th,
     .matrix-table .matrix-section > th:first-child {
-      background: #dfe7d5;
-      color: #27432c;
+      background: var(--color-brand-200);
+      color: var(--color-ink);
       font-size: 0.9375rem;
       font-weight: 700;
       padding: 12px 16px;
-      border-bottom: 1px solid #b8c5ac;
+      border-bottom: 1px solid var(--color-line-popup);
     }
     .matrix-table tbody:nth-of-type(even) .matrix-section th {
-      background: #e9e6d8;
-      color: #4f4937;
-      border-bottom-color: #cbc5ae;
+      background: var(--color-cream-strong);
+      color: var(--color-cream-ink);
+      border-bottom-color: var(--color-cream-line);
     }
     @media (max-width: 700px) {
       .result-heading {
@@ -640,7 +640,7 @@
     gap: 8px;
     margin: 0 auto 20px;
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .matrix-suggest-list {
     display: inline-flex;
@@ -650,7 +650,7 @@
   }
   .matrix-suggest .ingredient-pill {
     min-height: 32px;
-    color: var(--ink);
+    color: var(--color-ink);
   }
   .matrix-empty > button {
     display: inline-flex;
@@ -678,7 +678,7 @@
     margin: 0 0 4px;
     padding: 0;
     border: 0;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     background: none;
     color: inherit;
     font: 700 1.25rem/1.2 var(--font-heading);
@@ -699,28 +699,28 @@
     min-height: 28px;
     margin: -2px -4px 0 0;
     padding: 0;
-    border: 1px solid #ffffff66;
+    border: 1px solid rgb(255 255 255 / 40%);
     border-radius: 50%;
     background: transparent;
-    color: #fff;
+    color: white;
     font-size: 1.125rem;
     line-height: 1;
   }
   .col-remove:hover:not(:disabled) {
-    background: #ffffff26;
-    border-color: #fff;
+    background: rgb(255 255 255 / 15%);
+    border-color: white;
   }
   .col-sub {
     display: block;
     font-size: 0.8125rem;
     font-weight: 400;
-    color: #e3ecd9;
+    color: var(--color-on-dark-muted);
   }
   .matrix-table :global(:focus-visible) {
     outline-color: currentColor;
   }
   .col-head :global(:focus-visible) {
-    outline: 2px solid #fff;
+    outline: 2px solid white;
     outline-offset: 2px;
   }
   /* Row groups: a quiet band with a small heading, not another wall of text. (The row's
@@ -728,12 +728,12 @@
      sections' band colour above still wins.) */
   .matrix-table .matrix-section > th:first-child {
     padding: 8px 14px;
-    background: #eef3e7;
-    color: var(--green-dark);
-    font: 700 0.8125rem/1.3 var(--font-body);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    font: 700 0.8125rem/1.3 var(--font-sans);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    border-top: 2px solid #c9d8bd;
+    border-top: 2px solid var(--color-line-strong);
   }
   .nowrap {
     white-space: nowrap;

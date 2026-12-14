@@ -313,7 +313,7 @@
     display: block;
     margin-top: 2px;
     font-size: 0.8125rem;
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .row-ingredient {
     display: flex;
@@ -345,7 +345,7 @@
     word-break: normal;
   }
   .row-more {
-    color: var(--muted);
+    color: var(--color-ink-muted);
   }
   .product-list thead th.col-compare {
     overflow-wrap: normal;
@@ -355,19 +355,19 @@
     font-weight: 600;
   }
   .row-signal.danger {
-    color: #8b1e13;
+    color: var(--color-danger);
   }
   .row-signal.warning {
-    color: #764100;
+    color: var(--color-caution);
   }
   .product-list :global(.filter-tag.row-rup) {
     display: inline-block;
     margin-top: 4px;
     padding: 1px 6px;
-    border: 1px solid #bf9958;
-    border-radius: 4px;
-    background: #fff5df;
-    color: #764100;
+    border: 1px solid var(--color-caution-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-caution-bg);
+    color: var(--color-caution);
     font-size: 0.75rem;
     font-weight: 600;
   }
@@ -378,7 +378,7 @@
   td.col-crops,
   td.col-groups {
     font-size: 0.8125rem;
-    color: var(--ink-soft);
+    color: var(--color-ink-soft);
   }
   .col-label :global(.label-action) {
     display: inline;
@@ -406,14 +406,14 @@
     gap: 2px;
     min-height: 44px;
     font-size: 0.75rem;
-    color: var(--green-dark);
+    color: var(--color-brand-700);
     cursor: pointer;
   }
   .row-compare input {
     width: 20px;
     height: 20px;
     margin: 0;
-    accent-color: var(--green);
+    accent-color: var(--color-brand-600);
   }
 
   /* Phones: the cards (list-table.css) put Compare at the top right. */
@@ -453,8 +453,8 @@
       content: '· ';
     }
     .product-list .product-row.selected {
-      background: var(--highlight);
-      border-color: var(--green);
+      background: var(--color-brand-100);
+      border-color: var(--color-brand-600);
     }
   }
 </style>
