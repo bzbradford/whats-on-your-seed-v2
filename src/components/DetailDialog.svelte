@@ -89,6 +89,14 @@
     <span id="dialog-note">{shown.note}</span><button id="print" onclick={() => window.print()}>
       Print / Save PDF
     </button>
+    <!-- Printing the dialog leaves out the page footer, so the printout carries this instead. -->
+    <p class="print-notice">
+      Educational reference only — not a pesticide label or authorization to use a product. Data may
+      be incomplete or out of date; dates describe the source records, not current registration.
+      Verify the EPA registration number, current container label, seed-tag instructions and federal
+      and state registration before buying, applying or planting. Full disclaimer at the foot of the
+      online tool.
+    </p>
   </div>
 </dialog>
 
@@ -154,6 +162,17 @@
     dialog .dialog-head button,
     dialog .dialog-foot button {
       display: none;
+    }
+  }
+  .print-notice {
+    display: none;
+  }
+  @media print {
+    .print-notice {
+      display: block;
+      flex-basis: 100%;
+      margin: 8pt 0 0;
+      font-size: 9pt;
     }
   }
   dialog {

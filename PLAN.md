@@ -90,7 +90,7 @@ Port order: catalog load → shell/header/tabs → product list/search/filters/p
 After sign-off, parity was retired and these landed one commit each, with tests:
 
 - [x] Screenshot parity tests removed (spec, helpers, `pixelmatch`/`pngjs`, legacy `webServer`). The weekly data job's `pnpm test:e2e` is behaviour-only.
-- [x] Hero uses the full width without the art (scoped style in `App.svelte`): single grid column, heading uncapped (also on mobile, where Oct 19 capped it at 66%), paragraph measure 740px (the legacy base hero cap). e2e checks widths at 1280 and 390 px.
+- [x] Hero uses the full width without the art (scoped style in `App.svelte`): single grid column, heading uncapped (also on mobile, where Oct 19 capped it at 66%), paragraph measure 46rem (≈ 740px, the legacy base hero cap). e2e checks widths at 1280 and 390 px.
 - [x] Brought forward: the abbreviations guide (23 terms) as a panel in the **Treatment guide**, before References; **Print this view** buttons in the products toolbar and the Ingredient guide, Treatment guide and Sources & updates headers. Oct 19's print CSS hid the workspace, grids and footer; scoped print rules now show the current view and the disclaimer (opened while printing). A print icon was added to the sprite.
 - [x] Oct 19 oddities fixed:
   - Treatment guide no longer scrolls sideways on phones (`1fr` grid tracks → `minmax(0, 1fr)`); e2e: no tab overflows at 390 or 320 px.

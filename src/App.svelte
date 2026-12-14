@@ -14,7 +14,7 @@
   import GuideTab from './components/GuideTab.svelte';
   import DataTab from './components/DataTab.svelte';
   import Disclaimer from './components/Disclaimer.svelte';
-  import PreviewBanner from './components/PreviewBanner.svelte';
+  // import PreviewBanner from './components/PreviewBanner.svelte';
   import CompareBar from './components/CompareBar.svelte';
   import DetailDialog from './components/DetailDialog.svelte';
 
@@ -83,13 +83,20 @@
     event.preventDefault();
     document.getElementById('main')?.focus();
   }
+
+  // The hero notice's link: move focus (and so the view) to the footer disclaimer without
+  // putting a fragment in the address, which the URL sync owns.
+  function toDisclaimer(event: MouseEvent) {
+    event.preventDefault();
+    document.getElementById('tool-disclaimer')?.focus();
+  }
 </script>
 
 <IconSprite />
 <a href="#main" class="jump" onclick={skipToMain}>Skip to database</a>
-<PreviewBanner />
+<!-- <PreviewBanner /> -->
 <header>
-  <div class="shell top">
+  <div class="top shell">
     <a
       class="brand"
       target="_blank"
@@ -134,6 +141,14 @@
         </span><span id="hero-mode">
           {heroModeText(app.loadState, app.catalog)}
         </span>
+      </div>
+      <div class="hero-notice" data-testid="hero-notice">
+        <strong>
+          Educational reference only — not a pesticide label or authorization to use a product.
+        </strong>
+        Registrations and restrictions change; verify the EPA registration number, current label and seed-tag
+        instructions before buying, applying or planting.
+        <a href="#tool-disclaimer" onclick={toDisclaimer}>Full disclaimer&nbsp;↓</a>
       </div>
     </div>
   </div>
@@ -252,7 +267,6 @@
     letter-spacing: 0.2px;
   }
   .hero p {
-    max-width: 740px;
     color: #fff;
     margin: 0;
     font-size: 17px;
@@ -264,6 +278,23 @@
     margin-top: 25px;
     font-size: 12px;
     color: #f1f6e5;
+  }
+  /* The short disclaimer: always shown (embed too), linking to the full one in the footer. */
+  .hero-notice {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #e2dfd2;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .hero-notice strong {
+    color: var(--ink);
+  }
+  .hero-notice a {
+    color: var(--green-dark);
+    font-weight: 700;
+    white-space: nowrap;
   }
   .tabs {
     display: flex;
@@ -547,7 +578,6 @@
     }
     .hero p {
       color: var(--muted);
-      max-width: 580px;
       font-size: 1.0625rem;
       line-height: 1.7;
     }
@@ -772,7 +802,8 @@
   /*
    * Hero (4a.2 of Phase 3c, 4a.4): full width without the art; the title on one line; a
    * shorter hero; the 01/02/03 strip is gone (the tabs say the same). The paragraph keeps
-   * a readable 740px measure.
+   * a readable measure: 46rem (about 740px at the default text size; rem follows the
+   * reader's text size).
    */
   @media screen {
     .hero .shell {
@@ -789,7 +820,7 @@
       display: inline;
     }
     .hero p {
-      max-width: 740px;
+      max-width: 46rem;
     }
     .hero-actions {
       margin-top: 16px;
@@ -850,6 +881,11 @@
   }
   :global(html[data-view='embed']) .hero-bottom {
     margin: 0;
+  }
+  :global(html[data-view='embed']) .hero-notice {
+    flex-basis: 100%;
+    margin: 0;
+    padding-top: 6px;
   }
   /*
    * Sticky stack (4a follow-up 4). The tab bar pins at the top and slims down once stuck;

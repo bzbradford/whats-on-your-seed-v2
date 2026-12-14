@@ -60,11 +60,11 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 
 **Across the app**
 
-- Downloads: results CSV, label links CSV, ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_.
+- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_.
 - Shareable links: search, filters, sort, view, tab, open product and comparison are kept in the address, and Back works _(v2)_.
 - Data-currency notices and warnings (offline, update failed), toasts and screen-reader announcements.
 - Reworked phone layouts _(v2)_; checked automatically against WCAG 2.1 AA and usable by keyboard throughout _(v2)_.
-- Disclaimer and data notes in the footer.
+- Disclaimer and data notes in the footer; a short notice under the page title links to the full disclaimer _(v2)_. Printed product details carry the short notice _(v2)_.
 
 **Builds**
 
@@ -102,6 +102,7 @@ The rebuild starts from the October 19, 2026 version of the original tool (five 
 - **Ingredient guide.** The same filters, sorting, List view and CSV download as Explore; each ingredient links to its products.
 - **Comparison.** Products are added from one search box; the comparison downloads as CSV or prints.
 - **Treatment guide and Sources.** Linkable sections with an "On this page" menu, guide terms linking to the matching products with counts, a filterable abbreviations list, and a Copy citation button.
+- **Disclaimer up front.** A short notice under the page title (also in the embedded version) says the tool is an educational reference, not a label, and links to the full disclaimer in the footer. Product cards say "EPA status date" rather than "Status", so the date isn't read as a current registration check.
 - **Phones and accessibility.** Phone layouts reworked throughout; checked automatically against WCAG 2.1 AA and fully usable by keyboard.
 - **Not carried over:** the state registration filter. The original had real data for only a handful of products, and there's no usable national source of state registrations yet.
 

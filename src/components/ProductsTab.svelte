@@ -326,7 +326,7 @@
                 {
                   id: 'export-labels',
                   label: 'Label links (CSV)',
-                  hint: 'EPA label PDF or lookup for every match',
+                  hint: 'EPA label PDF or lookup for every match; container and state labels may differ',
                   onSelect: exportLabels,
                   describedby: 'label-help',
                 },

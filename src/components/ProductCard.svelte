@@ -126,7 +126,7 @@
       </span>{/each}
   </div>
   <div class="product-bottom">
-    <span class="muted">{quality(p)} · Status {fmt(p.status_date)}</span><label
+    <span class="muted">{quality(p)} · EPA status date {fmt(p.status_date)}</span><label
       class="comparecheck"
     >
       <input

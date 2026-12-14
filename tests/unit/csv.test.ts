@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   RESULTS_HEADERS,
+  DATA_USE_NOTICE,
+  LABEL_USE_NOTE,
   exportToasts,
   csvCell,
   labelLinksCsv,
@@ -90,6 +92,15 @@ describe('label links CSV', () => {
     const csv = labelLinksCsv([dp]);
     expect(csv).toContain('Lookup required');
     expect(csv).toContain('5905-491-38167');
+  });
+
+  it('dates the export and carries the label and data-use notes on every row', () => {
+    const [head, row] = lines(labelLinksCsv([catalog.products[0]], FIXTURE_TODAY));
+    expect(head).toContain('"Exported","Label use note","Data-use notice"');
+    expect(row).toContain(`"${FIXTURE_TODAY}"`);
+    expect(row).toContain('take precedence');
+    expect(row).toContain(LABEL_USE_NOTE.slice(0, 40));
+    expect(row).toContain(DATA_USE_NOTICE.slice(0, 40));
   });
 });
 

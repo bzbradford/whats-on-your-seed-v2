@@ -62,10 +62,9 @@
       <h3 id="tool-disclaimer-title">Disclaimer &amp; limitation of liability</h3>
       <div class="guide-copy">
         <p>
-          <strong>[Proposed language — pending CPN legal review.]</strong><br />
-          “What’s on Your Seed?” is an educational reference for identifying and comparing seed treatment
-          products. It is not legal advice, a product recommendation, or authorization to purchase, sell,
-          apply, plant, or otherwise use a pesticide or treated seed.
+          “What’s on Your Seed?” is an educational reference for identifying and comparing seed
+          treatment products. It is not legal advice, a product recommendation, or authorization to
+          purchase, sell, apply, plant, or otherwise use a pesticide or treated seed.
         </p>
         <p>
           Information is compiled from external sources and may contain errors, omissions, or

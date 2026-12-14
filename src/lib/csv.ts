@@ -22,6 +22,10 @@ export function toCsv(rows: unknown[][]): string {
 export const DATA_USE_NOTICE =
   'Educational reference only. Data may be incomplete, inaccurate or out of date. Verify current labels, federal/state registration and applicable restrictions before use.';
 
+/** The label links CSV's per-row note on what a linked file is (and isn't). */
+export const LABEL_USE_NOTE =
+  "Link is EPA's accepted master labeling as of the file date; the container label, newer supplemental labeling or state (24(c)) labeling may differ or take precedence. Check the current container label, seed tag and state requirements.";
+
 export const RESULTS_HEADERS = [
   'Product',
   'EPA registration',
@@ -118,7 +122,7 @@ export function resultsCsv(catalog: Catalog, products: Product[]): string {
   return toCsv(rows);
 }
 
-export function labelLinksCsv(products: Product[]): string {
+export function labelLinksCsv(products: Product[], today = localDate()): string {
   const rows: unknown[][] = [
     [
       'Product',
@@ -133,6 +137,7 @@ export function labelLinksCsv(products: Product[]): string {
       'EPA label lookup URL',
       'Instructions',
       'Workbook created',
+      'Exported',
       'Label use note',
       'Data-use notice',
     ],
@@ -152,8 +157,9 @@ export function labelLinksCsv(products: Product[]): string {
       x.lookup,
       x.note,
       p.source_snapshot_date,
-      'Check the current container label, seed tag and state requirements. EPA files may include master, supplemental or historical labeling.',
-      'Educational reference only; data may be incomplete, inaccurate or out of date. Verify current federal and state registration and use requirements.',
+      today,
+      LABEL_USE_NOTE,
+      DATA_USE_NOTICE,
     ]);
   }
   return toCsv(rows);
