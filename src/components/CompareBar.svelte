@@ -57,23 +57,23 @@
 </script>
 
 <div
-  class="comparebar"
+  class="comparebar flex items-center gap-3 rounded-lg bg-brand-900 px-5 py-3.5 text-white shadow-bar print:hidden phone:flex-wrap phone:gap-2 phone:p-3"
   id="comparebar"
   role="region"
   aria-label="Selected products"
   {hidden}
   bind:this={bar}
 >
-  <div class="summary">
-    <b id="selected-count">{ps.length} of {MAX_COMPARE} products selected</b><span
-      id="selected-names"
-    >
+  <div class="min-w-0 flex-1 text-sm/[1.6] phone:basis-full">
+    <b id="selected-count" class="mb-0.5 block text-base/[1.6]">
+      {ps.length} of {MAX_COMPARE} products selected
+    </b><span id="selected-names" class="wrap-anywhere phone:hidden">
       {ps.map((p) => p.name).join(' · ')}
     </span>
   </div>
   <Button
-    variant="quiet"
-    class="text-white not-disabled:hover:bg-dark-hover phone:text-sm"
+    variant="onDark"
+    class="phone:text-sm"
     id="clear-selected"
     aria-label="Clear all selected products"
     onclick={() => app.clearComparison()}
@@ -90,75 +90,20 @@
 </div>
 
 <style>
+  /* Fixed above the page's foot (updateClearance() reads the position, and reserves the
+     bar's height as --comparison-clearance); in place on short screens. */
   .comparebar {
     position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(850px, calc(100% - 36px));
-    background: var(--color-brand-700);
-    color: white;
-    box-shadow: var(--shadow-bar);
-    border-radius: var(--radius-md);
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 20px;
-    z-index: var(--z-bar);
-  }
-  .comparebar .summary {
-    flex: 1;
-    font-size: 12px;
-  }
-  .comparebar b {
-    font-size: 14px;
-    display: block;
-    margin-bottom: 2px;
-  }
-  @media (max-width: 700px) {
-    .comparebar {
-      padding: 12px 14px;
-      gap: 7px;
-    }
-    .comparebar .summary span {
-      display: none;
-    }
-  }
-  @media print {
-    .comparebar {
-      display: none !important;
-    }
-  }
-  .comparebar .summary,
-  .comparebar b {
-    font-size: 0.875rem;
-  }
-  .comparebar {
-    gap: 12px;
     bottom: 16px;
-  }
-  .comparebar .summary {
-    min-width: 0;
-  }
-  .comparebar .summary span {
-    overflow-wrap: anywhere;
+    left: 50%;
+    z-index: var(--z-bar);
+    width: min(850px, calc(100% - 36px));
+    transform: translateX(-50%);
   }
   @media (max-width: 700px) {
     .comparebar {
-      flex-wrap: wrap;
-      gap: 8px;
-      width: calc(100% - 24px);
-      padding: 12px;
       bottom: 12px;
-    }
-    .comparebar .summary {
-      flex-basis: 100%;
-    }
-    .comparebar b {
-      font-size: 0.875rem;
-    }
-    .comparebar .summary span {
-      display: none;
+      width: calc(100% - 24px);
     }
   }
   @media (max-height: 500px) {
@@ -171,24 +116,6 @@
   @media (forced-colors: active) {
     .comparebar {
       border: 1px solid CanvasText;
-    }
-  }
-  @media screen {
-    .comparebar {
-      border-radius: var(--radius-lg);
-      background: var(--color-brand-900);
-      box-shadow: var(--shadow-bar);
-    }
-    .comparebar b {
-      font-size: 1rem;
-    }
-    @media (max-width: 700px) {
-      .comparebar {
-        border-radius: var(--radius-lg);
-      }
-      .comparebar b {
-        font-size: 0.9375rem;
-      }
     }
   }
 </style>
