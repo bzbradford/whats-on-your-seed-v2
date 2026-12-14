@@ -8,6 +8,7 @@
     as = 'div',
     raised,
     selected,
+    inset,
     class: className,
     children,
     ...rest
@@ -19,6 +20,6 @@
     } = $props();
 </script>
 
-<svelte:element this={as} class={card({ raised, selected, class: className })} {...rest}>
+<svelte:element this={as} class={card({ raised, selected, inset, class: className })} {...rest}>
   {@render children()}
 </svelte:element>
