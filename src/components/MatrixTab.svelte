@@ -12,8 +12,10 @@
   import MatrixCellView from './MatrixCellView.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import ProductPicker from './ProductPicker.svelte';
+  import TabIntro from './TabIntro.svelte';
   import Button from './ui/Button.svelte';
-  import { nameLink } from './ui/variants';
+  import Callout from './ui/Callout.svelte';
+  import { button, eyebrow, heading, nameLink } from './ui/variants';
 
   const app = getApp();
   const maxWord = numberWord(MAX_COMPARE);
@@ -91,25 +93,29 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <section
   id="matrix"
+  class="w-full min-w-0"
   role="tabpanel"
   tabindex="0"
   aria-labelledby="tab-matrix"
   hidden={app.view !== 'matrix'}
 >
-  <div class="matrix-heading">
-    <div>
-      <h2 id="matrix-title" tabindex="-1">Seed Treatment Side-by-Side Comparison Matrix</h2>
-      <p class="small muted">
-        Compare registration, composition, target pests and label specifications for up to {maxWord}
-        products.
-      </p>
-    </div>
-  </div>
-  <div class="matrix-head" data-testid="matrix-head">
+  <TabIntro
+    title="Seed Treatment Side-by-Side Comparison Matrix"
+    titleId="matrix-title"
+    focusTitle
+    printed
+    intro="Compare registration, composition, target pests and label specifications for up to {maxWord} products."
+  />
+  <div class="mb-1.5 print:hidden" data-testid="matrix-head">
     <ProductPicker />
-    <div class="result-heading matrix-toolbar">
-      <h3 id="matrix-count">{ps.length} of {MAX_COMPARE} products selected</h3>
-      <div class="matrix-toolbar-actions">
+    <div
+      class="mt-4.5 mb-3.5 flex flex-wrap items-center justify-between gap-3 phone:items-start narrow:items-center"
+    >
+      <h3 id="matrix-count" class={heading({ level: 'section', class: 'm-0 text-ink' })}>
+        {ps.length} of {MAX_COMPARE} products selected
+      </h3>
+      <!-- A shorter Download button than Explore's toolbar row. -->
+      <div class="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 [--control-h:40px]">
         <DownloadMenu
           triggerId="matrix-download"
           canExport={ps.length > 0}
@@ -141,22 +147,30 @@
       </div>
     </div>
   </div>
-  <!-- The reading notes go with the table (the empty state has its own guidance). -->
-  <div id="matrix-note" class="matrix-context" hidden={!ps.length}>
+  <!-- The reading notes go with the table (the empty state has its own guidance): a short
+       list, not a paragraph. -->
+  <Callout
+    tone="brand"
+    id="matrix-note"
+    class="mb-4.5 wrap-anywhere print:p-1.75"
+    hidden={!ps.length}
+  >
     <strong>Before you compare.</strong>
-    <ul>
+    <ul
+      class="mt-1.5 mb-0 grid grid-cols-[repeat(auto-fit,minmax(min(19rem,100%),1fr))] gap-x-7 gap-y-0.5 pl-4.5"
+    >
       {#each MATRIX_NOTES as note (note)}<li>{note}</li>{/each}
     </ul>
-  </div>
-  <div id="matrix-body" style:--matrix-columns={Math.max(ps.length, 1)}>
+  </Callout>
+  <div id="matrix-body" class="w-full min-w-0" style:--matrix-columns={Math.max(ps.length, 1)}>
     {#if !ps.length}
-      <div class="empty matrix-empty">
+      <div class="empty px-6 py-9">
         <h3>Build your side-by-side comparison</h3>
-        <p>
+        <p class="mx-auto mt-0 mb-3 max-w-152">
           Add up to {maxWord} products to see their registration, active ingredients, FRAC/IRAC groups,
           crops and label details in one table.
         </p>
-        <ul class="matrix-steps">
+        <ul class="mx-auto mt-0 mb-4.5 grid max-w-152 list-none gap-1.5 p-0 text-base">
           <li>
             <strong>Search above</strong> by product name, active ingredient, company or EPA number, and
             pick a product from the list.
@@ -166,12 +180,18 @@
           </li>
         </ul>
         {#if suggestions.length}
-          <div class="matrix-suggest">
+          <div
+            class="mx-auto mt-0 mb-5 flex flex-wrap items-center justify-center gap-2 text-sm/[1.6] text-ink-muted"
+          >
             <span id="matrix-suggest-label">Or start from a common active ingredient:</span>
-            <span class="matrix-suggest-list" role="group" aria-labelledby="matrix-suggest-label">
+            <span
+              class="inline-flex flex-wrap justify-center gap-1.5"
+              role="group"
+              aria-labelledby="matrix-suggest-label"
+            >
               {#each suggestions as name (name)}<button
                   type="button"
-                  class="ingredient-pill"
+                  class="ingredient-pill min-h-8 text-ink"
                   aria-label="Search for {name}"
                   data-suggest={name}
                   onclick={() => suggest(name)}
@@ -190,15 +210,18 @@
         <p class="small muted">One product selected. Add another to compare side by side.</p>
       {/if}
       {#if overflowing}
-        <p id="matrix-scroll-help" class="small muted">
+        <p id="matrix-scroll-help" class="small muted print:hidden">
           Scroll the table sideways to see every column. With the table focused, the arrow keys
           scroll it.
         </p>
       {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div
-        class="matrix-scroll"
-        class:fits={!overflowing}
+        class={[
+          'matrix-scroll relative w-full max-w-full min-w-0 overscroll-x-contain',
+          'rounded-lg border border-line-strong bg-surface-raised print:border-0',
+          !overflowing && 'fits',
+        ]}
         role="region"
         aria-label="Selected product comparison"
         aria-describedby={overflowing ? 'matrix-scroll-help' : undefined}
@@ -206,7 +229,7 @@
         bind:this={scroller}
       >
         <table class="matrix-table" bind:this={table}>
-          <caption>
+          <caption class="bg-surface-tint p-3 text-left text-ink-muted">
             Selected products · prepared {fmt(app.today)} · EPA workbook {fmt(
               app.catalog.meta.source_snapshot_date,
             )}
@@ -216,16 +239,27 @@
               <th scope="col">Comparison field</th>
               {#each ps as p, i (p.id)}
                 <th scope="col" id="matrix-col-{p.id}" class="col-head" abbr={p.name}>
-                  <span class="col-top">
+                  <!-- Name (opens the product), remove ×, company · EPA number. -->
+                  <span class="flex items-start justify-between gap-1.5">
                     <button
-                      class={nameLink({ class: 'col-name' })}
+                      class={nameLink({
+                        class: heading({
+                          level: 'sub',
+                          class: 'mb-1 min-w-0 wrap-anywhere text-inherit',
+                        }),
+                      })}
                       aria-haspopup="dialog"
                       data-detail={p.id}
                       onclick={() => app.openDialog({ kind: 'product', id: p.id })}
                     >
                       {p.name}
                     </button><button
-                      class="col-remove"
+                      class={button({
+                        variant: 'onDark',
+                        size: 'xs',
+                        class:
+                          '-mt-0.5 -mr-1 size-8 shrink-0 rounded-full border border-white/40 p-0 text-lg/none not-disabled:hover:border-white',
+                      })}
                       data-matrix-remove={p.id}
                       aria-label="Remove {p.name}, EPA {p.registration_number}, from comparison"
                       title="Remove from comparison"
@@ -234,8 +268,9 @@
                       <span aria-hidden="true">×</span>
                     </button>
                   </span>
-                  <span class="col-sub">
-                    {p.registrant} · <span class="nowrap">EPA {p.registration_number}</span>
+                  <span class="block text-xs font-normal text-on-dark-muted print:text-inherit">
+                    {p.registrant} ·
+                    <span class="whitespace-nowrap">EPA {p.registration_number}</span>
                   </span>
                 </th>
               {/each}
@@ -245,7 +280,7 @@
             <tbody>
               <tr class="matrix-section">
                 <th id="matrix-section-{g + 1}" colspan={ps.length + 1} scope="rowgroup">
-                  {section.title}
+                  <span class={eyebrow({ class: 'block text-inherit' })}>{section.title}</span>
                 </th>
               </tr>
               {#each section.rows as row, r (row.label)}
@@ -268,199 +303,15 @@
 </section>
 
 <style>
-  /* ---- The Oct 19 matrix: heading, notes, the scrolling table. */
-  .result-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 20px 0 14px;
-    gap: 12px;
-  }
-  @media (max-width: 700px) {
-    .result-heading {
-      align-items: flex-start;
-    }
-  }
-  .matrix-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 20px;
-  }
-  .matrix-heading h2 {
-    font: 700 32px/1.2 var(--font-heading);
-    margin: 0;
-    color: var(--color-brand-600);
-  }
-  .matrix-context {
-    border-left: 4px solid var(--color-accent);
-    padding: 10px 16px;
-    margin: 18px 0;
-    background: var(--color-brand-50);
-    font-size: 12px;
-  }
+  /* ---- The table. The box scrolls sideways only when the table is wider (no inner
+     vertical scrolling; the page scrolls). Scroll padding keeps keyboard scrolling clear of
+     the sticky header row and first column. */
   .matrix-scroll {
     overflow: auto;
-    max-height: 75vh;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
+    scroll-padding: 110px 8px 8px 210px;
   }
-  .matrix-table {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 12px;
-    min-width: calc(200px + var(--matrix-columns, 4) * 220px);
-  }
-  .matrix-table caption {
-    text-align: left;
-    padding: 12px;
-    background: var(--color-surface-tint);
-    color: var(--color-ink-muted);
-  }
-  .matrix-table th,
-  .matrix-table td {
-    padding: 14px;
-    vertical-align: top;
-    overflow-wrap: anywhere;
-    border-bottom: 1px solid var(--color-line);
-    border-right: 1px solid var(--color-line);
-  }
-  .matrix-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: var(--color-brand-700);
-    color: white;
-  }
-  .matrix-table tr > th:first-child {
-    width: 200px;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--color-surface-tint);
-    text-align: left;
-  }
-  .matrix-table thead tr > th:first-child {
-    z-index: 4;
-    background: var(--color-brand-700);
-  }
-  .matrix-table .matrix-section th {
-    background: var(--color-brand-200);
-    position: static;
-    color: var(--color-brand-700);
-    font-size: 14px;
-  }
-  @media (max-width: 850px) {
-    .matrix-heading {
-      display: block;
-    }
-    .matrix-table tr > th:first-child {
-      width: 160px;
-    }
-    .matrix-table {
-      min-width: calc(160px + var(--matrix-columns, 4) * 210px);
-    }
-  }
-  @media (max-width: 500px) {
-    .matrix-heading h2 {
-      font-size: 27px;
-    }
-    .matrix-table tr > th:first-child {
-      width: 135px;
-    }
-    .matrix-table {
-      min-width: calc(135px + var(--matrix-columns, 4) * 210px);
-    }
-  }
-  @media print {
-    .matrix-heading h2 {
-      font-size: 21pt;
-    }
-    .matrix-heading {
-      display: block;
-    }
-    #matrix-count {
-      display: none !important;
-    }
-    .matrix-context {
-      padding: 7px;
-      border: 1px solid var(--color-control);
-      font-size: 8pt;
-    }
-    .matrix-scroll {
-      overflow: visible;
-      max-height: none;
-      border: 0;
-    }
-    .matrix-table {
-      min-width: 0 !important;
-      width: 100%;
-      font-size: 8pt;
-      table-layout: fixed;
-    }
-    .matrix-table th,
-    .matrix-table td {
-      position: static !important;
-      padding: 6px;
-      color: black !important;
-      background: var(--color-surface-raised) !important;
-    }
-    .matrix-table tr > th:first-child {
-      width: 17%;
-    }
-    .matrix-table .matrix-section th {
-      border-top: 2px solid black;
-    }
-    .matrix-table tr {
-      break-inside: avoid;
-    }
-    .matrix-table thead {
-      display: table-header-group;
-    }
-    #matrix-body :global(button) {
-      display: none;
-    }
-  }
-  .matrix-context {
-    font-size: 0.875rem;
-  }
-  .result-heading {
-    flex-wrap: wrap;
-  }
-  .matrix-heading > * {
-    min-width: 0;
-  }
-  .matrix-context {
-    overflow-wrap: anywhere;
-  }
-  .matrix-scroll {
-    position: relative;
-    max-width: 100%;
-    overscroll-behavior-inline: contain;
-    scrollbar-gutter: stable;
-    scroll-padding: 8px;
-  }
-  .matrix-table {
-    font-size: 0.875rem;
-  }
-  .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
-    background: var(--color-surface-soft);
-  }
-  .matrix-table .matrix-section th {
-    font-size: 1rem;
-  }
-  .matrix-table .matrix-section > th:first-child {
-    position: static;
-    background: var(--color-brand-200);
-    width: auto;
-  }
-  .matrix-scroll {
-    scroll-padding-top: 110px;
-    scroll-padding-left: 210px;
+  .matrix-scroll.fits {
+    overflow: visible;
   }
   @media (max-width: 850px) {
     .matrix-scroll {
@@ -472,235 +323,81 @@
       scroll-padding-left: 145px;
     }
   }
-  @media (forced-colors: active) {
-    .matrix-table thead th,
-    .matrix-table .matrix-section th {
-      border-bottom: 2px solid CanvasText;
+  .matrix-table {
+    --first-col: 200px;
+    width: 100%;
+    min-width: calc(var(--first-col) + var(--matrix-columns, 4) * 220px);
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+  }
+  @media (max-width: 850px) {
+    .matrix-table {
+      --first-col: 160px;
+      min-width: calc(var(--first-col) + var(--matrix-columns, 4) * 210px);
     }
   }
-  @media print {
-    #matrix-scroll-help {
-      display: none !important;
-    }
+  @media (max-width: 500px) {
     .matrix-table {
-      font-size: 8pt;
+      --first-col: 135px;
     }
   }
-  @media screen {
-    .result-heading {
-      margin: 23px 0 16px;
-    }
-    .result-heading h3 {
-      font: 700 1.5rem/1.2 var(--font-heading);
-      margin: 0;
-    }
-    .matrix-heading h2 {
-      font-size: 2.1rem;
-      line-height: 1.2;
-      color: var(--color-brand-700);
-    }
-    .matrix-heading p {
-      font-size: 0.9375rem;
-      max-width: 670px;
-      line-height: 1.65;
-    }
-    .matrix-heading {
-      gap: 24px;
-    }
-    .matrix-context {
-      border-color: var(--color-line-hover);
-      background: var(--color-brand-50);
-      line-height: 1.7;
-      padding: 14px 18px;
-      border-radius: 0 var(--radius-md) var(--radius-md) 0;
-    }
-    .matrix-scroll {
-      border-radius: var(--radius-lg);
-      border-color: var(--color-line-strong);
-      max-height: 75vh;
-    }
-    .matrix-table {
-      font-size: 0.875rem;
-    }
+  .matrix-table th,
+  .matrix-table td {
+    padding: 18px 16px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+    border-bottom: 1px solid var(--color-line);
+    border-right: 1px solid var(--color-line);
+  }
+  @media screen and (max-width: 700px) {
     .matrix-table th,
     .matrix-table td {
-      padding: 18px 16px;
-      line-height: 1.65;
-      border-color: var(--color-line);
-    }
-    .matrix-table thead th,
-    .matrix-table thead tr > th:first-child {
-      background: var(--color-thead);
-    }
-    .matrix-table tr > th:first-child {
-      background: var(--color-surface-tint);
-      font-weight: 600;
-    }
-    .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
-      background: var(--color-surface-soft);
-    }
-    .matrix-table .matrix-section th,
-    .matrix-table .matrix-section > th:first-child {
-      background: var(--color-brand-200);
-      color: var(--color-ink);
-      font-size: 0.9375rem;
-      font-weight: 700;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--color-line-popup);
-    }
-    .matrix-table tbody:nth-of-type(even) .matrix-section th {
-      background: var(--color-cream-strong);
-      color: var(--color-cream-ink);
-      border-bottom-color: var(--color-cream-line);
-    }
-    @media (max-width: 700px) {
-      .result-heading {
-        gap: 12px;
-        margin-top: 20px;
-      }
-      .result-heading h3 {
-        font-size: 1.375rem;
-      }
-      .matrix-heading h2 {
-        font-size: 1.875rem;
-      }
-      .matrix-heading p {
-        font-size: 0.875rem;
-      }
-      .matrix-table th,
-      .matrix-table td {
-        padding: 14px 12px;
-      }
-      .matrix-table .matrix-section th {
-        font-size: 0.875rem;
-      }
-      .matrix-context {
-        font-size: 0.8125rem;
-      }
-    }
-    @media (max-width: 380px) {
-      .result-heading {
-        align-items: center;
-      }
+      padding: 14px 12px;
     }
   }
-  @media screen {
-    #matrix,
-    #matrix-body,
-    .matrix-scroll {
-      min-width: 0;
-      width: 100%;
-    }
-  }
-  /* ---- controls: the picker, then count · Download · Clear (the Explore toolbar row) */
-  .matrix-head {
-    margin: 0 0 6px;
-  }
-  .matrix-toolbar {
-    margin: 18px 0 14px;
-  }
-  /* A shorter Download button than Explore's toolbar row. */
-  .matrix-toolbar-actions {
-    --control-h: 40px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-  }
-  /* ---- comparison notes: a short list, not a paragraph */
-  #matrix-note {
-    margin: 0 0 18px;
-  }
-  #matrix-note ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
-    gap: 2px 28px;
-    margin: 6px 0 0;
-    padding-left: 1.1rem;
-  }
-  /* ---- empty state */
-  .matrix-empty {
-    padding: 36px 24px;
-  }
-  .matrix-empty > p {
-    max-width: 38rem;
-    margin: 0 auto 12px;
-  }
-  .matrix-steps {
-    display: grid;
-    gap: 6px;
-    max-width: 38rem;
-    margin: 0 auto 18px;
-    padding: 0;
-    list-style: none;
-    font-size: 0.9375rem;
-  }
-  .matrix-suggest {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    margin: 0 auto 20px;
-    font-size: 0.875rem;
-    color: var(--color-ink-muted);
-  }
-  .matrix-suggest-list {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-  }
-  .matrix-suggest .ingredient-pill {
-    min-height: 32px;
-    color: var(--color-ink);
-  }
-  /* ---- the table: no inner vertical scrolling; the page scrolls */
-  .matrix-scroll {
-    max-height: none;
-    scrollbar-gutter: auto;
-  }
-  .matrix-scroll.fits {
-    overflow: visible;
-  }
-  /* Column headers: name (opens the product), remove ×, company · EPA number. */
-  .col-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .col-name {
-    min-width: 0;
-    margin: 0 0 4px;
-    font: 700 1.25rem/1.2 var(--font-heading);
-    overflow-wrap: anywhere;
-  }
-  .col-remove {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    min-height: 28px;
-    margin: -2px -4px 0 0;
-    padding: 0;
-    border: 1px solid rgb(255 255 255 / 40%);
-    border-radius: 50%;
-    background: transparent;
+  /* Column headers: sticky (see the script: natively under the sticky stack while the
+     table fits, moved by --matrix-head-y while it scrolls sideways; phones pin only the
+     tab bar, so no vertical sticking there). */
+  .matrix-table thead th {
+    position: sticky;
+    z-index: 3;
+    background: var(--color-thead);
     color: white;
-    font-size: 1.125rem;
-    line-height: 1;
   }
-  .col-remove:hover:not(:disabled) {
-    background: rgb(255 255 255 / 15%);
-    border-color: white;
+  /* The first column sticks sideways. */
+  .matrix-table tr > th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: var(--first-col);
+    background: var(--color-surface-tint);
+    text-align: left;
+    font-weight: 600;
   }
-  .col-sub {
-    display: block;
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--color-on-dark-muted);
+  .matrix-table thead tr > th:first-child {
+    z-index: 4;
+    background: var(--color-thead);
+  }
+  .matrix-table tbody tr:not(.matrix-section):nth-child(odd) td {
+    background: var(--color-surface-soft);
+  }
+  /* Row groups: a quiet band with a small heading (eyebrow), alternating green and cream. */
+  .matrix-table .matrix-section > th:first-child {
+    position: static;
+    width: auto;
+    padding: 8px 14px;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    border-top: 2px solid var(--color-line-strong);
+    border-bottom: 1px solid var(--color-line-popup);
+  }
+  .matrix-table tbody:nth-of-type(even) .matrix-section > th:first-child {
+    background: var(--color-cream-strong);
+    color: var(--color-cream-ink);
+    border-bottom-color: var(--color-cream-line);
   }
   .matrix-table :global(:focus-visible) {
     outline-color: currentColor;
@@ -709,25 +406,8 @@
     outline: 2px solid white;
     outline-offset: 2px;
   }
-  /* Row groups: a quiet band with a small heading, not another wall of text. (The row's
-     one cell, named as the first child to outrank the section rules above; the even
-     sections' band colour above still wins.) */
-  .matrix-table .matrix-section > th:first-child {
-    padding: 8px 14px;
-    background: var(--color-brand-50);
-    color: var(--color-brand-700);
-    font: 700 0.8125rem/1.3 var(--font-sans);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    border-top: 2px solid var(--color-line-strong);
-  }
-  .nowrap {
-    white-space: nowrap;
-  }
   @media screen and (min-width: 701px) {
-    /* Fits: natively sticky under the sticky stack. Wider: moved by script. */
     .matrix-table thead th {
-      top: auto;
       transform: translateY(var(--matrix-head-y, 0px));
     }
     .matrix-scroll.fits .matrix-table thead th {
@@ -737,34 +417,48 @@
       scroll-margin-top: calc(var(--matrix-thead-h, 0px) + 8px);
     }
   }
-  @media screen and (max-width: 700px) {
-    /* Phones pin only the tab bar: no vertical sticking (the first column still sticks
-       sideways). */
-    .matrix-table thead th {
-      top: auto;
-    }
-    .col-name {
-      font-size: 1.0625rem;
+  @media (forced-colors: active) {
+    .matrix-table thead th,
+    .matrix-table .matrix-section th {
+      border-bottom: 2px solid CanvasText;
     }
   }
   @media print {
-    .matrix-head {
+    .matrix-scroll {
+      overflow: visible;
+    }
+    .matrix-table {
+      min-width: 0;
+      font-size: 8pt;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      position: static !important;
+      padding: 6px;
+      line-height: inherit;
+      color: black !important;
+      background: var(--color-surface-raised) !important;
+    }
+    .matrix-table tr > th:first-child {
+      width: 17%;
+    }
+    .matrix-table tr {
+      break-inside: avoid;
+    }
+    .matrix-table thead {
+      display: table-header-group;
+    }
+    /* No buttons on paper but the table's names and tags (as text). */
+    #matrix-body :global(button) {
       display: none;
     }
-    .matrix-table thead th {
-      transform: none !important;
-    }
-    /* The print rule above hides every button in the matrix; keep names and tags. */
-    #matrix-body .matrix-table :global(button:not(.col-remove)) {
+    #matrix-body .matrix-table :global(button:not([data-matrix-remove])) {
       display: inline !important;
       padding: 0;
       border: 0;
       background: none;
       color: inherit;
       font-weight: inherit;
-    }
-    .col-sub {
-      color: inherit;
     }
   }
 </style>
