@@ -181,7 +181,13 @@ export function flowKeeper(el: HTMLElement, pinnedClass: string) {
   let natural = 0;
   const outer = () => {
     const style = getComputedStyle(el);
-    return el.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+    // Fractional height: offsetHeight rounds, and a sub-pixel error moves the content
+    // below, which scroll anchoring corrects by a whole pixel (enough to unpin and loop).
+    return (
+      el.getBoundingClientRect().height +
+      parseFloat(style.marginTop) +
+      parseFloat(style.marginBottom)
+    );
   };
   const apply = () => {
     el.style.marginBottom = '';

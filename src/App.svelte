@@ -14,7 +14,6 @@
   import GuideTab from './components/GuideTab.svelte';
   import DataTab from './components/DataTab.svelte';
   import Disclaimer from './components/Disclaimer.svelte';
-  // import PreviewBanner from './components/PreviewBanner.svelte';
   import CompareBar from './components/CompareBar.svelte';
   import DetailDialog from './components/DetailDialog.svelte';
 
@@ -94,7 +93,6 @@
 
 <IconSprite />
 <a href="#main" class="jump" onclick={skipToMain}>Skip to database</a>
-<!-- <PreviewBanner /> -->
 <header>
   <div class="top shell">
     <a

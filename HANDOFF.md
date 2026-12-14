@@ -39,7 +39,7 @@ The R1–R7 refactor is done and merged into `pre-review` (not pushed: PR #4 sti
 
 The site goes to a few CPN colleagues for feedback from the Pages URL (feedback comes by email). The tool is CPN-sanctioned: identity is CPN's. On `pre-review`, not yet merged:
 
-- CPN identity: footer no longer says "not reviewed or endorsed by CPN"; citation cites the Pages site; a slim "Preview for CPN review" banner (`PreviewBanner.svelte`; remove at the permanent address). The draft disclaimer stays "pending CPN legal review" (not approved yet).
+- CPN identity: footer no longer says "not reviewed or endorsed by CPN"; citation cites the Pages site; the "Preview for CPN review" banner and the disclaimer's "pending CPN legal review" note were removed 2026-12-14; a short disclaimer notice now sits in the hero, linking to the full one in the footer.
 - URL state (PLAN 4b): `src/lib/url-state.ts` (params in its header comment), push/replace rules in `app-state.svelte.ts`.
 - Filter option counts and "show an ingredient's products" (PLAN 4b).
 - "Missing ingredients or percentages" filter = missing/partial only (was every non-verified record).

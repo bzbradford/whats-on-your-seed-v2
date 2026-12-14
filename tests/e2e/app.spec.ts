@@ -198,7 +198,7 @@ test.describe('products', () => {
     await expect(card.getByTestId('resistance-groups')).toHaveText('FRAC 4, 7, 12 · IRAC 4A');
     await expect(card).not.toContainText('reviewed FRAC/IRAC assignment');
     await expect(card).not.toContainText('No reviewed assignment');
-    await expect(card.getByText(/· Status /)).toBeVisible();
+    await expect(card.getByText(/· EPA status date /)).toBeVisible();
     await page.locator('#query').fill('5905-491-38167');
     await expect(card.getByTestId('resistance-groups')).toHaveCount(0);
     await productNames(page).click();
@@ -1239,7 +1239,7 @@ test.describe('guides and sources', () => {
     await expect(page.locator('#data')).not.toContainText('State registration');
   });
 
-  test('about, citation and draft disclaimer (brought forward)', async ({ page }) => {
+  test('about, citation and disclaimer (brought forward)', async ({ page }) => {
     await page.locator('#tab-data').click();
     await expect(page.locator('#sources-about h3')).toHaveText('About this tool and how to use it');
     await expect(page.locator('#tool-citation')).toContainText('Catalog imported Oct 19, 2026');
@@ -1257,7 +1257,8 @@ test.describe('guides and sources', () => {
     );
     await expect(page.getByRole('contentinfo')).toContainText('2026-70006-46985');
     await expect(page.locator('#tool-disclaimer')).toBeVisible();
-    await expect(page.locator('#tool-disclaimer')).toContainText('pending CPN legal review');
+    await expect(page.locator('#tool-disclaimer')).toContainText('is an educational reference');
+    await expect(page.locator('#tool-disclaimer')).not.toContainText('Proposed language');
   });
 });
 
@@ -1369,7 +1370,8 @@ test.describe('hero and tabs (4a.4)', () => {
       return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
     });
     expect(lines).toBe(1);
-    expect((await hero(page).boundingBox())!.height).toBeLessThan(360);
+    // Includes the short disclaimer notice under the hero's facts.
+    expect((await hero(page).boundingBox())!.height).toBeLessThan(400);
   });
 
   test('phones: the tabs are one row that scrolls sideways', async ({ page }) => {
@@ -1392,7 +1394,8 @@ test.describe('hero and tabs (4a.4)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero(page).getByText('Get to know the ingredients')).toBeHidden();
     await expect(page.getByTestId('hero-actions')).toBeHidden();
-    expect((await hero(page).boundingBox())!.height).toBeLessThan(90);
+    // The title, the facts line and the short disclaimer notice.
+    expect((await hero(page).boundingBox())!.height).toBeLessThan(120);
   });
 });
 
@@ -1432,14 +1435,6 @@ test('site counts come from the catalog scope, not hard-coded copy', async ({ pa
   await expect(hero(page).getByText('13 seed-treatment sites')).toBeVisible();
   await page.getByRole('tab', { name: /Sources/ }).click();
   await expect(page.getByText('All 13 site names are matched exactly')).toBeVisible();
-});
-
-test('the full page shows the CPN review banner above the header', async ({ page }) => {
-  await openApp(page);
-  const banner = page.locator('#preview-banner');
-  await expect(banner).toContainText('Preview for CPN review.');
-  const [b, h] = await Promise.all([banner.boundingBox(), page.locator('header').boundingBox()]);
-  expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
 });
 
 test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)', async ({
@@ -1772,10 +1767,9 @@ test('the CPN badge is the favicon (32 px and a 180 px touch icon)', async ({ pa
 });
 
 test.describe('embedding', () => {
-  test('?embed hides the page header and the preview banner', async ({ page }) => {
+  test('?embed hides the page header', async ({ page }) => {
     await openApp(page, './?embed');
     await expect(page.locator('header')).toBeHidden();
-    await expect(page.locator('#preview-banner')).toBeHidden();
     await expect(page.locator('#count')).toHaveText('880 products');
   });
 
