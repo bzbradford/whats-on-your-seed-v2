@@ -17,7 +17,7 @@
   import { rowClickOpens } from '../lib/page-dom';
   import { ariaSort, columnSort } from '../lib/sorts';
   import { listHeadHeight } from '../lib/sticky';
-  import { nameLink } from './ui/variants';
+  import { button, nameLink } from './ui/variants';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
@@ -33,13 +33,14 @@
   const app = getApp();
   const shown = $derived(new Set(groups.flatMap((g) => g.items)).size);
 
+  // Column widths go on the header cells (the table's layout is fixed).
   const COLUMNS: { key: IngredientSortColumn; label: string; className: string }[] = [
-    { key: 'name', label: 'Ingredient', className: 'col-name' },
-    { key: 'purpose', label: 'Purpose', className: 'col-purpose' },
-    { key: 'type', label: 'Type', className: 'col-type' },
-    { key: 'group', label: 'FRAC / IRAC', className: 'col-group' },
-    { key: 'chemistry', label: 'Chemical group / mode of action', className: 'col-chemistry' },
-    { key: 'products', label: 'Products', className: 'col-products' },
+    { key: 'name', label: 'Ingredient', className: 'w-[24%]' },
+    { key: 'purpose', label: 'Purpose', className: 'w-[13%] wrap-normal' },
+    { key: 'type', label: 'Type', className: 'w-[13%] wrap-normal' },
+    { key: 'group', label: 'FRAC / IRAC', className: 'w-[10%]' },
+    { key: 'chemistry', label: 'Chemical group / mode of action', className: 'w-[28%]' },
+    { key: 'products', label: 'Products', className: 'w-[12%]' },
   ];
 
   const sort = $derived(app.ingredientFilters.sort);
@@ -61,14 +62,13 @@
 {#snippet rowView(row: IngredientRow)}
   {@const a = row.info}
   {@const c = moaCode(row)}
-  <tr
-    class="list-row ingredient-row"
-    data-testid="ingredient-row"
-    onclick={(e) => onRowClick(e, row)}
-  >
-    <th scope="row" class="col-name">
+  <tr class="list-row" data-testid="ingredient-row" onclick={(e) => onRowClick(e, row)}>
+    <th scope="row">
+      <!-- Long trait names: two lines (the full name is the title and in the dialog). -->
       <button
-        class={nameLink({ class: 'row-name' })}
+        class={nameLink({
+          class: 'line-clamp-2 font-heading text-lg/tight font-bold text-brand-700',
+        })}
         aria-haspopup="dialog"
         data-ingredient={a.name}
         title={a.name}
@@ -77,7 +77,7 @@
         {row.short}
       </button>
     </th>
-    <td class="col-purpose">
+    <td class="wrap-normal">
       {#each row.purposes as purpose, i (purpose)}{#if i}<span aria-hidden="true">
             ,
           </span>{/if}<FilterTag
@@ -89,7 +89,7 @@
           {purpose}
         </FilterTag>{/each}
     </td>
-    <td class="col-type" data-label="Type">
+    <td class="wrap-normal" data-label="Type">
       <FilterTag
         variant="subtle"
         label={row.type}
@@ -99,7 +99,7 @@
         {row.type}
       </FilterTag>
     </td>
-    <td class="col-group" data-testid="moa" data-label="Group">
+    <td class={[!c && 'phone:hidden']} data-testid="moa" data-label="Group">
       {#if c}<FilterTag
           variant="subtle"
           label="{c.scheme} {c.value}"
@@ -108,9 +108,9 @@
         >
           {c.scheme}
           {c.value}
-        </FilterTag>{:else}<span class="none" aria-label="None assigned">—</span>{/if}
+        </FilterTag>{:else}<span class="text-ink-muted" aria-label="None assigned">—</span>{/if}
     </td>
-    <td class="col-chemistry">
+    <td class="text-ink-soft">
       {#if row.reviewed}<FilterTag
           variant="subtle"
           label={a.classification}
@@ -122,7 +122,7 @@
           )}
         </FilterTag>{:else}<FilterTag
           variant="subtle"
-          class="awaiting"
+          class="text-ink-muted italic"
           label="Awaiting review"
           pressed={on('review', 'awaiting')}
           ontoggle={() => toggle('review', 'awaiting')}
@@ -130,10 +130,10 @@
           Awaiting review
         </FilterTag>{/if}
     </td>
-    <td class="col-products">
+    <td class="phone:col-start-2 phone:row-start-1">
       <button
         type="button"
-        class="row-products"
+        class={button({ size: 'sm', class: 'min-h-8 px-2 py-0.5 tabular-nums' })}
         data-testid="show-products"
         onclick={() => showProducts(row)}
       >
@@ -145,7 +145,7 @@
   </tr>
 {/snippet}
 
-<table class="list-table ingredient-list" data-testid="ingredient-list" bind:this={table}>
+<table class="list-table" data-testid="ingredient-list" bind:this={table}>
   <caption class="sr-only">
     Ingredients, {shown} shown. Select an ingredient name for its classification and products.
   </caption>
@@ -203,81 +203,3 @@
     </tbody>
   {/each}
 </table>
-
-<style>
-  .col-name {
-    width: 24%;
-  }
-  .col-purpose {
-    width: 13%;
-  }
-  .col-type {
-    width: 13%;
-  }
-  .col-group {
-    width: 10%;
-  }
-  .col-chemistry {
-    width: 28%;
-  }
-  .col-products {
-    width: 12%;
-  }
-  /* Long trait names: two lines (the full name is the title and in the dialog). */
-  .row-name {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  .ingredient-list .col-purpose,
-  .ingredient-list .col-type {
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  td.col-chemistry {
-    color: var(--color-ink-soft);
-  }
-  .col-chemistry :global(.awaiting) {
-    color: var(--color-ink-muted);
-    font-style: italic;
-  }
-  .none {
-    color: var(--color-ink-muted);
-  }
-  .row-products {
-    min-height: 32px;
-    padding: 2px 8px;
-    border: 1px solid var(--color-control);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    color: var(--color-brand-700);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .row-products:hover:not(:disabled) {
-    background: var(--color-brand-50);
-    border-color: var(--color-line-hover);
-  }
-
-  /* Phones: the cards (list-table.css) put the product count at the top right. */
-  @media screen and (max-width: 700px) {
-    /* Full-width cells (outranks the column widths above). */
-    .ingredient-list th,
-    .ingredient-list td {
-      width: auto;
-    }
-    .ingredient-list .ingredient-row {
-      gap: 4px 12px;
-    }
-    .ingredient-list .ingredient-row > .col-products {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .ingredient-list .ingredient-row > .col-group:has(.none) {
-      display: none;
-    }
-  }
-</style>

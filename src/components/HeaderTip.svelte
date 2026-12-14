@@ -37,31 +37,23 @@
         </button>
       {:else}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <span {...props} class="tip-text" tabindex="0">{@render children()}</span>
+        <span
+          {...props}
+          class="cursor-help underline decoration-dotted underline-offset-3"
+          tabindex="0"
+        >
+          {@render children()}
+        </span>
       {/if}
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Portal>
-    <Tooltip.Content class="header-tip" data-testid="header-tip" sideOffset={6}>
+    <Tooltip.Content
+      class="z-(--z-tooltip) max-w-72 rounded-md bg-brand-900 px-2.5 py-2 font-sans text-sm/normal text-white shadow-popup"
+      data-testid="header-tip"
+      sideOffset={6}
+    >
       {tip}
     </Tooltip.Content>
   </Tooltip.Portal>
 </Tooltip.Root>
-
-<style>
-  .tip-text {
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
-    cursor: help;
-  }
-  :global(.header-tip) {
-    z-index: var(--z-tooltip);
-    max-width: 18rem;
-    padding: 8px 10px;
-    border-radius: var(--radius-md);
-    background: var(--color-brand-900);
-    color: white;
-    font: 0.8125rem/1.5 var(--font-sans);
-    box-shadow: var(--shadow-popup);
-  }
-</style>
