@@ -2,8 +2,10 @@
  * The List views (ProductList, IngredientList): a dense table, one `.list-row` per
  * record, sortable column headers (SortHeader), Group by heading rows (`.group-row`,
  * the guide's trait sub-sections `.subgroup-row`), and on phone screens each row
- * becomes a compact card (screen only: a narrow printed page keeps the table). Each
- * table sets its column widths, its own cells and the phone cards' extra placement.
+ * becomes a compact card (screen only: a narrow printed page keeps the table). What is
+ * kept here is what utilities express badly: the sticky header and heading rows, the
+ * row hover and selected states, the phone cards and print. Each table sets its column
+ * widths (on its header cells) and its cells' looks with utilities.
  */
 .list-table {
   width: 100%;
@@ -32,37 +34,13 @@
   background: var(--color-thead);
   color: white;
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 .list-table thead th:first-child {
   border-top-left-radius: calc(var(--radius-lg) - 1px);
 }
 .list-table thead th:last-child {
   border-top-right-radius: calc(var(--radius-lg) - 1px);
-}
-
-/* Column header sort buttons (SortHeader; HeaderTip renders the button for a header
-   with an explanation). */
-.list-table .sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 2px 4px;
-  margin: -2px -4px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.list-table .sort-button:hover:not(:disabled) {
-  background: var(--color-dark-hover);
-}
-.list-table .sort-mark {
-  font-size: 0.6875rem;
-  opacity: 0.85;
 }
 
 /* Rows: a click opens the record (rowClickOpens); the name button is the keyboard path. */
@@ -79,23 +57,33 @@
   background: var(--color-surface-raised);
   font-weight: 400;
 }
-.list-table .row-name {
-  color: var(--color-brand-700);
-  font: 700 1.0625rem/1.25 var(--font-heading);
+.list-row * {
+  scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
 }
 
-/* Group by: a heading row per section, a quiet band across the table. */
+/* Group by: a heading row per section, a quiet band across the table. The current
+   section's heading row sticks below the column headers; heading rows scroll clear of
+   them. */
+.group-row {
+  scroll-margin-top: var(--list-head-h, 0px);
+}
 .group-row td {
   padding: 14px 10px 8px;
   background: var(--color-surface-tint);
   border-bottom-color: var(--color-line-strong);
+}
+.group-row:not(.subgroup-row) td {
+  position: sticky;
+  top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + var(--list-head-h, 0px));
+  z-index: 1;
 }
 .subgroup-row td {
   padding: 8px 10px 6px 22px;
   background: var(--color-surface-soft);
 }
 
-/* Phones: each row becomes a compact stacked card; sort with the Sort menu. */
+/* Phones: each row becomes a compact stacked card (a cell placed top right with
+   utilities); sort with the Sort menu. The section heading row sticks below the tab bar. */
 @media screen and (max-width: 700px) {
   .list-table,
   .list-table tbody,
@@ -118,6 +106,15 @@
     border: 0;
     background: transparent;
   }
+  .list-table .group-row:not(.subgroup-row) td {
+    position: static;
+  }
+  .list-table .group-row:not(.subgroup-row) {
+    position: sticky;
+    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
+    z-index: 1;
+    background: var(--color-surface);
+  }
   .list-table .subgroup-row td {
     margin-top: 8px;
     padding-left: 0;
@@ -125,11 +122,16 @@
   .list-table .list-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
     margin-bottom: 10px;
     padding: 12px;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-lg);
+  }
+  .list-table .list-row.selected {
+    background: var(--color-brand-100);
+    border-color: var(--color-brand-600);
   }
   .list-table .list-row > * {
     grid-column: 1;
@@ -144,36 +146,8 @@
   }
 }
 
-/* Group by: the current section's heading row sticks below the column headers; rows
-   and the heading rows themselves scroll clear of what's stuck above them. */
-.group-row:not(.subgroup-row) td {
-  position: sticky;
-  top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + var(--list-head-h, 0px));
-  z-index: 1;
-}
-.group-row {
-  scroll-margin-top: var(--list-head-h, 0px);
-}
-.list-row * {
-  scroll-margin-top: calc(var(--list-head-h, 0px) + var(--group-head-h, 0px));
-}
-@media screen and (max-width: 700px) {
-  .group-row:not(.subgroup-row) td {
-    position: static;
-  }
-  .group-row:not(.subgroup-row) {
-    position: sticky;
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
-    z-index: 1;
-    background: var(--color-surface);
-  }
-}
-
 /* Print: a plain table (both List views), whatever the page width. */
 @media print {
-  .list-table .sort-mark {
-    display: none;
-  }
   .list-table thead th,
   .group-row:not(.subgroup-row) td {
     position: static;

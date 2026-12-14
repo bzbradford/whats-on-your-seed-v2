@@ -52,25 +52,26 @@
   const reference = $derived(app.catalog.ingredient_reference);
   const shown = (p: Product) => shownIngredientCount(p.ingredients.length);
 
+  // Column widths go on the header cells (the table's layout is fixed).
   const COLUMNS: { key: SortColumn | null; label: string; className: string; tip?: string }[] = [
-    { key: 'name', label: 'Product', className: 'col-product' },
-    { key: 'ingredient', label: 'Active ingredients', className: 'col-ingredients' },
-    { key: 'purpose', label: 'Purpose', className: 'col-purpose' },
+    { key: 'name', label: 'Product', className: 'w-[20%]' },
+    { key: 'ingredient', label: 'Active ingredients', className: 'w-[23%]' },
+    { key: 'purpose', label: 'Purpose', className: 'w-[11%] wrap-normal' },
     {
       key: 'signal',
       label: 'Signal / RUP',
-      className: 'col-signal',
+      className: 'w-[9%]',
       tip: 'EPA signal word (DANGER, WARNING, CAUTION, none reported, or not supplied) and whether EPA flags the product as a restricted-use pesticide (RUP).',
     },
     {
       key: null,
       label: 'FRAC / IRAC',
-      className: 'col-groups',
+      className: 'w-[8%]',
       tip: 'Fungicide (FRAC) and insecticide (IRAC) resistance-group codes of the ingredients, where reviewed. Groups describe mode of action, not efficacy.',
     },
-    { key: null, label: 'Crops', className: 'col-crops' },
-    { key: null, label: 'Label', className: 'col-label' },
-    { key: null, label: 'Compare', className: 'col-compare' },
+    { key: null, label: 'Crops', className: 'w-[10%]' },
+    { key: null, label: 'Label', className: 'w-[11%]' },
+    { key: null, label: 'Compare', className: 'w-[8%] wrap-normal' },
   ];
 
   /** FRAC / IRAC codes, only for schemes with reviewed assignments. */
@@ -83,6 +84,8 @@
       }))
       .filter((g) => g.codes.length);
   }
+
+  const SIGNAL_COLOUR = { danger: 'text-danger', warning: 'text-caution', '': '' } as const;
 
   function onRowClick(event: MouseEvent, p: Product) {
     if (rowClickOpens(event)) app.openDialog({ kind: 'product', id: p.id });
@@ -99,14 +102,13 @@
   {@const access = labelAccess(p)}
   {@const g = groups(p)}
   <tr
-    class="list-row product-row"
+    class={['list-row', selected && 'selected']}
     data-testid="product-row"
-    class:selected
     onclick={(e) => onRowClick(e, p)}
   >
-    <th scope="row" class="col-product">
+    <th scope="row">
       <button
-        class={nameLink({ class: 'row-name' })}
+        class={nameLink({ class: 'block font-heading text-lg/tight font-bold text-brand-700' })}
         data-testid="product-name"
         aria-haspopup="dialog"
         data-detail={p.id}
@@ -114,7 +116,7 @@
       >
         {p.name}
       </button>
-      <span class="row-sub">
+      <span class="mt-0.5 block text-xs text-ink-muted">
         <FilterTag
           field="manufacturer"
           values={[p.registrant]}
@@ -126,29 +128,39 @@
       </span>
       <RecordFlag product={p} />
     </th>
-    <td class="col-ingredients" data-testid="ingredients">
+    <td data-testid="ingredients">
       {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
-        <span class="row-ingredient">
-          <span class="row-ingredient-name" title={a.name}>
+        <span class="flex items-baseline gap-1.5">
+          <span class="line-clamp-2 min-w-0" title={a.name}>
             {shortIngredientName(a.name)}
-          </span>{#if a.percent != null}<span class="pct">{a.percent}%</span>{/if}
+          </span>{#if a.percent != null}<span class="flex-none font-bold whitespace-nowrap">
+              {a.percent}%
+            </span>{/if}
         </span>
       {:else}
-        <span class="muted">Not in source entry</span>
+        <span class="text-ink-muted">Not in source entry</span>
       {/each}
-      {#if p.ingredients.length > shown(p)}<span class="row-more">
+      {#if p.ingredients.length > shown(p)}<span class="block text-xs text-ink-muted">
           +{p.ingredients.length - shown(p)} more
         </span>{/if}
     </td>
-    <td class="col-purpose">
-      {#each p.purposes as purpose (purpose)}<span class="row-purpose" data-testid="purpose">
+    <td
+      class="wrap-normal phone:flex phone:flex-wrap phone:items-center phone:gap-x-2 phone:gap-y-1"
+    >
+      {#each p.purposes as purpose (purpose)}<span
+          class="row-purpose block phone:inline"
+          data-testid="purpose"
+        >
           <FilterTag field="purpose" values={[purpose]} label={purpose} variant="subtle">
             {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
           </FilterTag>
         </span>{/each}
     </td>
-    <td class="col-signal">
-      <span class="row-signal {signalClass(p)}" data-testid="signal-word">
+    <td class="phone:flex phone:flex-wrap phone:items-center phone:gap-x-2 phone:gap-y-1">
+      <span
+        class={['block font-semibold phone:inline', SIGNAL_COLOUR[signalClass(p)]]}
+        data-testid="signal-word"
+      >
         <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="subtle">
           {signalText(p)}
         </FilterTag>
@@ -164,9 +176,9 @@
           Restricted use
         </FilterTag>{/if}
     </td>
-    <td class="col-groups" data-label="FRAC/IRAC">
+    <td class={['text-ink-soft', !g.length && 'phone:hidden']} data-label="FRAC/IRAC">
       {#each g as group, gi (group.field)}{gi ? ' · ' : ''}{group.scheme}
-        {#each group.codes as code, ci (code)}<span class="tag-item">
+        {#each group.codes as code, ci (code)}<span class="whitespace-nowrap">
             <FilterTag
               field={group.field}
               values={[code]}
@@ -176,19 +188,19 @@
               {code}
             </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
           </span>{ci < group.codes.length - 1 ? ' ' : ''}{/each}{:else}<span
-          class="none"
+          class="text-ink-muted"
           aria-label="None assigned"
         >
           —
         </span>{/each}
     </td>
     <td
-      class="col-crops"
+      class="text-ink-soft"
       data-testid="crops"
       data-label="Crops"
       title={p.sites.map(shortSite).join('; ')}
     >
-      {#each cropFamilies(p.sites) as family, fi (family)}<span class="tag-item">
+      {#each cropFamilies(p.sites) as family, fi (family)}<span class="whitespace-nowrap">
           <FilterTag
             field="sites"
             values={familySites(app.catalog.scope.sites, family)}
@@ -202,15 +214,18 @@
     <td class="col-label">
       <LabelAction product={p} compact />
       {#each access.supplemental as s (s.url)}<span
-          class="label-supplemental"
+          class="mt-1 block text-xs"
           data-testid="supplemental-label"
         >
           <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
         </span>{/each}
     </td>
-    <td class="col-compare">
-      <label class="row-compare">
+    <td class="phone:col-start-2 phone:row-start-1">
+      <label
+        class="inline-flex min-h-11 cursor-pointer flex-col items-center gap-0.5 text-xs text-brand-700"
+      >
         <input
+          class="m-0 size-5 accent-brand-600"
           type="checkbox"
           data-select={p.id}
           checked={selected}
@@ -223,7 +238,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-  <table class="list-table product-list" data-testid="product-list" bind:this={table}>
+  <table class="list-table" data-testid="product-list" bind:this={table}>
     <caption class="sr-only">
       Products, {app.pageInfo.label}. Select a product name for its full record.
     </caption>
@@ -282,103 +297,14 @@
 </Tooltip.Provider>
 
 <style>
-  .product-list thead th {
-    white-space: normal;
-  }
-  .col-product {
-    width: 20%;
-  }
-  .col-ingredients {
-    width: 23%;
-  }
-  .col-purpose {
-    width: 11%;
-  }
-  .col-signal {
-    width: 9%;
-  }
-  .col-groups {
-    width: 8%;
-  }
-  .col-crops {
-    width: 10%;
-  }
-  .col-label {
-    width: 11%;
-  }
-  .col-compare {
-    width: 8%;
-  }
-  .row-name {
-    display: block;
-  }
-  .row-sub {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.8125rem;
-    color: var(--color-ink-muted);
-  }
-  .row-ingredient {
-    display: flex;
-    gap: 6px;
-    align-items: baseline;
-  }
-  /* Long plant-incorporated-protectant names: two lines, full name in the title/dialog. */
-  .row-ingredient-name {
-    display: -webkit-box;
-    min-width: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  .row-ingredient .pct {
-    flex: none;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .row-more,
-  .row-purpose {
-    display: block;
-    font-size: 0.8125rem;
-  }
-  /* Purposes wrap at spaces or after "/" (a <wbr>), never mid-word. */
-  .product-list .col-purpose {
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  .row-more {
-    color: var(--color-ink-muted);
-  }
-  .product-list thead th.col-compare {
-    overflow-wrap: normal;
-  }
-  .row-signal {
-    display: block;
-    font-weight: 600;
-  }
-  .row-signal.danger {
-    color: var(--color-danger);
-  }
-  .row-signal.warning {
-    color: var(--color-caution);
-  }
-  /* A tag keeps its comma: lines break between tags, never before a comma. */
-  .tag-item {
-    white-space: nowrap;
-  }
-  td.col-crops,
-  td.col-groups {
-    font-size: 0.8125rem;
-    color: var(--color-ink-soft);
-  }
+  /* LabelAction (compact) as a plain link in its cell. */
   .col-label :global(.label-action) {
     display: inline;
     min-height: 0;
     padding: 0;
     border: 0;
     background: none;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.5;
   }
   .col-label :global(.label-action .icon) {
@@ -386,64 +312,10 @@
     height: 14px;
     margin-right: 4px;
   }
-  .label-supplemental {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.75rem;
-  }
-  .row-compare {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    min-height: 44px;
-    font-size: 0.75rem;
-    color: var(--color-brand-700);
-    cursor: pointer;
-  }
-  .row-compare input {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--color-brand-600);
-  }
-
-  /* Phones: the cards (list-table.css) put Compare at the top right. */
+  /* Phones: the purposes run on one line, separated by a dot. */
   @media screen and (max-width: 700px) {
-    /* Full-width cells (outranks the column widths above). */
-    .product-list th,
-    .product-list td {
-      width: auto;
-    }
-    .product-list .product-row {
-      gap: 6px 12px;
-    }
-    .product-list .product-row > .col-compare {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .product-list .product-row > .col-signal,
-    .product-list .product-row > .col-purpose {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 8px;
-      align-items: center;
-    }
-    .product-list .product-row > .col-groups:has(.none) {
-      display: none;
-    }
-    .row-signal {
-      display: inline;
-    }
-    .row-purpose {
-      display: inline;
-    }
     .row-purpose + .row-purpose::before {
       content: '· ';
-    }
-    .product-list .product-row.selected {
-      background: var(--color-brand-100);
-      border-color: var(--color-brand-600);
     }
   }
 </style>
