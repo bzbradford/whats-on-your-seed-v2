@@ -47,7 +47,8 @@ the apps comes later, but the conversion should leave it easy to share.
 - `scripts/style-snapshot.mjs` records the computed style of every element (and while
   hovering and focusing each kind of control) across ~30 scenarios, and diffs two runs.
   Stage 1 was checked with it (see the script header for the commands). Use it for every
-  "no visual change" step of stage 2.
+  step of stage 2: `--summary` groups the changes by element and property (sizes and
+  positions left out), which is what to read first.
 
 ## Stage 2: convert, consolidating as we go
 

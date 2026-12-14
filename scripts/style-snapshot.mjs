@@ -3,6 +3,8 @@
 //
 //   node scripts/style-snapshot.mjs <base-url> <out-dir>   capture every scenario
 //   node scripts/style-snapshot.mjs --diff <dir-a> <dir-b>  report what changed
+//   node scripts/style-snapshot.mjs --summary <dir-a> <dir-b>  the same, grouped and
+//     counted by element and property, sizes and positions left out (start here)
 //   SNAP_ONLY=<regex> picks scenarios by name; SNAP_JOBS (default 4) runs them in parallel;
 //   SNAP_LIMIT (default 200) caps the lines the diff prints per scenario.
 // A few hover/focus captures are flaky (menus closing, the sticky state while scrolling to a
@@ -288,7 +290,7 @@ function diffMaps(a, b, sa, sb, label, report) {
 /** Lines shown per scenario (SNAP_LIMIT, default 200). */
 const LIMIT = Number(process.env.SNAP_LIMIT) || 200;
 
-function diff(dirA, dirB) {
+function diff(dirA, dirB, limit = LIMIT) {
   let total = 0;
   const inB = new Set(readdirSync(dirB));
   for (const file of readdirSync(dirA).filter((f) => f.endsWith('.json') && inB.has(f))) {
@@ -306,15 +308,60 @@ function diff(dirA, dirB) {
     total += report.length;
     if (report.length) {
       console.log(`\n## ${file} (${report.length})`);
-      for (const line of report.slice(0, LIMIT)) console.log(line);
-      if (report.length > LIMIT) console.log(`… ${report.length - LIMIT} more`);
+      for (const line of report.slice(0, limit)) console.log(line);
+      if (report.length > limit) console.log(`… ${report.length - limit} more`);
     }
   }
   console.log(`\n${total} differences`);
   process.exitCode = total ? 1 : 0;
 }
 
+/** Layout knock-on effects (positions and sizes moving because something else changed). */
+const GEOMETRY =
+  /^(top|left|right|bottom|width|height|block-size|inline-size|inset-.*|(min|max)-(block|inline)-size|transform|grid-template-(rows|columns)|perspective-origin|transform-origin|d|x|y|cx|cy|r)$/;
+/** Longhands that just repeat `color` or a border property. */
+const ECHOES =
+  /^(caret-color|column-rule-color|row-rule-color|text-emphasis-color|-webkit-text-(fill|stroke)-color|text-decoration-color|border-(start|end)-.*|outline-offset|scroll-padding-\*)$/;
+
+/**
+ * --summary: one line per (state, element tag + classes, property, before -> after) with a
+ * count, sizes and positions left out: what a reviewer reads to judge a change.
+ */
+function summary(dirA, dirB) {
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(String(line));
+  try {
+    diff(dirA, dirB, Infinity);
+  } finally {
+    console.log = log;
+  }
+  const counts = new Map();
+  const re =
+    /^(?:\[(hover|focus) \d+\] )?(\S*?)(?: \(\.([^)]*)\))?(::\w+)? \{ ([\w*-]+): (.*) -> (.*) \}$/;
+  for (const line of lines) {
+    const m = line.trim().match(re);
+    if (!m) continue;
+    const [, state = '-', path, cls = '', pseudo = '', prop, from, to] = m;
+    if (GEOMETRY.test(prop) || ECHOES.test(prop)) continue;
+    const tag = path
+      .split('>')
+      .at(-1)
+      .replace(/[:#].*/, '');
+    const name = `${tag}.${cls.replace(/\.?svelte-[a-z0-9]+/g, '')}${pseudo}`;
+    const key = `${state}\t${name}\t${prop}: ${from} -> ${to}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const sorted = [...counts].sort(([a], [b]) => a.split('\t')[1].localeCompare(b.split('\t')[1]));
+  for (const [key, n] of sorted) console.log(`${n}\t${key}`);
+  console.log(`\n${counts.size} distinct changes (sizes and positions left out)`);
+}
+
 const [first, a, b] = process.argv.slice(2);
 if (first === '--diff') diff(a, b);
+else if (first === '--summary') summary(a, b);
 else if (first && a) await capture(first, a);
-else console.error('usage: style-snapshot.mjs <base-url> <out-dir> | --diff <dir-a> <dir-b>');
+else
+  console.error(
+    'usage: style-snapshot.mjs <base-url> <out-dir> | --diff|--summary <dir-a> <dir-b>',
+  );
