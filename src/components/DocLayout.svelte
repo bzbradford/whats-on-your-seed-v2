@@ -4,6 +4,7 @@
   import { activeSection, sectionFromHash, type DocSection } from '../lib/doc-sections';
   import { onScrollFrame, scroller, tabsBottom } from '../lib/sticky';
   import type { View } from '../lib/url-state';
+  import { eyebrow } from './ui/variants';
 
   // A reading tab's layout: an "On this page" table of contents beside the sections
   // (sticky under the tab bar on wide screens, a compact list above them on narrow ones),
@@ -83,9 +84,11 @@
   });
 </script>
 
-<div class="doc-layout">
+<div
+  class="grid grid-cols-[minmax(0,1fr)] gap-5 print:block wide:grid-cols-[13.5rem_minmax(0,1fr)] wide:items-start wide:gap-7"
+>
   <nav class="doc-toc" aria-label={label}>
-    <p class="toc-title" aria-hidden="true">On this page</p>
+    <p class={eyebrow({ class: 'mt-0 mb-2' })} aria-hidden="true">On this page</p>
     <ol>
       {#each sections as s (s.id)}
         <li>
@@ -94,33 +97,16 @@
       {/each}
     </ol>
   </nav>
-  <div class="doc-body" data-testid="doc-body">
+  <div
+    class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 print:block print:*:mb-[14pt]"
+    data-testid="doc-body"
+  >
     {@render children()}
   </div>
 </div>
 
 <style>
-  .doc-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .doc-body {
-    min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    align-content: start;
-  }
-  .toc-title {
-    margin: 0 0 8px;
-    font:
-      700 0.75rem/1.3 var(--font-sans),
-      sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-ink-muted);
-  }
+  /* The contents list: kept as CSS (its wide-screen column is part of the sticky stack). */
   .doc-toc ol {
     margin: 0;
     padding: 0;
@@ -133,7 +119,7 @@
     display: block;
     color: var(--color-ink);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     line-height: 1.35;
   }
   .doc-toc a:hover {
@@ -142,16 +128,15 @@
   }
   .doc-toc a[aria-current='location'] {
     color: var(--color-brand-700);
-    font-weight: 700;
   }
 
-  /* Narrow screens: a compact wrapped list above the sections. */
+  /* Narrow screens: a compact wrapped list above the sections, in a card frame. */
   @media screen and (max-width: 959px) {
     .doc-toc {
       padding: 12px 14px;
       background: var(--color-surface-raised);
-      border: 1px solid var(--color-line);
-      border-radius: var(--radius-md);
+      border: 1px solid var(--color-line-strong);
+      border-radius: var(--radius-lg);
     }
     .doc-toc ol {
       display: flex;
@@ -163,21 +148,16 @@
       border: 1px solid var(--color-line-strong);
       border-radius: var(--radius-md);
       background: var(--color-surface-tint);
-      font-size: 0.8125rem;
     }
     .doc-toc a[aria-current='location'] {
-      font-weight: 400;
+      border-color: var(--color-brand-600);
+      background: var(--color-brand-100);
     }
   }
 
   /* Wide screens: the contents in a column beside the sections, sticky below the pinned
      tab bar (the sticky stack: under var(--tabs-h) + var(--head-h)). */
   @media screen and (min-width: 960px) {
-    .doc-layout {
-      grid-template-columns: 13.5rem minmax(0, 1fr);
-      gap: 28px;
-      align-items: start;
-    }
     .doc-toc {
       position: sticky;
       top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + 16px);
@@ -199,21 +179,13 @@
     .doc-toc a[aria-current='location'] {
       border-left-color: var(--color-brand-600);
       background: var(--color-brand-50);
+      font-weight: 700;
     }
   }
 
   @media print {
     .doc-toc {
       display: none !important;
-    }
-    .doc-layout {
-      display: block;
-    }
-    .doc-body {
-      display: block;
-    }
-    .doc-body > :global(*) {
-      margin-bottom: 14pt;
     }
   }
 </style>

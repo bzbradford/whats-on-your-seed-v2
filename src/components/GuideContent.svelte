@@ -9,7 +9,8 @@
   import Icon from './Icon.svelte';
   import SourceLinks from './SourceLinks.svelte';
   import Button from './ui/Button.svelte';
-  import { signalBadgeTone } from './ui/variants';
+  import Card from './ui/Card.svelte';
+  import { eyebrow, factList, signalBadgeTone } from './ui/variants';
 
   // Oct 19 renderGuide(), as linkable sections (ids in GUIDE_SECTIONS): the text is the
   // catalog's reviewed education content, unchanged; FRAC/IRAC groups, signal words and
@@ -23,36 +24,40 @@
     { scheme: 'IRAC', title: 'Insecticide groups (IRAC)', rows: irac },
   ]);
   const rupCount = $derived(exploreCount(app.catalog, { rup: ['yes'] }));
+
+  // A soft box inside a section: the treatment type cards and the numbered practices.
+  const inset = 'rounded-md border border-line bg-surface-soft print:break-inside-avoid';
+  const facts = factList({ layout: 'stacked' });
 </script>
 
-<section class="panel doc-section" id="guide-types" aria-labelledby="guide-types-title">
+<Card as="section" class="doc-section" id="guide-types" aria-labelledby="guide-types-title">
   <h3 id="guide-types-title">Treatment types at a glance</h3>
-  <p class="lede">
+  <p class="mt-0">
     {e.status} · Reviewed {fmt(e.reviewed_on)}. Match the product to a diagnosed or anticipated
     pest; this is not an efficacy ranking.
   </p>
-  <ul class="type-grid">
+  <ul
+    class="my-4 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3.5 p-0"
+  >
     {#each e.treatments as t (t.type)}
       {@const links = treatmentLinks(app.catalog, t.type)}
-      <li class="type-card">
-        <h4><Icon name={purposeIcon(t.type.split(' ')[0])} />{t.type}</h4>
-        <dl>
-          <div>
-            <dt>Purpose</dt>
-            <dd>{t.purpose}</dd>
-          </div>
-          <div>
-            <dt>What to compare</dt>
-            <dd>{t.compare}</dd>
-          </div>
-          <div>
-            <dt>Limits / considerations</dt>
-            <dd>{t.limit}</dd>
-          </div>
+      <li class={[inset, 'm-0 flex flex-col px-4.5 pt-4 pb-3.5']}>
+        <h4 class="mt-0 mb-2.5 flex items-center gap-2 text-brand-600 [&_.icon]:shrink-0">
+          <Icon name={purposeIcon(t.type.split(' ')[0])} />{t.type}
+        </h4>
+        <dl class={facts.root({ class: 'mb-3 text-ink' })}>
+          <dt class={facts.term({ class: eyebrow() })}>Purpose</dt>
+          <dd class={facts.value()}>{t.purpose}</dd>
+          <dt class={facts.term({ class: eyebrow() })}>What to compare</dt>
+          <dd class={facts.value()}>{t.compare}</dd>
+          <dt class={facts.term({ class: eyebrow() })}>Limits / considerations</dt>
+          <dd class={facts.value()}>{t.limit}</dd>
         </dl>
-        <p class="card-foot">
+        <p
+          class="mt-auto mb-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line-subtle pt-2.5"
+        >
           <span class="small">Sources: <SourceLinks ids={t.source_ids} sources={e.sources} /></span>
-          {#if links.length}<span class="explore-links">
+          {#if links.length}<span class="inline-flex flex-wrap gap-1.5">
               {#each links as l (l.label)}<ExploreTag
                   label={l.label}
                   patch={l.patch}
@@ -65,10 +70,10 @@
       </li>
     {/each}
   </ul>
-  <p class="note">{e.technology_note}</p>
-</section>
+  <p class="mb-0">{e.technology_note}</p>
+</Card>
 
-<section class="panel doc-section" id="guide-frac" aria-labelledby="guide-frac-title">
+<Card as="section" class="doc-section" id="guide-frac" aria-labelledby="guide-frac-title">
   <h3 id="guide-frac-title">FRAC &amp; IRAC groups</h3>
   <p>{e.classification_note}</p>
   <p>{e.resistance_note}</p>
@@ -77,11 +82,11 @@
     The groups of this catalog’s reviewed ingredients. Select a group to see its products in
     Explore.
   </p>
-  <div class="moa-tables">
+  <div class="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-6 gap-y-2">
     {#each tables as table (table.scheme)}
-      <div class="moa-table">
-        <h4 id="guide-{table.scheme.toLowerCase()}-groups">{table.title}</h4>
-        <table class="doc-table compact">
+      <div>
+        <h4 class="mt-1.5" id="guide-{table.scheme.toLowerCase()}-groups">{table.title}</h4>
+        <table class="doc-table">
           <caption class="sr-only">
             {table.title} in this catalog, with their product counts
           </caption>
@@ -91,7 +96,7 @@
           <tbody>
             {#each table.rows as row (row.code)}
               <tr>
-                <th scope="row">
+                <th scope="row" class="whitespace-nowrap">
                   <ExploreTag
                     label="{table.scheme} {row.code}"
                     patch={table.scheme === 'FRAC' ? { frac: [row.code] } : { irac: [row.code] }}
@@ -111,9 +116,9 @@
   <Button class="print:hidden" data-tab="ingredients" onclick={() => app.goTo('ingredients', true)}>
     <Icon name="flask" />Explore ingredient groups →
   </Button>
-</section>
+</Card>
 
-<section class="panel doc-section" id="guide-signals" aria-labelledby="guide-signals-title">
+<Card as="section" class="doc-section" id="guide-signals" aria-labelledby="guide-signals-title">
   <h3 id="guide-signals-title">EPA signal words</h3>
   <h4>How to read product warnings</h4>
   <p>{e.signal_note}</p>
@@ -132,7 +137,7 @@
       {#each e.signals as t (t.word)}
         {@const l = signalLink(app.catalog, t.word)}
         <tr>
-          <th scope="row">
+          <th scope="row" class="whitespace-nowrap phone:whitespace-normal">
             {#if l}<ExploreTag
                 label={t.word}
                 patch={l.patch}
@@ -147,7 +152,7 @@
     </tbody>
   </table>
   <p>{e.data_note}</p>
-  <p class="explore-line">
+  <p class="flex flex-wrap items-center gap-2">
     <span class="small muted">Restricted-use flag in the EPA export:</span>
     <ExploreTag
       label="Restricted-use flag: Yes"
@@ -159,204 +164,101 @@
   <p class="small">
     Sources: <SourceLinks ids={['EPA-SIGNAL', 'EPA-LABEL']} sources={e.sources} />
   </p>
-</section>
+</Card>
 
-<section class="panel doc-section" id="guide-bmps" aria-labelledby="guide-bmps-title">
+<Card as="section" class="doc-section" id="guide-bmps" aria-labelledby="guide-bmps-title">
   <h3 id="guide-bmps-title">Best management practices</h3>
-  <ol class="bmp-list">
+  <ol
+    class="bmp-list mt-1 mb-4 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3 p-0"
+  >
     {#each e.bmps as t (t.title)}
-      <li>
-        <strong>{t.title}.</strong>
+      <li class={[inset, 'relative m-0 pt-3.5 pr-4 pb-3 pl-13 text-ink']}>
+        <strong class="mb-0.5 block font-heading text-base/[1.3] font-bold text-brand-700">
+          {t.title}.
+        </strong>
         {t.text}
-        <span class="small bmp-sources">
+        <span class="small mt-1.5 block">
           <SourceLinks ids={t.source_ids} sources={e.sources} />
         </span>
       </li>
     {/each}
   </ol>
-  <p class="note">
+  <p class="mb-0">
     Practices are general. Follow the applicable U.S. label and local requirements; the Canadian
     resource is used for general stewardship, not Canadian legal requirements.
   </p>
-</section>
+</Card>
 
 <Abbreviations {frac} {rupCount} />
 
-<section class="panel doc-section" id="guide-references" aria-labelledby="guide-references-title">
+<Card
+  as="section"
+  class="doc-section"
+  id="guide-references"
+  aria-labelledby="guide-references-title"
+>
   <h3 id="guide-references-title">References &amp; review dates</h3>
   <p>
     Classification references: FRAC 2026 and IRAC v11.5 (February 2026). The guide is editorially
     reviewed; EPA imports do not automatically reassign resistance groups or rewrite BMPs.
   </p>
-  <ul class="references">
+  <ul class="m-0 list-none p-0">
     {#each e.sources as x (x.id)}
-      <li><span class="source-id">{x.id}</span><ExtLink url={x.url} text={x.title} /></li>
+      <li
+        class="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2.5 border-b border-line py-2 max-[420px]:grid-cols-1 max-[420px]:gap-0"
+      >
+        <span class="text-xs font-bold tracking-wide text-brand-700">{x.id}</span><ExtLink
+          url={x.url}
+          text={x.title}
+        />
+      </li>
     {/each}
   </ul>
-</section>
+</Card>
 
 <style>
-  /* Sections, sub-headings and tables: styles/doc.css. */
-  .doc-section > p {
-    max-width: 80ch;
-  }
-  .doc-section > h3 + h4 {
-    margin-top: 0;
-  }
-  .lede {
-    margin-top: 0;
-  }
-  .note {
-    margin-bottom: 0;
-  }
-
-  /* Treatment types: one card each. */
-  .type-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: 14px;
-    margin: 16px 0;
-    padding: 0;
-    list-style: none;
-  }
-  .type-card {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 16px 18px 14px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-soft);
-  }
-  .type-card h4 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    color: var(--color-brand-600);
-  }
-  .type-card h4 :global(.icon) {
-    width: 20px;
-    height: 20px;
-    flex: none;
-  }
-  .doc-section .type-card dl {
-    display: block;
-    margin: 0 0 12px;
-  }
-  .type-card dl > div + div {
-    margin-top: 8px;
-  }
-  .doc-section .type-card dt {
-    margin: 0;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-ink-muted);
-  }
-  .doc-section .type-card dd {
-    margin: 2px 0 0;
-    font-weight: 400;
-    color: var(--color-ink);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-  .card-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 12px;
-    margin: auto 0 0;
-    padding-top: 10px;
-    border-top: 1px solid var(--color-line-subtle);
-  }
-  .explore-links {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  /* FRAC / IRAC groups: two compact tables side by side on wide screens. */
-  .moa-tables {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 8px 24px;
-    margin-bottom: 16px;
-  }
-  .moa-table h4 {
-    margin-top: 6px;
-  }
-  .doc-table tbody th {
-    white-space: nowrap;
-  }
-  .doc-table td {
-    color: var(--color-ink);
-  }
+  /* Sections, headings, paragraphs and tables: styles/doc.css. */
 
   /* Signal-word table: rows stack as cards on phones (no sideways scrolling). */
   @media screen and (max-width: 700px) {
-    .doc-table.stack thead {
+    .stack thead {
       position: absolute;
       width: 1px;
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
     }
-    .doc-table.stack,
-    .doc-table.stack tbody,
-    .doc-table.stack tr,
-    .doc-table.stack th,
-    .doc-table.stack td {
+    .stack,
+    .stack tbody,
+    .stack tr,
+    .stack th,
+    .stack td {
       display: block;
     }
-    .doc-table.stack tr {
+    .stack tr {
       padding: 10px 0;
       border-bottom: 1px solid var(--color-line);
     }
-    .doc-table.stack th,
-    .doc-table.stack td {
+    .stack th,
+    .stack td {
       padding: 2px 0;
       border: 0;
-      white-space: normal;
     }
-    .doc-table.stack td::before {
+    .stack td::before {
       content: attr(data-label) ': ';
       font-weight: 700;
       color: var(--color-ink-muted);
     }
   }
 
-  .explore-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  /* Best management practices: numbered cards. */
+  /* Best management practices: numbered cards (the number is a counter). */
   .bmp-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-    gap: 12px;
-    margin: 4px 0 16px;
-    padding: 0;
-    list-style: none;
     counter-reset: bmp;
   }
-  .doc-section .bmp-list li {
-    position: relative;
-    margin: 0;
-    padding: 14px 16px 12px 52px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-soft);
-    color: var(--color-ink);
-    font-size: 0.875rem;
+  .bmp-list > li {
     counter-increment: bmp;
   }
-  .bmp-list li::before {
+  .bmp-list > li::before {
     content: counter(bmp);
     position: absolute;
     left: 14px;
@@ -365,56 +267,11 @@
     place-items: center;
     width: 26px;
     height: 26px;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     background: var(--color-brand-600);
     color: white;
     font:
-      700 0.875rem/1 var(--font-heading),
+      700 var(--text-sm) / 1 var(--font-heading),
       sans-serif;
-  }
-  .bmp-list strong {
-    display: block;
-    margin-bottom: 2px;
-    color: var(--color-brand-700);
-    font:
-      700 1rem/1.3 var(--font-heading),
-      sans-serif;
-  }
-  .bmp-sources {
-    display: block;
-    margin-top: 6px;
-  }
-
-  /* References: each source's short id (as cited in the sections) beside its title. */
-  .references {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .doc-section .references li {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: 10px;
-    margin: 0;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .source-id {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--color-brand-700);
-    letter-spacing: 0.02em;
-  }
-  @media (max-width: 420px) {
-    .doc-section .references li {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-  }
-  @media print {
-    .type-card,
-    .bmp-list li {
-      break-inside: avoid;
-    }
   }
 </style>
