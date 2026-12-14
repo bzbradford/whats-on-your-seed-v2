@@ -2,15 +2,33 @@
   import { labelAccess, labelActionText } from '../lib/labels';
   import type { Product } from '../lib/types';
   import Icon from './Icon.svelte';
+  import { button, textLink } from './ui/variants';
 
-  // `compact`: shorter visible text for the List view.
-  let { product, compact = false }: { product: Product; compact?: boolean } = $props();
+  // The product's label link: an outlined button (cards, dialog, matrix); `compact`: a plain
+  // link with shorter visible text (the List view). Printed as plain text. `class`: layout.
+  let {
+    product,
+    compact = false,
+    class: className = '',
+  }: { product: Product; compact?: boolean; class?: string } = $props();
   const access = $derived(labelAccess(product));
   const action = $derived(labelActionText(product, access, compact));
+  const PRINT = 'print:text-black';
 </script>
 
 <a
-  class="label-action"
+  class={compact
+    ? textLink({
+        class: [PRINT, 'text-sm/normal font-bold [&_.icon]:mr-1 [&_.icon]:size-3.5', className],
+      })
+    : button({
+        size: 'sm',
+        class: [
+          PRINT,
+          'underline underline-offset-3 print:min-h-0 print:border-0 print:p-0',
+          className,
+        ],
+      })}
   data-testid="label-action"
   data-label-link={product.id}
   href={action.href}
@@ -20,35 +38,3 @@
 >
   <Icon name={access.pdf ? 'download' : 'search'} />{action.title}<span aria-hidden="true">↗</span>
 </a>
-
-<style>
-  .label-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 9px 12px;
-    border: 1px solid var(--color-brand-600);
-    border-radius: var(--radius-md);
-    color: var(--color-brand-700);
-    background: var(--color-surface-raised);
-    font-size: 0.875rem;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    line-height: 1.5;
-    position: relative;
-  }
-  .label-action:hover {
-    background: var(--color-brand-50);
-  }
-  @media print {
-    .label-action {
-      border: 0;
-      padding: 0;
-      min-height: 0;
-      color: black;
-    }
-  }
-</style>

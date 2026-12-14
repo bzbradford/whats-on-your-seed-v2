@@ -211,7 +211,7 @@
           </FilterTag>{fi < cropFamilies(p.sites).length - 1 ? ',' : ''}
         </span>{fi < cropFamilies(p.sites).length - 1 ? ' ' : ''}{/each}
     </td>
-    <td class="col-label">
+    <td>
       <LabelAction product={p} compact />
       {#each access.supplemental as s (s.url)}<span
           class="mt-1 block text-xs"
@@ -297,21 +297,6 @@
 </Tooltip.Provider>
 
 <style>
-  /* LabelAction (compact) as a plain link in its cell. */
-  .col-label :global(.label-action) {
-    display: inline;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-  .col-label :global(.label-action .icon) {
-    width: 14px;
-    height: 14px;
-    margin-right: 4px;
-  }
   /* Phones: the purposes run on one line, separated by a dot. */
   @media screen and (max-width: 700px) {
     .row-purpose + .row-purpose::before {

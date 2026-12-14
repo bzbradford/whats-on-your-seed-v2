@@ -2,7 +2,7 @@
  * Page-wide base styles (layer `base`, see app.css; the colour and font tokens are its
  * @theme): reset, element defaults (body,
  * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
- * few looks several components share (.shell, .notice, .panel, .empty, .section-intro,
+ * few looks several components share (.shell, .notice, .empty, .section-intro,
  * .table-scroll, .icon). Grown out of the Oct 19 reference's <style> block
  * (legacy/static/index.html); component styles live in their components. Print rules
  * select `body > header` / `body > main`, which is why App mounts straight into <body>.
@@ -77,38 +77,6 @@ a {
 }
 .empty h3 {
   margin: 0 0 8px;
-}
-.panel {
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  padding: 25px;
-}
-.panel h3 {
-  margin: 0 0 12px;
-  font: 700 25px/1.25 var(--font-heading);
-  color: var(--color-brand-600);
-}
-.panel p,
-.panel li {
-  font-size: 13px;
-  color: var(--color-ink-muted);
-}
-.panel li {
-  margin-bottom: 9px;
-}
-.panel dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  font-size: 13px;
-}
-.panel dt {
-  color: var(--color-ink-muted);
-}
-.panel dd {
-  margin: 0;
-  font-weight: 600;
 }
 .table-scroll {
   overflow: auto;
@@ -244,17 +212,9 @@ input::placeholder {
   opacity: 1;
 }
 .small,
-.panel p,
-.panel li,
-.panel dl,
 .notice {
   font-size: 0.875rem;
 }
-.panel dl {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.panel dd,
-.panel dt,
 .notice,
 td,
 th {
@@ -284,15 +244,6 @@ tbody th[scope='row'] {
   .notice > strong {
     display: block;
     margin-bottom: 4px;
-  }
-  .panel {
-    padding: 20px;
-  }
-  .panel dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .panel dd {
-    margin-bottom: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -366,9 +317,6 @@ tbody th[scope='row'] {
     color: var(--color-ink-muted);
     font-size: 0.9375rem;
   }
-  .panel {
-    border-radius: var(--radius-lg);
-  }
   @media (prefers-reduced-motion: no-preference) {
     button,
     a {
@@ -400,9 +348,6 @@ tbody th[scope='row'] {
     }
     .section-intro {
       margin-bottom: 18px;
-    }
-    .panel {
-      padding: 20px;
     }
   }
   @media (max-width: 380px) {
