@@ -120,7 +120,9 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
 - TabIntro takes `title`, `intro` or children, `titleId`, `focusTitle`, `printed`,
   `actions`. ProductsTab, IngredientsTab (step 6) and MatrixTab (step 7) still hand-roll
   their intro: swap them, then delete `.section-intro` from base.css.
-- Primitives the agents asked for (add before wave C): `nameLink` sizes (List row 18px,
+- Added before wave C (`4baa310`): `heading`, button `onDark` / `xs`, `card({ inset })`,
+  `tooltipPanel`, `small:`. Still open: `fieldTrigger`, one text-input look,
+  `DocSection.svelte`. Originally asked for: `nameLink` sizes (List row 18px,
   card title, matrix column), a quiet button on dark green (sort headers, compare bar), a
   compact in-table button size, a tooltip panel, `fieldTrigger`, one text-input look, a
   soft inset card (`card({ inset })`), a `small:` (420px) variant, `DocSection.svelte`,
