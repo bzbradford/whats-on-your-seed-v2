@@ -70,7 +70,7 @@ export const textLink = tv({
 export const badge = tv({
   base: [
     'inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-left',
-    'text-[0.8125rem]/[1.4] font-semibold wrap-anywhere [&_.icon]:size-4',
+    'text-xs/[1.4] font-semibold wrap-anywhere [&_.icon]:size-4',
   ],
   variants: {
     tone: {
@@ -82,7 +82,7 @@ export const badge = tv({
     },
     size: {
       md: '',
-      sm: 'rounded-sm px-1.5 py-px text-xs',
+      sm: 'rounded-sm px-1.5 py-px',
     },
     interactive: { true: 'cursor-pointer transition-colors', false: '' },
   },
@@ -114,3 +114,97 @@ export type BadgeTone = NonNullable<BadgeVariants['tone']>;
 export function signalBadgeTone(tone: '' | 'danger' | 'warning'): BadgeTone {
   return tone === 'danger' ? 'danger' : tone === 'warning' ? 'caution' : 'neutral';
 }
+
+/**
+ * A card or panel frame (Card.svelte): product and ingredient cards, `.panel` blocks.
+ * Padding and layout are the caller's. `raised`: a soft shadow (product cards).
+ * `selected`: a green ring (a product picked for comparison).
+ */
+export const card = tv({
+  base: 'rounded-lg border border-line-strong bg-surface-raised',
+  variants: {
+    raised: { true: 'shadow-card', false: '' },
+    selected: { true: 'border-brand-600 ring-1 ring-brand-600', false: '' },
+  },
+  defaultVariants: { raised: false, selected: false },
+});
+
+export type CardVariants = VariantProps<typeof card>;
+
+/**
+ * A box with a bar on its left (Callout.svelte): `caution` for notices (missing data,
+ * label warnings, the data-currency warning), `brand` for a highlighted fact or quote
+ * (the data tiles, the citation, the matrix's context line). 14px text.
+ */
+export const callout = tv({
+  base: 'rounded-md border border-l-4 px-4.5 py-3.5 text-sm',
+  variants: {
+    tone: {
+      caution: 'border-caution-line border-l-caution-strong bg-caution-soft text-caution',
+      brand: 'border-line border-l-brand-600 bg-surface-soft',
+    },
+  },
+  defaultVariants: { tone: 'caution' },
+});
+
+export type CalloutVariants = VariantProps<typeof callout>;
+
+/**
+ * A small uppercase label above a value or a group: the "On this page" title, a card's
+ * kicker, a tile's or type card's term, the matrix's section bands.
+ */
+export const eyebrow = tv({
+  base: 'text-xs font-bold tracking-wider text-ink-muted uppercase',
+});
+
+/**
+ * Label / value pairs on a <dl> (`root`, `term`, `value` slots). `columns`: the label in
+ * its own column (one column on phones; the data facts, the panel facts, abbreviations);
+ * `stacked`: label above value (the product dialog's details, the guide's type cards).
+ */
+export const factList = tv({
+  slots: {
+    root: 'm-0 grid text-sm',
+    term: 'text-ink-muted',
+    value: 'm-0 wrap-anywhere',
+  },
+  variants: {
+    layout: {
+      columns: {
+        root: 'grid-cols-[minmax(8rem,max-content)_minmax(0,1fr)] gap-x-5 gap-y-1.5 phone:grid-cols-1 phone:gap-y-0',
+        value: 'phone:mb-2',
+      },
+      stacked: {
+        term: 'mt-3 first:mt-0',
+        value: 'mt-0.5',
+      },
+    },
+  },
+  defaultVariants: { layout: 'columns' },
+});
+
+/**
+ * A popup's panel (select list, filter list, Download menu, the matrix picker's list):
+ * portalled Bits parts take it as `class`. Its z-index is the page's popup level.
+ */
+export const popupPanel = tv({
+  base: 'z-(--z-popup) rounded-lg border border-line-popup bg-surface-raised font-sans text-sm/[1.4] text-ink shadow-popup',
+});
+
+/**
+ * An option row in a popup (`base`), highlighted by the pointer or the arrow keys
+ * (`data-highlighted`), bold when chosen; `count`: the number of products it would show.
+ */
+export const popupOption = tv({
+  slots: {
+    base: [
+      'group/option flex min-h-9 cursor-pointer items-baseline rounded-md px-2.5 py-2',
+      'data-highlighted:bg-brand-100 data-highlighted:text-brand-700',
+      'data-selected:font-bold aria-selected:font-bold',
+    ],
+    count: [
+      'ml-auto pl-3 font-normal text-ink-muted tabular-nums',
+      'group-data-highlighted/option:text-inherit',
+    ],
+  },
+});

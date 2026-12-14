@@ -6,6 +6,8 @@ _Last updated: 2026-12-14_
 
 **2026-12-14 (branch `tailwind`, not pushed).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6. Committed (`acb6c68`): stage 1 (Tailwind set up, layers, no visual change) and step 0 (tokens), reviewed by Ben. E2E 174 passed on stage 1.
 
+**Wave A (uncommitted, waiting on Ben's look):** decisions taken (standard type scale, one card frame, this app leads the shared look). New primitives in `src/components/ui/` (`card`/`Card`, `callout`/`Callout`, `eyebrow`, `factList`, `popupPanel`, `popupOption`), not yet used anywhere; badges 13 → 12px; phone notices 13 → 14px. Next: commit, then B1–B3 agents ("Waves" in `docs/tailwind-migration.md`).
+
 **Step 1 (committed, reviewed by Ben; E2E 174 passed): shared Button and Badge.** `src/components/ui/` (`variants.ts` with tailwind-variants, `Button.svelte`, `Badge.svelte`); base.css buttons now start unstyled. Checked with the computed-style diff against step 0; what changes on purpose:
 
 - Buttons: one outlined look (white, grey-green border, dark green text, 6px corners) for every secondary button (pager, Reset filters, "Explore … →" links in the guide/sources/dialog/matrix, Copy citation, dialog Close / Print, Print this view, the guide's PDF link, Download, Filters, group ↑/↓); one quiet look (dark green text) for Reset / Clear / Show in Explore; phone "Show results" is now a solid green button; reading-tab actions are 44px tall like the rest.

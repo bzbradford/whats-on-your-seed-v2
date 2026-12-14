@@ -52,6 +52,33 @@ the apps comes later, but the conversion should leave it easy to share.
 
 ## Stage 2: convert, consolidating as we go
 
+### Decisions (Ben, 2026-12-14)
+
+- **This app leads the shared look.** Use tailwind-variants and build shared components
+  here freely; they move to the ROI app or to a shared components package (probably in
+  the parent site) later. Keep the token names compatible with the ROI app.
+- **Type scale: Tailwind's standard sizes only** (`text-xs` 12, `text-sm` 14, `text-base`
+  16, `text-lg` 18, `text-xl` 20, `text-2xl` 24, `text-3xl` 30 …), as in the ROI app. When
+  converting a rule: reading text at 13px (panel and card text, notes, table cells) → 14;
+  badges, chips, small metadata and column headers at 13px → 12; 15px → 14 for controls
+  and popups, 16 for reading text; 11px and below → 12 (print rules may keep pt sizes);
+  17px → 16 or 18 by role; headings to the nearest step that keeps same-level headings
+  equal. Text inputs stay 16px (`text-base`) so phones don't zoom on focus.
+- **One card frame** (`card`): 8px corners (what every card already shows on screen),
+  `line-strong` border, white; `raised` adds the card shadow (product cards), `selected`
+  the green ring (a product picked for comparison). Padding is the caller's.
+
+### Wave A primitives (`src/components/ui/variants.ts`)
+
+`card` / `Card.svelte`, `callout` / `Callout.svelte` (`caution`: notices; `brand`: a
+highlighted fact or quote, e.g. the data tiles, citation, matrix context line), `eyebrow`
+(small uppercase label), `factList` (slots `root` / `term` / `value`; `columns` or
+`stacked`), `popupPanel` and `popupOption` (slots `base` / `count`) for the portalled
+Bits parts. Badges are 12px now (the `sm` size keeps its smaller padding). A step that
+needs another primitive reports it to the lead rather than adding one; a step may delete
+base.css or shared-sheet rules its files no longer use (`.notice`, `.panel`,
+`.section-intro`, `.popup-panel` …) once nothing else uses them, and says so.
+
 Each step: flatten the component's CSS to its final values (most files restate selectors
 in later "accessibility" and `@media screen` passes), fold duplicates into tokens and
 shared components, then move what fits to utilities. A step that only moves CSS to
@@ -63,6 +90,21 @@ sticky `thead`, the matrix's scripted header variables), Bits UI portalled parts
 named globals), print / forced-colors / reduced-motion rules, `?embed`, the List views'
 phone-card transformation in list-table.css, the matrix's zebra and section bands,
 counters and other pseudo-element rules.
+
+### Waves
+
+Steps run in waves; each agent works in its own worktree on only its files, runs `pnpm
+check`, `pnpm lint`, `pnpm test` and the style diff (ports 41n0 / 41n1 for agent n), commits
+on its branch and reports the `--summary` sorted into intended and unintended changes.
+The lead merges, re-runs the diff, writes Ben a "what to look at in `pnpm dev`" list, and
+after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HANDOFF.md.
+
+| Wave                  | Who    | Steps                                                               |
+| --------------------- | ------ | ------------------------------------------------------------------- |
+| A                     | lead   | the primitives above (only the lead edits `variants.ts`, `app.css`) |
+| B (parallel)          | agents | B1 step 2, B2 step 3, B3 step 5                                     |
+| C (parallel, after B) | agents | C1 step 4, C2 step 7                                                |
+| D                     | lead   | step 6, then 8, then 9                                              |
 
 Suggested order (from the audit below):
 
