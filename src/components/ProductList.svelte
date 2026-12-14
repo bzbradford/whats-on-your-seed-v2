@@ -26,7 +26,7 @@
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
   import SortHeader from './SortHeader.svelte';
-  import { nameLink } from './ui/variants';
+  import { heading, nameLink } from './ui/variants';
 
   // List view: one dense row per product. The product name button is the keyboard path
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
@@ -108,7 +108,7 @@
   >
     <th scope="row">
       <button
-        class={nameLink({ class: 'block font-heading text-lg/tight font-bold text-brand-700' })}
+        class={nameLink({ class: heading({ level: 'sub', class: 'block' }) })}
         data-testid="product-name"
         aria-haspopup="dialog"
         data-detail={p.id}

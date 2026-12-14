@@ -67,6 +67,9 @@
    the root scroll-padding's 1rem gap, which would leave a strip of the previous
    section's stuck heading showing above it. */
 .group-row {
+  scroll-margin-top: var(--list-head-h, 0px);
+}
+.group-row:not(.subgroup-row) {
   scroll-margin-top: calc(var(--list-head-h, 0px) - 1rem);
 }
 .group-row td {

@@ -82,7 +82,7 @@
     <label class="mb-1 block text-sm font-semibold" for="term-search">
       Filter abbreviations and terms
     </label>
-    <div class="flex items-center gap-3 max-[420px]:flex-wrap">
+    <div class="flex items-center gap-3 small:flex-wrap">
       <input
         class="min-w-0 flex-auto rounded-md border border-control-strong bg-surface-raised px-3 py-2 text-base text-ink"
         id="term-search"

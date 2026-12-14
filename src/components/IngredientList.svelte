@@ -17,7 +17,7 @@
   import { rowClickOpens } from '../lib/page-dom';
   import { ariaSort, columnSort } from '../lib/sorts';
   import { listHeadHeight } from '../lib/sticky';
-  import { button, nameLink } from './ui/variants';
+  import { button, heading, nameLink } from './ui/variants';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
@@ -66,9 +66,7 @@
     <th scope="row">
       <!-- Long trait names: two lines (the full name is the title and in the dialog). -->
       <button
-        class={nameLink({
-          class: 'line-clamp-2 font-heading text-lg/tight font-bold text-brand-700',
-        })}
+        class={nameLink({ class: heading({ level: 'sub', class: 'line-clamp-2' }) })}
         aria-haspopup="dialog"
         data-ingredient={a.name}
         title={a.name}
@@ -133,7 +131,7 @@
     <td class="phone:col-start-2 phone:row-start-1">
       <button
         type="button"
-        class={button({ size: 'sm', class: 'min-h-8 px-2 py-0.5 tabular-nums' })}
+        class={button({ size: 'xs', class: 'tabular-nums' })}
         data-testid="show-products"
         onclick={() => showProducts(row)}
       >

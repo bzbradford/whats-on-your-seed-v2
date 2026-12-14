@@ -10,7 +10,7 @@
   import SourceLinks from './SourceLinks.svelte';
   import Button from './ui/Button.svelte';
   import Card from './ui/Card.svelte';
-  import { eyebrow, factList, signalBadgeTone } from './ui/variants';
+  import { card, eyebrow, factList, signalBadgeTone } from './ui/variants';
 
   // Oct 19 renderGuide(), as linkable sections (ids in GUIDE_SECTIONS): the text is the
   // catalog's reviewed education content, unchanged; FRAC/IRAC groups, signal words and
@@ -26,7 +26,7 @@
   const rupCount = $derived(exploreCount(app.catalog, { rup: ['yes'] }));
 
   // A soft box inside a section: the treatment type cards and the numbered practices.
-  const inset = 'rounded-md border border-line bg-surface-soft print:break-inside-avoid';
+  const inset = card({ inset: true, class: 'print:break-inside-avoid' });
   const facts = factList({ layout: 'stacked' });
 </script>
 
@@ -205,7 +205,7 @@
   <ul class="m-0 list-none p-0">
     {#each e.sources as x (x.id)}
       <li
-        class="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2.5 border-b border-line py-2 max-[420px]:grid-cols-1 max-[420px]:gap-0"
+        class="m-0 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2.5 border-b border-line py-2 small:grid-cols-1 small:gap-0"
       >
         <span class="text-xs font-bold tracking-wide text-brand-700">{x.id}</span><ExtLink
           url={x.url}

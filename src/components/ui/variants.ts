@@ -8,7 +8,8 @@ import { tv, type VariantProps } from 'tailwind-variants';
 /**
  * Buttons. Variants: `outline` (the default: white, outlined, green text: tool buttons,
  * secondary actions), `solid` (the primary action), `quiet` (no box until hovered: Reset,
- * Clear). Sizes: `md` (44px touch target), `sm` (smaller text, same target), `toolbar`
+ * Clear), `onDark` (quiet on dark green: the compare bar). Sizes: `md` (44px touch
+ * target), `sm` (smaller text, same target), `xs` (32px, inside a table row), `toolbar`
  * (the toolbar row's --control-h: 44px, 40px in a pinned head), `lg` (the hero).
  * Buttons that read as text use nameLink or textLink below.
  */
@@ -29,9 +30,11 @@ export const button = tv({
         'not-disabled:hover:border-brand-700 not-disabled:hover:bg-brand-700',
       ],
       quiet: 'border-0 bg-transparent text-brand-700 not-disabled:hover:bg-brand-50',
+      onDark: 'border-0 bg-transparent text-white not-disabled:hover:bg-dark-hover',
     },
     size: {
       md: 'min-h-11 px-3.5 py-2',
+      xs: 'min-h-8 px-2 py-0.5 text-sm',
       sm: 'min-h-11 px-3 py-1.5 text-sm',
       toolbar: 'h-(--control-h) px-3 text-sm [&_.icon]:size-4.5',
       lg: 'min-h-11 gap-2.5 px-5 py-3 phone:flex-auto phone:px-3 phone:py-2.5 phone:text-sm narrow:px-2.5',
@@ -41,6 +44,24 @@ export const button = tv({
 });
 
 export type ButtonVariants = VariantProps<typeof button>;
+
+/**
+ * Headings by level, in the heading font: `title` (a tab's or dialog's title, 30px),
+ * `section` (a section or card title, 24px), `sub` (a sub-heading or a List row's name,
+ * 18px). Compose with nameLink for a name that opens its dialog:
+ * `nameLink({ class: heading({ level: 'section' }) })`.
+ */
+export const heading = tv({
+  base: 'font-heading font-bold text-brand-700',
+  variants: {
+    level: {
+      title: 'text-3xl/tight',
+      section: 'text-2xl/tight',
+      sub: 'text-lg/tight',
+    },
+  },
+  defaultVariants: { level: 'section' },
+});
 
 /**
  * A record's name as a button that opens its dialog (card titles, List rows, matrix
@@ -118,15 +139,17 @@ export function signalBadgeTone(tone: '' | 'danger' | 'warning'): BadgeTone {
 /**
  * A card or panel frame (Card.svelte): product and ingredient cards, `.panel` blocks.
  * Padding and layout are the caller's. `raised`: a soft shadow (product cards).
- * `selected`: a green ring (a product picked for comparison).
+ * `selected`: a green ring (a product picked for comparison). `inset`: a soft box inside one.
  */
 export const card = tv({
   base: 'rounded-lg border border-line-strong bg-surface-raised',
   variants: {
     raised: { true: 'shadow-card', false: '' },
     selected: { true: 'border-brand-600 ring-1 ring-brand-600', false: '' },
+    /** A soft box inside a card or section (the guide's type cards, BMP items). */
+    inset: { true: 'rounded-md border-line bg-surface-soft', false: '' },
   },
-  defaultVariants: { raised: false, selected: false },
+  defaultVariants: { raised: false, selected: false, inset: false },
 });
 
 export type CardVariants = VariantProps<typeof card>;
@@ -216,4 +239,9 @@ export const popupOption = tv({
     checked: { true: { base: 'font-bold' }, false: {} },
   },
   defaultVariants: { checked: false },
+});
+
+/** A tooltip (HeaderTip, portalled): white on dark green, at the page's tooltip level. */
+export const tooltipPanel = tv({
+  base: 'z-(--z-tooltip) max-w-72 rounded-md bg-brand-900 px-2.5 py-2 font-sans text-sm/normal text-white shadow-popup',
 });

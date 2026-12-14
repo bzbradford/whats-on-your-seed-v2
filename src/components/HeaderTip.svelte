@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
   import type { Snippet } from 'svelte';
+  import { tooltipPanel } from './ui/variants';
 
   // A short explanation for a terse List column header (Bits UI Tooltip). It opens on
   // hover and keyboard focus and describes the trigger (aria-describedby) while open.
@@ -48,11 +49,7 @@
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Portal>
-    <Tooltip.Content
-      class="z-(--z-tooltip) max-w-72 rounded-md bg-brand-900 px-2.5 py-2 font-sans text-sm/normal text-white shadow-popup"
-      data-testid="header-tip"
-      sideOffset={6}
-    >
+    <Tooltip.Content class={tooltipPanel()} data-testid="header-tip" sideOffset={6}>
       {tip}
     </Tooltip.Content>
   </Tooltip.Portal>
