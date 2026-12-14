@@ -2,6 +2,7 @@
   import { Popover } from 'bits-ui';
   import { tick } from 'svelte';
   import ClearButton from './ClearButton.svelte';
+  import { popupOption, popupPanel } from './ui/variants';
   import { selectionSummary } from '../lib/filters';
   import {
     matchOptions,
@@ -61,6 +62,7 @@
   );
   const status = $derived(matchStatus(shown.length, options.length, text));
   const optionId = (o: MultiOption) => `${id}-option-${options.indexOf(o)}`;
+  const { base: optionClass, count: countClass } = popupOption();
 
   function toggle(option: MultiOption | undefined) {
     if (!option) return;
@@ -118,13 +120,17 @@
   }
 </script>
 
-<div class="field multi-field">
+<div class="multi-field my-3.75">
   <label class="field-label multi-label" id="{id}-label" for={id}>{label}</label>
-  <div class="field-control">
+  <div class="relative">
     <Popover.Root bind:open {onOpenChange}>
       <Popover.Trigger
         {id}
-        class="field-trigger multi-trigger {value.length ? 'active' : ''}"
+        class={[
+          // A height that grows with the text (FilterSelect's is fixed).
+          'field-trigger multi-trigger min-h-11 px-2.5 py-2.25',
+          value.length && 'active',
+        ]}
         aria-labelledby="{id}-label {id}-value"
         onkeydown={(event: KeyboardEvent) => {
           // As a select: ↓ / ↑ open the list too.
@@ -135,10 +141,9 @@
           }
         }}
       >
-        <span class="field-value" id="{id}-value">{summary}</span><span
-          class="field-chevron"
-          aria-hidden="true"
-        ></span>
+        <span class={['min-w-0 truncate', value.length && 'mr-7.5']} id="{id}-value">
+          {summary}
+        </span><span class="field-chevron" aria-hidden="true"></span>
       </Popover.Trigger>
       {#if value.length}
         <ClearButton
@@ -155,7 +160,13 @@
         <!-- The page is scroll-locked while open and the list's own scrolling never chains
            to it (the sticky header could otherwise move the button out from under it). -->
         <Popover.Content
-          class="popup-panel multi-content"
+          class={popupPanel({
+            class: [
+              'flex flex-col',
+              'max-h-[min(26rem,var(--bits-popover-content-available-height))]',
+              'w-[max(var(--bits-popover-anchor-width),20rem)] max-w-[calc(100vw-16px)]',
+            ],
+          })}
           data-testid="filter-popup"
           aria-labelledby="{id}-label"
           align="start"
@@ -174,7 +185,14 @@
           <input
             bind:this={input}
             bind:value={text}
-            class="multi-search"
+            class={[
+              'mx-1.5 mt-1.5 mb-0.5 min-h-10 flex-none rounded-md border border-control-strong',
+              'bg-surface-raised px-2.5 py-1.75 text-base text-ink',
+              // The focus ring inside the box: the global ring (offset plus a white halo)
+              // spilled past the overlay's edge and looked cut off behind it.
+              'focus-visible:border-brand-700 focus-visible:shadow-none',
+              'focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand-700',
+            ]}
             type="text"
             role="combobox"
             aria-labelledby="{id}-label"
@@ -194,7 +212,7 @@
           </span>
           <ul
             bind:this={list}
-            class="multi-list"
+            class="relative m-0 min-h-0 flex-auto list-none overflow-y-auto overscroll-contain p-1"
             id="{id}-list"
             role="listbox"
             aria-labelledby="{id}-label"
@@ -205,7 +223,7 @@
               <!-- Keyboard use goes through the text box (aria-activedescendant). -->
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <li
-                class="field-option multi-option"
+                class={optionClass({ class: 'multi-option gap-2' })}
                 id={optionId(option)}
                 role="option"
                 aria-selected={checked}
@@ -219,11 +237,11 @@
                 }}
               >
                 <span class="multi-box" class:checked aria-hidden="true"></span><span
-                  class="multi-option-label"
+                  class="min-w-0"
                 >
                   {option.label}
                 </span>{#if option.count !== undefined}<span
-                    class="field-count"
+                    class={countClass()}
                     data-testid="option-count"
                   >
                     ({option.count.toLocaleString()})
@@ -231,7 +249,9 @@
               </li>
             {/each}
           </ul>
-          {#if !shown.length}<p class="multi-empty">No options match “{text.trim()}”.</p>{/if}
+          {#if !shown.length}<p class="m-0 px-3.5 pt-2.5 pb-3.5 text-sm text-ink-muted">
+              No options match “{text.trim()}”.
+            </p>{/if}
           <span class="sr-only" role="status">{status}</span>
         </Popover.Content>
       </Popover.Portal>
@@ -240,51 +260,6 @@
 </div>
 
 <style>
-  /* A height that grows with the text (FilterSelect's is fixed). */
-  .multi-field :global(.field-trigger) {
-    min-height: 44px;
-    padding: 9px 10px;
-  }
-  /* The overlay is portalled to <body>, so these are global but uniquely named. */
-  :global(.multi-content) {
-    display: flex;
-    flex-direction: column;
-    width: max(var(--bits-popover-anchor-width), 20rem);
-    max-width: calc(100vw - 16px);
-    max-height: min(26rem, var(--bits-popover-content-available-height));
-  }
-  :global(.multi-content) .multi-search {
-    flex: none;
-    margin: 6px 6px 2px;
-    min-height: 40px;
-    padding: 7px 10px;
-    border: 1px solid var(--color-control-strong);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    color: var(--color-ink);
-    font: inherit;
-  }
-  /* Focus ring drawn inside the box: the global ring (offset plus a white halo) spilled
-     past the overlay's edge and looked cut off behind it. */
-  :global(.multi-content) .multi-search:focus-visible {
-    outline: 2px solid var(--color-brand-700);
-    outline-offset: -1px;
-    box-shadow: none;
-    border-color: var(--color-brand-700);
-  }
-  :global(.multi-content) .multi-list {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0;
-    padding: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    list-style: none;
-  }
-  .multi-option {
-    gap: 8px;
-  }
   /* A drawn checkbox (the option, not this box, carries the checked state). */
   .multi-box {
     flex: none;
@@ -311,17 +286,8 @@
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
-  .multi-option-label {
-    min-width: 0;
-  }
-  .multi-empty {
-    margin: 0;
-    padding: 10px 14px 14px;
-    color: var(--color-ink-muted);
-    font-size: 0.875rem;
-  }
   @media (forced-colors: active) {
-    .multi-option[data-highlighted] {
+    :global(.multi-option[data-highlighted]) {
       outline: 2px solid Highlight;
     }
     .multi-box.checked {
