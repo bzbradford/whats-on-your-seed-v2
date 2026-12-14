@@ -7,29 +7,19 @@
   max-width: 100%;
   min-height: 44px;
   padding: 7px 10px;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-control);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
   line-height: 1.45;
   white-space: normal;
   text-align: left;
   overflow-wrap: anywhere;
 }
-button.ingredient-pill {
-  border-color: var(--color-control);
-  font-weight: 600;
-}
-button.ingredient-pill:hover:not(:disabled) {
+.ingredient-pill:hover:not(:disabled) {
   background: var(--color-brand-50);
   border-color: var(--color-line-hover);
-}
-.ingredient-pill .pct {
-  margin-left: 8px;
-  color: var(--color-ink);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 /*
  * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered).
