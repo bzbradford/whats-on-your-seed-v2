@@ -70,7 +70,7 @@ Suggested order (from the audit below):
    one transition). Use tokens where a literal repeats one (`#fff` ×54, `#084d1a`, …).
    Fix the focus-ring inconsistency (base.css `a:focus-visible` outranks the later
    `:where()` ring).
-1. Primitives: a `Button` with variants (solid, outline/tool, quiet, text/name link)
+1. _Done 2026-12-14_ (see PLAN.md phase 6 and `src/components/ui/`). Primitives: a `Button` with variants (solid, outline/tool, quiet, text/name link)
    replacing the ~12 rules that undo the global `button` look, and a `Badge` with tones
    (purpose, safety, type, ingredient pill, record flag; FilterTag / ExploreTag wrap it).
    tags.css, field-controls' tool-button, LabelAction, PrintViewButton, FiltersButton,
@@ -90,6 +90,19 @@ Suggested order (from the audit below):
 8. App.svelte (header, hero, tabs): last, as the shared `AppHeader` candidate.
 9. Turn on preflight (and maybe `@tailwindcss/forms`, as in the ROI app) once base.css has
    shrunk to what preflight doesn't cover.
+
+### Notes from step 1
+
+- tailwind-variants + tailwind-merge (`src/components/ui/variants.ts`): a component's look
+  is one `tv()` call; a caller's `class` merges last, so overrides don't depend on CSS
+  order. Worth sharing with the ROI app when the theme moves to a package.
+- Hover rules say `not-disabled:hover:` (works on links too) and badges
+  `not-aria-disabled:hover:` (ExploreTag with a count of 0 is aria-disabled).
+- Scoped CSS can't reach into a child component, so a `Button` is placed with utilities on
+  it (`class="mt-4 phone:w-full"`), or by a parent rule on `:global(*)` (TabIntro).
+- Left for later steps: LabelAction (cards and details), the List and matrix name and
+  sort buttons' CSS, the App tabs, ClearButton, the matrix column remove button, the
+  `subtle` and `text` tag looks; font sizes (13px) everywhere.
 
 ## Audit (2026-12-14, before stage 1)
 

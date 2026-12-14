@@ -18,6 +18,9 @@
   import Icon from './Icon.svelte';
   import LabelAction from './LabelAction.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
+  import Button from './ui/Button.svelte';
+  import { nameLink } from './ui/variants';
+  import Badge from './ui/Badge.svelte';
 
   let { p }: { p: Product } = $props();
   const app = getApp();
@@ -96,9 +99,9 @@
       </span>
     </p>
   {/if}
-  <button data-tab="guide" onclick={() => app.goTo('guide', true)}>
+  <Button data-tab="guide" onclick={() => app.goTo('guide', true)}>
     <Icon name="book" />Signal words &amp; BMP guide →
-  </button>
+  </Button>
 </section>
 <div class="details-grid">
   <div>
@@ -132,7 +135,7 @@
             <tr>
               <th scope="row">
                 <button
-                  class="quiet"
+                  class={nameLink({ class: 'font-semibold' })}
                   data-ingredient={a.name}
                   aria-haspopup="dialog"
                   onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}
@@ -157,7 +160,7 @@
       values are not dose or performance scores.
     </p>
     <h3 style="margin-top:25px">Sites within the project scope</h3>
-    {#each p.sites as site, i (site)}{i ? ' ' : ''}<span class="chip">{site}</span>{/each}
+    {#each p.sites as site, i (site)}{i ? ' ' : ''}<Badge tone="green">{site}</Badge>{/each}
     <p class="small muted">
       {p.source_sites_note || 'Only exact seed-treatment sites listed in the EPA export are shown.'}
     </p>

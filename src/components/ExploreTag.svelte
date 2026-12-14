@@ -3,12 +3,13 @@
   import { getApp } from '../lib/context';
   import type { Filters, ListFilter } from '../lib/filters';
   import { count as plural } from '../lib/format';
+  import { badge, type BadgeTone } from './ui/variants';
 
   // A tag that opens Explore products with just its filter(s) applied (`app.showProducts`):
   // in the guides with a count ("FRAC 4 · 52"), in the comparison matrix for one value
   // (`field` + `value`). It leaves its tab, so it is a plain button, not a toggle like
-  // FilterTag. `badge` looks like Explore's tags (give it their class, e.g. purpose-badge
-  // or safety-badge); `text` reads as a link; `subtle` is text with a dotted underline
+  // FilterTag. `badge` is a badge in `tone` (ui/variants.ts); `text` reads as a link;
+  // `subtle` is text with a dotted underline
   // (matrix cells). The base, badge hover and `subtle` are shared with FilterTag (tags.css).
   // With a count of 0 it is aria-disabled, not disabled: it stays focusable and hoverable,
   // so its name and title ("Show 0 products …") can still be read; a click does nothing.
@@ -19,6 +20,7 @@
     value,
     count,
     variant = 'badge',
+    tone,
     class: className = '',
     children,
   }: {
@@ -30,6 +32,8 @@
     /** Products Explore will show (omit to leave the number out). */
     count?: number;
     variant?: 'badge' | 'text' | 'subtle';
+    /** A badge's tone (ui/variants.ts). */
+    tone?: BadgeTone;
     class?: string;
     children?: Snippet;
   } = $props();
@@ -47,7 +51,9 @@
 
 <button
   type="button"
-  class={['tag-button', 'explore-tag', variant, className || (variant === 'badge' && 'plain')]}
+  class={variant === 'badge'
+    ? badge({ tone, interactive: true, class: ['tag-button explore-tag badge', className] })
+    : ['tag-button', 'explore-tag', variant, className]}
   data-testid="explore-tag"
   {title}
   aria-label={ariaLabel}
@@ -66,22 +72,6 @@
   .explore-tag[aria-disabled='true'] {
     cursor: default;
     opacity: 0.6;
-  }
-  /* A plain badge (no class given): Explore's purpose-badge look, with the badge hover
-     (tags.css), restated because this scoped rule outranks it. */
-  .explore-tag.plain:hover:not(:disabled, [aria-disabled='true']) {
-    border-color: var(--color-control-hover);
-    background: var(--color-brand-100);
-  }
-  .explore-tag.plain {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 9px;
-    background: var(--color-surface-tint);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    color: var(--color-ink-soft);
   }
   .n {
     margin-left: 0.25em;

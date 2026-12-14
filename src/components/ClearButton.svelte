@@ -29,13 +29,10 @@
     place-items: center;
     width: 26px;
     height: 26px;
-    min-height: 26px;
-    padding: 0;
-    border: 0;
     border-radius: 50%;
-    background: transparent;
     color: var(--color-brand-700);
     font-size: 1.25rem;
+    font-weight: 600;
     line-height: 1;
     transform: translateY(-50%);
   }

@@ -21,6 +21,8 @@
   import ExploreTag from './ExploreTag.svelte';
   import ExtLink from './ExtLink.svelte';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
+  import { signalBadgeTone } from './ui/variants';
 
   // Sources & updates, as linkable sections (ids in SOURCES_SECTIONS): a summary first,
   // then the details. Counts by site, signal word and technology open Explore products.
@@ -255,12 +257,12 @@
           label={SIGNAL_WORDING[key].text}
           patch={{ signal: [key] }}
           count={exploreCount(app.catalog, { signal: [key] })}
-          class="safety-badge {signalTone(key)}"
+          tone={signalBadgeTone(signalTone(key))}
         />{/each}<ExploreTag
         label="Restricted-use flag: Yes"
         patch={{ rup: ['yes'] }}
         count={exploreCount(app.catalog, { rup: ['yes'] })}
-        class="safety-badge warning"
+        tone="caution"
       />
     </p>
   {/if}
@@ -273,9 +275,9 @@
     separate editorial review date: {fmt(app.catalog.education?.reviewed_on)}.
   </p>
   <p class="link-row">
-    <button data-tab="guide" onclick={() => app.goTo('guide', true)}>
+    <Button data-tab="guide" onclick={() => app.goTo('guide', true)}>
       <Icon name="book" />Open treatment guide
-    </button>
+    </Button>
     <a href="#guide-signals">Signal words in the treatment guide</a>
   </p>
 </section>
@@ -411,9 +413,9 @@
   <h3 id="sources-cite-title">How to cite this tool</h3>
   <div class="citation">
     <p id="tool-citation" bind:this={citationEl}>{citationText(app.catalog)}</p>
-    <button type="button" class="copy" id="copy-citation" onclick={copyCitation}>
+    <Button class="flex-none print:hidden phone:w-full" id="copy-citation" onclick={copyCitation}>
       Copy citation
-    </button>
+    </Button>
   </div>
   <p class="small muted">
     Suggested citation for this preview. The permanent address, authorship and any DOI are pending
@@ -534,11 +536,6 @@
     align-items: center;
     gap: 8px 18px;
   }
-  .link-row button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
 
   /* Citation: the text in a quote-like box with its copy button. */
   .citation {
@@ -559,13 +556,7 @@
     font-size: 0.875rem;
     overflow-wrap: anywhere;
   }
-  .citation .copy {
-    flex: none;
-  }
   @media screen and (max-width: 700px) {
-    .citation .copy {
-      width: 100%;
-    }
     .doc-section .facts {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
@@ -576,7 +567,6 @@
   }
   @media print {
     .quick-links,
-    .citation .copy,
     .link-row {
       display: none !important;
     }

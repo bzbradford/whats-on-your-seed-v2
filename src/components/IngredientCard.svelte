@@ -6,6 +6,8 @@
   import { chemicalGroup, moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
+  import { nameLink } from './ui/variants';
 
   // An ingredient card (PLAN 4h): the short name (opens the ingredient dialog), then
   // labelled rows of tags (purposes, FRAC / IRAC group, type), the chemical group and
@@ -30,7 +32,7 @@
 <article class="ingredient-card guide-card" data-testid="ingredient-card">
   <svelte:element this={heading} class="card-name">
     <button
-      class="card-name-button"
+      class={nameLink()}
       data-ingredient={a.name}
       aria-haspopup="dialog"
       title={row.short === a.name ? undefined : a.name}
@@ -44,7 +46,6 @@
       <dt>Purpose:</dt>
       <dd data-testid="purposes">
         {#each row.purposes as purpose (purpose)}<FilterTag
-            class="purpose-badge"
             label={purpose}
             pressed={on('purpose', purpose)}
             ontoggle={() => toggle('purpose', purpose)}
@@ -59,7 +60,7 @@
         {#if code}
           {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
           <FilterTag
-            class="chip"
+            tone="green"
             label={text}
             pressed={on(code.field, code.value)}
             ontoggle={() => toggle(code.field, code.value)}
@@ -67,7 +68,7 @@
             {text}
           </FilterTag>
         {:else if row.reviewed}<span class="none">No FRAC or IRAC group</span>{:else}<FilterTag
-            class="chip"
+            tone="green"
             label="Not classified"
             pressed={on('review', 'awaiting')}
             ontoggle={() => toggle('review', 'awaiting')}
@@ -80,7 +81,7 @@
       <dt>Type:</dt>
       <dd data-testid="type">
         <FilterTag
-          class="chip type-tag"
+          tone="info"
           label={row.type}
           pressed={on('type', row.type)}
           ontoggle={() => toggle('type', row.type)}
@@ -102,13 +103,13 @@
   </p>
   <footer>
     <span class="product-count">In {row.shown} product{s(row.shown)}</span>
-    <button class="quiet small" data-testid="show-products" onclick={showProducts}>
+    <Button variant="quiet" size="sm" data-testid="show-products" onclick={showProducts}>
       Show in Explore →<span class="sr-only">
         ({row.shown} product{s(row.shown)} with {row.short}{app.ingredientResult.narrowed
           ? ' for the chosen crops'
           : ''})
       </span>
-    </button>
+    </Button>
   </footer>
 </article>
 
@@ -191,23 +192,6 @@
     color: var(--color-brand-600);
     overflow-wrap: anywhere;
   }
-  .card-name-button {
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 4px;
-  }
-  .card-name-button:hover:not(:disabled) {
-    background: none;
-    color: var(--color-brand-700);
-    text-decoration-color: currentColor;
-  }
   /* Labelled rows: "Purpose:", "MOA:", "Type:" then the tags. */
   .card-facts {
     display: grid;
@@ -230,22 +214,6 @@
     align-items: center;
     gap: 6px;
     margin: 0;
-  }
-  .guide-card :global(.filter-tag.chip) {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    border-radius: var(--radius-md);
-    padding: 4px 8px;
-  }
-  .guide-card :global(.filter-tag.type-tag) {
-    background: var(--color-info-bg);
-    border-color: var(--color-info-line);
-    color: var(--color-info);
-  }
-  /* The badge hover (tags.css), restated: the rule above outranks it. */
-  .guide-card :global(.filter-tag.type-tag:hover:not(:disabled)) {
-    border-color: var(--color-control-hover);
-    background: var(--color-brand-100);
   }
   .none {
     padding-top: 5px;

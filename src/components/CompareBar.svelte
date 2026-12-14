@@ -2,6 +2,7 @@
   import { MAX_COMPARE } from '../lib/compare';
   import { scroller } from '../lib/sticky';
   import { getApp } from '../lib/context';
+  import Button from './ui/Button.svelte';
 
   const app = getApp();
   const ps = $derived(app.selectedProducts);
@@ -70,23 +71,25 @@
       {ps.map((p) => p.name).join(' · ')}
     </span>
   </div>
-  <button
-    class="quiet"
+  <Button
+    variant="quiet"
+    class="text-white not-disabled:hover:bg-dark-hover phone:text-sm"
     id="clear-selected"
     aria-label="Clear all selected products"
     onclick={() => app.clearComparison()}
   >
     Clear
-  </button><button id="compare" disabled={!ps.length} onclick={() => app.compare()}>
+  </Button><Button
+    class="border-0 bg-yellow-soft phone:flex-1 phone:text-sm"
+    id="compare"
+    disabled={!ps.length}
+    onclick={() => app.compare()}
+  >
     Compare products →
-  </button>
+  </Button>
 </div>
 
 <style>
-  /* Compare products takes the light base button hover; Clear has its own. */
-  .comparebar button:hover:not(:disabled) {
-    background: var(--color-brand-50);
-  }
   .comparebar {
     position: fixed;
     bottom: 20px;
@@ -112,15 +115,6 @@
     display: block;
     margin-bottom: 2px;
   }
-  :where(.comparebar) button {
-    background: var(--color-accent);
-    border: 0;
-    color: var(--color-brand-700);
-  }
-  :where(.comparebar) .quiet {
-    background: transparent;
-    color: white;
-  }
   @media (max-width: 700px) {
     .comparebar {
       padding: 12px 14px;
@@ -128,12 +122,6 @@
     }
     .comparebar .summary span {
       display: none;
-    }
-    :where(.comparebar) .quiet {
-      font-size: 11px;
-    }
-    :where(.comparebar) button {
-      font-size: 12px;
     }
   }
   @media print {
@@ -155,16 +143,6 @@
   .comparebar .summary span {
     overflow-wrap: anywhere;
   }
-  .comparebar .quiet:hover:not(:disabled) {
-    background: var(--color-dark-hover);
-    color: white;
-  }
-  :where(.comparebar) button {
-    color: var(--color-brand-700);
-  }
-  :where(.comparebar) .quiet {
-    color: white;
-  }
   @media (max-width: 700px) {
     .comparebar {
       flex-wrap: wrap;
@@ -176,16 +154,11 @@
     .comparebar .summary {
       flex-basis: 100%;
     }
-    .comparebar b,
-    .comparebar button,
-    :where(.comparebar) .quiet {
+    .comparebar b {
       font-size: 0.875rem;
     }
     .comparebar .summary span {
       display: none;
-    }
-    .comparebar #compare {
-      flex: 1;
     }
   }
   @media (max-height: 500px) {
@@ -205,12 +178,6 @@
       border-radius: var(--radius-lg);
       background: var(--color-brand-900);
       box-shadow: var(--shadow-bar);
-    }
-    :where(.comparebar) button {
-      background: var(--color-yellow-soft);
-    }
-    :where(.comparebar) .quiet {
-      background: transparent;
     }
     .comparebar b {
       font-size: 1rem;

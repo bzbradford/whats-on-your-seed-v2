@@ -131,6 +131,15 @@
 }
 
 /*
+ * Breakpoint variants (see the list above): phone: and narrow: are screen-only, so a
+ * narrow printed page keeps the desktop layout; desktop: and wide: match print too.
+ */
+@custom-variant phone (@media screen and (max-width: 700px));
+@custom-variant narrow (@media screen and (max-width: 380px));
+@custom-variant desktop (@media (min-width: 701px));
+@custom-variant wide (@media (min-width: 960px));
+
+/*
  * Page-level stacking (z-index). Local stacking inside a sticky table or card uses 1-5.
  */
 @layer base {

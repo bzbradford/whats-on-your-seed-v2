@@ -1,6 +1,7 @@
 <script lang="ts" generics="C extends { key: unknown; label: string }">
   import { tick, type Snippet } from 'svelte';
   import { chipToFocus } from '../lib/page-dom';
+  import { badge } from './ui/variants';
 
   // The applied-filter chips in a tab's head: each a button that removes its filter.
   // Hidden when there are none (no empty row in the pinned head). Removing one keeps
@@ -38,7 +39,11 @@
 <div {id} class="applied" class:has-chips={chips.length > 0} role="group" aria-label={label}>
   {#each chips as chip, i (JSON.stringify(chip.key))}<button
       type="button"
-      class="chip removable"
+      class={badge({
+        tone: 'green',
+        interactive: true,
+        class: 'chip removable min-h-8 px-2.5 font-normal',
+      })}
       aria-label="Remove filter: {chip.label}"
       onclick={() => remove(chip, i)}
     >
@@ -66,22 +71,6 @@
     margin: 0 0 12px;
   }
   /* Chips are buttons that remove their filter; keep the Oct 19 chip look. */
-  .applied .chip.removable {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    font-weight: 400;
-    color: var(--color-ink-soft);
-    background: var(--color-brand-50);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-  }
-  .applied .chip.removable:hover {
-    background: var(--color-brand-100);
-    border-color: var(--color-line-hover);
-  }
   .applied .chip.removable span {
     font-size: 1rem;
     line-height: 1;

@@ -105,7 +105,7 @@
   }
   .search.sized input {
     box-sizing: border-box;
-    height: var(--control-h, 44px);
+    height: var(--control-h);
     min-height: 0;
     padding-block: 0;
   }
@@ -114,6 +114,6 @@
     bottom: 0;
     display: flex;
     align-items: center;
-    height: var(--control-h, 44px);
+    height: var(--control-h);
   }
 </style>

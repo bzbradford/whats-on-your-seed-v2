@@ -21,7 +21,7 @@
     title="Information you can trace."
     intro="Every record retains its source. Collection dates and source dates are kept separate."
   >
-    {#snippet actions()}<PrintViewButton class="guide-action" />{/snippet}
+    {#snippet actions()}<PrintViewButton />{/snippet}
   </TabIntro>
   <div id="data-grid">
     {#if app.loadState !== 'loading'}

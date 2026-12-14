@@ -50,7 +50,7 @@
   .pill :global(.view-toggle) {
     display: inline-flex;
     box-sizing: border-box;
-    height: var(--control-h, 44px);
+    height: var(--control-h);
     padding: 3px;
     gap: 2px;
     border: 1px solid var(--color-control);
@@ -58,12 +58,9 @@
     background: var(--color-surface-raised);
   }
   .pill :global(.view-toggle-item) {
-    min-height: 0;
     height: 100%;
     padding: 4px 16px;
-    border: 0;
     border-radius: var(--radius-full);
-    background: transparent;
     color: var(--color-brand-700);
     font-size: 0.875rem;
     font-weight: 600;

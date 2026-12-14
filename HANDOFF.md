@@ -4,20 +4,15 @@ _Last updated: 2026-12-14_
 
 ## For Ben to check (start here)
 
-**2026-12-14 (branch `tailwind`, not pushed): Tailwind v4 is back, stage 1 (set up, no visual change).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6.
+**2026-12-14 (branch `tailwind`, not pushed).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6. Committed (`acb6c68`): stage 1 (Tailwind set up, layers, no visual change) and step 0 (tokens), reviewed by Ben. E2E 174 passed on stage 1.
 
-1. **Look in `pnpm dev`: nothing should have changed.** Checked by computed-style diff of the old and new builds (`scripts/style-snapshot.mjs`, 33 scenarios incl. hover and focus states, phone/tablet widths, popups, dialogs, print). Moving base.css and the shared sheets into layers flipped some hovers that had relied on the global `button:hover` (or a tags.css hover) outranking their own rules; each now has an explicit hover rule and matches the old look: the hero's "Understand ingredients", ingredient pills (cards, matrix), the compare bar's "Compare products", the phone "Show results" button, plain and type badges (Sources, Treatment guide, ingredient cards), the guide List's product-count button and the ingredient dialog's product links. One deliberate difference: a pressed filter tag now keeps its dark border on hover (it used to lighten, which hid the pressed state). Not machine-checked: the toast, the loading notice, a product dialog with supplemental labels.
-   - E2E not run yet (per CLAUDE.md, after your look). Nothing committed: the branch has the whole stage 1 as working-tree changes.
-2. **Print colours** now use the screen ink/line/background values everywhere (the print-only values were a hair different). Invisible in practice.
-   - E2E: 174 passed on the stage 1 build (2026-12-14).
-3. **Stage 2 step 0 (token consolidation), also uncommitted on top: a slight, deliberate look change to review in `pnpm dev`.** Every colour literal is now a token (`src/app.css`); the computed-style diff against stage 1 shows only colours, radii, shadows and the focus ring changing (no sizes or spacing). What to look for:
-   - Corners: cards, panels, list tables, the filter sidebar and the compare bar 10px → 8px; 5px/7px badges and buttons → 6px; 3px → 4px (Tailwind's scale, as in the ROI app).
-   - Hover tints: the grey-green hover on tool buttons, tabs, group headings and the matrix is now the same light green as the other hovers (`brand-50`); selected/in-use fills (`brand-100`) are a touch darker; badge hovers use `brand-100`.
-   - Quiet fills (purpose badges, chips, "On this page" links, row headers, the grey signal badge) are one tint; card dividers one light line; card/badge borders one slightly stronger line.
-   - Text: secondary text on product cards is the standard muted grey (darker than before); warning-badge and notice text are one brown (less orange on the warning badges).
-   - Focus ring: one dark green ring everywhere (links and buttons were a lighter green, and ignored Windows high-contrast's Highlight colour).
-   - Card shadow: barely visible before, now faintly visible.
-4. Next after your review: commit (stage 1 and step 0 are mixed in the working tree, so one commit unless you want them split), then step 1 (Button and Badge components).
+**Step 1 (committed, reviewed by Ben; E2E 174 passed): shared Button and Badge.** `src/components/ui/` (`variants.ts` with tailwind-variants, `Button.svelte`, `Badge.svelte`); base.css buttons now start unstyled. Checked with the computed-style diff against step 0; what changes on purpose:
+
+- Buttons: one outlined look (white, grey-green border, dark green text, 6px corners) for every secondary button (pager, Reset filters, "Explore … →" links in the guide/sources/dialog/matrix, Copy citation, dialog Close / Print, Print this view, the guide's PDF link, Download, Filters, group ↑/↓); one quiet look (dark green text) for Reset / Clear / Show in Explore; phone "Show results" is now a solid green button; reading-tab actions are 44px tall like the rest.
+- Names that open a dialog (card titles, List rows, matrix columns, the product dialog's ingredient table) underline on hover, nothing else; "+N more" and the ingredient dialog's product links are underlined green text with a light tint on hover.
+- Badges: one shape (6px corners, 13px semibold) in five tones: neutral (purpose, plain signal word, guide/source tags), green (chips: crops, sites, groups, FRAC/IRAC codes, applied filters), caution (WARNING, restricted use, ingredients missing), danger, info (ingredient types). Neutral signal badges and chips get the slightly stronger border; dialog site/group chips are semibold now.
+- Print: tags print as badges with borders (purpose tags printed as plain text before).
+- E2E not run (per CLAUDE.md, after your look).
 
 **2026-12-02 (on `main`, not pushed):** footer acknowledgments (EPA APPRIL credit, NIFA funding), class lint, `legacy.css` dissolved, e2e locators converted (PLAN.md "Styles and test hooks"). `pnpm verify`-equivalent checks and `pnpm test:e2e` (175) pass on the merge.
 

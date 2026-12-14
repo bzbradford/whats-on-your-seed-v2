@@ -3,6 +3,7 @@
   import { getApp } from '../lib/context';
   import { allChosen } from '../lib/facets';
   import type { ListFilter } from '../lib/filters';
+  import { badge, type BadgeTone } from './ui/variants';
 
   // A tag on a product (purpose, signal word, registrant, FRAC code, crop …) that toggles
   // its value(s) as a filter: a toggle button, pressed while its filter is on. The name
@@ -16,6 +17,8 @@
     ontoggle,
     label,
     variant = 'badge',
+    tone,
+    size,
     class: className = '',
     children,
   }: {
@@ -29,8 +32,10 @@
     ontoggle?: () => void;
     /** What the tag says, as read out ("Fungicide", "EPA signal: DANGER", "FRAC 4"). */
     label: string;
-    /** `badge` keeps the look of the class it is given; `subtle` reads as text (tags.css). */
+    /** `badge`: a badge in `tone` (ui/variants.ts); `subtle` reads as text (tags.css). */
     variant?: 'badge' | 'subtle';
+    tone?: BadgeTone;
+    size?: 'md' | 'sm';
     class?: string;
     children: Snippet;
   } = $props();
@@ -41,7 +46,9 @@
 
 <button
   type="button"
-  class={['tag-button', 'filter-tag', variant, className]}
+  class={variant === 'badge'
+    ? badge({ tone, size, interactive: true, class: ['tag-button filter-tag badge', className] })
+    : ['tag-button', 'filter-tag', variant, className]}
   aria-pressed={pressed}
   aria-label="Filter by {label}"
   title={pressed ? `Remove the ${label} filter` : `Filter by ${label}`}

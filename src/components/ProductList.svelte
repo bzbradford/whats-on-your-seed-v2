@@ -26,6 +26,7 @@
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
   import SortHeader from './SortHeader.svelte';
+  import { nameLink } from './ui/variants';
 
   // List view: one dense row per product. The product name button is the keyboard path
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
@@ -105,7 +106,7 @@
   >
     <th scope="row" class="col-product">
       <button
-        class="row-name"
+        class={nameLink({ class: 'row-name' })}
         data-testid="product-name"
         aria-haspopup="dialog"
         data-detail={p.id}
@@ -156,7 +157,9 @@
           field="rup"
           values={['yes']}
           label="Restricted use"
-          class="row-rup warning"
+          tone="caution"
+          size="sm"
+          class="mt-1 phone:mt-0"
         >
           Restricted use
         </FilterTag>{/if}
@@ -360,17 +363,6 @@
   .row-signal.warning {
     color: var(--color-caution);
   }
-  .product-list :global(.filter-tag.row-rup) {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 1px 6px;
-    border: 1px solid var(--color-caution-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-caution-bg);
-    color: var(--color-caution);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
   /* A tag keeps its comma: lines break between tags, never before a comma. */
   .tag-item {
     white-space: nowrap;
@@ -442,9 +434,6 @@
     }
     .row-signal {
       display: inline;
-    }
-    .product-list :global(.filter-tag.row-rup) {
-      margin-top: 0;
     }
     .row-purpose {
       display: inline;

@@ -12,6 +12,7 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
   import Icon from './Icon.svelte';
+  import { button } from './ui/variants';
 
   // "Download ▾" (Bits UI DropdownMenu) on a tab's toolbar: its CSV files, then printing.
   // Each tab passes its items; they keep the ids the old buttons had (Explore: #export,
@@ -52,7 +53,7 @@
 
 <span class="download {className}" class:icon-on-phone={iconOnPhone}>
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger id={triggerId} class="tool-button">
+    <DropdownMenu.Trigger id={triggerId} class={button({ size: 'toolbar' })}>
       <Icon name="download" /><span class="download-label">Download</span><span
         class="chevron"
         aria-hidden="true"

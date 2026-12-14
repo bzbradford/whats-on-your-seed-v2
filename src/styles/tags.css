@@ -1,180 +1,50 @@
 /*
- * Badge looks several components share: chips (applied filters, groups, sites), purpose
- * badges, signal-word / RUP badges and ingredient pills (IngredientPill, the matrix's
- * suggestions).
+ * Looks the tag components share that aren't badges (badges: ui/variants.ts `badge`):
+ * ingredient pills (IngredientPill, the matrix's suggestions) and the tag buttons'
+ * `subtle` look (FilterTag, ExploreTag).
  */
-.chip {
-  display: inline-block;
-  font-size: 11px;
-  background: var(--color-brand-50);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-full);
-  padding: 4px 9px;
-  white-space: nowrap;
-}
-.ingredient-pill {
-  font-size: 12px;
-  padding: 5px 9px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-tint);
-}
-.ingredient-pill .pct {
-  color: var(--color-ink-muted);
-  margin-left: 6px;
-  font-variant-numeric: tabular-nums;
-}
 .ingredient-pill {
   max-width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-size: 0.875rem;
+  line-height: 1.45;
   white-space: normal;
   text-align: left;
   overflow-wrap: anywhere;
 }
-.safety-badge {
-  border: 1px solid var(--color-line-popup);
-  background: var(--color-surface-tint);
-  border-radius: var(--radius-sm);
-  padding: 4px 8px;
-  font-weight: 600;
-}
-.safety-badge.danger {
-  color: var(--color-danger);
-  background: var(--color-danger-bg);
-  border-color: var(--color-danger-line);
-}
-.safety-badge.warning {
-  color: var(--color-caution);
-  background: var(--color-caution-bg);
-  border-color: var(--color-caution-border);
-}
-.chip,
-.ingredient-pill {
-  font-size: 0.875rem;
-}
 button.ingredient-pill {
-  border-color: var(--color-control-strong);
+  border-color: var(--color-control);
+  font-weight: 600;
 }
 button.ingredient-pill:hover:not(:disabled) {
   background: var(--color-brand-50);
   border-color: var(--color-line-hover);
 }
-.chip {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.ingredient-pill .pct {
+  margin-left: 8px;
+  color: var(--color-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-@media (forced-colors: active) {
-  .chip,
-  .safety-badge {
-    border: 1px solid CanvasText;
-  }
-}
-@media screen {
-  .chip {
-    background: var(--color-brand-50);
-    color: var(--color-ink-soft);
-    border-color: var(--color-line-strong);
-    border-radius: var(--radius-md);
-    padding: 4px 8px;
-    font-size: 0.8125rem;
-  }
-  .purpose-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--color-surface-tint);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    padding: 5px 9px;
-    color: var(--color-ink-soft);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .purpose-badge .icon {
-    width: 16px;
-    height: 16px;
-  }
-  .ingredient-pill {
-    background: var(--color-surface-raised);
-    border-radius: var(--radius-md);
-    padding: 7px 10px;
-    font-size: 0.875rem;
-    line-height: 1.45;
-    min-height: 44px;
-  }
-  button.ingredient-pill {
-    border-color: var(--color-control);
-  }
-  .ingredient-pill .pct {
-    color: var(--color-ink);
-    font-weight: 700;
-    white-space: nowrap;
-    margin-left: 8px;
-  }
-  .safety-badge {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    padding: 4px 8px;
-  }
-  @media (forced-colors: active) {
-    .purpose-badge {
-      border: 1px solid CanvasText;
-    }
-  }
-}
-@media print {
-  .purpose-badge {
-    display: inline-block;
-    margin-right: 6px;
-  }
-}
-
 /*
- * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered) share
- * this base. `badge` keeps the look of the class it is given (purpose-badge, chip,
- * safety-badge …) with a slightly darker hover; `subtle` reads as text with a dotted
- * underline. Each component adds its own states (FilterTag: pressed; ExploreTag: the
- * count, a plain badge, the link-like `text`). A tag that leads nowhere is
- * aria-disabled (ExploreTag with a count of 0): no hover look.
+ * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered).
+ * `badge` tags take the badge look (variants.ts); `subtle` reads as text with a dotted
+ * underline. A tag that leads nowhere is aria-disabled (ExploreTag with a count of 0):
+ * no hover look.
  */
-
-/* Undo the base button look (size, centring); badges keep their class's border.
-   Qualified by `button` to outrank the base button rules and the badge classes. */
-button.tag-button {
-  min-height: 0;
-  font: inherit;
-  font-weight: inherit;
-  line-height: inherit;
+:where(button.tag-button) {
+  color: var(--color-ink);
   text-align: inherit;
-  cursor: pointer;
-}
-button.tag-button.badge {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.4;
-  transition:
-    background-color var(--default-transition-duration) var(--default-transition-timing-function),
-    border-color var(--default-transition-duration) var(--default-transition-timing-function);
-}
-/* Hover: a slightly darker badge (the base button hover would turn every badge green). */
-button.tag-button.badge:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--color-control-hover);
-  background: var(--color-brand-100);
-}
-button.tag-button.badge.danger:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--color-danger-strong);
-  background: var(--color-danger-hover);
-}
-button.tag-button.badge.warning:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--color-caution-strong);
-  background: var(--color-caution-hover);
 }
 button.tag-button.subtle {
   padding: 0 2px;
   margin: 0 -2px;
-  border: 0;
   border-radius: var(--radius-sm);
-  background: none;
   color: inherit;
   text-decoration: underline dotted var(--color-control);
   text-decoration-thickness: 1px;

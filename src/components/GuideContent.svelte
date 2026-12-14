@@ -8,6 +8,8 @@
   import ExtLink from './ExtLink.svelte';
   import Icon from './Icon.svelte';
   import SourceLinks from './SourceLinks.svelte';
+  import Button from './ui/Button.svelte';
+  import { signalBadgeTone } from './ui/variants';
 
   // Oct 19 renderGuide(), as linkable sections (ids in GUIDE_SECTIONS): the text is the
   // catalog's reviewed education content, unchanged; FRAC/IRAC groups, signal words and
@@ -55,7 +57,6 @@
                   label={l.label}
                   patch={l.patch}
                   count={l.count}
-                  class="purpose-badge"
                 >
                   <Icon name={purposeIcon(l.label)} />{l.label}
                 </ExploreTag>{/each}
@@ -107,9 +108,9 @@
       </div>
     {/each}
   </div>
-  <button data-tab="ingredients" onclick={() => app.goTo('ingredients', true)}>
+  <Button class="print:hidden" data-tab="ingredients" onclick={() => app.goTo('ingredients', true)}>
     <Icon name="flask" />Explore ingredient groups →
-  </button>
+  </Button>
 </section>
 
 <section class="panel doc-section" id="guide-signals" aria-labelledby="guide-signals-title">
@@ -136,7 +137,7 @@
                 label={t.word}
                 patch={l.patch}
                 count={l.count}
-                class="safety-badge {signalTone(signalWordKey(t.word))}"
+                tone={signalBadgeTone(signalTone(signalWordKey(t.word)))}
               />{:else}{t.word}{/if}
           </th>
           <td data-label="Meaning">{t.meaning}</td>
@@ -152,7 +153,7 @@
       label="Restricted-use flag: Yes"
       patch={{ rup: ['yes'] }}
       count={rupCount}
-      class="safety-badge warning"
+      tone="caution"
     />
   </p>
   <p class="small">
@@ -414,9 +415,6 @@
     .type-card,
     .bmp-list li {
       break-inside: avoid;
-    }
-    .doc-section > button {
-      display: none;
     }
   }
 </style>

@@ -42,6 +42,7 @@
   import ResultStatus from './ResultStatus.svelte';
   import SearchBox from './SearchBox.svelte';
   import ViewToggle from './ViewToggle.svelte';
+  import Button from './ui/Button.svelte';
 
   const app = getApp();
 
@@ -188,14 +189,15 @@
   >
     <div class="filter-title">
       <h2 id="filter-title" tabindex="-1">Refine your search</h2>
-      <button
-        class="quiet small"
+      <Button
+        variant="quiet"
+        size="sm"
         id="reset"
         aria-label="Reset all product filters and search"
         onclick={() => app.reset()}
       >
         Reset
-      </button>
+      </Button>
     </div>
     <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
     <div class="filter-body">
@@ -230,16 +232,18 @@
         expanded into unverified uses.
       </div>
     </div>
-    <button
+    <!-- Phones only: back from the filter panel to the results. -->
+    <Button
+      variant="solid"
       id="apply-filters"
-      class="solid mobile-filters"
+      class="mt-4 hidden w-full phone:flex"
       onclick={() => {
         app.filtersOpen = false;
         focusById('count');
       }}
     >
       Show results
-    </button>
+    </Button>
   </aside>
 {/snippet}
 
@@ -401,7 +405,7 @@
               <div class="empty">
                 <h3>No matching products.</h3>
                 <p class="muted">Try a broader search or reset your filters.</p>
-                <button
+                <Button
                   data-reset
                   onclick={() => {
                     app.reset();
@@ -409,7 +413,7 @@
                   }}
                 >
                   Reset filters
-                </button>
+                </Button>
                 <!-- Deviation: Oct 19 also pointed at the state-evidence filter, which isn't ported. -->
                 <p class="small muted">
                   An empty result does not prove a product is unavailable or unregistered. Check the
@@ -426,19 +430,19 @@
         aria-label="Product result pages"
         hidden={!ready || app.result.invalidDates || !n}
       >
-        <button
+        <Button
           id="page-prev"
           disabled={app.pageInfo.page <= 1}
           onclick={() => goToPage(Math.max(1, app.page - 1))}
         >
           ← Previous
-        </button><span id="page-label">{ready ? app.pageInfo.label : ''}</span><button
+        </Button><span id="page-label">{ready ? app.pageInfo.label : ''}</span><Button
           id="page-next"
           disabled={app.pageInfo.page >= app.pageInfo.pages}
           onclick={() => goToPage(app.page + 1)}
         >
           Next →
-        </button>
+        </Button>
       </nav>
     </div>
   </div>
@@ -495,9 +499,6 @@
     gap: 12px;
     align-items: center;
   }
-  .mobile-filters {
-    display: none;
-  }
   @media (max-width: 1000px) {
     .workspace {
       grid-template-columns: 220px 1fr;
@@ -514,9 +515,6 @@
     }
     .filter-panel.open {
       display: block;
-    }
-    .mobile-filters {
-      display: inline-block;
     }
     .toolbar {
       flex-wrap: wrap;
@@ -567,14 +565,6 @@
     flex-wrap: wrap;
   }
   @media (max-width: 700px) {
-    .mobile-filters {
-      display: inline-block;
-      margin: 0 0 16px;
-    }
-    #apply-filters {
-      margin: 20px 0 0;
-      width: 100%;
-    }
     .toolbar :global(.search) {
       flex-basis: 100%;
     }
@@ -583,11 +573,6 @@
     .pager span {
       flex-basis: 100%;
       order: 3;
-    }
-  }
-  @media print {
-    .mobile-filters {
-      display: none !important;
     }
   }
   @media screen {
@@ -626,21 +611,6 @@
       .workspace {
         display: block;
       }
-      .mobile-filters {
-        width: 100%;
-        border-color: var(--color-brand-600);
-        color: var(--color-brand-700);
-        font-weight: 700;
-        padding: 12px;
-        background: var(--color-brand-50);
-        border-radius: var(--radius-md);
-        margin-bottom: 20px;
-      }
-      .mobile-filters:hover:not(:disabled) {
-        background: var(--color-brand-700);
-        border-color: var(--color-line-hover);
-        color: white;
-      }
       .filter-panel {
         padding: 20px;
         margin-bottom: 24px;
@@ -664,8 +634,7 @@
     .filter-panel,
     .toolbar,
     .result-controls,
-    .pager,
-    .mobile-filters {
+    .pager {
       display: none !important;
     }
   }
@@ -807,9 +776,6 @@
     }
     .filter-panel .filter-body :global(.multi-field) {
       margin: 0;
-    }
-    #apply-filters {
-      margin-top: 16px;
     }
     /* Sort and Group by share a row: let their buttons fill it and shrink. */
     .result-controls :global(.select-field.compact .select-trigger) {

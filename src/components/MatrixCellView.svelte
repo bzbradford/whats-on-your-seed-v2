@@ -6,6 +6,7 @@
   import IngredientPill from './IngredientPill.svelte';
   import Icon from './Icon.svelte';
   import LabelAction from './LabelAction.svelte';
+  import { signalBadgeTone } from './ui/variants';
 
   let { cell }: { cell: MatrixCell } = $props();
   const view = $derived(cell.view);
@@ -21,14 +22,13 @@
             field={tag.field}
             value={tag.value}
             label={tag.label}
-            class="purpose-badge"
           >
             <Icon name={purposeIcon(tag.value)} />{tag.text}
           </ExploreTag>{:else if tag.look === 'safety'}<ExploreTag
             field={tag.field}
             value={tag.value}
             label={tag.label}
-            class="safety-badge {tag.tone}"
+            tone={signalBadgeTone(tag.tone ?? '')}
           >
             {tag.text}
           </ExploreTag>{:else}<span class="cell-tag-text">
@@ -94,10 +94,6 @@
     flex-wrap: wrap;
     gap: 6px 10px;
     align-items: baseline;
-  }
-  .cell-tags :global(.purpose-badge .icon) {
-    width: 16px;
-    height: 16px;
   }
   .cell-tag-text {
     min-width: 0;

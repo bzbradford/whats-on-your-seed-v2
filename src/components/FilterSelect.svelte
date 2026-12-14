@@ -131,7 +131,7 @@
   /* A fixed height: --control-h (44px; 40px in a pinned head). */
   .select-field :global(.field-trigger) {
     box-sizing: border-box;
-    height: var(--control-h, 44px);
+    height: var(--control-h);
     min-height: 0;
     padding: 0 10px;
   }

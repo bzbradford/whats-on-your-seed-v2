@@ -35,6 +35,7 @@
   import ResultStatus from './ResultStatus.svelte';
   import SearchBox from './SearchBox.svelte';
   import ViewToggle from './ViewToggle.svelte';
+  import Button from './ui/Button.svelte';
 
   // Ingredient guide (PLAN 4e, 4i): a compact filter bar instead of Explore's sidebar
   // (seven filters over ~190 ingredients; the cards keep the full width), folded away
@@ -265,15 +266,16 @@
       onremove={(chip) =>
         (app.ingredientFilters = clearIngredientChip(app.ingredientFilters, chip.key))}
     >
-      {#snippet trailing()}<button
-          type="button"
-          class="quiet small reset"
+      {#snippet trailing()}<Button
+          variant="quiet"
+          size="sm"
+          class="min-h-8 px-2.5 py-1 print:hidden"
           id="ingredient-reset"
           aria-label="Reset all ingredient filters and search"
           onclick={reset}
         >
           Reset
-        </button>{/snippet}
+        </Button>{/snippet}
     </AppliedChips>
     <!-- The result count on its own line under the controls (pinned too). -->
     <ResultStatus
@@ -318,7 +320,7 @@
           {#if ready}<div class="empty">
               <h3>No matching ingredients.</h3>
               <p class="muted">Try a broader search or reset the filters.</p>
-              <button data-ingredient-reset onclick={reset}>Reset filters</button>
+              <Button data-ingredient-reset onclick={reset}>Reset filters</Button>
             </div>{/if}
         {/each}
       </div>
@@ -409,10 +411,6 @@
   .ingredient-filters + :global(.applied) {
     align-items: center;
   }
-  :global(.applied) .reset {
-    min-height: 32px;
-    padding: 4px 10px;
-  }
   /* Group-by sections: a heading with its count over each grid. */
   /* Focused controls in a section scroll clear of its stuck heading. */
   .ingredient-section .ingredient-grid :global(*) {
@@ -479,8 +477,7 @@
   @media print {
     .ingredient-toolbar :global(.search),
     .ingredient-controls,
-    .ingredient-filters,
-    :global(.applied) .reset {
+    .ingredient-filters {
       display: none !important;
     }
     .ingredient-grid {

@@ -11,6 +11,7 @@
   } from '../lib/glossary';
   import { codesForAbbreviation, type ExploreLink, type MoaRow } from '../lib/guide';
   import ExploreTag from './ExploreTag.svelte';
+  import Button from './ui/Button.svelte';
 
   // Brought forward from the master-era UI (legacy #seed-abbreviations), as a Treatment
   // guide section with a filter box. Terms naming a FRAC group (DMI, MBC, QoI, SDHI) and
@@ -105,7 +106,7 @@
                     label={l.label}
                     patch={l.patch}
                     count={l.count}
-                    class={t.term === 'RUP' ? 'safety-badge warning' : ''}
+                    tone={t.term === 'RUP' ? 'caution' : 'neutral'}
                   />{/each}
               </span>{/if}
           </dd>
@@ -125,7 +126,7 @@
   {:else}
     <p class="empty-terms">
       No terms match “{query.trim()}”.
-      <button type="button" class="quiet small" onclick={() => (query = '')}>Clear filter</button>
+      <Button variant="quiet" size="sm" onclick={() => (query = '')}>Clear filter</Button>
     </p>
   {/each}
 </section>

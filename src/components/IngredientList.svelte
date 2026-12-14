@@ -17,6 +17,7 @@
   import { rowClickOpens } from '../lib/page-dom';
   import { ariaSort, columnSort } from '../lib/sorts';
   import { listHeadHeight } from '../lib/sticky';
+  import { nameLink } from './ui/variants';
 
   // The guide's List view: one dense row per ingredient. The name button opens the
   // ingredient dialog (a click elsewhere on the row is a mouse shortcut to it); the
@@ -67,7 +68,7 @@
   >
     <th scope="row" class="col-name">
       <button
-        class="row-name"
+        class={nameLink({ class: 'row-name' })}
         aria-haspopup="dialog"
         data-ingredient={a.name}
         title={a.name}

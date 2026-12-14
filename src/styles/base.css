@@ -3,7 +3,7 @@
  * @theme): reset, element defaults (body,
  * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
  * few looks several components share (.shell, .notice, .panel, .empty, .section-intro,
- * .table-scroll, .guide-action, .icon). Grown out of the Oct 19 reference's <style> block
+ * .table-scroll, .icon). Grown out of the Oct 19 reference's <style> block
  * (legacy/static/index.html); component styles live in their components. Print rules
  * select `body > header` / `body > main`, which is why App mounts straight into <body>.
  * Its @font-face is in fonts.css.
@@ -21,7 +21,14 @@ button,
 input {
   font: inherit;
 }
+/* Buttons start unstyled (as with Tailwind's preflight): the look comes from ui/Button
+   (variants.ts) or the component's own rules. */
 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  letter-spacing: inherit;
   cursor: pointer;
 }
 button:disabled {
@@ -31,32 +38,6 @@ button:disabled {
 a {
   color: var(--color-brand-600);
   text-underline-offset: 3px;
-}
-button {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  padding: 9px 14px;
-  color: var(--color-ink);
-  font-weight: 600;
-}
-button:hover:not(:disabled) {
-  background: var(--color-brand-50);
-  border-color: var(--color-line-hover);
-}
-.solid {
-  background: var(--color-brand-600);
-  color: white;
-  border-color: var(--color-brand-600);
-}
-.solid:hover:not(:disabled) {
-  background: var(--color-brand-700);
-  color: white;
-}
-.quiet {
-  border: 0;
-  background: transparent;
-  padding: 6px 9px;
 }
 .small {
   font-size: 12px;
@@ -192,22 +173,6 @@ td ul {
   }
 }
 
-.guide-action {
-  display: inline-block;
-  padding: 11px 17px;
-  border: 1px solid var(--color-brand-600);
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  color: var(--color-brand-600);
-  text-decoration: none;
-  background: var(--color-surface-raised);
-}
-@media (max-width: 700px) {
-  .guide-action {
-    margin: 10px 0;
-  }
-}
-
 @media print {
   @page {
     size: landscape;
@@ -222,6 +187,8 @@ td ul {
 /* Accessibility: readable controls, clear focus, reflow, and user preferences. */
 :root {
   --comparison-clearance: 0px;
+  /* The toolbar row's control height (40px in a pinned head, PinnedHead). */
+  --control-h: 44px;
 }
 html {
   scroll-padding-block: 1rem calc(var(--comparison-clearance) + 1rem);
@@ -260,16 +227,8 @@ body:has(dialog[open]) {
   outline: 3px solid var(--color-brand-700);
   outline-offset: 3px;
 }
-button,
-input:not([type='checkbox']),
-.guide-action {
+input:not([type='checkbox']) {
   min-height: 44px;
-}
-button {
-  border-color: var(--color-control-strong);
-}
-.solid {
-  border-color: var(--color-brand-600);
 }
 button,
 input,

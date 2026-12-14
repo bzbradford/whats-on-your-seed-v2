@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+
   // The "Filters" tool button that shows or hides a tab's filter panel: a funnel, the
   // label, and a green badge with the number of filters in use. Pressed (green) while the
   // panel is open. The Ingredient guide's at every width; Explore's on phones, where its
@@ -23,37 +25,25 @@
   } = $props();
 </script>
 
-<button
-  type="button"
+<!-- Open: pressed, like a filter in use (a darker fill and border). -->
+<Button
+  size="toolbar"
   {id}
-  class="tool-button filters-toggle {className}"
-  class:open
+  class="filters-toggle gap-1.75 phone:min-w-0 phone:px-2.5 {open
+    ? 'border-brand-700 bg-brand-100 shadow-[inset_0_0_0_1px_var(--color-brand-700)] not-disabled:hover:border-brand-700 not-disabled:hover:bg-brand-100'
+    : ''} {className}"
   aria-expanded={open}
   aria-controls={controls}
   {onclick}
 >
-  <svg class="funnel" viewBox="0 0 16 16" aria-hidden="true">
+  <svg class="funnel" class:open viewBox="0 0 16 16" aria-hidden="true">
     <path d="M1.5 2.5h13l-5 6v5l-3-1.5v-3.5z" />
   </svg>Filters{#if count}<span class="filter-badge" data-testid="filter-badge" aria-hidden="true">
       {count}
     </span><span class="sr-only">({count} in use)</span>{/if}
-</button>
+</Button>
 
 <style>
-  .filters-toggle {
-    gap: 7px;
-  }
-  @media screen and (max-width: 700px) {
-    .filters-toggle {
-      min-width: 0;
-      padding-inline: 10px;
-    }
-  }
-  button.filters-toggle.open {
-    border-color: var(--color-brand-700);
-    background: var(--color-brand-100);
-    box-shadow: inset 0 0 0 1px var(--color-brand-700);
-  }
   .funnel {
     width: 15px;
     height: 15px;
@@ -62,7 +52,7 @@
     stroke-width: 1.5;
     stroke-linejoin: round;
   }
-  .filters-toggle.open .funnel {
+  .funnel.open {
     fill: currentColor;
   }
   .filter-badge {

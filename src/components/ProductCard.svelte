@@ -16,6 +16,7 @@
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
+  import { nameLink, textLink } from './ui/variants';
 
   // `level`: the name's heading level (4 inside Group by sections; the element stays an
   // h3 for the card styles, aria-level says the level).
@@ -46,7 +47,7 @@
     <div>
       <h3 aria-level={level === 3 ? undefined : level}>
         <button
-          class="product-name"
+          class={nameLink({ class: 'product-name' })}
           data-testid="product-name"
           aria-haspopup="dialog"
           data-detail={p.id}
@@ -82,7 +83,7 @@
           <span class="small muted">Not available in source entry</span>
         {/each}
         {#if p.ingredients.length > shown}<button
-            class="more-ingredients"
+            class={textLink({ class: 'min-h-8 py-0.5 text-sm font-semibold' })}
             aria-haspopup="dialog"
             data-detail={p.id}
             onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -169,19 +170,6 @@
     font: 700 23px/1.25 var(--font-heading);
     color: var(--color-brand-600);
     overflow-wrap: anywhere;
-  }
-  .product-name {
-    padding: 0;
-    border: 0;
-    background: none;
-    text-align: left;
-    font: inherit;
-    letter-spacing: inherit;
-  }
-  .product-name:hover:not(:disabled) {
-    background: none;
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
   .product-sub {
     font-size: 12px;
@@ -607,19 +595,5 @@
     .product .product-bottom {
       padding: 6px 16px;
     }
-  }
-  .more-ingredients {
-    min-height: 32px;
-    padding: 2px 0;
-    border: 0;
-    background: none;
-    color: var(--color-brand-700);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .more-ingredients:hover:not(:disabled) {
-    background: none;
   }
 </style>

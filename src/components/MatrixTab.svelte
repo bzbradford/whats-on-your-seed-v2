@@ -12,6 +12,8 @@
   import MatrixCellView from './MatrixCellView.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
   import ProductPicker from './ProductPicker.svelte';
+  import Button from './ui/Button.svelte';
+  import { nameLink } from './ui/variants';
 
   const app = getApp();
   const maxWord = numberWord(MAX_COMPARE);
@@ -127,14 +129,15 @@
             onSelect: printMatrix,
           }}
         />
-        {#if ps.length}<button
+        {#if ps.length}<Button
+            variant="quiet"
+            size="sm"
             id="matrix-clear"
-            class="quiet small"
             aria-label="Clear all products from the comparison"
             onclick={() => app.clearComparison()}
           >
             Clear all
-          </button>{/if}
+          </Button>{/if}
       </div>
     </div>
   </div>
@@ -178,9 +181,9 @@
             </span>
           </div>
         {/if}
-        <button data-tab="products" onclick={() => app.goTo('products', true)}>
+        <Button data-tab="products" onclick={() => app.goTo('products', true)}>
           <Icon name="seed" />Explore products →
-        </button>
+        </Button>
       </div>
     {:else}
       {#if ps.length === 1}
@@ -215,7 +218,7 @@
                 <th scope="col" id="matrix-col-{p.id}" class="col-head" abbr={p.name}>
                   <span class="col-top">
                     <button
-                      class="col-name"
+                      class={nameLink({ class: 'col-name' })}
                       aria-haspopup="dialog"
                       data-detail={p.id}
                       onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -652,11 +655,6 @@
     min-height: 32px;
     color: var(--color-ink);
   }
-  .matrix-empty > button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
   /* ---- the table: no inner vertical scrolling; the page scrolls */
   .matrix-scroll {
     max-height: none;
@@ -674,21 +672,9 @@
   }
   .col-name {
     min-width: 0;
-    min-height: 0;
     margin: 0 0 4px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: inherit;
     font: 700 1.25rem/1.2 var(--font-heading);
-    text-align: left;
     overflow-wrap: anywhere;
-  }
-  .col-name:hover:not(:disabled) {
-    background: none;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .col-remove {
     flex: none;

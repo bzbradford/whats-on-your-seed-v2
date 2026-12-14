@@ -139,34 +139,3 @@
 .field-option[data-highlighted] .field-count {
   color: inherit;
 }
-
-/*
- * Tool buttons on a toolbar row (Download, the guide's Filters): outlined, green text,
- * the row's --control-h height (44px; 40px in a pinned head). Qualified by `button` so
- * it outranks the base `button:hover` rule (base.css). The view pill (ViewToggle)
- * shares the border, height and hover tint.
- */
-button.tool-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: var(--control-h, 44px);
-  min-height: 0;
-  padding: 0 12px;
-  border: 1px solid var(--color-control);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: var(--color-brand-700);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-button.tool-button:hover:not(:disabled),
-button.tool-button[data-state='open'] {
-  border-color: var(--color-control);
-  background: var(--color-brand-50);
-}
-button.tool-button .icon {
-  width: 18px;
-  height: 18px;
-}

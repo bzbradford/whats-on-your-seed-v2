@@ -2,6 +2,8 @@
   import { signalClass, signalKey, signalText } from '../lib/product-facts';
   import type { Product } from '../lib/types';
   import FilterTag from './FilterTag.svelte';
+  import Badge from './ui/Badge.svelte';
+  import { signalBadgeTone } from './ui/variants';
 
   // Oct 19 `safetyBadge`: the signal word, plus a badge only when the RUP flag is Yes.
   // With `filter` (product cards) each is a tag that toggles its filter.
@@ -15,21 +17,21 @@
     field="signal"
     values={[signalKey(product)]}
     label={signal}
-    class="safety-badge {signalClass(product)}"
+    tone={signalBadgeTone(signalClass(product))}
   >
     {signal}
   </FilterTag>{#if product.safety?.restricted_use === true}<FilterTag
       field="rup"
       values={['yes']}
       label={RUP}
-      class="safety-badge warning"
+      tone="caution"
     >
       {RUP}
     </FilterTag>{/if}
 {:else}
-  <span class="safety-badge {signalClass(product)}">
+  <Badge tone={signalBadgeTone(signalClass(product))}>
     {signal}
-  </span>{#if product.safety?.restricted_use === true}<span class="safety-badge warning">
+  </Badge>{#if product.safety?.restricted_use === true}<Badge tone="caution">
       {RUP}
-    </span>{/if}
+    </Badge>{/if}
 {/if}

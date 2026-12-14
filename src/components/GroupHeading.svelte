@@ -1,5 +1,6 @@
 <script lang="ts">
   import { groupNavKey } from '../lib/group-nav';
+  import Button from './ui/Button.svelte';
 
   // A Group by section heading (both tabs, Cards and List): the group's name, "(continued)"
   // when the section began on an earlier page, and its count. `level` is the heading
@@ -87,8 +88,8 @@
   {#if nav}
     <!-- svelte-ignore a11y_interactive_supports_focus (the buttons take focus) -->
     <div class="group-nav" role="toolbar" aria-label="{label}: other groups" onkeydown={onKeydown}>
-      <button
-        type="button"
+      <Button
+        class="size-8 min-h-8 p-0 disabled:opacity-40"
         data-direction="-1"
         tabindex={stop === -1 ? 0 : -1}
         disabled={prev === undefined}
@@ -98,8 +99,8 @@
         onfocus={() => (active = -1)}
       >
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5 11 9.5H1z" /></svg>
-      </button><button
-        type="button"
+      </Button><Button
+        class="size-8 min-h-8 p-0 disabled:opacity-40"
         data-direction="1"
         tabindex={stop === 1 ? 0 : -1}
         disabled={next === undefined}
@@ -109,7 +110,7 @@
         onfocus={() => (active = 1)}
       >
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5 1 2.5h10z" /></svg>
-      </button>
+      </Button>
     </div>
   {/if}
 </div>
@@ -141,35 +142,10 @@
     flex: none;
     gap: 4px;
   }
-  /* Square buttons (the legacy 44 px button min-height would stretch them) with solid
-     triangles. */
-  .group-nav button {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    min-height: 32px;
-    padding: 0;
-    border: 1px solid var(--color-line-popup);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    color: var(--color-brand-700);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1;
-  }
   .group-nav svg {
     width: 12px;
     height: 12px;
     fill: currentColor;
-  }
-  .group-nav button:hover:not(:disabled) {
-    background: var(--color-brand-50);
-    border-color: var(--color-control);
-  }
-  .group-nav button:disabled {
-    opacity: 0.4;
-    cursor: default;
   }
   @media print {
     .group-head {

@@ -8,6 +8,7 @@
   import { scopeSitesText } from './lib/format';
   import IconSprite from './components/IconSprite.svelte';
   import Icon, { type IconName } from './components/Icon.svelte';
+  import Button from './components/ui/Button.svelte';
   import ProductsTab from './components/ProductsTab.svelte';
   import MatrixTab from './components/MatrixTab.svelte';
   import IngredientsTab from './components/IngredientsTab.svelte';
@@ -123,15 +124,21 @@
         facts, and connect every decision to the source.
       </p>
       <div class="hero-actions" data-testid="hero-actions">
-        <button class="solid" data-start="products" onclick={() => app.start('products')}>
+        <Button
+          variant="solid"
+          size="lg"
+          data-start="products"
+          onclick={() => app.start('products')}
+        >
           Explore products <Icon name="arrow" />
-        </button><button
-          class="secondary"
+        </Button><Button
+          size="lg"
+          class="bg-transparent"
           data-start="ingredients"
           onclick={() => app.start('ingredients')}
         >
           Understand ingredients <Icon name="book" />
-        </button>
+        </Button>
       </div>
       <div class="hero-bottom">
         <span>{scopeSitesText(app.catalog.scope.sites.length)}</span><span>
@@ -585,23 +592,6 @@
       gap: 10px;
       margin-top: 24px;
     }
-    .hero-actions button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 11px 19px;
-      border-radius: var(--radius-md);
-    }
-    .secondary {
-      background: transparent;
-      border-color: var(--color-control);
-      color: var(--color-brand-700);
-    }
-    .secondary:hover:not(:disabled) {
-      background: var(--color-brand-50);
-      border-color: var(--color-line-hover);
-    }
     .hero-bottom {
       margin-top: 22px;
       gap: 10px 22px;
@@ -715,11 +705,6 @@
         gap: 8px;
         margin-top: 20px;
       }
-      .hero-actions button {
-        font-size: 0.875rem;
-        padding: 10px 13px;
-        flex: 1 1 auto;
-      }
       .hero-bottom {
         font-size: 0.75rem;
         gap: 7px 15px;
@@ -772,9 +757,6 @@
       .hero small::before {
         width: 14px;
       }
-      .hero-actions button {
-        padding-inline: 10px;
-      }
       .tabs button {
         font-size: 0.75rem;
         gap: 5px;
@@ -786,9 +768,6 @@
     @media (forced-colors: active) {
       .tabs button[aria-selected='true'] {
         border: 3px solid Highlight;
-      }
-      .hero-actions button {
-        border: 1px solid CanvasText;
       }
       .hero small::before {
         background: CanvasText;

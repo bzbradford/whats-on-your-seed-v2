@@ -80,20 +80,8 @@
   font-weight: 400;
 }
 .list-table .row-name {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--color-brand-700);
   font: 700 1.0625rem/1.25 var(--font-heading);
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-}
-.list-table .row-name:hover:not(:disabled) {
-  background: none;
-  text-decoration-color: currentColor;
 }
 
 /* Group by: a heading row per section, a quiet band across the table. */

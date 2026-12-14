@@ -6,6 +6,7 @@
   import { ref } from '../lib/product-facts';
   import IngredientDetail from './IngredientDetail.svelte';
   import ProductDetail from './ProductDetail.svelte';
+  import Button from './ui/Button.svelte';
 
   const app = getApp();
   let dialog: HTMLDialogElement | undefined = $state();
@@ -76,7 +77,14 @@
 >
   <div class="dialog-head">
     <h2 id="dialog-title" tabindex="-1" bind:this={title}>{shown.title}</h2>
-    <button id="close-dialog" aria-label="Close dialog" onclick={() => app.closeDialog()}>✕</button>
+    <Button
+      class="min-w-11 shrink-0 print:hidden"
+      id="close-dialog"
+      aria-label="Close dialog"
+      onclick={() => app.closeDialog()}
+    >
+      ✕
+    </Button>
   </div>
   <div class="dialog-body" id="dialog-body">
     {#if product}
@@ -86,9 +94,13 @@
     {/if}
   </div>
   <div class="dialog-foot">
-    <span id="dialog-note">{shown.note}</span><button id="print" onclick={() => window.print()}>
+    <span id="dialog-note">{shown.note}</span><Button
+      class="print:hidden"
+      id="print"
+      onclick={() => window.print()}
+    >
       Print / Save PDF
-    </button>
+    </Button>
     <!-- Printing the dialog leaves out the page footer, so the printout carries this instead. -->
     <p class="print-notice">
       Educational reference only — not a pesticide label or authorization to use a product. Data may
@@ -159,10 +171,6 @@
       overflow: visible;
       box-shadow: none;
     }
-    dialog .dialog-head button,
-    dialog .dialog-foot button {
-      display: none;
-    }
   }
   .print-notice {
     display: none;
@@ -192,10 +200,6 @@
     font-size: clamp(1.5rem, 3vw, 2rem);
     overflow-wrap: anywhere;
     min-width: 0;
-  }
-  dialog #close-dialog {
-    flex-shrink: 0;
-    min-width: 44px;
   }
   dialog .dialog-foot {
     flex-wrap: wrap;

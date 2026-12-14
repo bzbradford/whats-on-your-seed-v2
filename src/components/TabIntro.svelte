@@ -31,15 +31,6 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  .tab-actions > :global(.guide-action) {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 8px 14px;
-    min-height: 40px;
-    font-size: 0.875rem;
-  }
   @media screen and (max-width: 700px) {
     .tab-head {
       margin-bottom: 18px;
@@ -51,12 +42,10 @@
     .tab-actions {
       flex-wrap: nowrap;
     }
-    .tab-actions > :global(.guide-action) {
+    .tab-actions > :global(*) {
       flex: 0 1 calc(50% - 4px);
       min-width: 0;
       padding-inline: 10px;
-      justify-content: center;
-      min-height: 44px;
       text-align: center;
       text-wrap: balance;
     }

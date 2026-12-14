@@ -8,6 +8,9 @@
   import type { IngredientReference } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
+  import Button from './ui/Button.svelte';
+  import { textLink } from './ui/variants';
+  import Badge from './ui/Badge.svelte';
 
   // The ingredient dialog: its tags (purposes, group, type), the full EPA name when the
   // title shows a short one, the classification with its explanation, and its products.
@@ -23,13 +26,13 @@
 </script>
 
 <div class="ingredient-tags" data-testid="ingredient-tags">
-  {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<span
-    class="chip"
+  {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<Badge
+    tone="green"
   >
     {a.group}
-  </span>{#if entry}<span class="chip type-chip">
+  </Badge>{#if entry}<Badge tone="info">
       {entry.type}
-    </span>{/if}
+    </Badge>{/if}
 </div>
 {#if epaName}<p class="epa-name"><strong>EPA name:</strong> {epaName}</p>{/if}
 <h3>{a.classification}</h3>
@@ -43,20 +46,21 @@
 </p>
 <div class="products-head">
   <h3>Listed in {ps.length} catalog product{s(ps.length)}</h3>
-  {#if ps.length}<button
-      class="solid small"
+  {#if ps.length}<Button
+      variant="solid"
+      size="sm"
       id="show-ingredient-products"
       onclick={() => app.showIngredientProducts(a.name)}
     >
       Show {ps.length === 1 ? 'it' : `all ${ps.length}`} in Explore products →
-    </button>{/if}
+    </Button>{/if}
 </div>
 {#if ps.length}
   <ul class="product-links">
     {#each ps as p (p.id)}
       <li>
         <button
-          class="product-link"
+          class={textLink({ class: 'min-h-7 self-start font-bold' })}
           data-detail={p.id}
           aria-haspopup="dialog"
           onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -102,30 +106,8 @@
     padding: 8px 0;
     border-bottom: 1px solid var(--color-line);
   }
-  .product-link {
-    align-self: flex-start;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-brand-700);
-    font-weight: 700;
-    text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .product-link:hover {
-    background: var(--color-brand-50);
-    color: var(--color-brand-600);
-    text-decoration-thickness: 2px;
-  }
   .epa-name {
     overflow-wrap: anywhere;
-  }
-  .type-chip {
-    background: var(--color-info-bg);
-    border-color: var(--color-info-line);
-    color: var(--color-info);
   }
   /* The purpose badge and the group chip differ in size: centre them on one line. */
   .ingredient-tags {
