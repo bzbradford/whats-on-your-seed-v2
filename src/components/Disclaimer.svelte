@@ -14,10 +14,12 @@
 
 <!-- Full-width band below the page (like the hero above it); the text keeps a readable
      measure in a grid: the notices side by side, the draft disclaimer in two columns. -->
-<footer class="disclaimer site-footer">
+<footer
+  class="site-footer mt-12 border-t border-cream-line bg-cream pt-8 pb-[calc(48px+var(--comparison-clearance,0px))] text-sm/[1.8] text-ink-muted print:m-0 print:bg-transparent print:pt-[12pt] print:pb-0 print:leading-[1.6] phone:pb-[calc(96px+var(--comparison-clearance,0px))] [&_h3]:mt-0 [&_h3]:mb-1.5 [&_h3]:font-heading [&_h3]:text-base/[1.4] [&_h3]:font-bold [&_h3]:text-ink [&_p]:mt-0 [&_p]:mb-2 [&_strong]:text-brand-700"
+>
   <div class="shell">
-    <div class="footer-top">
-      <section class="footer-section" aria-labelledby="about-data-title">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-x-12 gap-y-2">
+      <section class="max-w-[75ch]" aria-labelledby="about-data-title">
         <h3 id="about-data-title">About these data</h3>
         {#if details}<p id="catalog-details">
             <strong>{details.title}.</strong>
@@ -37,9 +39,9 @@
           basis. Inclusion is not an endorsement or an efficacy rating.
         </p>
       </section>
-      <section class="footer-section" aria-labelledby="label-links-title">
+      <section class="max-w-[75ch]" aria-labelledby="label-links-title">
         <h3 id="label-links-title">About label links</h3>
-        <p id="label-help" class="label-help">
+        <p id="label-help" class="print:hidden">
           <strong>EPA-accepted label (PDF)</strong> opens EPA’s file for that exact registration:
           EPA’s acceptance letter first, then the EPA-accepted master label, which can differ from
           the label on the container. <strong>Find product label</strong> opens EPA’s label search
@@ -58,9 +60,13 @@
         </p>
       </section>
     </div>
-    <section id="tool-disclaimer" class="footer-section" aria-labelledby="tool-disclaimer-title">
+    <section
+      id="tool-disclaimer"
+      class="mt-6 border-t border-cream-line pt-5"
+      aria-labelledby="tool-disclaimer-title"
+    >
       <h3 id="tool-disclaimer-title">Disclaimer &amp; limitation of liability</h3>
-      <div class="guide-copy">
+      <div class="columns-[2_22rem] gap-x-12 *:break-inside-avoid print:columns-auto">
         <p>
           “What’s on Your Seed?” is an educational reference for identifying and comparing seed
           treatment products. It is not legal advice, a product recommendation, or authorization to
@@ -105,102 +111,10 @@
 </footer>
 
 <style>
-  .disclaimer {
-    font-size: 12px;
-    color: var(--color-ink-muted);
-    padding: 24px 0 110px;
-    max-width: 1000px;
-  }
-  .disclaimer strong {
-    color: var(--color-ink);
-  }
+  /* Printing a product dialog prints the dialog only (as base.css does for the page). */
   @media print {
-    .disclaimer {
-      display: none !important;
-    }
-  }
-  .disclaimer {
-    font-size: 0.875rem;
-  }
-  @media screen {
-    .disclaimer {
-      line-height: 1.8;
-      padding-top: 30px;
-    }
-    .disclaimer strong {
-      color: var(--color-brand-700);
-    }
-  }
-  .label-help {
-    margin: 12px 0 0;
-    line-height: 1.6;
-  }
-  @media print {
-    .label-help {
+    :global(body:has(dialog[open])) .site-footer {
       display: none;
-    }
-  }
-  .site-footer {
-    max-width: none;
-    margin-top: 48px;
-    padding: 32px 0 calc(48px + var(--comparison-clearance, 0px));
-    --footer-rule: var(--color-cream-line);
-    background: var(--color-cream);
-    border-top: 1px solid var(--footer-rule);
-  }
-  /* Phones: clear the pinned "Show filters" button. */
-  @media screen and (max-width: 700px) {
-    .site-footer {
-      padding-bottom: calc(96px + var(--comparison-clearance, 0px));
-    }
-  }
-  .footer-top {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    gap: 8px 48px;
-  }
-  .footer-section {
-    max-width: 75ch;
-  }
-  .footer-top .footer-section > :global(:first-child) {
-    margin-top: 0;
-  }
-  #tool-disclaimer {
-    max-width: none;
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--footer-rule);
-  }
-  /* The long legal text reads in two columns on wide screens. */
-  #tool-disclaimer :global(.guide-copy) {
-    columns: 2 22rem;
-    column-gap: 48px;
-  }
-  #tool-disclaimer :global(.guide-copy p) {
-    break-inside: avoid;
-  }
-  .footer-section h3 {
-    margin: 0 0 6px;
-    color: var(--color-ink);
-    font: 700 1rem/1.4 var(--font-heading);
-  }
-  .footer-section p {
-    margin: 0 0 8px;
-  }
-  /* Printed views keep the disclaimer (the Oct 19 print CSS hid it). */
-  @media print {
-    .disclaimer {
-      display: block !important;
-      margin: 0;
-      padding: 12pt 0 0;
-      background: none;
-    }
-    #tool-disclaimer :global(.guide-copy) {
-      columns: auto;
-    }
-    /* Printing a product dialog prints the dialog only (as base.css does for the page). */
-    :global(body:has(dialog[open])) .disclaimer {
-      display: none !important;
     }
   }
 </style>
