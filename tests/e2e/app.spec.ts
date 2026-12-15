@@ -4,6 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Catalog } from '../../src/lib/types';
 import {
+  PINNED,
   chips,
   choose,
   counted,
@@ -646,7 +647,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
       // Mid-page (the List is short; at its end the sidebar's container pushes it up).
       await page.evaluate(() => window.scrollTo(0, 1200));
       await expect(tabBar(page)).toHaveClass(/stuck/);
-      await expect(resultsHead(page)).toHaveClass(/pinned/);
+      await expect(resultsHead(page)).toHaveClass(PINNED);
       const tabs = await rect(tabBar(page));
       const head = await rect(resultsHead(page));
       const filters = await rect(page.locator('#filters'));
@@ -675,7 +676,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(tabBar(page)).toHaveClass(/stuck/);
     expect((await rect(tabBar(page))).top).toBe(0);
-    await expect(resultsHead(page)).not.toHaveClass(/pinned/);
+    await expect(resultsHead(page)).not.toHaveClass(PINNED);
     await expect(page.locator('#query')).not.toBeInViewport();
   });
 
@@ -705,6 +706,11 @@ test.describe('list view', () => {
     await pill.getByRole('radio', { name: 'List' }).click();
     await expect(productRows(page)).toHaveCount(25);
     await expect(productCards(page)).toHaveCount(0);
+    // Clicking the chosen view again keeps it chosen (it used to toggle off).
+    await pill.getByRole('radio', { name: 'List' }).click();
+    await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+    await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('data-state', 'on');
+    await expect(productRows(page)).toHaveCount(25);
     // Keyboard: arrow keys move between the two radios.
     await pill.getByRole('radio', { name: 'List' }).focus();
     await page.keyboard.press('ArrowLeft');
@@ -799,14 +805,30 @@ test.describe('list view', () => {
     expect(breaksMidWord).toBe(false);
   });
 
-  test('phones: rows stack without sideways scrolling', async ({ page }) => {
+  test('phones: always the List, as compact cards, with no Cards / List pill', async ({ page }) => {
+    // A saved or linked Cards view doesn't apply on a phone, and isn't overwritten.
+    await openApp(page, './?view=cards');
+    await expect(productCards(page).first()).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('radio', { name: 'List' }).click();
     await expect(productRows(page).first()).toBeVisible();
+    await expect(productCards(page)).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Results view' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
     await expect(page.getByTestId('product-list').locator('thead')).toBeHidden();
+    // The Ingredient guide too.
+    await page.locator('#tab-ingredients').click();
+    await expect(page.getByTestId('ingredient-list')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Ingredient guide view' })).toHaveCount(0);
+    // Back on a wider screen, the chosen view returns.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('#tab-products').click();
+    await expect(productCards(page).first()).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Cards' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 });
 
@@ -1107,14 +1129,16 @@ test.describe('guides and sources', () => {
     ).toBeVisible();
   });
 
-  test('hero shortcuts focus the product and ingredient searches', async ({ page }) => {
+  test('the hero links to the full disclaimer in the footer', async ({ page }) => {
     // The legacy decorative hero art (an <img>) is not shipped.
     await expect(hero(page).locator('img')).toHaveCount(0);
-    await page.locator('[data-start="ingredients"]').click();
-    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#ingredient-search')).toBeFocused();
-    await page.locator('[data-start="products"]').click();
-    await expect(page.locator('#query')).toBeFocused();
+    await hero(page)
+      .getByRole('link', { name: /Full disclaimer/ })
+      .click();
+    await expect(page.locator('#tool-disclaimer')).toBeFocused();
+    await expect(page.locator('#tool-disclaimer-title')).toBeInViewport();
+    // No fragment in the address (the URL sync owns it).
+    expect(new URL(page.url()).hash).toBe('');
   });
 
   test('ingredient guide search', async ({ page }) => {
@@ -1205,6 +1229,43 @@ test.describe('guides and sources', () => {
       ).toBe(false);
       await page.emulateMedia({ media: 'screen' });
     });
+
+  test('printing: an open menu never prints; cards print portrait, tables landscape', async ({
+    page,
+  }) => {
+    const bodyPage = () => page.evaluate(() => getComputedStyle(document.body).page);
+    // An open Download menu (still open while the print dialog shows) isn't printed.
+    await openDownloads(page);
+    const menu = page.getByRole('menu', { includeHidden: true });
+    await expect(menu).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    expect(await menu.evaluate((el) => el.checkVisibility())).toBe(false);
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.keyboard.press('Escape');
+    // The List view and the matrix print on the landscape page type; a dialog portrait.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await productRows(page).first().waitFor();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('wide');
+    await page.emulateMedia({ media: 'screen' });
+    await productNames(page).first().click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.keyboard.press('Escape');
+    // The matrix: portrait while empty (guidance only), landscape once it has a table.
+    await page.locator('#tab-matrix').click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#tab-products').click();
+    await page.locator('[data-select]').first().check();
+    await page.locator('#tab-matrix').click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('wide');
+    await page.emulateMedia({ media: 'screen' });
+  });
 
   test('the dialog links to the treatment guide', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
@@ -1300,8 +1361,9 @@ test.describe('mobile', () => {
     await page.locator('#apply-filters').click();
     await expect(page.locator('#count')).toBeFocused();
     await expect(page.locator('#download-menu')).toBeVisible();
-    await expect(productCards(page).getByTestId('crop-sites').first()).toBeVisible();
-    await expect(productCards(page).getByTestId('label-action').first()).toBeVisible();
+    // Phones show the List as compact cards: crops and the label link on each.
+    await expect(productRows(page).getByTestId('crops').first()).toBeVisible();
+    await expect(productRows(page).getByTestId('label-action').first()).toBeVisible();
     await page.setViewportSize({ width: 320, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
@@ -1323,9 +1385,7 @@ test.describe('mobile', () => {
   test('respects reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(
-      await productCards(page)
-        .first()
-        .evaluate((e) => getComputedStyle(e).transitionDuration),
+      await page.locator('#mobile-filter').evaluate((e) => getComputedStyle(e).transitionDuration),
     ).toBe('0s');
   });
 });
@@ -1393,7 +1453,6 @@ test.describe('hero and tabs (4a.4)', () => {
     await openApp(page, './?embed');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero(page).getByText('Get to know the ingredients')).toBeHidden();
-    await expect(page.getByTestId('hero-actions')).toBeHidden();
     // The title, the facts line and the short disclaimer notice.
     expect((await hero(page).boundingBox())!.height).toBeLessThan(120);
   });
@@ -1466,7 +1525,7 @@ test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)',
     [2000, 40],
   ] as const) {
     await page.evaluate((y) => scrollTo(0, y), scroll);
-    if (scroll) await expect(resultsHead(page)).toHaveClass(/pinned/);
+    if (scroll) await expect(resultsHead(page)).toHaveClass(PINNED);
     const b = await measure();
     expect(b.map((x) => x.h)).toEqual(controls.map(() => h));
     expect(new Set(b.map((x) => x.bottom)).size).toBe(1);
@@ -1490,19 +1549,18 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones (390 px): Sort and Group by share a row, then the view pill, Filters and Download', async ({
+test('phones (390 px): Sort and Group by share a row, then Filters and Download', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Group by in use: its × must fit too.
   await openApp(page, './?group=signal');
   const box = async (target: Locator) => (await target.boundingBox())!;
-  const [sort, group, clear, pill, filters, download] = await Promise.all(
+  const [sort, group, clear, filters, download] = await Promise.all(
     [
       page.locator('#sort'),
       page.locator('#group'),
       page.locator('#group-clear'),
-      resultsHead(page).getByRole('group', { name: 'Results view' }),
       page.locator('#mobile-filter'),
       page.locator('#download-menu'),
     ].map(box),
@@ -1515,12 +1573,12 @@ test('phones (390 px): Sort and Group by share a row, then the view pill, Filter
   expect(sort.width).toBeGreaterThan(130);
   expect(group.width + clear.width).toBeGreaterThan(130);
   expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
-  // The pill (left), Filters and Download (right, icon only) share the next row.
-  expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
-  expect(row(pill, filters)).toBe(true);
-  expect(row(pill, download)).toBe(true);
-  expect(pill.x).toBeLessThanOrEqual(sort.x + 1);
-  expect(pill.x + pill.width).toBeLessThan(filters.x);
+  // Filters (left, filling the row) and Download (right, icon only) share the next row;
+  // no Cards / List pill on phones.
+  await expect(resultsHead(page).getByRole('group', { name: 'Results view' })).toHaveCount(0);
+  expect(filters.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(row(filters, download)).toBe(true);
+  expect(filters.x).toBeLessThanOrEqual(sort.x + 1);
   expect(filters.x + filters.width).toBeLessThan(download.x);
   await expect(page.locator('#download-menu')).toHaveAccessibleName('Download');
   expect(download.x + download.width).toBeCloseTo(group.x + group.width, 0);
@@ -1532,7 +1590,7 @@ test('applied filters stay in view in the pinned search row', async ({ page }) =
   const head = resultsHead(page);
   await expect(chips(head)).toHaveText(['Fungicide×']);
   await page.evaluate(() => scrollTo(0, 3000));
-  await expect(head).toHaveClass(/pinned/);
+  await expect(head).toHaveClass(PINNED);
   const chip = chips(head).first();
   await expect(chip).toBeInViewport();
   const [h, c] = [(await head.boundingBox())!, (await chip.boundingBox())!];
@@ -1946,7 +2004,7 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     await openApp(page, './?group=crop');
     const alfalfa = page.locator('#results').getByTestId('group-head').first();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(resultsHead(page)).toHaveClass(/pinned/);
+    await expect(resultsHead(page)).toHaveClass(PINNED);
     const top = (await alfalfa.boundingBox())!.y;
     expect(Math.abs(top - (await stackBottom(page)))).toBeLessThanOrEqual(1);
     // One tab stop per heading: ↑ is disabled on the first group, ↓ holds the stop.
@@ -1991,6 +2049,16 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     const cells = page.getByTestId('product-list').getByTestId('group-row').locator(':scope > td');
     const tops = await cells.evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
     expect(tops.some((t) => Math.abs(t - (th.y + th.height)) <= 1)).toBe(true);
+    // ↓ lands the next heading row exactly where it sticks (not the root scroll-padding's
+    // 1rem lower), so no strip of the previous section's stuck heading shows above it.
+    const heads = page.getByTestId('product-list').getByTestId('group-head');
+    await heads
+      .first()
+      .getByRole('button', { name: /^Next group/ })
+      .click();
+    await expect(groupHeadings(page).nth(1)).toBeFocused();
+    const rowTop = await cells.nth(1).evaluate((td) => td.getBoundingClientRect().top);
+    expect(Math.abs(rowTop - (th.y + th.height))).toBeLessThanOrEqual(1);
   });
 
   test('phones: headings stick below the tab bar; no sideways scroll', async ({ page }) => {
@@ -2000,13 +2068,12 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     const tabs = (await tabBar(page).boundingBox())!;
     const head = (await page.locator('#results').getByTestId('group-head').first().boundingBox())!;
     expect(Math.abs(head.y - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
-    for (const view of ['List', 'Cards']) {
-      await page.getByRole('radio', { name: view }).click();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-    }
+    // Phones always show the List (no Cards / List pill).
+    await expect(productRows(page).first()).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 

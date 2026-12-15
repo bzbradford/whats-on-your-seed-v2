@@ -1,6 +1,7 @@
 <script lang="ts" generics="C extends { key: unknown; label: string }">
   import { tick, type Snippet } from 'svelte';
   import { chipToFocus } from '../lib/page-dom';
+  import { badge } from './ui/variants';
 
   // The applied-filter chips in a tab's head: each a button that removes its filter.
   // Hidden when there are none (no empty row in the pinned head). Removing one keeps
@@ -13,6 +14,7 @@
     countId,
     onremove,
     trailing,
+    class: className = '',
   }: {
     id: string;
     /** The group's name ("Applied product filters"). */
@@ -24,71 +26,32 @@
     /** Clear the chip's filter (synchronously). */
     onremove: (chip: C) => void;
     trailing?: Snippet;
+    /** Classes on the row while it shows (its margins, alignment). */
+    class?: string;
   } = $props();
 
   async function remove(chip: C, index: number) {
     onremove(chip);
     await tick();
-    const remaining = document.querySelectorAll<HTMLButtonElement>(`#${id} .chip`);
+    const remaining = document.querySelectorAll<HTMLButtonElement>(`#${id} [data-chip]`);
     const next = chipToFocus(index, remaining.length);
     (next === null ? document.getElementById(countId) : remaining[next])?.focus();
   }
 </script>
 
-<div {id} class="applied" class:has-chips={chips.length > 0} role="group" aria-label={label}>
+<div
+  {id}
+  class={chips.length ? ['mb-3 flex flex-wrap gap-1.75', className] : 'hidden'}
+  role="group"
+  aria-label={label}
+>
   {#each chips as chip, i (JSON.stringify(chip.key))}<button
       type="button"
-      class="chip removable"
+      data-chip
+      class={badge({ tone: 'green', interactive: true, class: 'min-h-8 px-2.5 font-normal' })}
       aria-label="Remove filter: {chip.label}"
       onclick={() => remove(chip, i)}
     >
-      {chip.label}<span aria-hidden="true">×</span>
+      {chip.label}<span class="text-base/none print:hidden" aria-hidden="true">×</span>
     </button>{/each}{#if chips.length && trailing}{@render trailing()}{/if}
 </div>
-
-<style>
-  .applied {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 12px;
-  }
-  @media screen {
-    .applied:empty {
-      margin: 0;
-    }
-  }
-  .applied {
-    display: none;
-  }
-  .applied.has-chips {
-    display: flex;
-    margin: 0 0 12px;
-  }
-  /* Chips are buttons that remove their filter; keep the Oct 19 chip look. */
-  .applied .chip.removable {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    font-weight: 400;
-    color: var(--ink-soft);
-    background: var(--hover-tint);
-    border: 1px solid #d0dbc7;
-    border-radius: 5px;
-  }
-  .applied .chip.removable:hover {
-    background: var(--hover-tint-strong);
-    border-color: #99b59e;
-  }
-  .applied .chip.removable span {
-    font-size: 1rem;
-    line-height: 1;
-  }
-  @media print {
-    .applied .chip.removable span {
-      display: none;
-    }
-  }
-</style>

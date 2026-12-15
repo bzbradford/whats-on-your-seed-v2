@@ -1,8 +1,30 @@
 # Handoff
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-14_
 
 ## For Ben to check (start here)
+
+**2026-12-14 (branch `tailwind`, not pushed).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6. Committed (`acb6c68`): stage 1 (Tailwind set up, layers, no visual change) and step 0 (tokens), reviewed by Ben. E2E 174 passed on stage 1.
+
+**Wave C (merged into `tailwind`, `15a26a6`; E2E 174 passed; Ben OK 2026-12-14: ingredient dialog h3s stay 24px, the missing-ingredient warning prints):** steps 4 (cards, dialogs) and 7 (matrix, compare bar). Notes in `docs/tailwind-migration.md` "Notes from wave C". Next: wave D (step 6 tab heads, then 8 App, then 9 preflight) by the lead.
+
+**Wave D, step 6 (tab heads; Ben OK 2026-12-14; E2E 174 passed):** TabIntro on Explore and the guide, `pinned:` variant, counts 18px. Notes in `docs/tailwind-migration.md` "Notes from step 6". Next: step 8 (App.svelte), then 9 (preflight).
+
+**Wave D, step 8 (App.svelte; Ben OK 2026-12-14; E2E 175 passed; plus print fixes, follow-up in PLAN Backlog):** `AppHeader`, `Hero`, `TabBar` components, `embed:` variant. Notes in the migration doc. Next: step 9 (preflight).
+
+**Wave D, step 9 (preflight; Ben OK 2026-12-14; E2E 175 passed):** preflight in layer base; base.css keeps only what preflight doesn't cover plus the restored defaults. Notes in the migration doc. Branch review done (three agents); fixes committed, see the migration doc's "Branch review". Phone view (Ben OK): phones always show the List (compact cards) on Explore and the Ingredient guide, no Cards / List pill; the saved choice and a link's `view=` still apply on wider screens. Hero start buttons removed (Ben); "Full disclaimer" link fixed. `tailwind` merged into `main` 2026-12-14 (not pushed yet: pushing `main` deploys Pages).
+
+**Wave B (committed, reviewed by Ben; E2E 174 passed):** steps 2, 3, 5 by three agents; combined style diff against `77885ef` matches their reports (summary in the session scratchpad). Notes in `docs/tailwind-migration.md` "Notes from wave B".
+
+**Wave A (committed `77885ef`):** decisions taken (standard type scale, one card frame, this app leads the shared look). New primitives in `src/components/ui/` (`card`/`Card`, `callout`/`Callout`, `eyebrow`, `factList`, `popupPanel`, `popupOption`), not yet used anywhere; badges 13 → 12px; phone notices 13 → 14px. Next: commit, then B1–B3 agents ("Waves" in `docs/tailwind-migration.md`).
+
+**Step 1 (committed, reviewed by Ben; E2E 174 passed): shared Button and Badge.** `src/components/ui/` (`variants.ts` with tailwind-variants, `Button.svelte`, `Badge.svelte`); base.css buttons now start unstyled. Checked with the computed-style diff against step 0; what changes on purpose:
+
+- Buttons: one outlined look (white, grey-green border, dark green text, 6px corners) for every secondary button (pager, Reset filters, "Explore … →" links in the guide/sources/dialog/matrix, Copy citation, dialog Close / Print, Print this view, the guide's PDF link, Download, Filters, group ↑/↓); one quiet look (dark green text) for Reset / Clear / Show in Explore; phone "Show results" is now a solid green button; reading-tab actions are 44px tall like the rest.
+- Names that open a dialog (card titles, List rows, matrix columns, the product dialog's ingredient table) underline on hover, nothing else; "+N more" and the ingredient dialog's product links are underlined green text with a light tint on hover.
+- Badges: one shape (6px corners, 13px semibold) in five tones: neutral (purpose, plain signal word, guide/source tags), green (chips: crops, sites, groups, FRAC/IRAC codes, applied filters), caution (WARNING, restricted use, ingredients missing), danger, info (ingredient types). Neutral signal badges and chips get the slightly stronger border; dialog site/group chips are semibold now.
+- Print: tags print as badges with borders (purpose tags printed as plain text before).
+- E2E not run (per CLAUDE.md, after your look).
 
 **2026-12-02 (on `main`, not pushed):** footer acknowledgments (EPA APPRIL credit, NIFA funding), class lint, `legacy.css` dissolved, e2e locators converted (PLAN.md "Styles and test hooks"). `pnpm verify`-equivalent checks and `pnpm test:e2e` (175) pass on the merge.
 

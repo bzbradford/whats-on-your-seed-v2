@@ -8,6 +8,7 @@
 <script lang="ts">
   import { Select } from 'bits-ui';
   import ClearButton from './ClearButton.svelte';
+  import { popupOption, popupPanel } from './ui/variants';
 
   // A single-choice dropdown (Bits UI Select) in the CPN field style, its label above it
   // (as the filters' are). The trigger is a combobox button named by the label and the
@@ -55,47 +56,65 @@
     open = true;
   }
 
+  const { base: option } = popupOption();
+
   const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 </script>
 
-<div
-  class="field select-field {className}"
-  class:compact
-  class:sized={minWidth !== undefined}
-  style:--select-min-width={minWidth}
->
+<div class={[!compact && 'my-3.75', className]} style:--select-min-width={minWidth}>
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <label class="field-label select-label" id="{id}-label" for={id} onclick={openFromLabel}>
+  <label
+    class={['field-label pinned:sr-only', compact && 'mb-1 whitespace-nowrap']}
+    id="{id}-label"
+    for={id}
+    onclick={openFromLabel}
+  >
     {label}
   </label>
-  <div class="field-control">
+  <div class="relative">
     <Select.Root type="single" items={options} {value} bind:open onValueChange={(v) => (value = v)}>
+      <!-- A fixed height: --control-h (44px; 40px in a pinned head). Compact (a toolbar):
+           12rem wide or `minWidth` on desktop, shrinking on phones where Sort and Group by
+           share a row. -->
       <Select.Trigger
         {id}
-        class="field-trigger select-trigger{changed ? ' active' : ''}"
+        class={[
+          'field-trigger h-(--control-h) px-2.5',
+          compact && 'min-w-48 phone:min-w-0',
+          compact && minWidth && 'desktop:min-w-(--select-min-width)',
+          changed && 'active',
+        ]}
         aria-labelledby="{id}-label {id}-value"
       >
-        <span class="field-value" id="{id}-value">{selectedLabel}</span><span
-          class="field-chevron"
-          aria-hidden="true"
-        ></span>
+        <span class={['min-w-0 truncate', changed && 'mr-7.5']} id="{id}-value">
+          {selectedLabel}
+        </span><span class="field-chevron" aria-hidden="true"></span>
       </Select.Trigger>
       <Select.Portal>
         <!-- The page doesn't scroll while the list is open (Bits' scroll lock) and the list's
            own scrolling never chains to it: otherwise the sticky header the list hangs from
            pins or moves, and the list jumps with it. -->
         <Select.Content
-          class="popup-panel select-content"
+          class={popupPanel({
+            class: [
+              'max-h-[min(22rem,var(--bits-select-content-available-height))] overflow-hidden',
+              'max-w-[min(32rem,calc(100vw-16px))] min-w-(--bits-select-anchor-width)',
+            ],
+          })}
           sideOffset={4}
           collisionPadding={8}
           preventScroll
         >
-          <Select.Viewport class="select-viewport">
+          <Select.Viewport class="overscroll-contain p-1">
             {#each options as item (item.value)}
-              <Select.Item value={item.value} label={item.label} class="field-option select-item">
+              <Select.Item
+                value={item.value}
+                label={item.label}
+                class={option({ class: 'gap-1.5 outline-none' })}
+              >
                 {#snippet children({ selected })}
-                  <span class="select-check" aria-hidden="true">
+                  <span class="w-[1em] flex-none text-brand-700" aria-hidden="true">
                     {selected ? '✓' : ''}
                   </span>{item.label}
                 {/snippet}
@@ -118,59 +137,3 @@
     {/if}
   </div>
 </div>
-
-<style>
-  .select-field.compact {
-    margin: 0;
-  }
-  .select-field.compact .select-label {
-    width: auto;
-    margin: 0 0 4px;
-    font-size: 0.875rem;
-  }
-  /* A fixed height: --control-h (44px; 40px in a pinned head). */
-  .select-field :global(.field-trigger) {
-    box-sizing: border-box;
-    height: var(--control-h, 44px);
-    min-height: 0;
-    padding: 0 10px;
-  }
-  .select-field.compact :global(.field-trigger) {
-    min-width: 12rem;
-    font-size: 0.875rem;
-  }
-  @media screen and (min-width: 701px) {
-    .select-field.compact.sized :global(.field-trigger) {
-      min-width: var(--select-min-width);
-    }
-  }
-  /* Phones: Sort and Group by share a row; let their buttons shrink. */
-  @media screen and (max-width: 700px) {
-    .select-field.compact {
-      min-width: 0;
-    }
-    .select-field.compact :global(.field-trigger) {
-      min-width: 0;
-    }
-  }
-  /* The list is portalled to <body>, so these are global but uniquely named. */
-  :global(.select-content) {
-    min-width: var(--bits-select-anchor-width);
-    max-width: min(32rem, calc(100vw - 16px));
-    max-height: min(22rem, var(--bits-select-content-available-height));
-    overflow: hidden;
-  }
-  :global(.select-viewport) {
-    padding: 4px;
-    overscroll-behavior: contain;
-  }
-  :global(.select-item) {
-    gap: 6px;
-    outline: none;
-  }
-  .select-check {
-    flex: none;
-    width: 1em;
-    color: var(--green-dark);
-  }
-</style>

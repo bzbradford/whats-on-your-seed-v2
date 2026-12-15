@@ -1,69 +1,52 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  // A reading tab's header, matching Explore's: title and short intro (section-intro),
-  // with the tab's actions (Print this view …) to the right, or below on phones.
-  let { title, intro, actions }: { title: string; intro: string; actions?: Snippet } = $props();
+  // A tab's header (all five tabs): title and short intro, with the tab's actions (Print
+  // this view …) to the right, or below on phones. The intro is `intro` text or, when it
+  // needs markup, the children. `titleId` names the heading (`focusTitle` also makes it a
+  // focus target, as the matrix's). Hidden in print unless `printed` (the matrix keeps its
+  // title on paper).
+  let {
+    title,
+    intro,
+    titleId,
+    focusTitle = false,
+    printed = false,
+    actions,
+    children,
+  }: {
+    title: string;
+    intro?: string;
+    titleId?: string;
+    focusTitle?: boolean;
+    printed?: boolean;
+    actions?: Snippet;
+    children?: Snippet;
+  } = $props();
 </script>
 
-<div class="tab-head">
-  <div class="section-intro">
-    <h2>{title}</h2>
-    <p>{intro}</p>
+<div
+  class={[
+    'mb-5.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 phone:mb-4.5',
+    !printed && 'print:hidden',
+  ]}
+>
+  <div class="min-w-0">
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (only ever -1: a focus target) -->
+    <h2
+      id={titleId}
+      tabindex={focusTitle ? -1 : undefined}
+      class="mt-0 mb-1.75 font-heading text-3xl font-bold text-brand-700 print:text-[21pt]"
+    >
+      {title}
+    </h2>
+    <p class="m-0 text-base text-ink-muted phone:text-sm">
+      {#if children}{@render children()}{:else}{intro}{/if}
+    </p>
   </div>
-  {#if actions}<div class="tab-actions">{@render actions()}</div>{/if}
+  {#if actions}<div
+      class="flex flex-wrap gap-2 print:hidden phone:w-full phone:flex-nowrap phone:*:min-w-0 phone:*:flex-[0_1_calc(50%-4px)] phone:*:px-2.5 phone:*:text-center phone:*:text-balance"
+    >
+      {@render actions()}
+    </div>{/if}
 </div>
-
-<style>
-  .tab-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px 24px;
-    margin-bottom: 22px;
-  }
-  .tab-head .section-intro {
-    margin: 0;
-  }
-  .tab-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .tab-actions > :global(.guide-action) {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 8px 14px;
-    min-height: 40px;
-    font-size: 0.875rem;
-  }
-  @media screen and (max-width: 700px) {
-    .tab-head {
-      margin-bottom: 18px;
-    }
-    .tab-actions {
-      width: 100%;
-    }
-    /* Side by side, half the row each. */
-    .tab-actions {
-      flex-wrap: nowrap;
-    }
-    .tab-actions > :global(.guide-action) {
-      flex: 0 1 calc(50% - 4px);
-      min-width: 0;
-      padding-inline: 10px;
-      justify-content: center;
-      min-height: 44px;
-      text-align: center;
-      text-wrap: balance;
-    }
-  }
-  @media print {
-    .tab-actions {
-      display: none !important;
-    }
-  }
-</style>

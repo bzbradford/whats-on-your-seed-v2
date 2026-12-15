@@ -6,6 +6,8 @@
   import { ref } from '../lib/product-facts';
   import IngredientDetail from './IngredientDetail.svelte';
   import ProductDetail from './ProductDetail.svelte';
+  import Button from './ui/Button.svelte';
+  import { heading } from './ui/variants';
 
   const app = getApp();
   let dialog: HTMLDialogElement | undefined = $state();
@@ -74,23 +76,45 @@
     app.closeDialog();
   }}
 >
-  <div class="dialog-head">
-    <h2 id="dialog-title" tabindex="-1" bind:this={title}>{shown.title}</h2>
-    <button id="close-dialog" aria-label="Close dialog" onclick={() => app.closeDialog()}>✕</button>
+  <div
+    class="sticky top-0 z-5 flex items-start justify-between gap-5 border-b border-line bg-surface-raised px-7 py-6 print:static print:p-5 phone:p-4.5 [@media(max-height:500px)]:static"
+  >
+    <h2
+      id="dialog-title"
+      class={heading({ level: 'title', class: 'm-0 min-w-0 wrap-anywhere' })}
+      tabindex="-1"
+      bind:this={title}
+    >
+      {shown.title}
+    </h2>
+    <Button
+      class="min-w-11 shrink-0 print:hidden"
+      id="close-dialog"
+      aria-label="Close dialog"
+      onclick={() => app.closeDialog()}
+    >
+      ✕
+    </Button>
   </div>
-  <div class="dialog-body" id="dialog-body">
+  <div class="px-7 py-6.5 print:py-6 phone:p-4.5" id="dialog-body">
     {#if product}
       <ProductDetail p={product} />
     {:else if ingredient}
       <IngredientDetail a={ingredient} />
     {/if}
   </div>
-  <div class="dialog-foot">
-    <span id="dialog-note">{shown.note}</span><button id="print" onclick={() => window.print()}>
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-7 py-4.5 text-xs/[1.6] phone:p-4.5"
+  >
+    <span id="dialog-note">{shown.note}</span><Button
+      class="print:hidden"
+      id="print"
+      onclick={() => window.print()}
+    >
       Print / Save PDF
-    </button>
+    </Button>
     <!-- Printing the dialog leaves out the page footer, so the printout carries this instead. -->
-    <p class="print-notice">
+    <p class="m-0 hidden print:mt-[8pt] print:block print:basis-full print:text-[9pt]">
       Educational reference only — not a pesticide label or authorization to use a product. Data may
       be incomplete or out of date; dates describe the source records, not current registration.
       Verify the EPA registration number, current container label, seed-tag instructions and federal
@@ -101,52 +125,35 @@
 </dialog>
 
 <style>
+  /* The dialog box itself, its backdrop and its printout stay CSS (print shows it only while
+     open); its head, body and foot are utilities. */
   dialog {
-    border: 0;
-    border-radius: 8px;
-    max-width: 1100px;
     width: calc(100% - 38px);
+    max-width: 1100px;
+    max-height: calc(100dvh - 32px);
     padding: 0;
-    color: var(--ink);
-    box-shadow: 0 20px 90px #10302340;
-    max-height: 90vh;
+    border: 0;
+    border-radius: var(--radius-xl);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-dialog);
+    overflow: auto;
+    overscroll-behavior: contain;
   }
   dialog::backdrop {
-    background: #092b24aa;
+    background: var(--color-backdrop);
   }
-  dialog .dialog-head {
-    padding: 23px 28px;
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
+  /* Controls scrolled into view clear the sticky head. */
+  dialog :global(:where(a, button, input, select, summary, [tabindex])) {
+    scroll-margin-block: 8rem 1rem;
   }
-  dialog h2 {
-    margin: 0;
-    font: 700 32px/1.25 var(--font-heading);
+  /* The title takes focus when the dialog opens (for screen readers); show the focus ring
+     only for keyboard focus, not when the title is clicked. */
+  #dialog-title:focus:not(:focus-visible) {
+    outline: none;
   }
-  dialog .dialog-body {
-    padding: 24px 28px;
-  }
-  dialog .dialog-foot {
-    padding: 18px 28px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 12px;
-  }
-  @media (max-width: 700px) {
-    .dialog-head h2 {
-      font-size: 23px;
-    }
-    dialog .dialog-body {
-      padding: 18px;
-    }
-    dialog .dialog-head,
-    dialog .dialog-foot {
-      padding: 17px;
+  @media (forced-colors: active) {
+    dialog {
+      border: 1px solid CanvasText;
     }
   }
   @media print {
@@ -156,93 +163,9 @@
       width: 100%;
       max-width: none;
       max-height: none;
+      border-radius: var(--radius-lg);
       overflow: visible;
       box-shadow: none;
     }
-    dialog .dialog-head button,
-    dialog .dialog-foot button {
-      display: none;
-    }
-  }
-  .print-notice {
-    display: none;
-  }
-  @media print {
-    .print-notice {
-      display: block;
-      flex-basis: 100%;
-      margin: 8pt 0 0;
-      font-size: 9pt;
-    }
-  }
-  dialog {
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
-  dialog .dialog-head {
-    position: sticky;
-    top: 0;
-    background: white;
-    z-index: 5;
-    padding: 20px;
-    align-items: flex-start;
-  }
-  dialog h2 {
-    font-size: clamp(1.5rem, 3vw, 2rem);
-    overflow-wrap: anywhere;
-    min-width: 0;
-  }
-  dialog #close-dialog {
-    flex-shrink: 0;
-    min-width: 44px;
-  }
-  dialog .dialog-foot {
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  dialog :global(:where(a, button, input, select, summary, [tabindex])) {
-    scroll-margin-block: 8rem 1rem;
-  }
-  @media (max-height: 500px) {
-    dialog .dialog-head {
-      position: static;
-    }
-  }
-  @media (forced-colors: active) {
-    dialog {
-      border: 1px solid CanvasText;
-    }
-  }
-  @media print {
-    dialog .dialog-head {
-      position: static;
-    }
-    dialog {
-      max-height: none;
-      overflow: visible;
-    }
-  }
-  @media screen {
-    dialog {
-      border-radius: 12px;
-    }
-    dialog .dialog-head {
-      padding: 24px 28px;
-    }
-    dialog .dialog-body {
-      padding: 26px 28px;
-    }
-    @media (max-width: 700px) {
-      dialog .dialog-head,
-      dialog .dialog-body {
-        padding: 18px;
-      }
-    }
-  }
-  /* The title takes focus when the dialog opens (for screen readers); show the legacy focus
-     ring only for keyboard focus, not when the title is clicked. */
-  #dialog-title:focus:not(:focus-visible) {
-    outline: none;
   }
 </style>

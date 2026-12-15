@@ -16,9 +16,11 @@
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
+  import Card from './ui/Card.svelte';
+  import { button, eyebrow, heading, nameLink, textLink } from './ui/variants';
 
   // `level`: the name's heading level (4 inside Group by sections; the element stays an
-  // h3 for the card styles, aria-level says the level).
+  // h3, aria-level says the level).
   let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
@@ -41,12 +43,27 @@
   }
 </script>
 
-<article class="product {selected ? 'selected' : ''}" data-testid="product-card">
-  <div class="product-top">
-    <div>
-      <h3 aria-level={level === 3 ? undefined : level}>
+<!-- In a Group by section, focused controls scroll clear of its stuck heading
+     (--group-head-h, published on the section by GroupHeading). -->
+<Card
+  as="article"
+  raised
+  {selected}
+  class="mb-3.5 overflow-hidden transition-[border-color,box-shadow] **:scroll-mt-(--group-head-h,1rem) motion-safe:hover:shadow-card-hover print:mb-2 print:break-inside-avoid print:shadow-none {selected
+    ? 'forced-colors:border-3 forced-colors:border-[Highlight]'
+    : ''}"
+  data-testid="product-card"
+>
+  <div
+    class="flex flex-wrap justify-between gap-3 px-5 pt-4 pb-1.5 print:gap-2 print:px-3 print:pt-2 print:pb-1 phone:px-4 phone:pt-3.5"
+  >
+    <div class="min-w-0 flex-[1_1_320px] tablet:basis-full">
+      <h3
+        class={heading({ level: 'section', class: 'm-0 wrap-anywhere print:text-base' })}
+        aria-level={level === 3 ? undefined : level}
+      >
         <button
-          class="product-name"
+          class={nameLink({ class: 'min-h-11 print:min-h-0' })}
           data-testid="product-name"
           aria-haspopup="dialog"
           data-detail={p.id}
@@ -55,7 +72,7 @@
           {p.name}
         </button>
       </h3>
-      <div class="product-sub">
+      <div class="mt-0.75 text-xs/[1.65] text-ink-muted">
         <FilterTag
           field="manufacturer"
           values={[p.registrant]}
@@ -68,21 +85,23 @@
       </div>
       <RecordFlag product={p} />
     </div>
-    <div class="chips">
+    <div class="flex min-w-0 flex-[0_1_auto] flex-wrap items-start gap-1.5">
       {#each p.purposes as purpose, i (i)}{i ? ' ' : ''}<PurposeBadge {purpose} filter />{/each}
     </div>
   </div>
-  <div class="product-main">
+  <div
+    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 tablet:grid-cols-1 phone:px-4 phone:pb-2"
+  >
     <div>
-      <div class="eyebrow">{ingredientsEyebrow(p)}</div>
-      <div class="ingredients">
+      <div class={eyebrow({ class: 'my-1' })}>{ingredientsEyebrow(p)}</div>
+      <div class="flex flex-wrap gap-1.75">
         {#each p.ingredients.slice(0, shown) as a, i (i)}
           <IngredientPill ingredient={a} />
         {:else}
           <span class="small muted">Not available in source entry</span>
         {/each}
         {#if p.ingredients.length > shown}<button
-            class="more-ingredients"
+            class={textLink({ class: 'min-h-8 py-0.5 text-sm font-semibold' })}
             aria-haspopup="dialog"
             data-detail={p.id}
             onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -94,8 +113,8 @@
       </div>
     </div>
     <div>
-      <div class="eyebrow">Matching crop sites</div>
-      <div class="crop-text" data-testid="crop-sites">
+      <div class={eyebrow({ class: 'my-1' })}>Matching crop sites</div>
+      <div class="text-sm/[1.75] text-ink-soft" data-testid="crop-sites">
         {#each p.sites as site (site)}<span class="crop-site">
             <FilterTag field="sites" values={[site]} label={shortSite(site)} variant="subtle">
               {shortSite(site)}
@@ -104,32 +123,50 @@
       </div>
     </div>
   </div>
-  <div class="safety-strip">
+  <div
+    class="mx-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line-subtle py-2.5 text-xs/[1.65] print:mx-3 print:py-1 phone:mx-4"
+  >
     <SafetyBadges product={p} filter />{#if groups.length}<span
-        class="groups"
+        class="font-semibold text-ink-soft"
         data-testid="resistance-groups"
       >
         {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
-          {#each g.codes as code, ci (code)}<span class="tag-item">
+          {#each g.codes as code, ci (code)}<span class="whitespace-nowrap">
               <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
                 {code}
               </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
             </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
       </span>{/if}
   </div>
-  <div class="product-labels">
-    <LabelAction product={p} />{#each labelAccess(p).supplemental as s (s.url)}<span
-        class="label-supplemental"
+  <div
+    class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-5 pb-3 print:px-3 print:pb-1.5 phone:px-4 phone:pb-2.5"
+  >
+    <LabelAction
+      product={p}
+      class="phone:w-full"
+    />{#each labelAccess(p).supplemental as s (s.url)}<span
+        class="text-xs"
         data-testid="supplemental-label"
       >
         <ExtLink url={s.url} text={'Supplemental labeling · ' + fmt(s.date)} />
       </span>{/each}
   </div>
-  <div class="product-bottom">
-    <span class="muted">{quality(p)} · EPA status date {fmt(p.status_date)}</span><label
-      class="comparecheck"
+  <div
+    class="flex flex-wrap items-center justify-between gap-3.5 border-t border-line-subtle bg-surface-tint px-5 py-1.5 text-xs/[1.6] text-ink-muted print:px-3 print:py-1 phone:gap-2 phone:px-4"
+  >
+    <span class="max-w-full flex-[1_1_220px] phone:basis-full">
+      {quality(p)} · EPA status date {fmt(p.status_date)}
+    </span><label
+      class={button({
+        size: 'sm',
+        class: [
+          'shrink-0 cursor-pointer gap-2.5 py-2 print:hidden forced-colors:border-[CanvasText] phone:mt-1 phone:w-full',
+          selected && 'border-brand-600 bg-brand-100 not-disabled:hover:bg-brand-200',
+        ],
+      })}
     >
       <input
+        class="m-0 size-5.5 shrink-0 accent-brand-600"
         type="checkbox"
         data-select={p.id}
         checked={selected}
@@ -138,486 +175,12 @@
       />Compare
     </label>
   </div>
-</article>
+</Card>
 
 <style>
-  /* ---- The Oct 19 product card. */
-  .product {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    margin-bottom: 12px;
-    overflow: hidden;
-    transition: box-shadow 0.15s;
-  }
-  .product:hover {
-    box-shadow: 0 3px 13px #23422b09;
-  }
-  .product.selected {
-    border-color: #6c9564;
-    box-shadow: 0 0 0 1px #6c9564;
-  }
-  .product-top {
-    display: flex;
-    padding: 18px 20px 12px;
-    justify-content: space-between;
-    gap: 18px;
-  }
-  .product h3 {
-    margin: 0;
-    font: 700 23px/1.25 var(--font-heading);
-    color: var(--green);
-    overflow-wrap: anywhere;
-  }
-  .product-name {
-    padding: 0;
-    border: 0;
-    background: none;
-    text-align: left;
-    font: inherit;
-    letter-spacing: inherit;
-  }
-  .product-name:hover:not(:disabled) {
-    background: none;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .product-sub {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 4px;
-  }
-  .product-main {
-    padding: 0 20px 15px;
-    display: grid;
-    grid-template-columns: 1fr 180px;
-    gap: 20px;
-  }
-  .eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.8px;
-    font-weight: 650;
-    color: var(--muted);
-    text-transform: uppercase;
-    margin: 7px 0;
-  }
-  .ingredients {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .crop-text {
-    font-size: 12px;
-  }
-  .product-bottom {
-    border-top: 1px solid #edf0e9;
-    padding: 10px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 11px;
-    color: var(--muted);
-    background: var(--paper-soft);
-  }
-  .comparecheck {
-    display: flex;
-    gap: 7px;
-    align-items: center;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .comparecheck input {
-    accent-color: var(--green);
-    width: 16px;
-    height: 16px;
-  }
-  @media (max-width: 1000px) {
-    .product-main {
-      grid-template-columns: 1fr;
-    }
-    .product-main > div:last-child {
-      display: none;
-    }
-    .product-top {
-      gap: 10px;
-    }
-    .product-top > .chips {
-      display: none;
-    }
-  }
-  @media (max-width: 700px) {
-    .product h3 {
-      font-size: 22px;
-    }
-    .product-top {
-      padding: 16px 15px 10px;
-    }
-    .product-main {
-      padding: 0 15px 13px;
-    }
-    .product-bottom {
-      padding: 10px 15px;
-    }
-    .product-bottom > .muted {
-      max-width: 58%;
-    }
-  }
-  .safety-strip {
-    padding: 0 20px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    align-items: center;
-    font-size: 12px;
-  }
-  @media (max-width: 700px) {
-    .safety-strip {
-      padding-left: 15px;
-      padding-right: 15px;
-    }
-  }
-  .product-sub,
-  .crop-text,
-  .product-bottom,
-  .comparecheck,
-  .safety-strip {
-    font-size: 0.875rem;
-  }
-  .eyebrow {
-    font-size: 0.8125rem;
-    letter-spacing: 0.04em;
-  }
-  .product-top > *,
-  .product-main > * {
-    min-width: 0;
-  }
-  .product-top {
-    flex-wrap: wrap;
-  }
-  .product-top > .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .product-main {
-    grid-template-columns: minmax(0, 1fr) minmax(140px, 180px);
-  }
-  .product-main > div:last-child {
-    display: block;
-  }
-  .product-name {
-    color: var(--green);
-    min-height: 44px;
-  }
-  .product-bottom {
-    flex-wrap: wrap;
-  }
-  .product-bottom > .muted {
-    max-width: 100%;
-    flex: 1 1 220px;
-  }
-  .comparecheck {
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .comparecheck input {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    flex-shrink: 0;
-  }
-  .comparecheck {
-    gap: 10px;
-    padding: 6px 2px;
-    white-space: normal;
-  }
-  @media (max-width: 1000px) {
-    .product-main {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .product-top > .chips {
-      display: flex;
-    }
-    .product-main > div:last-child {
-      display: block;
-    }
-  }
-  @media (max-width: 700px) {
-    .product-bottom > .muted {
-      max-width: 100%;
-    }
-  }
-  @media (forced-colors: active) {
-    .product.selected {
-      border: 3px solid Highlight;
-    }
-  }
-  @media screen {
-    .product {
-      border-radius: 10px;
-      border: 1px solid var(--border-soft);
-      margin-bottom: 18px;
-      box-shadow: 0 2px 5px #233b2d03;
-    }
-    .product.selected {
-      border-color: var(--green);
-      box-shadow: 0 0 0 1px var(--green);
-    }
-    .product-top {
-      padding: 22px 24px 14px;
-      gap: 12px;
-    }
-    .product-top > div:first-child {
-      flex: 1 1 320px;
-    }
-    .product-top > .chips {
-      align-items: flex-start;
-      gap: 6px;
-      flex: 0 1 auto;
-    }
-    .product h3 {
-      font-size: 1.75rem;
-      line-height: 1.16;
-    }
-    .product-name {
-      color: var(--green-dark);
-      line-height: 1.2;
-      min-height: 44px;
-    }
-    .product-sub {
-      font-size: 0.8125rem;
-      line-height: 1.65;
-      margin-top: 3px;
-    }
-    .product-main {
-      padding: 0 24px 20px;
-      grid-template-columns: minmax(0, 1.25fr) minmax(180px, 1fr);
-      gap: 24px;
-    }
-    .eyebrow {
-      font-size: 0.6875rem;
-      letter-spacing: 0.09em;
-      font-weight: 700;
-      margin: 8px 0;
-      color: #566451;
-    }
-    .ingredients {
-      gap: 7px;
-    }
-    .crop-text {
-      font-size: 0.875rem;
-      line-height: 1.75;
-      color: var(--ink-soft);
-    }
-    .crop-site {
-      display: inline;
-    }
-    .crop-site + .crop-site::before {
-      content: ' · ';
-      color: #6d7867;
-    }
-    .safety-strip {
-      margin: 0 24px;
-      padding: 14px 0 16px;
-      border-top: 1px solid #e5e9df;
-      font-size: 0.8125rem;
-      gap: 8px 12px;
-      line-height: 1.65;
-    }
-    .product-bottom {
-      padding: 12px 24px;
-      gap: 14px;
-      background: var(--row-hover);
-      border-top: 1px solid #dfe5d7;
-      font-size: 0.8125rem;
-      line-height: 1.6;
-    }
-    .comparecheck {
-      border: 1px solid var(--tool-border);
-      background: white;
-      border-radius: 6px;
-      padding: 8px 12px;
-      color: var(--green-dark);
-      font-weight: 600;
-      font-size: 0.875rem;
-      flex-shrink: 0;
-    }
-    .selected .comparecheck {
-      background: var(--highlight);
-      border-color: var(--green);
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .product {
-        transition:
-          background-color 0.16s ease,
-          border-color 0.16s ease,
-          box-shadow 0.16s ease;
-      }
-      .product:hover {
-        box-shadow: 0 5px 18px #213b2c10;
-      }
-      .product.selected:hover {
-        box-shadow:
-          0 0 0 1px var(--green),
-          0 5px 18px #213b2c10;
-      }
-    }
-    @media (max-width: 1100px) {
-      .product-main {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .product-top > div:first-child {
-        flex-basis: 100%;
-      }
-      .product-top {
-        padding: 20px 20px 12px;
-      }
-      .product-main {
-        padding-inline: 20px;
-        gap: 10px;
-      }
-      .safety-strip {
-        margin-inline: 20px;
-      }
-      .product-bottom {
-        padding-inline: 20px;
-      }
-    }
-    @media (max-width: 700px) {
-      .product {
-        margin-bottom: 16px;
-      }
-      .product-top {
-        padding: 18px 18px 10px;
-      }
-      .product h3 {
-        font-size: 1.6rem;
-      }
-      .product-sub {
-        font-size: 0.8125rem;
-      }
-      .product-top > .chips {
-        flex-basis: 100%;
-      }
-      .product-main {
-        padding: 0 18px 16px;
-        gap: 9px;
-      }
-      .safety-strip {
-        margin-inline: 18px;
-        padding-block: 14px;
-      }
-      .product-bottom {
-        padding: 12px 18px;
-        gap: 8px;
-      }
-      .product-bottom > .muted {
-        flex-basis: 100%;
-      }
-      .comparecheck {
-        margin-top: 4px;
-        width: 100%;
-        justify-content: center;
-      }
-    }
-    @media (forced-colors: active) {
-      .product.selected {
-        border: 3px solid Highlight;
-      }
-      .comparecheck {
-        border: 1px solid CanvasText;
-      }
-    }
-  }
-  .product-labels {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    padding: 0 24px 18px;
-  }
-  @media (max-width: 700px) {
-    .product-labels {
-      padding: 0 18px 16px;
-    }
-    .product-labels :global(.label-action) {
-      width: 100%;
-    }
-  }
-  /*
-   * Slimmed card (4a.2): tighter spacing, no repeated label explanation (it is once above
-   * the results), FRAC/IRAC only when assigned, coverage detail in the dialog.
-   */
-  .product {
-    margin-bottom: 14px;
-  }
-  .product .product-top {
-    padding: 16px 20px 6px;
-  }
-  .product :global(h3) {
-    font-size: 1.5rem;
-  }
-  .product .product-main {
-    padding: 0 20px 10px;
-    gap: 16px;
-  }
-  .product .product-main :global(.eyebrow) {
-    margin: 4px 0;
-  }
-  .product .safety-strip {
-    margin: 0 20px;
-    padding: 10px 0;
-    gap: 6px 12px;
-  }
-  .product .product-labels {
-    padding: 0 20px 12px;
-    gap: 6px 14px;
-  }
-  .product .product-bottom {
-    padding: 6px 20px;
-  }
-  /* A tag keeps its comma: lines break between tags, never before a comma. */
-  .tag-item {
-    white-space: nowrap;
-  }
-  .groups {
-    font-weight: 600;
-    color: var(--ink-soft);
-  }
-  .label-supplemental {
-    font-size: 0.8125rem;
-  }
-  @media screen and (max-width: 700px) {
-    .product .product-top {
-      padding: 14px 16px 6px;
-    }
-    .product .product-main {
-      padding: 0 16px 8px;
-    }
-    .product .safety-strip {
-      margin: 0 16px;
-    }
-    .product .product-labels {
-      padding: 0 16px 10px;
-    }
-    .product .product-bottom {
-      padding: 6px 16px;
-    }
-  }
-  .more-ingredients {
-    min-height: 32px;
-    padding: 2px 0;
-    border: 0;
-    background: none;
-    color: var(--green-dark);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .more-ingredients:hover:not(:disabled) {
-    background: none;
+  /* Crop sites run as text, separated by a dot. */
+  .crop-site + .crop-site::before {
+    content: ' · ';
+    color: var(--color-ink-muted);
   }
 </style>

@@ -5,7 +5,7 @@
   // A sortable List column header's button (inside the table's own <th aria-sort>): the
   // label and its sort mark; a click sorts by the column, or reverses it if already
   // sorted by it. With `tip`, the button also opens a short explanation (HeaderTip).
-  // Styled by list-table.css (`.sort-button`, `.sort-mark`).
+  // The button sits on the dark header row: no box, a darker tint on hover.
   let {
     label,
     column,
@@ -21,16 +21,21 @@
     tip?: string;
     onsort: () => void;
   } = $props();
+
+  const buttonClass =
+    '-mx-1 -my-0.5 inline-flex min-h-8 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left not-disabled:hover:bg-dark-hover';
 </script>
 
-{#snippet text()}{label}<span class="sort-mark" aria-hidden="true">{sortMark(dir)}</span>{/snippet}
+{#snippet text()}{label}<span class="text-xs opacity-85 print:hidden" aria-hidden="true">
+    {sortMark(dir)}
+  </span>{/snippet}
 
 {#if tip}
-  <HeaderTip {tip} asButton buttonClass="sort-button" dataSortColumn={column} onclick={onsort}>
+  <HeaderTip {tip} asButton {buttonClass} dataSortColumn={column} onclick={onsort}>
     {@render text()}
   </HeaderTip>
 {:else}
-  <button type="button" class="sort-button" data-sort-column={column} onclick={onsort}>
+  <button type="button" class={buttonClass} data-sort-column={column} onclick={onsort}>
     {@render text()}
   </button>
 {/if}

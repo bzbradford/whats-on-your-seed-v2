@@ -6,6 +6,9 @@
   import { chemicalGroup, moaLabel, purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
+  import Card from './ui/Card.svelte';
+  import { factList, heading as headingLook, nameLink } from './ui/variants';
 
   // An ingredient card (PLAN 4h): the short name (opens the ingredient dialog), then
   // labelled rows of tags (purposes, FRAC / IRAC group, type), the chemical group and
@@ -16,6 +19,10 @@
   const a = $derived(row.info);
   const code = $derived(moaCode(row));
   const heading = $derived('h' + Math.min(Math.max(level, 2), 6));
+  // Labelled rows ("Purpose:", "MOA:", "Type:"), the label column only as wide as it needs.
+  const facts = factList();
+  const term = facts.term({ class: 'pt-1.25 font-semibold' });
+  const value = facts.value({ class: 'flex flex-wrap items-center gap-1.5 phone:mb-0' });
 
   const on = (field: IngredientFilter, value: string) =>
     allChosen(app.ingredientFilters[field], [value]);
@@ -27,10 +34,13 @@
   }
 </script>
 
-<article class="ingredient-card guide-card" data-testid="ingredient-card">
-  <svelte:element this={heading} class="card-name">
+<Card as="article" class="flex flex-col p-6 phone:p-5" data-testid="ingredient-card">
+  <svelte:element
+    this={heading}
+    class={headingLook({ level: 'section', class: 'mt-0 mb-3 wrap-anywhere' })}
+  >
     <button
-      class="card-name-button"
+      class={nameLink()}
       data-ingredient={a.name}
       aria-haspopup="dialog"
       title={row.short === a.name ? undefined : a.name}
@@ -39,58 +49,58 @@
       {row.short}
     </button>
   </svelte:element>
-  <dl class="card-facts">
-    <div>
-      <dt>Purpose:</dt>
-      <dd data-testid="purposes">
-        {#each row.purposes as purpose (purpose)}<FilterTag
-            class="purpose-badge"
-            label={purpose}
-            pressed={on('purpose', purpose)}
-            ontoggle={() => toggle('purpose', purpose)}
-          >
-            <Icon name={purposeIcon(purpose)} />{purpose}
-          </FilterTag>{/each}
-      </dd>
-    </div>
-    <div>
-      <dt>MOA:</dt>
-      <dd data-testid="moa">
-        {#if code}
-          {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
-          <FilterTag
-            class="chip moa-tag"
-            label={text}
-            pressed={on(code.field, code.value)}
-            ontoggle={() => toggle(code.field, code.value)}
-          >
-            {text}
-          </FilterTag>
-        {:else if row.reviewed}<span class="none">No FRAC or IRAC group</span>{:else}<FilterTag
-            class="chip moa-tag"
-            label="Not classified"
-            pressed={on('review', 'awaiting')}
-            ontoggle={() => toggle('review', 'awaiting')}
-          >
-            Not classified
-          </FilterTag>{/if}
-      </dd>
-    </div>
-    <div>
-      <dt>Type:</dt>
-      <dd data-testid="type">
-        <FilterTag
-          class="chip type-tag"
-          label={row.type}
-          pressed={on('type', row.type)}
-          ontoggle={() => toggle('type', row.type)}
+  <dl
+    class={facts.root({
+      class:
+        'grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 phone:grid-cols-[auto_minmax(0,1fr)] phone:gap-y-1.5',
+    })}
+  >
+    <dt class={term}>Purpose:</dt>
+    <dd class={value} data-testid="purposes">
+      {#each row.purposes as purpose (purpose)}<FilterTag
+          label={purpose}
+          pressed={on('purpose', purpose)}
+          ontoggle={() => toggle('purpose', purpose)}
         >
-          {row.type}
+          <Icon name={purposeIcon(purpose)} />{purpose}
+        </FilterTag>{/each}
+    </dd>
+    <dt class={term}>MOA:</dt>
+    <dd class={value} data-testid="moa">
+      {#if code}
+        {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
+        <FilterTag
+          tone="green"
+          label={text}
+          pressed={on(code.field, code.value)}
+          ontoggle={() => toggle(code.field, code.value)}
+        >
+          {text}
         </FilterTag>
-      </dd>
-    </div>
+      {:else if row.reviewed}<span class="pt-1.25 text-ink-muted">
+          No FRAC or IRAC group
+        </span>{:else}<FilterTag
+          tone="green"
+          label="Not classified"
+          pressed={on('review', 'awaiting')}
+          ontoggle={() => toggle('review', 'awaiting')}
+        >
+          Not classified
+        </FilterTag>{/if}
+    </dd>
+    <dt class={term}>Type:</dt>
+    <dd class={value} data-testid="type">
+      <FilterTag
+        tone="info"
+        label={row.type}
+        pressed={on('type', row.type)}
+        ontoggle={() => toggle('type', row.type)}
+      >
+        {row.type}
+      </FilterTag>
+    </dd>
   </dl>
-  <p class="classification">
+  <p class="mt-3 mb-4 text-sm/[1.6] font-semibold text-ink">
     {#if row.reviewed}<FilterTag
         variant="subtle"
         label={a.classification}
@@ -98,173 +108,20 @@
         ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
       >
         {a.classification}
-      </FilterTag>{:else}<span class="awaiting">Classification awaiting review</span>{/if}
+      </FilterTag>{:else}<span class="font-normal text-ink-muted italic">
+        Classification awaiting review
+      </span>{/if}
   </p>
-  <footer>
-    <span class="product-count">In {row.shown} product{s(row.shown)}</span>
-    <button class="quiet small" data-testid="show-products" onclick={showProducts}>
+  <footer
+    class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.25 text-sm/[1.6]"
+  >
+    <span class="font-bold text-ink">In {row.shown} product{s(row.shown)}</span>
+    <Button variant="quiet" size="sm" data-testid="show-products" onclick={showProducts}>
       Show in Explore →<span class="sr-only">
         ({row.shown} product{s(row.shown)} with {row.short}{app.ingredientResult.narrowed
           ? ' for the chosen crops'
           : ''})
       </span>
-    </button>
+    </Button>
   </footer>
-</article>
-
-<style>
-  /* ---- The Oct 19 ingredient card. */
-  .ingredient-card {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 22px;
-  }
-  .ingredient-card h3 {
-    font: 700 24px/1.25 var(--font-heading);
-    color: var(--green);
-    margin: 12px 0 2px;
-  }
-  .ingredient-card p {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .ingredient-card .classification {
-    font-weight: 600;
-    color: var(--ink);
-    min-height: 38px;
-  }
-  .ingredient-card footer {
-    border-top: 1px solid var(--line);
-    margin-top: 18px;
-    padding-top: 13px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-  }
-  .ingredient-card h3 {
-    overflow-wrap: anywhere;
-  }
-  .ingredient-card p,
-  .ingredient-card footer {
-    font-size: 0.875rem;
-  }
-  .ingredient-card footer {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  @media screen {
-    .ingredient-card {
-      border-radius: 10px;
-    }
-    .ingredient-card {
-      padding: 24px;
-    }
-    .ingredient-card h3 {
-      margin-top: 16px;
-      font-size: 1.75rem;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .ingredient-card {
-        transition:
-          background-color 0.16s ease,
-          border-color 0.16s ease,
-          box-shadow 0.16s ease;
-      }
-    }
-    @media (max-width: 700px) {
-      .ingredient-card {
-        padding: 20px;
-      }
-    }
-  }
-  .guide-card {
-    display: flex;
-    flex-direction: column;
-  }
-  /* The name: the legacy card heading look, as a button that opens the dialog. */
-  .guide-card .card-name {
-    margin: 0 0 12px;
-    font: 700 1.5rem/1.2 var(--font-heading);
-    color: var(--green);
-    overflow-wrap: anywhere;
-  }
-  .card-name-button {
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 4px;
-  }
-  .card-name-button:hover:not(:disabled) {
-    background: none;
-    color: var(--green-dark);
-    text-decoration-color: currentColor;
-  }
-  /* Labelled rows: "Purpose:", "MOA:", "Type:" then the tags. */
-  .card-facts {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 10px;
-    margin: 0;
-    font-size: 0.875rem;
-  }
-  .card-facts > div {
-    display: contents;
-  }
-  .card-facts dt {
-    padding-top: 5px;
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .card-facts dd {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-  }
-  .guide-card :global(.filter-tag.chip) {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    border-radius: 5px;
-    padding: 4px 8px;
-  }
-  .guide-card :global(.filter-tag.type-tag) {
-    background: #eef2fb;
-    border-color: #dbe4f3;
-    color: #3c567f;
-  }
-  .none {
-    padding-top: 5px;
-    color: var(--muted);
-  }
-  .guide-card .classification {
-    min-height: 0;
-    margin: 12px 0 16px;
-  }
-  .classification :global(.filter-tag.subtle) {
-    font-weight: 600;
-    text-align: left;
-  }
-  .awaiting {
-    color: var(--muted);
-    font-style: italic;
-    font-weight: 400;
-  }
-  /* Equal-height cards: the footer sits at the bottom. */
-  .guide-card footer {
-    margin-top: auto;
-    gap: 8px;
-  }
-  .product-count {
-    font-weight: 700;
-    color: var(--ink);
-  }
-</style>
+</Card>

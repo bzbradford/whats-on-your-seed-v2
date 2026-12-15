@@ -35,7 +35,7 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 - Search by product name, EPA registration number, alternate brand names, ingredient or company.
 - Filters: crop / EPA site, purpose, FRAC group, IRAC group, company, technology (EPA pesticide type), signal word, restricted use; active ingredient and "hide distributor products" _(v2)_. Every list filter is multi-select with type-to-filter and option counts _(v2)_.
 - Applied-filter chips and Reset; sort (12 orders); 25 per page.
-- Card view; List view (sortable table) _(v2)_; Group by purpose, technology, company, MOA group, signal word or crop, with sticky group headings _(v2)_.
+- Card view; List view (sortable table) _(v2)_; phones always show the List, as compact cards, without the Card / List switch _(v2)_; Group by purpose, technology, company, MOA group, signal word or crop, with sticky group headings _(v2)_.
 - Clickable tags on cards and rows filter by that value _(v2)_.
 - Product details dialog: ingredients, registration and distributor details, safety (signal word, restricted use), label link with identity checks, provenance; "EPA lists the name as …" where the display name differs _(v2)_.
 - Select up to four products to compare.
@@ -60,7 +60,7 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 
 **Across the app**
 
-- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_.
+- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_: cards and details print portrait on your usual paper, tables (List views, the comparison) landscape _(v2)_.
 - Shareable links: search, filters, sort, view, tab, open product and comparison are kept in the address, and Back works _(v2)_.
 - Data-currency notices and warnings (offline, update failed), toasts and screen-reader announcements.
 - Reworked phone layouts _(v2)_; checked automatically against WCAG 2.1 AA and usable by keyboard throughout _(v2)_.
@@ -98,7 +98,7 @@ The rebuild starts from the October 19, 2026 version of the original tool (five 
 
 - **Shareable links.** The address bar keeps the search, filters, sort, tab and open product, so a link to "soybean fungicides, FRAC 7" can be copied, and the Back button works.
 - **Better filters.** Every filter allows several values, type-to-narrow and a count beside each option. New filters for active ingredient and for hiding distributor products. Tags on product cards (purpose, FRAC/IRAC group, company, crop) filter by that value.
-- **Card or List view and Group by** on Explore and the Ingredient guide (purpose, type, MOA group, company, signal word, crop), with group headings that stay in view while scrolling.
+- **Card or List view and Group by** on Explore and the Ingredient guide (purpose, type, MOA group, company, signal word, crop), with group headings that stay in view while scrolling. On phones the List shows as compact cards and is the only view.
 - **Ingredient guide.** The same filters, sorting, List view and CSV download as Explore; each ingredient links to its products.
 - **Comparison.** Products are added from one search box; the comparison downloads as CSV or prints.
 - **Treatment guide and Sources.** Linkable sections with an "On this page" menu, guide terms linking to the matching products with counts, a filterable abbreviations list, and a Copy citation button.

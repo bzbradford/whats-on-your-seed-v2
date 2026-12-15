@@ -1,7 +1,7 @@
 <script lang="ts">
   // The × that puts a field control back to its default (FilterSelect, FilterMultiSelect).
   // A sibling of the control's button (buttons can't nest), drawn over its right end,
-  // between the text and the chevron; the parent is `.field-control` (position: relative).
+  // between the text and the chevron; the parent is the control's `relative` wrapper.
   let {
     id,
     label,
@@ -16,30 +16,16 @@
   } = $props();
 </script>
 
-<button type="button" class="field-clear" {id} aria-label={label} {title} onclick={onclear}>
+<button
+  type="button"
+  class={[
+    'absolute top-1/2 right-7 grid size-6.5 -translate-y-1/2 place-items-center rounded-full',
+    'text-xl/none font-semibold text-brand-700 hover:bg-brand-200',
+  ]}
+  {id}
+  aria-label={label}
+  {title}
+  onclick={onclear}
+>
   <span aria-hidden="true">×</span>
 </button>
-
-<style>
-  .field-clear {
-    position: absolute;
-    top: 50%;
-    right: 28px;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    min-height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--green-dark);
-    font-size: 1.25rem;
-    line-height: 1;
-    transform: translateY(-50%);
-  }
-  .field-clear:hover {
-    background: #c9dcb4;
-  }
-</style>

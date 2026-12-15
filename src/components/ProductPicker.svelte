@@ -6,6 +6,7 @@
   import { moveIndex, scrollOptionIntoView, type MoveKey } from '../lib/multi-select';
   import type { Product } from '../lib/types';
   import SearchBox from './SearchBox.svelte';
+  import { popupOption, popupPanel } from './ui/variants';
 
   // The matrix's product picker: a search box (the Explore search look) that lists the
   // matching products under it as you type; picking one adds it as a column. A single-pick
@@ -30,6 +31,11 @@
   );
   const expanded = $derived(open && (full || !!app.matrixQuery.trim()));
   const optionId = (p: Product) => 'matrix-option-' + p.id;
+  const optionClass = popupOption().base({
+    class: 'flex-col items-stretch gap-px',
+  });
+  const subClass = 'text-xs text-ink-muted group-data-highlighted/option:text-ink-soft';
+
   const activeId = $derived(expanded && shown[active] ? optionId(shown[active]) : undefined);
 
   /** Highlight an option and scroll the list (only the list, never the page) to it. */
@@ -86,15 +92,16 @@
 </script>
 
 <div
-  class="picker"
+  class="relative min-w-0 flex-[1_1_22rem] print:hidden"
   data-testid="matrix-picker"
   onfocusout={(event) => {
     const next = event.relatedTarget as Node | null;
     if (!next || !event.currentTarget.contains(next)) open = false;
   }}
 >
-  <div class="picker-anchor">
+  <div class="relative">
     <SearchBox
+      class="min-w-0"
       bind:input
       id="matrix-search"
       label="Add a product to compare"
@@ -120,10 +127,22 @@
         if (active < 0 && shown.length) active = 0;
       }}
     />
-    <div class="picker-popup" hidden={!expanded}>
+    <!-- The list hangs under the box, over the page (below the pinned tab bar). -->
+    <div
+      class={popupPanel({
+        class: [
+          'absolute top-[calc(100%+4px)] right-0 left-0 z-(--z-overlay)',
+          'flex max-h-[min(26rem,60vh)] flex-col',
+        ],
+      })}
+      hidden={!expanded}
+    >
       <ul
         bind:this={list}
-        class="picker-list"
+        class={[
+          'peer/list relative m-0 min-h-0 flex-auto list-none overflow-y-auto',
+          'overscroll-contain p-1 empty:hidden',
+        ]}
         id="matrix-picker-list"
         role="listbox"
         aria-labelledby="matrix-search-label"
@@ -132,7 +151,7 @@
           <!-- Keyboard use goes through the search box (aria-activedescendant). -->
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <li
-            class="picker-option"
+            class={optionClass}
             id={optionId(p)}
             role="option"
             aria-selected={i === active}
@@ -142,20 +161,23 @@
             onpointerdown={(event) => event.preventDefault()}
             onclick={() => pick(p)}
           >
-            <span class="picker-name">{p.name}</span>
-            <span class="picker-sub">
+            <span class="font-bold">{p.name}</span>
+            <span class={subClass}>
               {p.registrant} · EPA {p.registration_number}{p.record_type === 'DP'
                 ? ' · Distributor product'
                 : ''}
             </span>
-            {#if p.ingredients.length}<span class="picker-ai">
+            {#if p.ingredients.length}<span class={[subClass, 'truncate']}>
                 {p.ingredients.map((a) => shortIngredientName(a.name)).join(', ')}
               </span>{/if}
           </li>
         {/each}
       </ul>
       {#if full || !shown.length || result.total > shown.length}<p
-          class="picker-note"
+          class={[
+            'm-0 border-t border-line px-3.5 py-2.5 text-sm text-ink-muted',
+            'peer-empty/list:border-t-0',
+          ]}
           data-testid="picker-note"
         >
           {status}
@@ -167,104 +189,3 @@
     {status}
   </p>
 </div>
-
-<style>
-  @media print {
-    #matrix-matches {
-      display: none !important;
-    }
-  }
-  .picker {
-    position: relative;
-    flex: 1 1 22rem;
-    min-width: 0;
-  }
-  .picker-anchor {
-    position: relative;
-  }
-  .picker :global(.search) {
-    min-width: 0;
-  }
-  /* The list hangs under the box, over the page (below the pinned tab bar). */
-  .picker-popup {
-    position: absolute;
-    z-index: 25;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    max-height: min(26rem, 60vh);
-    border: 1px solid var(--popup-border);
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: var(--popup-shadow);
-    font: 0.9375rem/1.4 var(--font-body);
-    color: var(--ink);
-  }
-  .picker-popup[hidden] {
-    display: none;
-  }
-  .picker-list {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0;
-    padding: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    list-style: none;
-  }
-  .picker-list:empty {
-    display: none;
-  }
-  .picker-option {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 8px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-  }
-  .picker-option[data-highlighted] {
-    background: var(--highlight);
-    color: var(--green-dark);
-  }
-  .picker-name {
-    font-weight: 700;
-  }
-  .picker-sub,
-  .picker-ai {
-    color: var(--muted);
-    font-size: 0.8125rem;
-  }
-  .picker-option[data-highlighted] .picker-sub,
-  .picker-option[data-highlighted] .picker-ai {
-    color: #3e5a40;
-  }
-  .picker-ai {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .picker-note {
-    margin: 0;
-    padding: 10px 14px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-  .picker-list:empty + .picker-note {
-    border-top: 0;
-  }
-  @media (forced-colors: active) {
-    .picker-option[data-highlighted] {
-      outline: 2px solid Highlight;
-    }
-  }
-  @media print {
-    .picker {
-      display: none;
-    }
-  }
-</style>

@@ -1,46 +1,30 @@
 /*
- * Page-wide base styles: the colour and font variables, reset, element defaults (body,
- * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
- * few looks several components share (.shell, .notice, .panel, .empty, .section-intro,
- * .table-scroll, .guide-action, .icon). Grown out of the Oct 19 reference's <style> block
- * (legacy/static/index.html); component styles live in their components. Print rules
- * select `body > header` / `body > main`, which is why App mounts straight into <body>.
- * Its @font-face is in fonts.css.
+ * Page-wide base styles (layer `base`, after Tailwind's preflight, which is the reset; the
+ * tokens are app.css's @theme): the element defaults the app keeps on top of preflight
+ * (body, paragraphs, links, buttons, inputs, tables), focus and scrolling, a few small
+ * classes, the looks several components share (.shell, .notice, .empty, .table-scroll,
+ * .icon) and the page-wide print rules. Print rules select `body > header` /
+ * `body > main`, which is why App mounts straight into <body>. @font-face is in fonts.css.
  */
-:root {
-  --ink: #203527;
-  --green: #0b6623;
-  --green-dark: #084d1a;
-  --accent: #a7c339;
-  --yellow: #feda2f;
-  --paper: #f7f8f4;
-  --line: #dde3d6;
-  --muted: #5b675e;
-  --font-heading: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  --font-body: Arial, 'Helvetica Neue', sans-serif;
-  --white: #fff;
-  --amber: #815514;
-  --amberbg: #fff5df;
-  --red: #9c4239;
-}
-* {
-  box-sizing: border-box;
-}
 body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--paper);
-  font: 15px/1.6 var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font: 1rem/1.6 var(--font-sans);
 }
-button,
-input {
-  font: inherit;
+/* Tailwind's preflight (app.css) resets margins, lists, headings, links and form controls;
+   these put back the defaults the app relies on. Paragraphs keep the browser's 1em
+   spacing; a dialog is centred; buttons (unstyled by preflight: the look comes from
+   ui/Button or the component) show a pointer; links are underlined; icons (svg) sit in
+   the line of text, as before (preflight makes them blocks). */
+p {
+  margin-block: 1em;
 }
-button,
-a,
-input,
-summary {
-  outline-offset: 4px;
+svg {
+  display: inline;
+  vertical-align: baseline;
+}
+dialog {
+  margin: auto;
 }
 button {
   cursor: pointer;
@@ -50,154 +34,101 @@ button:disabled {
   cursor: default;
 }
 a {
-  color: var(--green);
+  color: var(--color-brand-600);
+  text-decoration-line: underline;
   text-underline-offset: 3px;
 }
-button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
-  padding: 9px 14px;
-  color: var(--ink);
-  font-weight: 600;
-}
-button:hover:not(:disabled) {
-  background: var(--link-hover);
-  border-color: #99b59e;
-}
-.solid {
-  background: var(--green);
-  color: white;
-  border-color: var(--green);
-}
-.solid:hover:not(:disabled) {
-  background: var(--green-dark);
-  color: white;
-}
-.quiet {
-  border: 0;
-  background: transparent;
-  padding: 6px 9px;
-}
 .small {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .muted {
-  color: var(--muted);
+  color: var(--color-ink-muted);
 }
-[hidden] {
-  display: none !important;
-}
+/* The page's width and side margins. */
 .shell {
-  max-width: 1280px;
-  padding: 0 32px;
+  max-width: 1320px;
   margin: auto;
+  padding: 0 40px;
 }
+@media screen and (max-width: 1100px) {
+  .shell {
+    padding-inline: 28px;
+  }
+}
+@media screen and (max-width: 700px) {
+  .shell {
+    padding-inline: 20px;
+  }
+}
+@media screen and (max-width: 380px) {
+  .shell {
+    padding-inline: 16px;
+  }
+}
+/* The loading / connection / data-warning notice under the tabs (App). */
 .notice {
-  border: 1px solid #e7d5ae;
-  background: var(--amberbg);
-  color: #6e511f;
-  border-radius: 10px;
-  padding: 13px 17px;
-  font-size: 13px;
-  margin-bottom: 25px;
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  margin-bottom: 30px;
+  padding: 15px 18px;
+  border: 1px solid var(--color-caution-line);
+  border-left: 4px solid var(--color-caution-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-caution-soft);
+  color: var(--color-caution);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .notice strong {
-  color: #684718;
+  color: var(--color-caution);
+}
+@media screen and (max-width: 700px) {
+  .notice {
+    display: block;
+    margin-bottom: 26px;
+    padding: 14px 15px;
+  }
+  .notice > strong {
+    display: block;
+    margin-bottom: 4px;
+  }
 }
 .empty {
-  background: white;
-  border: 1px dashed #c0cfbd;
+  background: var(--color-surface-raised);
+  border: 1px dashed var(--color-line-strong);
   padding: 50px 24px;
   text-align: center;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .empty h3 {
   margin: 0 0 8px;
-}
-.panel {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 25px;
-}
-.panel h3 {
-  margin: 0 0 12px;
-  font: 700 25px/1.25 var(--font-heading);
-  color: var(--green);
-}
-.panel p,
-.panel li {
-  font-size: 13px;
-  color: var(--muted);
-}
-.panel li {
-  margin-bottom: 9px;
-}
-.panel dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  font-size: 13px;
-}
-.panel dt {
-  color: var(--muted);
-}
-.panel dd {
-  margin: 0;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .table-scroll {
   overflow: auto;
 }
 table {
-  border-collapse: collapse;
   width: 100%;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 th,
 td {
   padding: 13px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
   vertical-align: top;
   text-align: left;
 }
 th {
-  background: #eef3e8;
+  background: var(--color-surface-tint);
   font-weight: 600;
-}
-td ul {
-  padding-left: 16px;
-  margin: 0;
-}
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-summary:focus-visible {
-  outline: 3px solid #0b6623;
-}
-
-@media (max-width: 1000px) {
-  .shell {
-    padding: 0 25px;
-  }
-}
-
-@media (max-width: 700px) {
-  .shell {
-    padding: 0 17px;
-  }
-  .notice {
-    font-size: 12px;
-  }
 }
 
 @media print {
   body {
-    background: white;
+    background: var(--color-surface-raised);
     font-size: 10pt;
   }
   .notice {
@@ -219,26 +150,21 @@ summary:focus-visible {
   }
 }
 
-.guide-action {
-  display: inline-block;
-  padding: 11px 17px;
-  border: 1px solid var(--green);
-  border-radius: 5px;
-  font-weight: 600;
-  color: var(--green);
-  text-decoration: none;
-  background: white;
-}
-@media (max-width: 700px) {
-  .guide-action {
-    margin: 10px 0;
-  }
-}
-
 @media print {
+  /* Portrait on the reader's paper (Letter, A4). Tables (a List view, the comparison
+     matrix) print landscape for their columns; a detail dialog prints portrait. The page
+     type is set on body, so the whole printout shares it (on #matrix it would start a
+     new page after the header). */
   @page {
-    size: landscape;
     margin: 10mm;
+  }
+  @page wide {
+    size: landscape;
+  }
+  body:has([role='tabpanel']:not([hidden]) :is(.list-table, .matrix-table)):not(
+      :has(dialog[open])
+    ) {
+    page: wide;
   }
   .shell {
     padding: 0;
@@ -248,14 +174,14 @@ summary:focus-visible {
 
 /* Accessibility: readable controls, clear focus, reflow, and user preferences. */
 :root {
-  --control-border: #71816e;
   --comparison-clearance: 0px;
+  /* The toolbar row's control height (40px in a pinned head, PinnedHead). */
+  --control-h: 44px;
 }
 html {
   scroll-padding-block: 1rem calc(var(--comparison-clearance) + 1rem);
 }
 body {
-  font-size: 1rem;
   padding-bottom: var(--comparison-clearance);
 }
 body:has(dialog[open]) {
@@ -272,31 +198,30 @@ body:has(dialog[open]) {
   white-space: nowrap !important;
   border: 0 !important;
 }
+/* Sticky stack: focus, anchors and scrollIntoView land below the pinned tab bar and tab
+   head (their pinned heights, published by src/lib/sticky.ts). ?embed scrolls the body. */
+:root,
+html[data-view='embed'] body {
+  scroll-padding-top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + 1rem);
+}
 :where(a, button, input, select, summary, [tabindex]) {
   scroll-margin-block: 1rem calc(var(--comparison-clearance) + 1rem);
 }
+/* One focus ring everywhere (also select and [tabindex]; forced colours use Highlight). */
 :where(a, button, input, select, summary, [tabindex]):focus-visible {
-  outline: 3px solid #084d1a;
+  outline: 3px solid var(--color-brand-700);
   outline-offset: 3px;
-  box-shadow: 0 0 0 6px #fff;
+  box-shadow: 0 0 0 6px white;
 }
 #count:focus,
 #filter-title:focus,
 #matrix-title:focus,
 #dialog-title:focus {
-  outline: 3px solid #084d1a;
+  outline: 3px solid var(--color-brand-700);
   outline-offset: 3px;
 }
-button,
-input:not([type='checkbox']),
-.guide-action {
+input:not([type='checkbox']) {
   min-height: 44px;
-}
-button {
-  border-color: var(--control-border);
-}
-.solid {
-  border-color: var(--green);
 }
 button,
 input,
@@ -308,22 +233,8 @@ input:not([type='checkbox']) {
   min-width: 0;
 }
 input::placeholder {
-  color: #59665d;
-  opacity: 1;
+  color: var(--color-ink-muted);
 }
-.small,
-.panel p,
-.panel li,
-.panel dl,
-.notice {
-  font-size: 0.875rem;
-}
-.panel dl {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.panel dd,
-.panel dt,
-.notice,
 td,
 th {
   overflow-wrap: anywhere;
@@ -335,33 +246,11 @@ th {
   scrollbar-gutter: stable;
   scroll-padding: 8px;
 }
-table {
-  font-size: 0.875rem;
-}
 .table-scroll table {
   min-width: 480px;
 }
 tbody th[scope='row'] {
-  background: #f3f6ef;
-}
-@media (max-width: 700px) {
-  .notice {
-    display: block;
-    font-size: 0.875rem;
-  }
-  .notice > strong {
-    display: block;
-    margin-bottom: 4px;
-  }
-  .panel {
-    padding: 20px;
-  }
-  .panel dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .panel dd {
-    margin-bottom: 8px;
-  }
+  background: var(--color-surface-tint);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -395,18 +284,6 @@ tbody th[scope='row'] {
 
 /* Visual design: neutral treatment categories; color never ranks efficacy or safety. */
 @media screen {
-  :root {
-    --paper: #f7f7f2;
-    --line: #dce2d7;
-    --ink: #233b2d;
-    --muted: #566359;
-    --cream: #f6f3ea;
-    --earth: #725b3e;
-  }
-  .shell {
-    max-width: 1320px;
-    padding-inline: 40px;
-  }
   .icon {
     width: 20px;
     height: 20px;
@@ -419,78 +296,18 @@ tbody th[scope='row'] {
     vertical-align: middle;
     flex-shrink: 0;
   }
-  .notice {
-    background: #faf5e7;
-    border: 1px solid #deceb0;
-    border-left: 4px solid #b28a3d;
-    border-radius: 6px;
-    padding: 15px 18px;
-    line-height: 1.65;
-    margin-bottom: 30px;
-    color: #604b2b;
-  }
-  .section-intro {
-    margin-bottom: 22px;
-  }
-  .section-intro h2 {
-    font: 700 2rem/1.2 var(--font-heading);
-    color: var(--green-dark);
-    margin: 0 0 7px;
-  }
-  .section-intro p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.9375rem;
-  }
-  .panel {
-    border-radius: 10px;
-  }
   @media (prefers-reduced-motion: no-preference) {
     button,
     a {
       transition:
-        background-color 0.16s ease,
-        border-color 0.16s ease,
-        box-shadow 0.16s ease;
-    }
-  }
-  @media (max-width: 1100px) {
-    .shell {
-      padding-inline: 28px;
-    }
-  }
-  @media (max-width: 700px) {
-    .shell {
-      padding-inline: 20px;
-    }
-    .notice {
-      font-size: 0.8125rem;
-      padding: 14px 15px;
-      margin-bottom: 26px;
-    }
-    .section-intro h2 {
-      font-size: 1.75rem;
-    }
-    .section-intro p {
-      font-size: 0.875rem;
-    }
-    .section-intro {
-      margin-bottom: 18px;
-    }
-    .panel {
-      padding: 20px;
-    }
-  }
-  @media (max-width: 380px) {
-    .shell {
-      padding-inline: 16px;
+        background-color var(--default-transition-duration)
+          var(--default-transition-timing-function),
+        border-color var(--default-transition-duration) var(--default-transition-timing-function),
+        box-shadow var(--default-transition-duration) var(--default-transition-timing-function);
     }
   }
 }
 @media print {
-  .section-intro {
-    display: none !important;
-  }
   .icon {
     width: 12pt;
     height: 12pt;

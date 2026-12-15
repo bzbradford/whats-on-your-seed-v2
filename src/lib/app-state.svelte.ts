@@ -426,12 +426,6 @@ export class AppState {
     if (moveFocus) focusById('tab-' + id, { preventScroll: true });
   }
 
-  /** Hero shortcuts: open a tab and focus its search box. */
-  async start(id: 'products' | 'ingredients'): Promise<void> {
-    await this.goTo(id);
-    focusById(id === 'products' ? 'query' : 'ingredient-search');
-  }
-
   async compare(): Promise<void> {
     await this.goTo('matrix');
     focusById('matrix-title');

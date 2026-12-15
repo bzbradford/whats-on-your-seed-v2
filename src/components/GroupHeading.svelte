@@ -1,5 +1,7 @@
 <script lang="ts">
   import { groupNavKey } from '../lib/group-nav';
+  import Button from './ui/Button.svelte';
+  import { heading } from './ui/variants';
 
   // A Group by section heading (both tabs, Cards and List): the group's name, "(continued)"
   // when the section began on an earlier page, and its count. `level` is the heading
@@ -72,23 +74,46 @@
   }
 </script>
 
-<div class="group-head" data-testid="group-head" class:row bind:this={el}>
+<div
+  class={[
+    'group-head flex items-center gap-x-3 gap-y-2',
+    !row && 'mb-3 border-b border-line bg-surface py-1.5',
+  ]}
+  data-testid="group-head"
+  class:row
+  bind:this={el}
+>
   <svelte:element
     this={'h' + level}
-    class="group-heading"
+    class={heading({
+      level: row ? 'sub' : 'section',
+      class: [
+        'm-0 flex min-w-0 flex-auto flex-wrap items-baseline gap-x-3 gap-y-0.5 wrap-anywhere',
+        row && level > 3 && 'text-base/tight',
+      ],
+    })}
     data-testid="group-heading"
     {id}
     tabindex="-1"
   >
     <span>
-      {label}{#if continued}<span class="continued">&nbsp;(continued)</span>{/if}
-    </span><span class="group-count">{count}</span>
+      {label}{#if continued}<span class="text-[0.8em] font-normal text-ink-muted">
+          &nbsp;(continued)
+        </span>{/if}
+    </span><span class={['font-sans font-normal text-ink-muted', row ? 'text-xs' : 'text-sm']}>
+      {count}
+    </span>
   </svelte:element>
   {#if nav}
     <!-- svelte-ignore a11y_interactive_supports_focus (the buttons take focus) -->
-    <div class="group-nav" role="toolbar" aria-label="{label}: other groups" onkeydown={onKeydown}>
-      <button
-        type="button"
+    <div
+      class="flex flex-none gap-1 print:hidden"
+      role="toolbar"
+      aria-label="{label}: other groups"
+      onkeydown={onKeydown}
+    >
+      <Button
+        class="size-8 min-h-8 p-0 disabled:opacity-40"
         data-direction="-1"
         tabindex={stop === -1 ? 0 : -1}
         disabled={prev === undefined}
@@ -97,9 +122,11 @@
         onclick={() => onjump?.(-1)}
         onfocus={() => (active = -1)}
       >
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5 11 9.5H1z" /></svg>
-      </button><button
-        type="button"
+        <svg class="size-3 fill-current" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M6 2.5 11 9.5H1z" />
+        </svg>
+      </Button><Button
+        class="size-8 min-h-8 p-0 disabled:opacity-40"
         data-direction="1"
         tabindex={stop === 1 ? 0 : -1}
         disabled={next === undefined}
@@ -108,112 +135,25 @@
         onclick={() => onjump?.(1)}
         onfocus={() => (active = 1)}
       >
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5 1 2.5h10z" /></svg>
-      </button>
+        <svg class="size-3 fill-current" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M6 9.5 1 2.5h10z" />
+        </svg>
+      </Button>
     </div>
   {/if}
 </div>
 
 <style>
-  /* Sticks below the pinned stack (tab bar + the tab's pinned head) while its section is
-     in view; under the head (z-index 20), over the cards. */
-  .group-head {
+  /* Sticky stack: below the tab bar and the tab's pinned head (z-index --z-head) while its
+     section is in view, over the cards. In a List row the table cell sticks instead. */
+  .group-head:not(.row) {
     position: sticky;
     top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
     z-index: 4;
-    display: flex;
-    align-items: center;
-    gap: 8px 12px;
-    margin: 0 0 12px;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-  }
-  .group-head.row {
-    position: static;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  .group-nav {
-    display: flex;
-    flex: none;
-    gap: 4px;
-  }
-  /* Square buttons (the legacy 44 px button min-height would stretch them) with solid
-     triangles. */
-  .group-nav button {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    min-height: 32px;
-    padding: 0;
-    border: 1px solid var(--popup-border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--green-dark);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-  .group-nav svg {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
-  }
-  .group-nav button:hover:not(:disabled) {
-    background: var(--hover-tint);
-    border-color: var(--tool-border);
-  }
-  .group-nav button:disabled {
-    opacity: 0.4;
-    cursor: default;
   }
   @media print {
-    .group-head {
+    .group-head:not(.row) {
       position: static;
     }
-    .group-nav {
-      display: none;
-    }
-  }
-  .group-heading {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    margin: 0;
-    color: var(--green-dark);
-    font: 700 1.375rem/1.3 var(--font-heading);
-    overflow-wrap: anywhere;
-  }
-  .row .group-heading {
-    font-size: 1.125rem;
-  }
-  .row h4.group-heading {
-    font-size: 1rem;
-  }
-  .group-heading:focus {
-    outline: none;
-  }
-  .group-heading:focus-visible {
-    outline: 2px solid var(--green);
-    outline-offset: 2px;
-  }
-  .continued {
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 0.8em;
-  }
-  .group-count {
-    color: var(--muted);
-    font: 400 0.875rem/1.3 var(--font-body);
-  }
-  .row .group-count {
-    font-size: 0.8125rem;
   }
 </style>

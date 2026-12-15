@@ -3,13 +3,15 @@
   import { getApp } from '../lib/context';
   import type { Filters, ListFilter } from '../lib/filters';
   import { count as plural } from '../lib/format';
+  import { badge, type BadgeTone } from './ui/variants';
 
   // A tag that opens Explore products with just its filter(s) applied (`app.showProducts`):
   // in the guides with a count ("FRAC 4 · 52"), in the comparison matrix for one value
   // (`field` + `value`). It leaves its tab, so it is a plain button, not a toggle like
-  // FilterTag. `badge` looks like Explore's tags (give it their class, e.g. purpose-badge
-  // or safety-badge); `text` reads as a link; `subtle` is text with a dotted underline
-  // (matrix cells). The base, badge hover and `subtle` are shared with FilterTag (tags.css).
+  // FilterTag. `badge` is a badge in `tone` (ui/variants.ts); `text` reads as a link;
+  // `subtle` is text with a dotted underline
+  // (matrix cells). The badge look is `badge` (ui/variants.ts); `subtle` is shared with
+  // FilterTag (tags.css). The aria-disabled rule below outranks the badge's pointer cursor.
   // With a count of 0 it is aria-disabled, not disabled: it stays focusable and hoverable,
   // so its name and title ("Show 0 products …") can still be read; a click does nothing.
   let {
@@ -19,6 +21,7 @@
     value,
     count,
     variant = 'badge',
+    tone,
     class: className = '',
     children,
   }: {
@@ -30,6 +33,8 @@
     /** Products Explore will show (omit to leave the number out). */
     count?: number;
     variant?: 'badge' | 'text' | 'subtle';
+    /** A badge's tone (ui/variants.ts). */
+    tone?: BadgeTone;
     class?: string;
     children?: Snippet;
   } = $props();
@@ -47,7 +52,9 @@
 
 <button
   type="button"
-  class={['tag-button', 'explore-tag', variant, className || (variant === 'badge' && 'plain')]}
+  class={variant === 'badge'
+    ? badge({ tone, interactive: true, class: ['tag-button explore-tag badge', className] })
+    : ['tag-button', 'explore-tag', variant, className]}
   data-testid="explore-tag"
   {title}
   aria-label={ariaLabel}
@@ -67,17 +74,6 @@
     cursor: default;
     opacity: 0.6;
   }
-  /* A plain badge (no class given): Explore's purpose-badge look. */
-  .explore-tag.plain {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 9px;
-    background: #f0f2eb;
-    border: 1px solid #d5ddcd;
-    border-radius: 5px;
-    color: var(--ink-soft);
-  }
   .n {
     margin-left: 0.25em;
     font-weight: 400;
@@ -88,16 +84,16 @@
     padding: 0 2px;
     margin: 0 -2px;
     border: 0;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: none;
-    color: var(--green);
+    color: var(--color-brand-600);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   .explore-tag.text:hover:not([aria-disabled='true']) {
-    background: var(--link-hover);
-    color: var(--green-dark);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
   }
   @media print {
     .explore-tag.text {

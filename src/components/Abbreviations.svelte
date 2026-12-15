@@ -11,6 +11,9 @@
   } from '../lib/glossary';
   import { codesForAbbreviation, type ExploreLink, type MoaRow } from '../lib/guide';
   import ExploreTag from './ExploreTag.svelte';
+  import Button from './ui/Button.svelte';
+  import Card from './ui/Card.svelte';
+  import { factList } from './ui/variants';
 
   // Brought forward from the master-era UI (legacy #seed-abbreviations), as a Treatment
   // guide section with a filter box. Terms naming a FRAC group (DMI, MBC, QoI, SDHI) and
@@ -18,6 +21,9 @@
   let { frac, rupCount }: { frac: readonly MoaRow[]; rupCount: number } = $props();
 
   const app = getApp();
+  // Each term in the brand green, its meaning beside it (below it on phones), rows ruled.
+  const facts = factList();
+  const rowClass = 'border-b border-line py-2.5';
   let query = $state('');
   const groups = $derived(filterGlossary(GLOSSARY, query));
   const shown = $derived(groups.reduce((n, g) => n + g.terms.length, 0));
@@ -66,20 +72,19 @@
   }
 </script>
 
-<section
-  class="panel doc-section abbreviations"
-  id="guide-terms"
-  aria-labelledby="guide-terms-title"
->
+<Card as="section" class="doc-section" id="guide-terms" aria-labelledby="guide-terms-title">
   <h3 id="guide-terms-title">Abbreviations &amp; terms</h3>
   <p>
     Full names and plain-language explanations for abbreviations used in product information,
     treatment guidance, and source references.
   </p>
-  <div class="term-search">
-    <label for="term-search">Filter abbreviations and terms</label>
-    <div class="term-search-row">
+  <div class="mt-3.5 mb-1 max-w-136 print:hidden">
+    <label class="mb-1 block text-sm font-semibold" for="term-search">
+      Filter abbreviations and terms
+    </label>
+    <div class="flex items-center gap-3 small:flex-wrap">
       <input
+        class="min-w-0 flex-auto rounded-md border border-control-strong bg-surface-raised px-3 py-2 text-base text-ink"
         id="term-search"
         type="search"
         placeholder="e.g. RUP, label, fungicide"
@@ -87,29 +92,36 @@
         aria-describedby="term-count"
         bind:value={query}
       />
-      <span id="term-count" class="term-count">{countText}</span>
+      <span id="term-count" class="flex-none text-sm text-ink-muted tabular-nums">{countText}</span>
     </div>
   </div>
   {#each groups as g (g.id)}
     <h4 id={g.id}>{g.title}</h4>
-    <dl class="abbreviation-list">
+    <dl class={facts.root({ class: 'mt-1.5 mb-3.5 gap-x-0 gap-y-0' })}>
       {#each g.terms as t (t.term)}
         {@const ls = links(t)}
-        <div>
-          <dt>{t.term}</dt>
-          <dd>
-            <strong>{t.name}</strong>
-            {t.text}
-            {#if ls.length}<span class="term-links">
-                {#each ls as l (l.label)}<ExploreTag
-                    label={l.label}
-                    patch={l.patch}
-                    count={l.count}
-                    class={t.term === 'RUP' ? 'safety-badge warning' : ''}
-                  />{/each}
-              </span>{/if}
-          </dd>
-        </div>
+        <dt
+          class={facts.term({
+            class: [
+              rowClass,
+              'pr-5 font-bold wrap-anywhere text-brand-700 phone:border-0 phone:pb-0',
+            ],
+          })}
+        >
+          {t.term}
+        </dt>
+        <dd class={facts.value({ class: [rowClass, 'text-ink phone:mb-0 phone:pt-0.5'] })}>
+          <strong>{t.name}</strong>
+          {t.text}
+          {#if ls.length}<span class="ml-1.5 inline-flex flex-wrap gap-1.5 align-middle">
+              {#each ls as l (l.label)}<ExploreTag
+                  label={l.label}
+                  patch={l.patch}
+                  count={l.count}
+                  tone={t.term === 'RUP' ? 'caution' : 'neutral'}
+                />{/each}
+            </span>{/if}
+        </dd>
       {/each}
     </dl>
     {#if g.note || g.references.length}
@@ -123,101 +135,9 @@
       </p>
     {/if}
   {:else}
-    <p class="empty-terms">
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
       No terms match “{query.trim()}”.
-      <button type="button" class="quiet small" onclick={() => (query = '')}>Clear filter</button>
+      <Button variant="quiet" size="sm" onclick={() => (query = '')}>Clear filter</Button>
     </p>
   {/each}
-</section>
-
-<style>
-  /* Term list: the abbreviation in the brand green, its meaning beside it. */
-  .abbreviations h4 {
-    margin: 22px 0 4px;
-    font:
-      700 1.125rem/1.3 var(--font-heading),
-      sans-serif;
-    color: var(--green-dark);
-  }
-  .term-search {
-    max-width: 34rem;
-    margin: 14px 0 4px;
-  }
-  .term-search label {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-  .term-search-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .term-search input {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 9px 12px;
-    border: 1px solid #cad6c9;
-    border-radius: 7px;
-    background: white;
-    color: var(--ink);
-    font-size: 0.9375rem;
-  }
-  .term-count {
-    flex: none;
-    color: var(--muted);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .abbreviations .abbreviation-list {
-    display: block;
-    margin: 6px 0 14px;
-    font-size: 0.875rem;
-  }
-  .abbreviation-list > div {
-    display: grid;
-    grid-template-columns: minmax(74px, 120px) minmax(0, 1fr);
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .abbreviations .abbreviation-list dt {
-    font-weight: 700;
-    color: var(--green-dark);
-    overflow-wrap: anywhere;
-  }
-  .abbreviations .abbreviation-list dd {
-    margin: 0;
-    font-weight: 400;
-    color: var(--ink);
-    overflow-wrap: anywhere;
-  }
-  .term-links {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-left: 6px;
-    vertical-align: middle;
-  }
-  .empty-terms {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-  }
-  @media (max-width: 420px) {
-    .abbreviation-list > div {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
-    }
-    .term-search-row {
-      flex-wrap: wrap;
-    }
-  }
-  @media print {
-    .term-search {
-      display: none;
-    }
-  }
-</style>
+</Card>

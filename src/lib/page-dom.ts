@@ -15,7 +15,7 @@ export function focusById(id: string, options?: FocusOptions): void {
  * the page as the old tab hides, so measuring afterwards misses the case.
  */
 export function tabBarScrollTarget(): number | null {
-  const sentinel = globalThis.document?.querySelector('.tabs-sentinel');
+  const sentinel = globalThis.document?.querySelector('[data-tabs-sentinel]');
   if (!sentinel) return null;
   const page = scroller();
   const barTop = sentinel.getBoundingClientRect().top + page.scrollTop;

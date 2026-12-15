@@ -152,6 +152,12 @@ export async function download(page: Page, click: () => Promise<unknown>) {
 export const downloadText = async (page: Page, click: () => Promise<unknown>) =>
   (await download(page, click)).text;
 
+/**
+ * The `pinned` state class as a whole word (`toHaveClass(PINNED)`): a bare /pinned/ also
+ * matches the `pinned:` utilities on the head.
+ */
+export const PINNED = /(?:^|\s)pinned(?:\s|$)/;
+
 /** An element's viewport box. */
 export const rect = (target: Locator) =>
   target.evaluate((e) => {

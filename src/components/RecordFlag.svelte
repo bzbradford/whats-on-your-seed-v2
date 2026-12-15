@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Product } from '../lib/types';
+  import Badge from './ui/Badge.svelte';
 
   // 4a.5: records without EPA ingredients are flagged on the record itself (this replaced
   // the page-level "N records lack ingredients" notice).
@@ -7,20 +8,7 @@
 </script>
 
 {#if product.ingredient_quality === 'missing'}
-  <span class="record-flag" data-testid="record-flag">Ingredients missing</span>
+  <Badge tone="caution" class="mt-1.5 border-l-4 py-0.5" data-testid="record-flag">
+    Ingredients missing
+  </Badge>
 {/if}
-
-<style>
-  .record-flag {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 2px 8px;
-    border: 1px solid #bf9958;
-    border-left-width: 4px;
-    border-radius: 4px;
-    background: #fff5df;
-    color: #6e511f;
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-</style>

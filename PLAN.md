@@ -277,6 +277,24 @@ Findings: 174 of the 187 distributor (DP) records are Bt-corn seed that EPA type
 - [ ] Parity check against the legacy app using the "Try these checks" table in `legacy/README-upstream.md`
 - [ ] Delete `legacy/` (keep anything still useful from its docs)
 
+### 6. Tailwind v4 migration (2026-12-14, branch `tailwind`)
+
+The tool will live under a CPN parent site beside the other CPN tools, which use Tailwind v4, so this app moves back to it (removed 2026-12-01), with the ROI app (`../cpn-roi-app/web`) as the reference. Plan, goals (consistent styles, little repetition, shared components, tokens shared with the ROI app) and the CSS audit: `docs/tailwind-migration.md`.
+
+- [x] Stage 1: Tailwind v4 set up with no visual change: `src/app.css` entry with cascade layers (base.css in `base`, shared sheets in `components`, scoped styles unlayered), no preflight, `@theme static` tokens with the ROI app's names (old `--green`/`--ink`/… and `tokens.css` removed), better-tailwindcss lint (`no-unknown-classes` replaces `svelte/no-unused-class-name`) and Prettier class sorting, `scripts/style-snapshot.mjs` (computed-style diff of two builds, incl. hover/focus) to check it
+- [x] Stage 2, step 0 (2026-12-14): every colour literal is a token (~120 hex values → 50 tokens by role; near-duplicate tints, lines, caution/danger/info sets collapsed), Tailwind's radius scale (cards 10px → 8px, 5/7px → 6px, 3px → 4px), shadow tokens, one transition, a `--z-*` scale; one focus ring (base.css's earlier `a/button/input/summary:focus-visible` rule outranked it and also beat the forced-colours Highlight ring)
+- [x] Step 1 (2026-12-14): `src/components/ui/` with tailwind-variants: `Button` (outline / solid / quiet; md / sm / toolbar / lg), `nameLink`, `textLink`, `Badge` (tones neutral / green / caution / danger / info, interactive, sm); base.css buttons start unstyled; `.solid`, `.quiet`, `.guide-action`, `.tool-button`, `.chip`, `.purpose-badge`, `.safety-badge` and the copies (row-rup, type tags, record flag, plain ExploreTag) replaced; `phone:` / `narrow:` / `desktop:` / `wide:` variants
+- [x] Wave A (2026-12-14, lead): decisions (Ben): Tailwind's standard type scale (no 13/15/11px), one card frame, this app leads the shared look (tailwind-variants here; port to the ROI app or a parent-site package later). `variants.ts`: `card` (+ `Card.svelte`; `raised`, `selected`), `callout` (+ `Callout.svelte`; `caution` / `brand`), `eyebrow`, `factList` (slots; `columns` / `stacked`), `popupPanel`, `popupOption` (slots). Badges 13 → 12px; phone notices 13 → 14px. The primitives are wired up by the steps below
+- [x] Step 2 (wave B, 2026-12-14): fields and popups share `popupPanel` / `popupOption`; trigger text 14px, brand-50 hover
+- [x] Step 3 (wave B, 2026-12-14): reading tabs on `Card` / `Callout` / `eyebrow` / `factList`; TabIntro ready for all five tabs (Explore, guide, matrix swap in steps 6/7)
+- [x] Step 4: cards and detail dialogs (wave C; Ben OK 2026-12-14; `.panel` gone from base.css; ingredient dialog h3s stay 24px, the missing-ingredient warning prints)
+- [x] Step 5 (wave B, 2026-12-14): List views; one name/meta/cell type scale; Group by ↓ / ↑ in a List lands the heading row exactly below the column headers (was 1rem low, showing a strip of the previous heading)
+- [x] Step 6: tab heads (`:global()` child overrides → props; Ben OK 2026-12-14: TabIntro on Explore and the guide, `pinned:` variant, counts 18px, see the migration doc)
+- [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
+- [x] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later; Ben OK 2026-12-14, with the print fixes (portrait, tables landscape, no popups, denser cards); print content follow-up in the Backlog: AppHeader, Hero, TabBar, `embed:` variant)
+- [x] Step 9: Tailwind preflight once base.css has shrunk (Ben OK 2026-12-14: preflight on, base.css restores paragraph spacing, dialog centring, inline icons, link underline; style snapshot neutral but the empty state's heading)
+- [x] Phones: always the List (compact cards), no Cards / List pill, on Explore and the Ingredient guide (Ben, 2026-12-14). Hero: start buttons removed (Ben), the data line under the short disclaimer; its "Full disclaimer" link works again (the footer section is a focus target)
+
 ## Feature inventory (parity checklist)
 
 Taken from the legacy `static/index.html`. Tick items when ported **and** tested.
@@ -365,6 +383,12 @@ EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim
   Decide on the source before building any ranking.
 
 - [ ] State registration selector: parked until a data source exists (see "Future: state registration").
+- [ ] **Print this view: say what is printed** (Ben, 2026-12-14). Today Explore prints only the products on the current page (25 of e.g. 876) while the count above them still says "876 products"; the printout has no header of its own (tool name, date, data date, the search and filters in use) but ends with the full footer text. To decide:
+  1. What a printout covers: the current page (and say so: "Products 1–25 of 876"), or every match (a long printout; cap or warn above some number), or a choice in the Download menu.
+  2. A print header: tool name, printed date, EPA data date, the applied filters (the chips) and the link that reproduces the view (shareable URL).
+  3. Footer in print: keep the short disclaimer and the citation, drop or shorten the rest (the full disclaimer stays on screen and in the dialog print).
+  4. The same for the Ingredient guide (prints every match), the reading tabs and the matrix.
+  5. Ingredient guide cards print roomy (two to a row, screen padding): tighten as the product cards were.
 
 ## Code review and refactor (2026-11-30)
 

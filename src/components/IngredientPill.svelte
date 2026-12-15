@@ -6,7 +6,7 @@
 
   // An active ingredient of a product (cards, matrix cells): the icon of its reviewed
   // purpose, its short name (the full EPA name as the title when they differ) and its
-  // percentage; opens the ingredient dialog. The legacy `.ingredient-pill` look;
+  // percentage; opens the ingredient dialog. The `.ingredient-pill` look (tags.css);
   // `compact` is the matrix's shorter pill.
   let {
     ingredient,
@@ -21,8 +21,10 @@
 </script>
 
 <button
-  class="ingredient-pill"
-  class:compact
+  class={[
+    'ingredient-pill inline-flex items-center gap-1.25 [&_.icon]:size-3.5 [&_.icon]:flex-none',
+    compact && 'min-h-8.5 px-2.25 py-1',
+  ]}
   aria-haspopup="dialog"
   data-ingredient={ingredient.name}
   title={short === ingredient.name ? undefined : ingredient.name}
@@ -30,22 +32,9 @@
 >
   <Icon
     name={purposeIcon(ref(app.catalog.ingredient_reference || {}, ingredient).purpose)}
-  />{short}{#if ingredient.percent != null}<span class="pct">{ingredient.percent}%</span>{/if}
+  />{short}{#if ingredient.percent != null}<span
+      class="ml-2 font-bold whitespace-nowrap text-ink tabular-nums"
+    >
+      {ingredient.percent}%
+    </span>{/if}
 </button>
-
-<style>
-  .ingredient-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .ingredient-pill.compact {
-    min-height: 34px;
-    padding: 4px 9px;
-  }
-  .ingredient-pill :global(.icon) {
-    flex: none;
-    width: 14px;
-    height: 14px;
-  }
-</style>

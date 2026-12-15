@@ -2,6 +2,7 @@
   import { purposeIcon } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
+  import Badge from './ui/Badge.svelte';
 
   // Legacy `purposeBadge`: icon per EPA purpose (flask for anything else). With `filter`
   // (product cards) it is a tag that toggles the purpose filter.
@@ -9,9 +10,9 @@
 </script>
 
 {#if filter}
-  <FilterTag field="purpose" values={[purpose]} label={purpose} class="purpose-badge">
+  <FilterTag field="purpose" values={[purpose]} label={purpose}>
     <Icon name={purposeIcon(purpose)} />{purpose}
   </FilterTag>
 {:else}
-  <span class="purpose-badge"><Icon name={purposeIcon(purpose)} />{purpose}</span>
+  <Badge><Icon name={purposeIcon(purpose)} />{purpose}</Badge>
 {/if}

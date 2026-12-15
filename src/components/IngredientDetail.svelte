@@ -8,6 +8,9 @@
   import type { IngredientReference } from '../lib/types';
   import ExtLink from './ExtLink.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
+  import Badge from './ui/Badge.svelte';
+  import Button from './ui/Button.svelte';
+  import { heading, textLink } from './ui/variants';
 
   // The ingredient dialog: its tags (purposes, group, type), the full EPA name when the
   // title shows a short one, the classification with its explanation, and its products.
@@ -22,17 +25,17 @@
   });
 </script>
 
-<div class="ingredient-tags" data-testid="ingredient-tags">
-  {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<span
-    class="chip"
+<div class="flex flex-wrap items-center gap-2" data-testid="ingredient-tags">
+  {#each ingredientPurposes(a) as purpose (purpose)}<PurposeBadge {purpose} />{/each}<Badge
+    tone="green"
   >
     {a.group}
-  </span>{#if entry}<span class="chip type-chip">
+  </Badge>{#if entry}<Badge tone="info">
       {entry.type}
-    </span>{/if}
+    </Badge>{/if}
 </div>
-{#if epaName}<p class="epa-name"><strong>EPA name:</strong> {epaName}</p>{/if}
-<h3>{a.classification}</h3>
+{#if epaName}<p class="wrap-anywhere"><strong>EPA name:</strong> {epaName}</p>{/if}
+<h3 class={heading({ level: 'section', class: 'mt-6 mb-3' })}>{a.classification}</h3>
 <p>{a.explanation}</p>
 {#if entry}<p class="small">
     <strong>Type: {entry.type}.</strong>
@@ -41,22 +44,25 @@
 <p class="small muted">
   Mode-of-action groups are not efficacy ratings. Ingredient lists may be incomplete where flagged.
 </p>
-<div class="products-head">
-  <h3>Listed in {ps.length} catalog product{s(ps.length)}</h3>
-  {#if ps.length}<button
-      class="solid small"
+<div class="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <h3 class={heading({ level: 'section', class: 'm-0' })}>
+    Listed in {ps.length} catalog product{s(ps.length)}
+  </h3>
+  {#if ps.length}<Button
+      variant="solid"
+      size="sm"
       id="show-ingredient-products"
       onclick={() => app.showIngredientProducts(a.name)}
     >
       Show {ps.length === 1 ? 'it' : `all ${ps.length}`} in Explore products →
-    </button>{/if}
+    </Button>{/if}
 </div>
 {#if ps.length}
-  <ul class="product-links">
+  <ul class="mt-3 mb-4 list-none border-t border-line p-0">
     {#each ps as p (p.id)}
-      <li>
+      <li class="flex flex-col border-b border-line py-2">
         <button
-          class="product-link"
+          class={textLink({ class: 'min-h-7 self-start font-bold' })}
           data-detail={p.id}
           aria-haspopup="dialog"
           onclick={() => app.openDialog({ kind: 'product', id: p.id })}
@@ -75,62 +81,3 @@
   <p class="small muted">{a.source_version} · reviewed {fmt(a.reviewed_on)}</p>
 {/if}
 {#if a.source_url}<ExtLink url={a.source_url} text="Classification source" />{/if}
-
-<style>
-  /* Heading with the one action (filter the products list), then the products as links. */
-  .products-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-top: 24px;
-  }
-  .products-head h3 {
-    margin: 0;
-  }
-  .product-links {
-    margin: 12px 0 16px;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-  }
-  .product-links li {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .product-link {
-    align-self: flex-start;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--green-dark);
-    font-weight: 700;
-    text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .product-link:hover {
-    color: var(--green);
-    text-decoration-thickness: 2px;
-  }
-  .epa-name {
-    overflow-wrap: anywhere;
-  }
-  .type-chip {
-    background: #eef2fb;
-    border-color: #dbe4f3;
-    color: #3c567f;
-  }
-  /* The purpose badge and the group chip differ in size: centre them on one line. */
-  .ingredient-tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-</style>
