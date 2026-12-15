@@ -119,7 +119,7 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
   field-controls.css until there is a `fieldTrigger` variant.
 - TabIntro takes `title`, `intro` or children, `titleId`, `focusTitle`, `printed`,
   `actions`. ProductsTab, IngredientsTab (step 6) and MatrixTab (step 7) still hand-roll
-  their intro: swap them, then delete `.section-intro` from base.css.
+  their intro: swap them, then delete `.section-intro` from base.css (done in step 6).
 - Added before wave C (`4baa310`): `heading`, button `onDark` / `xs`, `card({ inset })`,
   `tooltipPanel`, `small:`. Still open: `fieldTrigger`, one text-input look,
   `DocSection.svelte`. Originally asked for: `nameLink` sizes (List row 18px,
@@ -143,6 +143,34 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
   on phones: IngredientCard's Purpose / MOA / Type rows), a screen-only ≤1100px variant
   (ProductCard uses `max-[1100px]:`). Explore's count (20px) vs the matrix count (24px):
   match in step 6.
+
+### Notes from step 6 (tab heads)
+
+- Explore and the Ingredient guide use TabIntro (titles 32 → 30px, intro 15 → 16px; phones
+  28 → 30px); `.section-intro` is gone from base.css.
+- `pinned:` variant (app.css): a pinned tab head (`.tab-head.pinned`, screen only) and
+  anything in it. Replaces the `:global(.results-head.pinned) .row` rules and PinnedHead's
+  reach into its children: SearchBox / field labels `pinned:sr-only`, the count
+  `pinned:text-base`. PinnedHead's own CSS is only the sticky stack.
+- Child overrides became props: `FilterMultiSelect` `compact` (filter bar, phone panel) and
+  `class` (its margins); toolbar layout by utilities on each control's `class` (no more
+  `.control-sort` …); `ResultStatus` and `AppliedChips` take `class` (margins per tab);
+  PinnedHead binds its `sentinel` (no class lookup). Group sections' scroll margin is
+  `**:scroll-mt-(--group-head-h,…)` on the cards (no `.product` hook).
+- `heading` got `tone` (`brand` / `ink`). Result counts (Explore, guide, matrix) are
+  `heading({ level: 'sub', tone: 'ink' })`, 18px (were 20 / 20 / 24px); the filter
+  sidebar's title too (was 20px). Group by headings over cards are `section` (22 → 24px),
+  in a List `sub` (trait sub-headings 16px); their counts 14px, in a List 12px.
+- Type scale: the distributor toggle 15 → 14px, its help 13 → 12px, the sidebar's scope
+  note 13 → 14px. The group heading's own 2px focus ring gave way to the global one.
+- Gotchas: `desktop:` / `wide:` match print and sort after `print:`, so `desktop:flex`
+  beats `print:hidden` (the sidebar's flex layout moved into its screen-only CSS). e2e
+  checks the state class with `PINNED` (fixture.ts): a bare `/pinned/` matches the
+  `pinned:` utilities too.
+- Fixed on the way: clicking the chosen Cards / List item toggled its look off (the
+  ToggleGroup's value wasn't bound); it now binds through a getter/setter that ignores ''.
+- Kept as scoped CSS (sticky stack): the sidebar's sticky top, max-height and flex column
+  (ProductsTab), GroupHeading's sticky position, PinnedHead.
 
 Suggested order (from the audit below):
 

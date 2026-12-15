@@ -4,6 +4,7 @@
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  PINNED,
   chips,
   counted,
   download,
@@ -457,7 +458,7 @@ test.describe('ingredient guide layout', () => {
     await open(page, './', { count: '#count' });
     // Explore pinned first.
     await page.evaluate(() => window.scrollTo(0, 1500));
-    await expect(exploreHead(page)).toHaveClass(/pinned/);
+    await expect(exploreHead(page)).toHaveClass(PINNED);
     const exploreH = (await rect(exploreHead(page))).height;
     await expect.poll(() => headH(page)).toBe(`${Math.round(exploreH)}px`);
     // Switch tab while scrolled: the guide starts at the top of its content.
@@ -465,7 +466,7 @@ test.describe('ingredient guide layout', () => {
     await expect(ingredientCards(page).first()).toBeVisible();
     await page.locator('#ingredient-filters-toggle').click();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(head(page)).toHaveClass(/pinned/);
+    await expect(head(page)).toHaveClass(PINNED);
     const box = await rect(head(page));
     const tabs = await rect(tabBar(page));
     expect(tabs.top).toBe(0);
@@ -478,7 +479,7 @@ test.describe('ingredient guide layout', () => {
     await expect(page.locator('#ingredient-filters')).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
-    await expect(head(page)).not.toHaveClass(/pinned/);
+    await expect(head(page)).not.toHaveClass(PINNED);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#ig-crop')).toBeInViewport();
     await expect(page.locator('#ingredient-search')).toBeInViewport();
@@ -486,35 +487,35 @@ test.describe('ingredient guide layout', () => {
     // Focus in the row when it folds away stays on the Filters button.
     await page.locator('#ig-crop').focus();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(head(page)).toHaveClass(/pinned/);
+    await expect(head(page)).toHaveClass(PINNED);
     await expect(toggle).toBeFocused();
     // A resize makes the hidden Explore head re-measure: it must not reset the value.
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(head(page)).toHaveClass(/pinned/);
+    await expect(head(page)).toHaveClass(PINNED);
     const resized = (await rect(head(page))).height;
     await expect.poll(() => headH(page)).toBe(`${Math.round(resized)}px`);
     // The List's column headers stick below the pinned head.
     await page.getByRole('radio', { name: 'List' }).click();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(head(page)).toHaveClass(/pinned/);
+    await expect(head(page)).toHaveClass(PINNED);
     const listHead = await rect(head(page));
     const th = await rect(page.getByRole('columnheader', { name: 'Ingredient', exact: true }));
     expect(th.top).toBeCloseTo(listHead.bottom, 0);
     // Back to Explore: its own head publishes again.
     await page.locator('#tab-products').click();
     await page.evaluate(() => window.scrollTo(0, 1500));
-    await expect(exploreHead(page)).toHaveClass(/pinned/);
+    await expect(exploreHead(page)).toHaveClass(PINNED);
     const exploreAgain = (await rect(exploreHead(page))).height;
     await expect.poll(() => headH(page)).toBe(`${Math.round(exploreAgain)}px`);
-    await expect(head(page)).not.toHaveClass(/pinned/);
+    await expect(head(page)).not.toHaveClass(PINNED);
     // The hidden guide head re-measures on a resize too (after Explore's): it must not
     // reset Explore's value.
     await page.setViewportSize({ width: 1400, height: 820 });
     await page.evaluate(() => window.scrollTo(0, 1500));
     // Let the resize event and the size observers run (both heads' updates) first.
     await frames(page);
-    await expect(exploreHead(page)).toHaveClass(/pinned/);
+    await expect(exploreHead(page)).toHaveClass(PINNED);
     const exploreResized = (await rect(exploreHead(page))).height;
     expect(await headH(page)).toBe(`${Math.round(exploreResized)}px`);
   });
@@ -524,12 +525,12 @@ test.describe('ingredient guide layout', () => {
     await open(page);
     await page.evaluate(() => window.scrollTo(0, 2500));
     await expect(tabBar(page)).toHaveClass(/stuck/);
-    await expect(head(page)).not.toHaveClass(/pinned/);
+    await expect(head(page)).not.toHaveClass(PINNED);
     await expect(page.locator('#ingredient-search')).not.toBeInViewport();
     expect(await headH(page)).toBe('0px');
     await page.locator('#tab-products').click();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(exploreHead(page)).not.toHaveClass(/pinned/);
+    await expect(exploreHead(page)).not.toHaveClass(PINNED);
     expect(await headH(page)).toBe('0px');
     // Explore's sidebar still sticks beside the results, under the tab bar.
     await expect(page.locator('#filters')).toBeInViewport();
@@ -617,7 +618,7 @@ test.describe('ingredient guide layout', () => {
     await expect(page.locator('#ingredient-download')).toHaveAccessibleName('Download');
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(tabBar(page)).toHaveClass(/stuck/);
-    await expect(head(page)).not.toHaveClass(/pinned/);
+    await expect(head(page)).not.toHaveClass(PINNED);
     expect(await headH(page)).toBe('0px');
   });
 });

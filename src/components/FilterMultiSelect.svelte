@@ -31,6 +31,8 @@
     allLabel,
     options,
     value = $bindable(),
+    compact = false,
+    class: className = '',
   }: {
     /** The button's id (the label's `for`). */
     id: string;
@@ -40,6 +42,10 @@
     options: MultiOption[];
     /** The chosen values, kept in option order. */
     value: string[];
+    /** A filter bar's or phone panel's field: a shorter button, less space under the label. */
+    compact?: boolean;
+    /** Classes on the root (its margins in the panel). */
+    class?: string;
   } = $props();
 
   let open = $state(false);
@@ -120,15 +126,18 @@
   }
 </script>
 
-<div class="multi-field my-3.75">
-  <label class="field-label multi-label" id="{id}-label" for={id}>{label}</label>
+<div class={className}>
+  <label class={['field-label pinned:sr-only', compact && 'mb-1']} id="{id}-label" for={id}>
+    {label}
+  </label>
   <div class="relative">
     <Popover.Root bind:open {onOpenChange}>
       <Popover.Trigger
         {id}
         class={[
           // A height that grows with the text (FilterSelect's is fixed).
-          'field-trigger multi-trigger min-h-11 px-2.5 py-2.25',
+          'field-trigger px-2.5',
+          compact ? 'min-h-10 py-1.75' : 'min-h-11 py-2.25',
           value.length && 'active',
         ]}
         aria-labelledby="{id}-label {id}-value"

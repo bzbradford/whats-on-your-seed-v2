@@ -2,7 +2,7 @@
  * Page-wide base styles (layer `base`, see app.css; the colour and font tokens are its
  * @theme): reset, element defaults (body,
  * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
- * few looks several components share (.shell, .notice, .empty, .section-intro,
+ * few looks several components share (.shell, .notice, .empty,
  * .table-scroll, .icon). Grown out of the Oct 19 reference's <style> block
  * (legacy/static/index.html); component styles live in their components. Print rules
  * select `body > header` / `body > main`, which is why App mounts straight into <body>.
@@ -304,19 +304,6 @@ tbody th[scope='row'] {
     margin-bottom: 30px;
     color: var(--color-caution);
   }
-  .section-intro {
-    margin-bottom: 22px;
-  }
-  .section-intro h2 {
-    font: 700 2rem/1.2 var(--font-heading);
-    color: var(--color-brand-700);
-    margin: 0 0 7px;
-  }
-  .section-intro p {
-    margin: 0;
-    color: var(--color-ink-muted);
-    font-size: 0.9375rem;
-  }
   @media (prefers-reduced-motion: no-preference) {
     button,
     a {
@@ -340,15 +327,6 @@ tbody th[scope='row'] {
       padding: 14px 15px;
       margin-bottom: 26px;
     }
-    .section-intro h2 {
-      font-size: 1.75rem;
-    }
-    .section-intro p {
-      font-size: 0.875rem;
-    }
-    .section-intro {
-      margin-bottom: 18px;
-    }
   }
   @media (max-width: 380px) {
     .shell {
@@ -357,9 +335,6 @@ tbody th[scope='row'] {
   }
 }
 @media print {
-  .section-intro {
-    display: none !important;
-  }
   .icon {
     width: 12pt;
     height: 12pt;

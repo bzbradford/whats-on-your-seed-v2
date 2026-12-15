@@ -6,8 +6,8 @@
   // The Explore search look: a label above (the field label's look), the magnifier inside
   // the box. In a tab's toolbar row (`sized`) the box is --control-h tall like the controls
   // beside it (44px; 40px in a pinned head) with the icon centred on it. Other input
-  // attributes (a combobox's ARIA, `type`) pass through to the input. The root keeps the
-  // class `search`: tab toolbars place it and PinnedHead hides its label while pinned.
+  // attributes (a combobox's ARIA, `type`) pass through to the input. In a pinned tab head
+  // the label is read out only.
   let {
     id,
     label,
@@ -31,8 +31,8 @@
   } = $props();
 </script>
 
-<div class={twMerge('search relative min-w-[min(100%,220px)] flex-1', className)}>
-  <label class="field-label mb-1.5" for={id} id={labelId}>{label}</label><span
+<div class={twMerge('relative min-w-[min(100%,220px)] flex-1', className)}>
+  <label class="field-label mb-1.5 pinned:sr-only" for={id} id={labelId}>{label}</label><span
     class={[
       'pointer-events-none absolute left-3.75 text-base/none text-brand-700',
       sized ? 'bottom-0 flex h-(--control-h) items-center' : 'bottom-3.25',

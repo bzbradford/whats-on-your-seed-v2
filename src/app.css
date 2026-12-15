@@ -139,6 +139,18 @@
 @custom-variant small (@media screen and (max-width: 420px));
 @custom-variant desktop (@media (min-width: 701px));
 @custom-variant wide (@media (min-width: 960px));
+/*
+ * pinned: a tab's head (PinnedHead) while it is pinned under the tab bar (wide screens
+ * only), on the head itself or anything in it: the compact pinned layout.
+ */
+@custom-variant pinned {
+  @media screen {
+    &:where(.tab-head.pinned),
+    :where(.tab-head.pinned) & {
+      @slot;
+    }
+  }
+}
 
 /*
  * Page-level stacking (z-index). Local stacking inside a sticky table or card uses 1-5.

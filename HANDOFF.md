@@ -8,6 +8,8 @@ _Last updated: 2026-12-14_
 
 **Wave C (merged into `tailwind`, `15a26a6`; E2E 174 passed; Ben OK 2026-12-14: ingredient dialog h3s stay 24px, the missing-ingredient warning prints):** steps 4 (cards, dialogs) and 7 (matrix, compare bar). Notes in `docs/tailwind-migration.md` "Notes from wave C". Next: wave D (step 6 tab heads, then 8 App, then 9 preflight) by the lead.
 
+**Wave D, step 6 (tab heads; Ben OK 2026-12-14; E2E 174 passed):** TabIntro on Explore and the guide, `pinned:` variant, counts 18px. Notes in `docs/tailwind-migration.md` "Notes from step 6". Next: step 8 (App.svelte), then 9 (preflight).
+
 **Wave B (committed, reviewed by Ben; E2E 174 passed):** steps 2, 3, 5 by three agents; combined style diff against `77885ef` matches their reports (summary in the session scratchpad). Notes in `docs/tailwind-migration.md` "Notes from wave B".
 
 **Wave A (committed `77885ef`):** decisions taken (standard type scale, one card frame, this app leads the shared look). New primitives in `src/components/ui/` (`card`/`Card`, `callout`/`Callout`, `eyebrow`, `factList`, `popupPanel`, `popupOption`), not yet used anywhere; badges 13 → 12px; phone notices 13 → 14px. Next: commit, then B1–B3 agents ("Waves" in `docs/tailwind-migration.md`).

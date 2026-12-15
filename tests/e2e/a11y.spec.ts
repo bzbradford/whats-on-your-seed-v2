@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  PINNED,
   chips,
   groupHeadings,
   ingredientCards,
@@ -188,7 +189,7 @@ test.describe('axe: Ingredient guide states', () => {
   test('List view, pinned head, Download menu', async ({ page }) => {
     await page.getByRole('radio', { name: 'List' }).click();
     await page.evaluate(() => window.scrollTo(0, 2000));
-    await expect(page.getByTestId('ingredient-head')).toHaveClass(/pinned/);
+    await expect(page.getByTestId('ingredient-head')).toHaveClass(PINNED);
     await expectNoViolations(page);
     await page.locator('#ingredient-download').click();
     await expect(page.getByRole('menu')).toBeVisible();

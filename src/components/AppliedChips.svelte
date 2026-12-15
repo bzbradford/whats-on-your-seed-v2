@@ -14,6 +14,7 @@
     countId,
     onremove,
     trailing,
+    class: className = '',
   }: {
     id: string;
     /** The group's name ("Applied product filters"). */
@@ -25,59 +26,32 @@
     /** Clear the chip's filter (synchronously). */
     onremove: (chip: C) => void;
     trailing?: Snippet;
+    /** Classes on the row while it shows (its margins, alignment). */
+    class?: string;
   } = $props();
 
   async function remove(chip: C, index: number) {
     onremove(chip);
     await tick();
-    const remaining = document.querySelectorAll<HTMLButtonElement>(`#${id} .chip`);
+    const remaining = document.querySelectorAll<HTMLButtonElement>(`#${id} [data-chip]`);
     const next = chipToFocus(index, remaining.length);
     (next === null ? document.getElementById(countId) : remaining[next])?.focus();
   }
 </script>
 
-<div {id} class="applied" class:has-chips={chips.length > 0} role="group" aria-label={label}>
+<div
+  {id}
+  class={chips.length ? ['mb-3 flex flex-wrap gap-1.75', className] : 'hidden'}
+  role="group"
+  aria-label={label}
+>
   {#each chips as chip, i (JSON.stringify(chip.key))}<button
       type="button"
-      class={badge({
-        tone: 'green',
-        interactive: true,
-        class: 'chip removable min-h-8 px-2.5 font-normal',
-      })}
+      data-chip
+      class={badge({ tone: 'green', interactive: true, class: 'min-h-8 px-2.5 font-normal' })}
       aria-label="Remove filter: {chip.label}"
       onclick={() => remove(chip, i)}
     >
-      {chip.label}<span aria-hidden="true">×</span>
+      {chip.label}<span class="text-base/none print:hidden" aria-hidden="true">×</span>
     </button>{/each}{#if chips.length && trailing}{@render trailing()}{/if}
 </div>
-
-<style>
-  .applied {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 12px;
-  }
-  @media screen {
-    .applied:empty {
-      margin: 0;
-    }
-  }
-  .applied {
-    display: none;
-  }
-  .applied.has-chips {
-    display: flex;
-    margin: 0 0 12px;
-  }
-  /* Chips are buttons that remove their filter; keep the Oct 19 chip look. */
-  .applied .chip.removable span {
-    font-size: 1rem;
-    line-height: 1;
-  }
-  @media print {
-    .applied .chip.removable span {
-      display: none;
-    }
-  }
-</style>

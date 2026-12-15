@@ -111,7 +111,7 @@
     <div
       class="mt-4.5 mb-3.5 flex flex-wrap items-center justify-between gap-3 phone:items-start narrow:items-center"
     >
-      <h3 id="matrix-count" class={heading({ level: 'section', class: 'm-0 text-ink' })}>
+      <h3 id="matrix-count" class={heading({ level: 'sub', tone: 'ink', class: 'm-0' })}>
         {ps.length} of {MAX_COMPARE} products selected
       </h3>
       <!-- A shorter Download button than Explore's toolbar row. -->

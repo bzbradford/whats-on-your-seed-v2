@@ -4,6 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Catalog } from '../../src/lib/types';
 import {
+  PINNED,
   chips,
   choose,
   counted,
@@ -646,7 +647,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
       // Mid-page (the List is short; at its end the sidebar's container pushes it up).
       await page.evaluate(() => window.scrollTo(0, 1200));
       await expect(tabBar(page)).toHaveClass(/stuck/);
-      await expect(resultsHead(page)).toHaveClass(/pinned/);
+      await expect(resultsHead(page)).toHaveClass(PINNED);
       const tabs = await rect(tabBar(page));
       const head = await rect(resultsHead(page));
       const filters = await rect(page.locator('#filters'));
@@ -675,7 +676,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(tabBar(page)).toHaveClass(/stuck/);
     expect((await rect(tabBar(page))).top).toBe(0);
-    await expect(resultsHead(page)).not.toHaveClass(/pinned/);
+    await expect(resultsHead(page)).not.toHaveClass(PINNED);
     await expect(page.locator('#query')).not.toBeInViewport();
   });
 
@@ -705,6 +706,11 @@ test.describe('list view', () => {
     await pill.getByRole('radio', { name: 'List' }).click();
     await expect(productRows(page)).toHaveCount(25);
     await expect(productCards(page)).toHaveCount(0);
+    // Clicking the chosen view again keeps it chosen (it used to toggle off).
+    await pill.getByRole('radio', { name: 'List' }).click();
+    await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+    await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('data-state', 'on');
+    await expect(productRows(page)).toHaveCount(25);
     // Keyboard: arrow keys move between the two radios.
     await pill.getByRole('radio', { name: 'List' }).focus();
     await page.keyboard.press('ArrowLeft');
@@ -1466,7 +1472,7 @@ test('toolbar controls share one height, bottoms aligned (44 px; 40 px pinned)',
     [2000, 40],
   ] as const) {
     await page.evaluate((y) => scrollTo(0, y), scroll);
-    if (scroll) await expect(resultsHead(page)).toHaveClass(/pinned/);
+    if (scroll) await expect(resultsHead(page)).toHaveClass(PINNED);
     const b = await measure();
     expect(b.map((x) => x.h)).toEqual(controls.map(() => h));
     expect(new Set(b.map((x) => x.bottom)).size).toBe(1);
@@ -1532,7 +1538,7 @@ test('applied filters stay in view in the pinned search row', async ({ page }) =
   const head = resultsHead(page);
   await expect(chips(head)).toHaveText(['Fungicide×']);
   await page.evaluate(() => scrollTo(0, 3000));
-  await expect(head).toHaveClass(/pinned/);
+  await expect(head).toHaveClass(PINNED);
   const chip = chips(head).first();
   await expect(chip).toBeInViewport();
   const [h, c] = [(await head.boundingBox())!, (await chip.boundingBox())!];
@@ -1946,7 +1952,7 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     await openApp(page, './?group=crop');
     const alfalfa = page.locator('#results').getByTestId('group-head').first();
     await page.evaluate(() => window.scrollTo(0, 2500));
-    await expect(resultsHead(page)).toHaveClass(/pinned/);
+    await expect(resultsHead(page)).toHaveClass(PINNED);
     const top = (await alfalfa.boundingBox())!.y;
     expect(Math.abs(top - (await stackBottom(page)))).toBeLessThanOrEqual(1);
     // One tab stop per heading: ↑ is disabled on the first group, ↓ holds the stop.

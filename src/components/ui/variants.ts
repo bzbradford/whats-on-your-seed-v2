@@ -48,19 +48,24 @@ export type ButtonVariants = VariantProps<typeof button>;
 /**
  * Headings by level, in the heading font: `title` (a tab's or dialog's title, 30px),
  * `section` (a section or card title, 24px), `sub` (a sub-heading or a List row's name,
- * 18px). Compose with nameLink for a name that opens its dialog:
+ * 18px). `tone`: brand green (default) or `ink` (a result count, a panel's own title).
+ * Compose with nameLink for a name that opens its dialog:
  * `nameLink({ class: heading({ level: 'section' }) })`.
  */
 export const heading = tv({
-  base: 'font-heading font-bold text-brand-700',
+  base: 'font-heading font-bold',
   variants: {
     level: {
       title: 'text-3xl/tight',
       section: 'text-2xl/tight',
       sub: 'text-lg/tight',
     },
+    tone: {
+      brand: 'text-brand-700',
+      ink: 'text-ink',
+    },
   },
-  defaultVariants: { level: 'section' },
+  defaultVariants: { level: 'section', tone: 'brand' },
 });
 
 /**

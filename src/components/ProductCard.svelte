@@ -44,11 +44,13 @@
   }
 </script>
 
+<!-- In a Group by section, focused controls scroll clear of its stuck heading
+     (--group-head-h, published on the section by GroupHeading). -->
 <Card
   as="article"
   raised
   {selected}
-  class="product mb-3.5 overflow-hidden transition-[border-color,box-shadow] motion-safe:hover:shadow-card-hover {selected
+  class="mb-3.5 overflow-hidden transition-[border-color,box-shadow] **:scroll-mt-(--group-head-h,1rem) motion-safe:hover:shadow-card-hover {selected
     ? 'forced-colors:border-3 forced-colors:border-[Highlight]'
     : ''}"
   data-testid="product-card"

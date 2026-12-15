@@ -41,8 +41,10 @@
   import ProductList from './ProductList.svelte';
   import ResultStatus from './ResultStatus.svelte';
   import SearchBox from './SearchBox.svelte';
+  import TabIntro from './TabIntro.svelte';
   import ViewToggle from './ViewToggle.svelte';
   import Button from './ui/Button.svelte';
+  import { heading } from './ui/variants';
 
   const app = getApp();
 
@@ -155,6 +157,11 @@
 
   const chips = $derived(appliedFilters(app.filters, defaultEnd(app.catalog)));
 
+  /** Phones: Sort and Group by share the first toolbar row, filling it. */
+  const halfRow = 'phone:min-w-0 phone:flex-[1_1_40%]';
+  /** The panel's notes span both filter columns on phones. */
+  const fullRow = 'phone:col-span-full';
+
   /**
    * A section heading's ↑ / ↓: the page where that section starts (sections run across
    * pages), then show it and focus its heading.
@@ -177,18 +184,37 @@
   }
 </script>
 
-<!-- The filters: the sidebar on wider screens; on phones, a panel under the toolbar. -->
+<!-- The filters: the sidebar on wider screens; on phones, a panel under the toolbar
+     (two columns of compact fields), opened by the toolbar's Filters button. -->
 {#snippet filterPanel()}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <aside
-    class="filter-panel {app.filtersOpen ? 'open' : ''}"
+    class={[
+      'filter-panel h-max rounded-lg border border-line bg-surface-raised print:hidden',
+      'phone:mb-3 phone:p-3',
+      !app.filtersOpen && 'phone:hidden',
+    ]}
     id="filters"
     aria-label="Product filters"
     bind:this={filtersEl}
     onkeydown={onFiltersKeydown}
   >
-    <div class="filter-title">
-      <h2 id="filter-title" tabindex="-1">Refine your search</h2>
+    <!-- The title row stays put; on wider screens the filters scroll beneath it. -->
+    <div
+      class="flex items-center justify-between gap-2 phone:mb-2.5 desktop:flex-none desktop:border-b desktop:border-line desktop:pt-3 desktop:pr-3.5 desktop:pb-2.5 desktop:pl-5"
+    >
+      <!-- Takes focus when the panel opens: a ring for keyboard users only. -->
+      <h2
+        id="filter-title"
+        tabindex="-1"
+        class={heading({
+          level: 'sub',
+          tone: 'ink',
+          class: 'm-0 focus:not-focus-visible:outline-none desktop:whitespace-nowrap',
+        })}
+      >
+        Refine your search
+      </h2>
       <Button
         variant="quiet"
         size="sm"
@@ -200,34 +226,47 @@
       </Button>
     </div>
     <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
-    <div class="filter-body">
+    <div
+      class="phone:grid phone:grid-cols-2 phone:items-end phone:gap-x-3 phone:gap-y-2.5 desktop:min-h-0 desktop:flex-auto desktop:overflow-y-auto desktop:overscroll-contain desktop:px-5 desktop:pt-4 desktop:pb-5"
+    >
       {#each PRODUCT_FILTER_CONTROLS as spec (spec.id)}
         <FilterMultiSelect
           id={spec.id}
           label={spec.label}
           allLabel={spec.all}
+          compact={phone.current}
+          class="desktop:mb-3.5"
           options={choices(spec.field)}
           bind:value={() => app.filters[spec.field], (v) => (app.filters[spec.field] = v as never)}
         />
       {/each}
       <!-- On: `in-use`, the light green of a filter with choices (field-controls.css). -->
-      <label class="check distributors" class:in-use={app.filters.hideDistributors}>
+      <label
+        class={[
+          '-mx-2 mt-1 flex min-h-11 cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm/[1.6] font-semibold',
+          fullRow,
+        ]}
+        class:in-use={app.filters.hideDistributors}
+      >
         <input
           type="checkbox"
           id="hide-distributors"
+          class="m-0 mt-px size-5.5 flex-none accent-brand-600"
           aria-describedby="distributors-help"
           bind:checked={app.filters.hideDistributors}
         /><span>
-          Hide distributor products{#if ready}<span class="distributor-count">
+          Hide distributor products{#if ready}<span
+              class="ml-1 font-normal text-ink-muted tabular-nums"
+            >
               ({distributors.toLocaleString()})
             </span>{/if}
         </span>
       </label>
-      <p class="small muted" id="distributors-help">
+      <p class={['mt-0.5 mb-0 text-xs/normal text-ink-muted', fullRow]} id="distributors-help">
         Another company’s registered product sold under a distributor’s name (EPA supplemental
         distributor registrations).
       </p>
-      <div class="side-note">
+      <div class={['mt-4 border-t border-line pt-4.5 text-sm/[1.6] text-ink-muted', fullRow]}>
         <strong>Seed treatment only.</strong> Stored-grain products are excluded. Crop groups are not
         expanded into unverified uses.
       </div>
@@ -255,39 +294,46 @@
   aria-labelledby="tab-products"
   hidden={app.view !== 'products'}
 >
-  <div class="section-intro">
-    <h2>Explore seed treatments</h2>
-    <p>
-      Start with a product name or a crop. Select <strong>Compare</strong> on any product to build your
-      side-by-side view.
-    </p>
-  </div>
-  <div class="workspace" data-testid="workspace">
+  <TabIntro title="Explore seed treatments">
+    Start with a product name or a crop. Select <strong>Compare</strong> on any product to build your
+    side-by-side view.
+  </TabIntro>
+  <!-- The filter sidebar beside the results; one column on phones and in print. -->
+  <div
+    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 max-[1100px]:grid-cols-[245px_minmax(0,1fr)] max-[1100px]:gap-5.5 print:block phone:block"
+    data-testid="workspace"
+  >
     {#if !phone.current}{@render filterPanel()}{/if}
     <div>
       <!-- Sticky stack (desktop): the search and toolbar row pin under the tab bar, as one
-           compact row while pinned. Phones pin only the tab bar. -->
+           compact row while pinned. Phones pin only the tab bar. Contained margins
+           (flow-root): flowKeeper's height measure covers the last child's, so pinning
+           can't shrink the page by it (short pages flipped between pinned and unpinned). -->
       <PinnedHead
-        class="results-head"
-        sentinelClass="head-sentinel"
+        class="desktop:flow-root pinned:pt-1.5 pinned:pb-1"
         testid="results-head"
         visible={app.view === 'products'}
       >
-        <!-- One row of controls; then the applied filters; then the result count with any
-             grouping note (always shown, pinned too). -->
-        <div class="controls-row">
-          <div class="toolbar">
-            <SearchBox
-              id="query"
-              label="Search products and ingredients"
-              placeholder="Product, ingredient or EPA no."
-              sized
-              bind:value={app.filters.query}
-            />
-          </div>
-          <div class="result-controls">
+        <!-- One row of controls (labels above, so the fields line up at the bottom); then
+             the applied filters; then the result count with any grouping note (always
+             shown, pinned too). Phones: Sort and Group by share a row; the view pill,
+             Filters (filling the rest) and Download (icon only) the next. -->
+        <div
+          class="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3 pinned:mb-1.5 pinned:items-center"
+        >
+          <SearchBox
+            id="query"
+            label="Search products and ingredients"
+            placeholder="Product, ingredient or EPA no."
+            sized
+            class="flex-[1_1_11rem] print:hidden"
+            bind:value={app.filters.query}
+          />
+          <div
+            class="flex flex-wrap items-end gap-x-4 gap-y-2.5 print:hidden phone:w-full phone:gap-x-2 pinned:items-center pinned:gap-2.5"
+          >
             <FilterSelect
-              class="control-sort"
+              class={halfRow}
               id="sort"
               label="Sort"
               compact
@@ -295,7 +341,7 @@
               bind:value={app.filters.sort as string}
             />
             <FilterSelect
-              class="control-group"
+              class={halfRow}
               id="group"
               label="Group by"
               compact
@@ -304,11 +350,11 @@
               options={GROUP_OPTIONS}
               bind:value={app.filters.group as string}
             />
-            <ViewToggle class="control-view" />
+            <ViewToggle class="phone:flex-none" />
             {#if phone.current}
               <FiltersButton
                 id="mobile-filter"
-                class="control-filters"
+                class="phone:flex-auto phone:justify-center"
                 open={app.filtersOpen}
                 count={filterCount}
                 controls="filters"
@@ -316,7 +362,7 @@
               />
             {/if}
             <DownloadMenu
-              class="control-download"
+              class="phone:flex-none"
               triggerId="download-menu"
               iconOnPhone
               canExport={ready && n > 0}
@@ -345,12 +391,14 @@
         </div>
         {#if phone.current}{@render filterPanel()}{/if}
         <!-- Shown with an invalid date range too: its chip is the way to clear it now that
-             the sidebar has no date fields. -->
+             the sidebar has no date fields. In the head, so they stay in view while it is
+             pinned. -->
         <AppliedChips
           id="applied"
           label="Applied product filters"
           chips={ready ? chips : []}
           countId="count"
+          class="pinned:mb-1.5"
           onremove={(chip) =>
             (app.filters = clearChip(app.filters, chip.key, defaultEnd(app.catalog)))}
         />
@@ -359,7 +407,7 @@
           count={app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
           {note}
           noteId="group-note"
-          noteClass="group-note"
+          class="pinned:mb-1"
         />
       </PinnedHead>
       <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
@@ -385,7 +433,7 @@
             />
           {:else if app.pageGroups?.length}
             {#each app.pageGroups as part (part.section.id)}
-              <section class="product-section" aria-labelledby={part.section.id}>
+              <section class="not-first:mt-6" aria-labelledby={part.section.id}>
                 <GroupHeading
                   id={part.section.id}
                   label={part.section.label}
@@ -426,7 +474,7 @@
       </div>
       <nav
         id="pager"
-        class="pager"
+        class="my-5 flex flex-wrap items-center justify-between gap-3 print:hidden"
         aria-label="Product result pages"
         hidden={!ready || app.result.invalidDates || !n}
       >
@@ -436,7 +484,12 @@
           onclick={() => goToPage(Math.max(1, app.page - 1))}
         >
           ← Previous
-        </Button><span id="page-label">{ready ? app.pageInfo.label : ''}</span><Button
+        </Button><span
+          id="page-label"
+          class="text-sm text-ink-muted small:order-3 small:basis-full"
+        >
+          {ready ? app.pageInfo.label : ''}
+        </span><Button
           id="page-next"
           disabled={app.pageInfo.page >= app.pageInfo.pages}
           onclick={() => goToPage(app.page + 1)}
@@ -449,385 +502,17 @@
 </section>
 
 <style>
-  /* ---- The Oct 19 layout: filter sidebar beside the results, toolbar, pager. */
-  .workspace {
-    display: grid;
-    grid-template-columns: 255px 1fr;
-    gap: 30px;
-  }
-  .filter-panel {
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    padding: 19px;
-    height: max-content;
-  }
-  .filter-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 18px;
-  }
-  .filter-panel h2 {
-    font: 700 22px/1.25 var(--font-heading);
-    margin: 0;
-    color: var(--color-brand-600);
-  }
-  .check {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    padding: 6px 0;
-    font-size: 12px;
-  }
-  .check input {
-    accent-color: var(--color-brand-600);
-    margin-top: 4px;
-    flex: none;
-    width: 15px;
-    height: 15px;
-  }
-  .side-note {
-    font-size: 11px;
-    color: var(--color-ink-muted);
-    border-top: 1px solid var(--color-line);
-    padding-top: 16px;
-    margin-top: 20px;
-  }
-  .toolbar {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-  }
-  @media (max-width: 1000px) {
-    .workspace {
-      grid-template-columns: 220px 1fr;
-      gap: 20px;
-    }
-  }
-  @media (max-width: 700px) {
-    .workspace {
-      display: block;
-    }
-    .filter-panel {
-      margin-bottom: 17px;
-      display: none;
-    }
-    .filter-panel.open {
-      display: block;
-    }
-    .toolbar {
-      flex-wrap: wrap;
-    }
-  }
-  @media print {
-    .workspace {
-      display: none !important;
-    }
-  }
-  .pager {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin: 20px 0;
-  }
-  .pager span {
-    font-size: 12px;
-    color: var(--color-ink-muted);
-  }
-  .check,
-  .side-note,
-  .pager span {
-    font-size: 0.875rem;
-  }
-  .toolbar {
-    align-items: flex-end;
-    flex-wrap: wrap;
-  }
-  .workspace > * {
-    min-width: 0;
-  }
-  .check {
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .check {
-    align-items: center;
-  }
-  .check input {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    flex-shrink: 0;
-  }
-  .pager {
-    flex-wrap: wrap;
-  }
-  @media (max-width: 700px) {
-    .toolbar :global(.search) {
-      flex-basis: 100%;
-    }
-  }
-  @media (max-width: 420px) {
-    .pager span {
-      flex-basis: 100%;
-      order: 3;
-    }
-  }
-  @media screen {
-    .workspace {
-      grid-template-columns: 272px minmax(0, 1fr);
-      gap: 28px;
-    }
-    .filter-panel {
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      background: var(--color-surface-raised);
-    }
-    .filter-title {
-      margin: 0 0 16px;
-      gap: 8px;
-    }
-    .filter-panel h2 {
-      font-size: 1.5rem;
-      color: var(--color-ink);
-    }
-    .side-note {
-      line-height: 1.7;
-      font-size: 0.8125rem;
-      padding-top: 18px;
-    }
-    .toolbar {
-      gap: 14px;
-    }
-    @media (max-width: 1100px) {
-      .workspace {
-        grid-template-columns: 245px minmax(0, 1fr);
-        gap: 22px;
-      }
-    }
-    @media (max-width: 700px) {
-      .workspace {
-        display: block;
-      }
-      .filter-panel {
-        padding: 20px;
-        margin-bottom: 24px;
-      }
-      .filter-panel h2 {
-        font-size: 1.5rem;
-      }
-    }
-  }
-  .toolbar {
-    flex-wrap: wrap;
-  }
-  .toolbar :global(.search) {
-    flex-basis: 100%;
-  }
-  /* Print this view: the Oct 19 print CSS hides the whole workspace; print the results. */
-  @media print {
-    .workspace {
-      display: block !important;
-    }
-    .filter-panel,
-    .toolbar,
-    .result-controls,
-    .pager {
-      display: none !important;
-    }
-  }
-
-  .result-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px 16px;
-  }
-  /* Row 1: search, then the view pill, Sort, Group by and Download; labels above, so the
-     fields line up at the bottom. */
-  .controls-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px 16px;
-    margin-bottom: 12px;
-  }
-  .controls-row .toolbar {
-    flex: 1 1 11rem;
-    min-width: 0;
-    margin: 0;
-  }
-  /*
-   * 4a.3: the filter sidebar stays in view on desktop (scrolling inside itself when it is
-   * taller than the window, and clear of the compare tray). On phones it is a panel under
-   * the toolbar, opened by the toolbar's Filters button.
-   */
+  /* Sticky stack (screen only: print hides the sidebar): from 701px the filter sidebar stays in view, level with the search box
+     (the pinned head's 6px top padding), and scrolls inside itself when it is taller than
+     the window, clear of the compare tray. On phones it is a panel under the toolbar. */
   @media screen and (min-width: 701px) {
-    /* The pinned search/toolbar row spans only the results column, so the sidebar pins
-       beside it, level with the search box (the row's 6px top padding), not below it. */
-    /* The title row stays put; the filters scroll beneath it. */
     .filter-panel {
-      position: sticky;
-      top: calc(var(--tabs-h, 51px) + 6px);
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - var(--tabs-h, 51px) - 18px - var(--comparison-clearance, 0px));
-      padding: 0;
       overflow: hidden;
-    }
-    .filter-panel .filter-title {
-      flex: none;
-      margin: 0;
-      padding: 12px 14px 10px 20px;
-      border-bottom: 1px solid var(--color-line);
-    }
-    .filter-panel .filter-title h2 {
-      font-size: 1.25rem;
-      white-space: nowrap;
-    }
-    .filter-body {
-      flex: 1 1 auto;
-      min-height: 0;
-      padding: 16px 20px 20px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    /* Search + toolbar row: pinned under the tab bar (PinnedHead). Contain the last
-       child's bottom margin (it escaped this block, but not the pinned flex row), so
-       flowKeeper's height measure covers it and pinning can't shrink the page by that
-       margin (which made short pages flip between pinned and unpinned). */
-    :global(.results-head) {
-      display: flow-root;
-    }
-    :global(.results-head.pinned) {
-      padding: 6px 0 4px;
-    }
-    :global(.results-head.pinned) .controls-row,
-    :global(.results-head.pinned) .result-controls {
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    :global(.results-head.pinned) .result-controls {
-      margin-bottom: 0;
-    }
-    :global(.results-head.pinned) .controls-row .toolbar {
-      flex-basis: 11rem;
-    }
-    :global(.results-head.pinned) .controls-row ~ :global(.result-status) {
-      margin-bottom: 4px;
-    }
-    :global(.results-head.pinned) .result-controls {
-      gap: 10px;
-    }
-  }
-  @media screen and (max-width: 700px) {
-    /* Phones: Sort and Group by share the first row; the view pill, Filters (filling the
-       rest) and Download (icon only) the second. Laid out by name (the controls'
-       classes), not position. */
-    .result-controls {
-      flex-wrap: wrap;
-      width: 100%;
-      gap: 10px 8px;
-    }
-    .result-controls > :global(.control-sort),
-    .result-controls > :global(.control-group) {
-      flex: 1 1 40%;
-      min-width: 0;
-    }
-    .result-controls > :global(.control-view),
-    .result-controls > :global(.control-download) {
-      flex: 0 0 auto;
-    }
-    .result-controls > :global(.control-filters) {
-      flex: 1 1 auto;
-      justify-content: center;
-    }
-    /* The filter panel under the toolbar: the filters in two columns. */
-    .filter-panel {
-      margin: 0 0 12px;
-      padding: 12px;
-    }
-    .filter-panel .filter-title {
-      margin-bottom: 10px;
-    }
-    .filter-panel .filter-title h2 {
-      font-size: 1.25rem;
-    }
-    /* Compact fields, as in the Ingredient guide's filter panel. */
-    .filter-body :global(.multi-label) {
-      margin-bottom: 4px;
-      font-size: 0.875rem;
-    }
-    .filter-body :global(.multi-trigger) {
-      min-height: 40px;
-      padding-block: 7px;
-      font-size: 0.875rem;
-    }
-    .filter-body {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-      gap: 10px 12px;
-    }
-    .filter-body > :not(:global(.multi-field)) {
-      grid-column: 1 / -1;
-    }
-    .filter-panel .filter-body :global(.multi-field) {
-      margin: 0;
-    }
-    /* Sort and Group by share a row: let their buttons fill it and shrink. */
-    .result-controls :global(.select-field.compact .select-trigger) {
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-  }
-  /* The panel's title takes focus when it opens: a ring for keyboard users only. */
-  #filter-title:focus:not(:focus-visible) {
-    outline: none;
-  }
-  /* Focused controls in a section scroll clear of its stuck heading. */
-  .product-section :global(.product *) {
-    scroll-margin-top: var(--group-head-h, 0px);
-  }
-  .product-section + .product-section {
-    margin-top: 24px;
-  }
-  /* Filters: one flat list, no group headings or separators; even spacing. */
-  .filter-body :global(.multi-field) {
-    margin: 0 0 14px;
-  }
-  .distributors {
-    align-items: flex-start;
-    margin: 4px -8px 0;
-    padding: 6px 8px;
-    border-radius: var(--radius-md);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .distributors input {
-    margin-top: 1px;
-  }
-  .distributor-count {
-    margin-left: 0.3em;
-    color: var(--color-ink-muted);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-  }
-  #distributors-help {
-    margin: 2px 0 0;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-  .filter-body .side-note {
-    margin-top: 16px;
-  }
-  /* Applied-filter chips sit in the search/toolbar head, so they stay in view while it is
-     pinned. */
-  @media screen and (min-width: 701px) {
-    :global(.results-head.pinned) .controls-row + :global(.applied.has-chips) {
-      margin: 0 0 6px;
+      position: sticky;
+      top: calc(var(--tabs-h, 51px) + 6px);
+      max-height: calc(100vh - var(--tabs-h, 51px) - 18px - var(--comparison-clearance, 0px));
     }
   }
 </style>

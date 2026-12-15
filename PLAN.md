@@ -289,7 +289,7 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Step 3 (wave B, 2026-12-14): reading tabs on `Card` / `Callout` / `eyebrow` / `factList`; TabIntro ready for all five tabs (Explore, guide, matrix swap in steps 6/7)
 - [x] Step 4: cards and detail dialogs (wave C; Ben OK 2026-12-14; `.panel` gone from base.css; ingredient dialog h3s stay 24px, the missing-ingredient warning prints)
 - [x] Step 5 (wave B, 2026-12-14): List views; one name/meta/cell type scale; Group by ↓ / ↑ in a List lands the heading row exactly below the column headers (was 1rem low, showing a strip of the previous heading)
-- [ ] Step 6: tab heads (`:global()` child overrides → props)
+- [x] Step 6: tab heads (`:global()` child overrides → props; Ben OK 2026-12-14: TabIntro on Explore and the guide, `pinned:` variant, counts 18px, see the migration doc)
 - [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
 - [ ] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later)
 - [ ] Step 9: Tailwind preflight once base.css has shrunk

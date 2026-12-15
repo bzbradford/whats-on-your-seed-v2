@@ -61,14 +61,11 @@
   const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 </script>
 
-<div
-  class={['select-field', compact ? 'compact' : 'my-3.75', className]}
-  style:--select-min-width={minWidth}
->
+<div class={[!compact && 'my-3.75', className]} style:--select-min-width={minWidth}>
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <label
-    class={['field-label select-label', compact && 'mb-1']}
+    class={['field-label pinned:sr-only', compact && 'mb-1 whitespace-nowrap']}
     id="{id}-label"
     for={id}
     onclick={openFromLabel}
@@ -83,7 +80,7 @@
       <Select.Trigger
         {id}
         class={[
-          'field-trigger select-trigger h-(--control-h) px-2.5',
+          'field-trigger h-(--control-h) px-2.5',
           compact && 'min-w-48 phone:min-w-0',
           compact && minWidth && 'desktop:min-w-(--select-min-width)',
           changed && 'active',
