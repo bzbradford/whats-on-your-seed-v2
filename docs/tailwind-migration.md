@@ -27,7 +27,7 @@ the apps comes later, but the conversion should leave it easy to share.
   (field-controls, tags, list-table, doc, embed) in `components`. Component `<style>`
   blocks stay unlayered, so they beat every layer: **a scoped rule and a utility must not
   set the same property on one element**. Convert a component's rules as a whole.
-- No Tailwind preflight yet: base.css is the reset. Utilities scan `src/` only
+- Tailwind's preflight is on since step 9 (see its notes). Utilities scan `src/` only
   (`source('.')`).
 - Tokens: an `@theme static` block with the ROI app's names (`brand-50/100/600/700/800`,
   `accent`, `yellow`, `surface`, `surface-raised`, `ink`, `ink-muted`, `line`, `control`)
@@ -200,6 +200,24 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
   wide) keeps the desktop card layout (ingredients and crops side by side). Product cards
   print tighter (`print:` paddings, 16px titles, no Compare button, not split across
   pages); the List drops its Compare column in print.
+
+### Notes from step 9 (preflight)
+
+- `tailwindcss/preflight.css` is imported into layer `base`, before base.css. base.css lost
+  what preflight covers (box-sizing, body margin, the button and input reset, table
+  collapse, placeholder opacity, `[hidden]`) and puts back what the app relies on:
+  paragraph margins (1em), `dialog { margin: auto }` (centring), `svg` inline at the
+  baseline (preflight makes it a block), link underline, the button cursor.
+- Lists that show markers say so: `list-disc` / `list-decimal` (matrix notes, the
+  dialog's supplemental labels, the Sources "How to use it" steps). `.empty h3` sets its
+  size (18.72 → 18px, the one visible change).
+- Checked with the style snapshot (33 scenarios, hover and focus): apart from the empty
+  state's heading, the differences are invisible (tap highlight, tab-size, text-size-adjust,
+  `border-style: solid` at width 0, `appearance: button`, pseudo-element box-sizing
+  without padding, checkbox text colour, the root's font family).
+- Not added: `@tailwindcss/forms` (the ROI app uses it). Our form controls are Bits parts
+  and a few native checkboxes styled with `accent-*`; revisit when a native text input or
+  select needs a look.
 
 Suggested order (from the audit below):
 

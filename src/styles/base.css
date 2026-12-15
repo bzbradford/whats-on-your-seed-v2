@@ -8,27 +8,27 @@
  * select `body > header` / `body > main`, which is why App mounts straight into <body>.
  * Its @font-face is in fonts.css.
  */
-* {
-  box-sizing: border-box;
-}
 body {
-  margin: 0;
   color: var(--color-ink);
   background: var(--color-surface);
   font: 15px/1.6 var(--font-sans);
 }
-button,
-input {
-  font: inherit;
+/* Tailwind's preflight (app.css) resets margins, lists, headings, links and form controls;
+   these put back the defaults the app relies on. Paragraphs keep the browser's 1em
+   spacing; a dialog is centred; buttons (unstyled by preflight: the look comes from
+   ui/Button or the component) show a pointer; links are underlined; icons (svg) sit in
+   the line of text, as before (preflight makes them blocks). */
+p {
+  margin-block: 1em;
 }
-/* Buttons start unstyled (as with Tailwind's preflight): the look comes from ui/Button
-   (variants.ts) or the component's own rules. */
+svg {
+  display: inline;
+  vertical-align: baseline;
+}
+dialog {
+  margin: auto;
+}
 button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  letter-spacing: inherit;
   cursor: pointer;
 }
 button:disabled {
@@ -37,6 +37,7 @@ button:disabled {
 }
 a {
   color: var(--color-brand-600);
+  text-decoration-line: underline;
   text-underline-offset: 3px;
 }
 .small {
@@ -44,9 +45,6 @@ a {
 }
 .muted {
   color: var(--color-ink-muted);
-}
-[hidden] {
-  display: none !important;
 }
 .shell {
   max-width: 1280px;
@@ -77,12 +75,13 @@ a {
 }
 .empty h3 {
   margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .table-scroll {
   overflow: auto;
 }
 table {
-  border-collapse: collapse;
   width: 100%;
   font-size: 13px;
 }
@@ -224,7 +223,6 @@ input:not([type='checkbox']) {
 }
 input::placeholder {
   color: var(--color-ink-muted);
-  opacity: 1;
 }
 .small,
 .notice {

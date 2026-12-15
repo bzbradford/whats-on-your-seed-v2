@@ -54,7 +54,7 @@
   </div>
   {#if x.supplemental.length}
     <p><strong>Newer supplemental labeling</strong> (adds to or changes the label above):</p>
-    <ul class="mt-0 mb-3 pl-5" data-testid="supplemental-labels">
+    <ul class="mt-0 mb-3 list-disc pl-5" data-testid="supplemental-labels">
       {#each x.supplemental as s (s.url)}
         <li class="mb-2.25"><ExtLink url={s.url} text={s.description + ' · ' + fmt(s.date)} /></li>
       {/each}

@@ -157,7 +157,7 @@
   >
     <strong>Before you compare.</strong>
     <ul
-      class="mt-1.5 mb-0 grid grid-cols-[repeat(auto-fit,minmax(min(19rem,100%),1fr))] gap-x-7 gap-y-0.5 pl-4.5"
+      class="mt-1.5 mb-0 grid list-disc grid-cols-[repeat(auto-fit,minmax(min(19rem,100%),1fr))] gap-x-7 gap-y-0.5 pl-4.5"
     >
       {#each MATRIX_NOTES as note (note)}<li>{note}</li>{/each}
     </ul>

@@ -12,6 +12,8 @@ _Last updated: 2026-12-14_
 
 **Wave D, step 8 (App.svelte; Ben OK 2026-12-14; E2E 175 passed; plus print fixes, follow-up in PLAN Backlog):** `AppHeader`, `Hero`, `TabBar` components, `embed:` variant. Notes in the migration doc. Next: step 9 (preflight).
 
+**Wave D, step 9 (preflight; Ben OK 2026-12-14; E2E 175 passed):** preflight in layer base; base.css keeps only what preflight doesn't cover plus the restored defaults. Notes in the migration doc. After this: suggest an agent review of the whole `tailwind` branch diff before merging to `main`.
+
 **Wave B (committed, reviewed by Ben; E2E 174 passed):** steps 2, 3, 5 by three agents; combined style diff against `77885ef` matches their reports (summary in the session scratchpad). Notes in `docs/tailwind-migration.md` "Notes from wave B".
 
 **Wave A (committed `77885ef`):** decisions taken (standard type scale, one card frame, this app leads the shared look). New primitives in `src/components/ui/` (`card`/`Card`, `callout`/`Callout`, `eyebrow`, `factList`, `popupPanel`, `popupOption`), not yet used anywhere; badges 13 → 12px; phone notices 13 → 14px. Next: commit, then B1–B3 agents ("Waves" in `docs/tailwind-migration.md`).

@@ -114,7 +114,7 @@
     approval.
   </p>
   <h4>How to use it</h4>
-  <ol class="*:text-ink">
+  <ol class="my-4 list-decimal pl-10 *:text-ink">
     <li>
       Search a product name, ingredient, or EPA number in <strong>Explore products</strong>. Narrow
       results by crop, purpose, technology, resistance groups, hazards, company, and dates.

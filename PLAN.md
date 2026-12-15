@@ -292,7 +292,7 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Step 6: tab heads (`:global()` child overrides → props; Ben OK 2026-12-14: TabIntro on Explore and the guide, `pinned:` variant, counts 18px, see the migration doc)
 - [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
 - [x] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later; Ben OK 2026-12-14, with the print fixes (portrait, tables landscape, no popups, denser cards); print content follow-up in the Backlog: AppHeader, Hero, TabBar, `embed:` variant)
-- [ ] Step 9: Tailwind preflight once base.css has shrunk
+- [x] Step 9: Tailwind preflight once base.css has shrunk (Ben OK 2026-12-14: preflight on, base.css restores paragraph spacing, dialog centring, inline icons, link underline; style snapshot neutral but the empty state's heading)
 
 ## Feature inventory (parity checklist)
 

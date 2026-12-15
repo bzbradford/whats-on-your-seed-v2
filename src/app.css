@@ -9,12 +9,14 @@
  * :global() rules. So a scoped rule and a utility must never set the same property on
  * one element (convert a component's rules as a whole).
  *
- * No Tailwind preflight (yet): base.css is the reset. The tokens match the CPN
+ * Tailwind's preflight is the reset (layer base); base.css follows it with the element
+ * defaults the app keeps (paragraph spacing, link underline …). The tokens match the CPN
  * Fungicide ROI app (../cpn-roi-app/web/src/app.css), so the tools share one palette.
  */
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source('.');
 
 @import './styles/fonts.css';
