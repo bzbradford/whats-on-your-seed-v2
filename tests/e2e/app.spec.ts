@@ -805,14 +805,30 @@ test.describe('list view', () => {
     expect(breaksMidWord).toBe(false);
   });
 
-  test('phones: rows stack without sideways scrolling', async ({ page }) => {
+  test('phones: always the List, as compact cards, with no Cards / List pill', async ({ page }) => {
+    // A saved or linked Cards view doesn't apply on a phone, and isn't overwritten.
+    await openApp(page, './?view=cards');
+    await expect(productCards(page).first()).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('radio', { name: 'List' }).click();
     await expect(productRows(page).first()).toBeVisible();
+    await expect(productCards(page)).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Results view' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
     await expect(page.getByTestId('product-list').locator('thead')).toBeHidden();
+    // The Ingredient guide too.
+    await page.locator('#tab-ingredients').click();
+    await expect(page.getByTestId('ingredient-list')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Ingredient guide view' })).toHaveCount(0);
+    // Back on a wider screen, the chosen view returns.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('#tab-products').click();
+    await expect(productCards(page).first()).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Cards' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 });
 
@@ -1113,14 +1129,16 @@ test.describe('guides and sources', () => {
     ).toBeVisible();
   });
 
-  test('hero shortcuts focus the product and ingredient searches', async ({ page }) => {
+  test('the hero links to the full disclaimer in the footer', async ({ page }) => {
     // The legacy decorative hero art (an <img>) is not shipped.
     await expect(hero(page).locator('img')).toHaveCount(0);
-    await page.locator('[data-start="ingredients"]').click();
-    await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#ingredient-search')).toBeFocused();
-    await page.locator('[data-start="products"]').click();
-    await expect(page.locator('#query')).toBeFocused();
+    await hero(page)
+      .getByRole('link', { name: /Full disclaimer/ })
+      .click();
+    await expect(page.locator('#tool-disclaimer')).toBeFocused();
+    await expect(page.locator('#tool-disclaimer-title')).toBeInViewport();
+    // No fragment in the address (the URL sync owns it).
+    expect(new URL(page.url()).hash).toBe('');
   });
 
   test('ingredient guide search', async ({ page }) => {
@@ -1343,8 +1361,9 @@ test.describe('mobile', () => {
     await page.locator('#apply-filters').click();
     await expect(page.locator('#count')).toBeFocused();
     await expect(page.locator('#download-menu')).toBeVisible();
-    await expect(productCards(page).getByTestId('crop-sites').first()).toBeVisible();
-    await expect(productCards(page).getByTestId('label-action').first()).toBeVisible();
+    // Phones show the List as compact cards: crops and the label link on each.
+    await expect(productRows(page).getByTestId('crops').first()).toBeVisible();
+    await expect(productRows(page).getByTestId('label-action').first()).toBeVisible();
     await page.setViewportSize({ width: 320, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
@@ -1366,9 +1385,7 @@ test.describe('mobile', () => {
   test('respects reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(
-      await productCards(page)
-        .first()
-        .evaluate((e) => getComputedStyle(e).transitionDuration),
+      await page.locator('#mobile-filter').evaluate((e) => getComputedStyle(e).transitionDuration),
     ).toBe('0s');
   });
 });
@@ -1436,7 +1453,6 @@ test.describe('hero and tabs (4a.4)', () => {
     await openApp(page, './?embed');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero(page).getByText('Get to know the ingredients')).toBeHidden();
-    await expect(page.getByTestId('hero-actions')).toBeHidden();
     // The title, the facts line and the short disclaimer notice.
     expect((await hero(page).boundingBox())!.height).toBeLessThan(120);
   });
@@ -1533,19 +1549,18 @@ test('Group by looks like a filter in use when set, with a × that clears it', a
   await expect(page.locator('#sort')).not.toHaveClass(/active/);
 });
 
-test('phones (390 px): Sort and Group by share a row, then the view pill, Filters and Download', async ({
+test('phones (390 px): Sort and Group by share a row, then Filters and Download', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Group by in use: its × must fit too.
   await openApp(page, './?group=signal');
   const box = async (target: Locator) => (await target.boundingBox())!;
-  const [sort, group, clear, pill, filters, download] = await Promise.all(
+  const [sort, group, clear, filters, download] = await Promise.all(
     [
       page.locator('#sort'),
       page.locator('#group'),
       page.locator('#group-clear'),
-      resultsHead(page).getByRole('group', { name: 'Results view' }),
       page.locator('#mobile-filter'),
       page.locator('#download-menu'),
     ].map(box),
@@ -1558,12 +1573,12 @@ test('phones (390 px): Sort and Group by share a row, then the view pill, Filter
   expect(sort.width).toBeGreaterThan(130);
   expect(group.width + clear.width).toBeGreaterThan(130);
   expect(clear.x + clear.width).toBeLessThanOrEqual(390 - 16 + 1);
-  // The pill (left), Filters and Download (right, icon only) share the next row.
-  expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
-  expect(row(pill, filters)).toBe(true);
-  expect(row(pill, download)).toBe(true);
-  expect(pill.x).toBeLessThanOrEqual(sort.x + 1);
-  expect(pill.x + pill.width).toBeLessThan(filters.x);
+  // Filters (left, filling the row) and Download (right, icon only) share the next row;
+  // no Cards / List pill on phones.
+  await expect(resultsHead(page).getByRole('group', { name: 'Results view' })).toHaveCount(0);
+  expect(filters.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+  expect(row(filters, download)).toBe(true);
+  expect(filters.x).toBeLessThanOrEqual(sort.x + 1);
   expect(filters.x + filters.width).toBeLessThan(download.x);
   await expect(page.locator('#download-menu')).toHaveAccessibleName('Download');
   expect(download.x + download.width).toBeCloseTo(group.x + group.width, 0);
@@ -2053,13 +2068,12 @@ test.describe('Group by: sticky, navigable headings (4i)', () => {
     const tabs = (await tabBar(page).boundingBox())!;
     const head = (await page.locator('#results').getByTestId('group-head').first().boundingBox())!;
     expect(Math.abs(head.y - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
-    for (const view of ['List', 'Cards']) {
-      await page.getByRole('radio', { name: view }).click();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-    }
+    // Phones always show the List (no Cards / List pill).
+    await expect(productRows(page).first()).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 

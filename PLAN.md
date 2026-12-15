@@ -293,6 +293,7 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
 - [x] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later; Ben OK 2026-12-14, with the print fixes (portrait, tables landscape, no popups, denser cards); print content follow-up in the Backlog: AppHeader, Hero, TabBar, `embed:` variant)
 - [x] Step 9: Tailwind preflight once base.css has shrunk (Ben OK 2026-12-14: preflight on, base.css restores paragraph spacing, dialog centring, inline icons, link underline; style snapshot neutral but the empty state's heading)
+- [x] Phones: always the List (compact cards), no Cards / List pill, on Explore and the Ingredient guide (Ben, 2026-12-14). Hero: start buttons removed (Ben), the data line under the short disclaimer; its "Full disclaimer" link works again (the footer section is a focus target)
 
 ## Feature inventory (parity checklist)
 

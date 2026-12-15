@@ -10,19 +10,27 @@ import {
   PINNED,
   chips,
   groupHeadings,
+  PRODUCTS,
   ingredientCards,
+  ingredientRows,
   openApp,
   productCards,
   productNames,
+  productRows,
 } from './fixture';
 
 // Axe scans of the whole page and 40-120 key presses with a check after each are slow,
 // more so when the whole suite runs in parallel.
 test.describe.configure({ timeout: 90_000 });
 
-/** Open `url` once the first product card (Ingredient guide links: ingredient card) shows. */
+/** Open `url` once the first product (Ingredient guide links: ingredient) shows, as a card
+ *  or a List row (phones always show the List). */
 const open = (page: Page, url = './') =>
-  openApp(page, url, { ready: url.includes('tab=ingredients') ? ingredientCards : productCards });
+  openApp(page, url, {
+    ready: url.includes('tab=ingredients')
+      ? (p) => ingredientCards(p).or(ingredientRows(p))
+      : PRODUCTS,
+  });
 
 /** Axe `include` selectors for regions scanned on their own. */
 const FILTER_POPUP = '[data-testid="filter-popup"]';
@@ -240,8 +248,8 @@ test.describe('axe: phone layout', () => {
     await expectNoViolations(page, FILTER_POPUP, '#filters');
   });
 
-  test('List view', async ({ page }) => {
-    await page.getByRole('radio', { name: 'List' }).click();
+  test('the List (always, on phones)', async ({ page }) => {
+    await expect(productRows(page).first()).toBeVisible();
     await expectNoViolations(page);
   });
 
@@ -251,14 +259,12 @@ test.describe('axe: phone layout', () => {
     await expectNoViolations(page);
   });
 
-  test('Ingredient guide with its filters shown, List view', async ({ page }) => {
+  test('Ingredient guide with its filters shown (the List)', async ({ page }) => {
     await showTab(page, 'ingredients');
     await page.locator('#ingredient-filters-toggle').click();
     await expect(page.locator('#ig-purpose')).toBeVisible();
-    await expectNoViolations(page);
-    await page.getByRole('radio', { name: 'List' }).click();
     await expect(page.getByTestId('ingredient-list')).toBeVisible();
-    await expectNoViolations(page, '#ingredients');
+    await expectNoViolations(page);
   });
 });
 
@@ -336,7 +342,7 @@ test.describe('keyboard', () => {
     await expect(page.locator('#comparebar')).toBeVisible();
     // Put a product name under the tray, then focus it without the browser's own scroll
     // (as a click or a script would): the tray's handler must scroll the body.
-    const target = productNames(productCards(page)).nth(3);
+    const target = productNames(productRows(page)).nth(3);
     await target.evaluate((el) => {
       const bar = document.getElementById('comparebar')!.getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -403,8 +409,9 @@ test.describe('keyboard', () => {
       // As above: the compare tray is open.
       await page.locator('[data-select]').first().check();
       const hidden: string[] = [];
-      for (const view of ['Cards', 'List']) {
-        await page.getByRole('radio', { name: view }).click();
+      // Phones have no Cards / List pill: always the List.
+      for (const view of width > 700 ? ['Cards', 'List'] : ['List']) {
+        if (width > 700) await page.getByRole('radio', { name: view }).click();
         await page.locator('#results').getByTestId('group-heading').first().waitFor();
         await page.locator('#query').focus();
         for (let i = 0; i < 40; i++) {

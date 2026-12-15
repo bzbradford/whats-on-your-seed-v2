@@ -589,30 +589,27 @@ test.describe('ingredient guide layout', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await pick(page, 'ig-purpose', 'Fungicide');
     await expect(toggle).toHaveAccessibleName('Filters (1 in use)');
-    await page.getByRole('radio', { name: 'List' }).click();
-    for (let i = 0; i < 2; i++) {
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-      await page.getByRole('radio', { name: 'Cards' }).click();
-    }
-    // Desktop's order, wrapped: Sort and Group by share a row, then the view pill,
-    // Filters and Download (icon only).
+    // Phones always show the List (compact cards), with no Cards / List pill.
+    await expect(page.getByTestId('ingredient-list')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Ingredient guide view' })).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    // Desktop's order, wrapped: Sort and Group by share a row, then Filters (filling it)
+    // and Download (icon only).
     const box = async (target: Locator) => (await target.boundingBox())!;
-    const [sort, group, pill, filters, download] = [
+    const [sort, group, filters, download] = [
       await box(page.locator('#ingredient-sort')),
       await box(page.locator('#ingredient-group')),
-      await box(page.getByRole('group', { name: 'Ingredient guide view' })),
       await box(page.locator('#ingredient-filters-toggle')),
       await box(page.locator('#ingredient-download')),
     ];
     expect(sort.y).toBeCloseTo(group.y, 0);
     expect(sort.x + sort.width).toBeLessThanOrEqual(group.x);
-    expect(pill.y).toBeGreaterThanOrEqual(sort.y + sort.height);
-    expect(filters.y).toBeCloseTo(pill.y, 0);
-    expect(pill.x + pill.width).toBeLessThanOrEqual(filters.x);
-    expect(download.y).toBeCloseTo(pill.y, 0);
+    expect(filters.y).toBeGreaterThanOrEqual(sort.y + sort.height);
+    expect(filters.x).toBeLessThanOrEqual(sort.x + 1);
+    expect(download.y).toBeCloseTo(filters.y, 0);
     expect(filters.x + filters.width).toBeLessThanOrEqual(download.x);
     expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
     await expect(page.locator('#ingredient-download')).toHaveAccessibleName('Download');

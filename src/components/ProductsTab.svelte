@@ -112,6 +112,9 @@
    * screens it is the sidebar.
    */
   const phone = new MediaQuery(PHONE, false);
+  /** Phones always show the List (as compact cards there): Cards and List would look
+      nearly the same, so the pill is hidden. The saved choice is kept for wider screens. */
+  const listView = $derived(phone.current || app.productView === 'list');
   const filterCount = $derived(
     ready ? productFilterCount(app.filters, defaultEnd(app.catalog)) : 0,
   );
@@ -316,8 +319,8 @@
       >
         <!-- One row of controls (labels above, so the fields line up at the bottom); then
              the applied filters; then the result count with any grouping note (always
-             shown, pinned too). Phones: Sort and Group by share a row; the view pill,
-             Filters (filling the rest) and Download (icon only) the next. -->
+             shown, pinned too). Phones: Sort and Group by share a row; Filters (filling
+             the rest) and Download (icon only) the next; no view pill (always List). -->
         <div
           class="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3 pinned:mb-1.5 pinned:items-center"
         >
@@ -350,7 +353,7 @@
               options={GROUP_OPTIONS}
               bind:value={app.filters.group as string}
             />
-            <ViewToggle class="phone:flex-none" />
+            {#if !phone.current}<ViewToggle />{/if}
             {#if phone.current}
               <FiltersButton
                 id="mobile-filter"
@@ -424,7 +427,7 @@
             <p>Remove the status-date filter above, or reset the filters.</p>
           </div>
         {:else}
-          {#if app.productView === 'list' && app.pageProducts.length}
+          {#if listView && app.pageProducts.length}
             <ProductList
               products={app.pageProducts}
               sections={app.pageGroups}

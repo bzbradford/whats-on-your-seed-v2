@@ -5,7 +5,8 @@
 
   // Card / List pill (Bits UI ToggleGroup, single choice: items are radios), a segmented
   // pill in the CPN greens, --control-h tall like the toolbar's other controls. Explore's
-  // by default; the Ingredient guide passes its own `value` and `onchange`.
+  // by default; the Ingredient guide passes its own `value` and `onchange`. Not shown on
+  // phones, which always show the List (compact cards there).
   let {
     value,
     onchange,

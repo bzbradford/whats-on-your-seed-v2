@@ -12,7 +12,7 @@ _Last updated: 2026-12-14_
 
 **Wave D, step 8 (App.svelte; Ben OK 2026-12-14; E2E 175 passed; plus print fixes, follow-up in PLAN Backlog):** `AppHeader`, `Hero`, `TabBar` components, `embed:` variant. Notes in the migration doc. Next: step 9 (preflight).
 
-**Wave D, step 9 (preflight; Ben OK 2026-12-14; E2E 175 passed):** preflight in layer base; base.css keeps only what preflight doesn't cover plus the restored defaults. Notes in the migration doc. Branch review done (three agents); fixes committed, see the migration doc's "Branch review". Next: Ben's phone view idea (compact cards only on phones, no Cards / List pill), then merge `tailwind` to `main`.
+**Wave D, step 9 (preflight; Ben OK 2026-12-14; E2E 175 passed):** preflight in layer base; base.css keeps only what preflight doesn't cover plus the restored defaults. Notes in the migration doc. Branch review done (three agents); fixes committed, see the migration doc's "Branch review". Phone view (Ben OK): phones always show the List (compact cards) on Explore and the Ingredient guide, no Cards / List pill; the saved choice and a link's `view=` still apply on wider screens. Hero start buttons removed (Ben); "Full disclaimer" link fixed. `tailwind` merged into `main` 2026-12-14 (not pushed yet: pushing `main` deploys Pages).
 
 **Wave B (committed, reviewed by Ben; E2E 174 passed):** steps 2, 3, 5 by three agents; combined style diff against `77885ef` matches their reports (summary in the session scratchpad). Notes in `docs/tailwind-migration.md` "Notes from wave B".
 

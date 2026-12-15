@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { focusById } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import { downloadCsv } from '../lib/csv';
@@ -21,7 +22,7 @@
   import { INGREDIENT_GROUPS, groupIngredients } from '../lib/ingredient-groups';
   import { revealGroup } from '../lib/group-nav';
   import { printCurrentView } from '../lib/print';
-  import { scroller, tabsBottom } from '../lib/sticky';
+  import { PHONE, scroller, tabsBottom } from '../lib/sticky';
   import { sortOptions } from '../lib/sorts';
   import AppliedChips from './AppliedChips.svelte';
   import DownloadMenu from './DownloadMenu.svelte';
@@ -49,6 +50,10 @@
   const rows = $derived(ready ? app.ingredientResult.entries : []);
   const n = $derived(rows.length);
   const visible = $derived(app.view === 'ingredients');
+  /** Phones always show the List (as compact cards there), without the Cards / List pill;
+      the saved choice is kept for wider screens (as Explore). */
+  const phone = new MediaQuery(PHONE, false);
+  const listView = $derived(phone.current || app.ingredientView === 'list');
 
   const SORT_OPTIONS: SelectOption[] = sortOptions(INGREDIENT_SORTS);
   const GROUP_OPTIONS: SelectOption[] = Object.entries(INGREDIENT_GROUPS).map(([value, label]) => ({
@@ -60,7 +65,7 @@
   const groups = $derived(
     groupIngredients(rows, app.ingredientFilters.group, {
       reference: app.catalog.ingredient_reference,
-      traits: app.ingredientView === 'list',
+      traits: listView,
     }),
   );
   const grouped = $derived(app.ingredientFilters.group !== 'none');
@@ -186,8 +191,8 @@
         class="flex-[1_1_14rem] print:hidden"
         bind:value={app.ingredientFilters.query}
       />
-      <!-- Same order as Explore. Phones: Sort and Group by share a row, then the view
-           pill, Filters (filling the rest) and Download (icon only). -->
+      <!-- Same order as Explore. Phones: Sort and Group by share a row, then
+           Filters (filling the rest) and Download (icon only); no view pill (always List). -->
       <div
         class="flex flex-[0_1_auto] flex-wrap items-end gap-x-3 gap-y-2.5 print:hidden phone:w-full pinned:items-center"
       >
@@ -210,12 +215,11 @@
           options={GROUP_OPTIONS}
           bind:value={app.ingredientFilters.group as string}
         />
-        <ViewToggle
-          class="phone:flex-none"
-          label="Ingredient guide view"
-          value={app.ingredientView}
-          onchange={(view) => app.setIngredientView(view)}
-        />
+        {#if !phone.current}<ViewToggle
+            label="Ingredient guide view"
+            value={app.ingredientView}
+            onchange={(view) => app.setIngredientView(view)}
+          />{/if}
         <FiltersButton
           id="ingredient-filters-toggle"
           class="phone:flex-auto phone:justify-center"
@@ -308,7 +312,7 @@
     aria-labelledby="ingredient-count"
     bind:this={resultsEl}
   >
-    {#if ready && n && app.ingredientView === 'list'}
+    {#if ready && n && listView}
       <IngredientList {groups} onjump={jumpTo} />
     {:else if ready && n && grouped}
       {#each groups as group, i (group.id)}

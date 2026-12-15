@@ -60,10 +60,12 @@
         </p>
       </section>
     </div>
+    <!-- A focus target (tabindex -1): the hero's "Full disclaimer" link focuses it. -->
     <section
       id="tool-disclaimer"
       class="mt-6 border-t border-cream-line pt-5"
       aria-labelledby="tool-disclaimer-title"
+      tabindex="-1"
     >
       <h3 id="tool-disclaimer-title">Disclaimer &amp; limitation of liability</h3>
       <div class="columns-[2_22rem] gap-x-12 *:break-inside-avoid print:columns-auto">
