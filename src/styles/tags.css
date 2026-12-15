@@ -21,6 +21,15 @@
   background: var(--color-brand-50);
   border-color: var(--color-line-hover);
 }
+/* On paper: no touch target, a lighter frame. */
+@media print {
+  .ingredient-pill {
+    min-height: 0;
+    padding: 4px 8px;
+    border-color: var(--color-line);
+    background: var(--color-surface-soft);
+  }
+}
 /*
  * Tag buttons: FilterTag (toggles a filter) and ExploreTag (opens Explore filtered).
  * `badge` tags take the badge look (variants.ts); `subtle` reads as text with a dotted

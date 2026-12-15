@@ -143,7 +143,7 @@
             <tr>
               <th scope="row">
                 <button
-                  class={nameLink({ class: 'font-semibold' })}
+                  class={nameLink({ class: 'min-h-11 font-semibold' })}
                   data-ingredient={a.name}
                   aria-haspopup="dialog"
                   onclick={() => app.openDialog({ kind: 'ingredient', name: a.name })}

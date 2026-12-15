@@ -20,8 +20,7 @@
   import { button, eyebrow, heading, nameLink, textLink } from './ui/variants';
 
   // `level`: the name's heading level (4 inside Group by sections; the element stays an
-  // h3, aria-level says the level). Class `product`: ProductsTab's Group by sections give
-  // its controls a scroll margin.
+  // h3, aria-level says the level).
   let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
@@ -91,7 +90,7 @@
     </div>
   </div>
   <div
-    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 phone:px-4 phone:pb-2 tablet:grid-cols-1"
+    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 tablet:grid-cols-1 phone:px-4 phone:pb-2"
   >
     <div>
       <div class={eyebrow({ class: 'my-1' })}>{ingredientsEyebrow(p)}</div>

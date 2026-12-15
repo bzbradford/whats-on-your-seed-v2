@@ -29,7 +29,7 @@
   <h3
     {id}
     tabindex="-1"
-    class={heading({ level: 'sub', tone: 'ink', class: 'm-0 pinned:text-base' })}
+    class={heading({ level: 'sub', tone: 'ink', class: 'm-0 pinned:text-base/tight' })}
   >
     {count}
   </h3>

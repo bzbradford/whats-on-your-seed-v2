@@ -1,17 +1,15 @@
 /*
- * Page-wide base styles (layer `base`, see app.css; the colour and font tokens are its
- * @theme): reset, element defaults (body,
- * buttons, links, inputs, tables), focus and scrolling, small utility classes, and the
- * few looks several components share (.shell, .notice, .empty,
- * .table-scroll, .icon). Grown out of the Oct 19 reference's <style> block
- * (legacy/static/index.html); component styles live in their components. Print rules
- * select `body > header` / `body > main`, which is why App mounts straight into <body>.
- * Its @font-face is in fonts.css.
+ * Page-wide base styles (layer `base`, after Tailwind's preflight, which is the reset; the
+ * tokens are app.css's @theme): the element defaults the app keeps on top of preflight
+ * (body, paragraphs, links, buttons, inputs, tables), focus and scrolling, a few small
+ * classes, the looks several components share (.shell, .notice, .empty, .table-scroll,
+ * .icon) and the page-wide print rules. Print rules select `body > header` /
+ * `body > main`, which is why App mounts straight into <body>. @font-face is in fonts.css.
  */
 body {
   color: var(--color-ink);
   background: var(--color-surface);
-  font: 15px/1.6 var(--font-sans);
+  font: 1rem/1.6 var(--font-sans);
 }
 /* Tailwind's preflight (app.css) resets margins, lists, headings, links and form controls;
    these put back the defaults the app relies on. Paragraphs keep the browser's 1em
@@ -41,30 +39,61 @@ a {
   text-underline-offset: 3px;
 }
 .small {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .muted {
   color: var(--color-ink-muted);
 }
+/* The page's width and side margins. */
 .shell {
-  max-width: 1280px;
-  padding: 0 32px;
+  max-width: 1320px;
   margin: auto;
+  padding: 0 40px;
 }
+@media screen and (max-width: 1100px) {
+  .shell {
+    padding-inline: 28px;
+  }
+}
+@media screen and (max-width: 700px) {
+  .shell {
+    padding-inline: 20px;
+  }
+}
+@media screen and (max-width: 380px) {
+  .shell {
+    padding-inline: 16px;
+  }
+}
+/* The loading / connection / data-warning notice under the tabs (App). */
 .notice {
-  border: 1px solid var(--color-caution-line);
-  background: var(--color-caution-bg);
-  color: var(--color-caution);
-  border-radius: var(--radius-lg);
-  padding: 13px 17px;
-  font-size: 13px;
-  margin-bottom: 25px;
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  margin-bottom: 30px;
+  padding: 15px 18px;
+  border: 1px solid var(--color-caution-line);
+  border-left: 4px solid var(--color-caution-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-caution-soft);
+  color: var(--color-caution);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .notice strong {
   color: var(--color-caution);
+}
+@media screen and (max-width: 700px) {
+  .notice {
+    display: block;
+    margin-bottom: 26px;
+    padding: 14px 15px;
+  }
+  .notice > strong {
+    display: block;
+    margin-bottom: 4px;
+  }
 }
 .empty {
   background: var(--color-surface-raised);
@@ -83,7 +112,7 @@ a {
 }
 table {
   width: 100%;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 th,
 td {
@@ -95,25 +124,6 @@ td {
 th {
   background: var(--color-surface-tint);
   font-weight: 600;
-}
-td ul {
-  padding-left: 16px;
-  margin: 0;
-}
-
-@media (max-width: 1000px) {
-  .shell {
-    padding: 0 25px;
-  }
-}
-
-@media (max-width: 700px) {
-  .shell {
-    padding: 0 17px;
-  }
-  .notice {
-    font-size: 12px;
-  }
 }
 
 @media print {
@@ -151,7 +161,9 @@ td ul {
   @page wide {
     size: landscape;
   }
-  body:has([role='tabpanel']:not([hidden]) :is(.list-table, #matrix-body)):not(:has(dialog[open])) {
+  body:has([role='tabpanel']:not([hidden]) :is(.list-table, .matrix-table)):not(
+      :has(dialog[open])
+    ) {
     page: wide;
   }
   .shell {
@@ -170,7 +182,6 @@ html {
   scroll-padding-block: 1rem calc(var(--comparison-clearance) + 1rem);
 }
 body {
-  font-size: 1rem;
   padding-bottom: var(--comparison-clearance);
 }
 body:has(dialog[open]) {
@@ -224,11 +235,6 @@ input:not([type='checkbox']) {
 input::placeholder {
   color: var(--color-ink-muted);
 }
-.small,
-.notice {
-  font-size: 0.875rem;
-}
-.notice,
 td,
 th {
   overflow-wrap: anywhere;
@@ -240,24 +246,11 @@ th {
   scrollbar-gutter: stable;
   scroll-padding: 8px;
 }
-table {
-  font-size: 0.875rem;
-}
 .table-scroll table {
   min-width: 480px;
 }
 tbody th[scope='row'] {
   background: var(--color-surface-tint);
-}
-@media (max-width: 700px) {
-  .notice {
-    display: block;
-    font-size: 0.875rem;
-  }
-  .notice > strong {
-    display: block;
-    margin-bottom: 4px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -291,10 +284,6 @@ tbody th[scope='row'] {
 
 /* Visual design: neutral treatment categories; color never ranks efficacy or safety. */
 @media screen {
-  .shell {
-    max-width: 1320px;
-    padding-inline: 40px;
-  }
   .icon {
     width: 20px;
     height: 20px;
@@ -307,16 +296,6 @@ tbody th[scope='row'] {
     vertical-align: middle;
     flex-shrink: 0;
   }
-  .notice {
-    background: var(--color-caution-soft);
-    border: 1px solid var(--color-caution-line);
-    border-left: 4px solid var(--color-caution-strong);
-    border-radius: var(--radius-md);
-    padding: 15px 18px;
-    line-height: 1.65;
-    margin-bottom: 30px;
-    color: var(--color-caution);
-  }
   @media (prefers-reduced-motion: no-preference) {
     button,
     a {
@@ -325,25 +304,6 @@ tbody th[scope='row'] {
           var(--default-transition-timing-function),
         border-color var(--default-transition-duration) var(--default-transition-timing-function),
         box-shadow var(--default-transition-duration) var(--default-transition-timing-function);
-    }
-  }
-  @media (max-width: 1100px) {
-    .shell {
-      padding-inline: 28px;
-    }
-  }
-  @media (max-width: 700px) {
-    .shell {
-      padding-inline: 20px;
-    }
-    .notice {
-      padding: 14px 15px;
-      margin-bottom: 26px;
-    }
-  }
-  @media (max-width: 380px) {
-    .shell {
-      padding-inline: 16px;
     }
   }
 }

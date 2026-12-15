@@ -219,6 +219,27 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
   and a few native checkboxes styled with `accent-*`; revisit when a native text input or
   select needs a look.
 
+### Branch review (2026-12-14, three agents; fixes in one commit)
+
+- `tablet:` was defined after `phone:`, so on phones the tablet values won (wider phone
+  tabs). The max-width variants are now defined widest first (app.css says why).
+- The product dialog's ingredient buttons had lost the 44px touch target (main's global
+  `button { min-height: 44px }` went in step 1): `min-h-11`. Other plain buttons set
+  their own height or had none on main.
+- The pinned count is `pinned:text-base/tight` (plain `text-base` brought line-height 1.5).
+- Ingredient pills print small again (tags.css print rule: no touch height, lighter frame).
+- Lint: a component's scoped class names only count in that component (`:global()` and
+  src/styles names everywhere); class strings in `…Class` constants are checked (the
+  constants were renamed to match).
+- base.css: one rule per look (`.shell`, `.notice`, `.small`, tables; the overridden
+  duplicates and `td ul` are gone), phone rules screen-only. Side effect: printed body
+  text is now the intended 10pt (a later `body { font-size: 1rem }` used to override it).
+- The matrix prints landscape only with a table (`.matrix-table`), not its empty state.
+- Stale comments fixed. Kept: FilterTag's pressed border and ExploreTag's aria-disabled
+  cursor stay scoped CSS that deliberately outrank the badge utilities (commented).
+- Not changed (Ben): tab hover on narrow desktop windows, the tap highlight preflight
+  removes, Tailwind's stock palette still compiling, the matrix's lost print details.
+
 Suggested order (from the audit below):
 
 0. _Done 2026-12-14._ Tokens: collapse near-duplicate literals into the theme (light green tints ~19 → ~4,

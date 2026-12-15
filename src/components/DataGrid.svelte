@@ -41,11 +41,11 @@
   );
 
   // The figure tiles (At a glance, Coverage): a highlighted box each, the value large.
-  const tiles = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3';
-  const tileValue = 'block font-heading text-2xl/tight font-bold text-brand-700';
-  const tileNote = 'mt-0.5 block text-xs/[1.45] text-ink-muted';
+  const tilesClass = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3';
+  const tileValueClass = 'block font-heading text-2xl/tight font-bold text-brand-700';
+  const tileNoteClass = 'mt-0.5 block text-xs/[1.45] text-ink-muted';
   const facts = factList({ strong: true });
-  const tagRow = 'flex flex-wrap items-center gap-1.5';
+  const tagRowClass = 'flex flex-wrap items-center gap-1.5';
 
   let citationEl: HTMLElement | undefined = $state();
   async function copyCitation() {
@@ -67,13 +67,13 @@
     </Callout>
   {/if}
   {#if ready}
-    <dl class={['m-0 mb-3.5', tiles]}>
+    <dl class={['m-0 mb-3.5', tilesClass]}>
       {#each summary as tile (tile.label)}
         <Callout tone="brand">
           <dt class={eyebrow()}>{tile.label}</dt>
           <dd class="m-0 mt-0.5">
-            <span class={tileValue}>{tile.value}</span>
-            <span class={tileNote}>{tile.note}</span>
+            <span class={tileValueClass}>{tile.value}</span>
+            <span class={tileNoteClass}>{tile.note}</span>
           </dd>
         </Callout>
       {/each}
@@ -219,28 +219,32 @@
   aria-labelledby="sources-coverage-title"
 >
   <h3 id="sources-coverage-title">Coverage of the supplied EPA export</h3>
-  <div class={['my-4.5', tiles]}>
+  <div class={['my-4.5', tilesClass]}>
     <Callout tone="brand">
-      <strong class={tileValue}>{app.catalog.products.length.toLocaleString()}</strong><small
-        class={tileNote}
+      <strong class={tileValueClass}>{app.catalog.products.length.toLocaleString()}</strong><small
+        class={tileNoteClass}
       >
         Active registrations included
       </small>
     </Callout>
     <Callout tone="brand">
-      <strong class={tileValue}>{a.row_count?.toLocaleString() || '—'}</strong><small
-        class={tileNote}
+      <strong class={tileValueClass}>{a.row_count?.toLocaleString() || '—'}</strong><small
+        class={tileNoteClass}
       >
         Source rows checked
       </small>
     </Callout>
     <Callout tone="brand">
-      <strong class={tileValue}>{a.excluded_records?.length ?? '—'}</strong><small class={tileNote}>
+      <strong class={tileValueClass}>{a.excluded_records?.length ?? '—'}</strong><small
+        class={tileNoteClass}
+      >
         Stored-grain / cutoff exclusions
       </small>
     </Callout>
     <Callout tone="brand">
-      <strong class={tileValue}>{a.distinct_ingredients ?? '—'}</strong><small class={tileNote}>
+      <strong class={tileValueClass}>{a.distinct_ingredients ?? '—'}</strong><small
+        class={tileNoteClass}
+      >
         Distinct EPA ingredient codes
       </small>
     </Callout>
@@ -282,7 +286,7 @@
 <Card as="section" class="doc-section" id="sources-signals" aria-labelledby="sources-signals-title">
   <h3 id="sources-signals-title">Signal words &amp; classification coverage</h3>
   {#if ready && signalKeys.length}
-    <p class={tagRow}>
+    <p class={tagRowClass}>
       {#each signalKeys as key (key)}<ExploreTag
           label={SIGNAL_WORDING[key].text}
           patch={{ signal: [key] }}
@@ -429,7 +433,7 @@
     hand-selected product list.
   </p>
   {#if technologies.length}
-    <p class={tagRow}>
+    <p class={tagRowClass}>
       <span class="small muted">EPA pesticide types (Explore’s Technology filter):</span>
       {#each technologies as t (t.label)}<ExploreTag
           label={t.label}

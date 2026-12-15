@@ -142,7 +142,8 @@ export function signalBadgeTone(tone: '' | 'danger' | 'warning'): BadgeTone {
 }
 
 /**
- * A card or panel frame (Card.svelte): product and ingredient cards, `.panel` blocks.
+ * A card or panel frame (Card.svelte): product and ingredient cards, dialog panels, the
+ * reading tabs' sections.
  * Padding and layout are the caller's. `raised`: a soft shadow (product cards).
  * `selected`: a green ring (a product picked for comparison). `inset`: a soft box inside one.
  */

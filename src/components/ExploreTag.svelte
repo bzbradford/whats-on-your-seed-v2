@@ -10,7 +10,8 @@
   // (`field` + `value`). It leaves its tab, so it is a plain button, not a toggle like
   // FilterTag. `badge` is a badge in `tone` (ui/variants.ts); `text` reads as a link;
   // `subtle` is text with a dotted underline
-  // (matrix cells). The base, badge hover and `subtle` are shared with FilterTag (tags.css).
+  // (matrix cells). The badge look is `badge` (ui/variants.ts); `subtle` is shared with
+  // FilterTag (tags.css). The aria-disabled rule below outranks the badge's pointer cursor.
   // With a count of 0 it is aria-disabled, not disabled: it stays focusable and hoverable,
   // so its name and title ("Show 0 products …") can still be read; a click does nothing.
   let {

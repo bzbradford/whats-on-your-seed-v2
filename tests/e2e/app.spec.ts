@@ -1236,6 +1236,13 @@ test.describe('guides and sources', () => {
     expect(await bodyPage()).toBe('auto');
     await page.emulateMedia({ media: 'screen' });
     await page.keyboard.press('Escape');
+    // The matrix: portrait while empty (guidance only), landscape once it has a table.
+    await page.locator('#tab-matrix').click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.locator('#tab-products').click();
+    await page.locator('[data-select]').first().check();
     await page.locator('#tab-matrix').click();
     await page.emulateMedia({ media: 'print' });
     expect(await bodyPage()).toBe('wide');

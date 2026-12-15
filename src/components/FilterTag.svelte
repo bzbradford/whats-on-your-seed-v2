@@ -58,7 +58,9 @@
 </button>
 
 <style>
-  /* Pressed: a darker, inset badge with a check. The base and hover are in tags.css. */
+  /* Pressed: a darker, inset badge with a check. The badge look and hover are `badge`
+     (ui/variants.ts); this border colour deliberately outranks the hover border, so a
+     pressed tag stays dark under the pointer. */
   .filter-tag.badge[aria-pressed='true'] {
     border-color: var(--color-brand-700);
     box-shadow: var(--shadow-pressed);

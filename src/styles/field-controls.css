@@ -1,8 +1,9 @@
 /*
  * The CPN field controls: FilterSelect (Sort, Group by) and FilterMultiSelect (the
  * filters) share the label (also SearchBox's), the button (border, radius, chevron) and
- * its "in use" look. Global, with uniquely named classes: the buttons are Bits UI parts,
- * and PinnedHead hides `.field-label` while pinned. Sizes are the components' utilities;
+ * its "in use" look. Global, with uniquely named classes: the buttons are Bits UI parts.
+ * In a pinned tab head the labels hide themselves (`pinned:sr-only`). Sizes are the
+ * components' utilities;
  * the popup panels and options are `popupPanel` / `popupOption` (ui/variants.ts).
  */
 

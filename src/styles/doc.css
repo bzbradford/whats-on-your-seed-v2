@@ -2,8 +2,8 @@
  * The reading tabs' sections (Treatment guide: GuideContent, Abbreviations; Sources &
  * updates: DataGrid): each is a `Card` with class `doc-section` inside DocLayout. This
  * sheet gives their text its defaults (layer `components`, so a utility on an element
- * wins): the section title (h3), sub-headings (h4), muted 14px paragraphs and list items
- * on an 80ch measure, and plain `.doc-table` tables.
+ * wins): the section title (h3), sub-headings (h4), muted 14px paragraphs and list items,
+ * paragraphs on an 80ch measure, and plain `.doc-table` tables.
  */
 .doc-section {
   min-width: 0;

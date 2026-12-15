@@ -23,7 +23,7 @@
   const app = getApp();
   // Each term in the brand green, its meaning beside it (below it on phones), rows ruled.
   const facts = factList();
-  const row = 'border-b border-line py-2.5';
+  const rowClass = 'border-b border-line py-2.5';
   let query = $state('');
   const groups = $derived(filterGlossary(GLOSSARY, query));
   const shown = $derived(groups.reduce((n, g) => n + g.terms.length, 0));
@@ -102,12 +102,15 @@
         {@const ls = links(t)}
         <dt
           class={facts.term({
-            class: [row, 'pr-5 font-bold wrap-anywhere text-brand-700 phone:border-0 phone:pb-0'],
+            class: [
+              rowClass,
+              'pr-5 font-bold wrap-anywhere text-brand-700 phone:border-0 phone:pb-0',
+            ],
           })}
         >
           {t.term}
         </dt>
-        <dd class={facts.value({ class: [row, 'text-ink phone:mb-0 phone:pt-0.5'] })}>
+        <dd class={facts.value({ class: [rowClass, 'text-ink phone:mb-0 phone:pt-0.5'] })}>
           <strong>{t.name}</strong>
           {t.text}
           {#if ls.length}<span class="ml-1.5 inline-flex flex-wrap gap-1.5 align-middle">

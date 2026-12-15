@@ -158,9 +158,9 @@
   const chips = $derived(appliedFilters(app.filters, defaultEnd(app.catalog)));
 
   /** Phones: Sort and Group by share the first toolbar row, filling it. */
-  const halfRow = 'phone:min-w-0 phone:flex-[1_1_40%]';
+  const halfRowClass = 'phone:min-w-0 phone:flex-[1_1_40%]';
   /** The panel's notes span both filter columns on phones. */
-  const fullRow = 'phone:col-span-full';
+  const fullRowClass = 'phone:col-span-full';
 
   /**
    * A section heading's ↑ / ↓: the page where that section starts (sections run across
@@ -244,7 +244,7 @@
       <label
         class={[
           '-mx-2 mt-1 flex min-h-11 cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm/[1.6] font-semibold',
-          fullRow,
+          fullRowClass,
         ]}
         class:in-use={app.filters.hideDistributors}
       >
@@ -262,11 +262,11 @@
             </span>{/if}
         </span>
       </label>
-      <p class={['mt-0.5 mb-0 text-xs/normal text-ink-muted', fullRow]} id="distributors-help">
+      <p class={['mt-0.5 mb-0 text-xs/normal text-ink-muted', fullRowClass]} id="distributors-help">
         Another company’s registered product sold under a distributor’s name (EPA supplemental
         distributor registrations).
       </p>
-      <div class={['mt-4 border-t border-line pt-4.5 text-sm/[1.6] text-ink-muted', fullRow]}>
+      <div class={['mt-4 border-t border-line pt-4.5 text-sm/[1.6] text-ink-muted', fullRowClass]}>
         <strong>Seed treatment only.</strong> Stored-grain products are excluded. Crop groups are not
         expanded into unverified uses.
       </div>
@@ -300,7 +300,7 @@
   </TabIntro>
   <!-- The filter sidebar beside the results; one column on phones and in print. -->
   <div
-    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 print:block phone:block tablet:grid-cols-[245px_minmax(0,1fr)] tablet:gap-5.5"
+    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 print:block tablet:grid-cols-[245px_minmax(0,1fr)] tablet:gap-5.5 phone:block"
     data-testid="workspace"
   >
     {#if !phone.current}{@render filterPanel()}{/if}
@@ -333,7 +333,7 @@
             class="flex flex-wrap items-end gap-x-4 gap-y-2.5 print:hidden phone:w-full phone:gap-x-2 pinned:items-center pinned:gap-2.5"
           >
             <FilterSelect
-              class={halfRow}
+              class={halfRowClass}
               id="sort"
               label="Sort"
               compact
@@ -341,7 +341,7 @@
               bind:value={app.filters.sort as string}
             />
             <FilterSelect
-              class={halfRow}
+              class={halfRowClass}
               id="group"
               label="Group by"
               compact

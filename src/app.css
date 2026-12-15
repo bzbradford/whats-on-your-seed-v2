@@ -34,12 +34,13 @@
  * Tailwind can't see.
  *
  * Breakpoints (media queries can't read custom properties, so they are written out):
+ *   tablet  (max-width: 1100px): the narrower desktop layout (tab labels, card columns).
  *   phone   (max-width: 700px) / desktop (min-width: 701px): Explore's filter sidebar
  *           (a panel under the toolbar on phones), the List cards; script uses PHONE /
  *           DESKTOP from sticky.ts.
- *   pinned heads (min-width: 960px): the tab heads pin under the tab bar (PIN_HEADS).
- *   reading (max-width: 959px) / (min-width: 960px): DocLayout's "On this page" column.
- *   small   (max-width: 420px): the narrowest phones.
+ *   wide / pinned heads (min-width: 960px): the tab heads pin under the tab bar
+ *           (PIN_HEADS); DocLayout's "On this page" column.
+ *   small   (max-width: 420px), narrow (max-width: 380px): the narrowest phones.
  */
 @theme static {
   --font-sans: Arial, 'Helvetica Neue', sans-serif;
@@ -133,13 +134,16 @@
 }
 
 /*
- * Breakpoint variants (see the list above): tablet:, phone:, small: and narrow: are screen-only, so a
- * narrow printed page keeps the desktop layout; desktop: and wide: match print too.
+ * Breakpoint variants (see the list above): tablet:, phone:, small: and narrow: are
+ * screen-only, so a narrow printed page keeps the desktop layout; desktop: and wide: match
+ * print too. Order matters: a variant's rules are emitted in the order defined here, so
+ * the max-width ones go widest first and a narrower screen's value always wins
+ * (`tablet:px-2.5 phone:px-1.75` gives 7px on a phone).
  */
-@custom-variant phone (@media screen and (max-width: 700px));
-@custom-variant narrow (@media screen and (max-width: 380px));
-@custom-variant small (@media screen and (max-width: 420px));
 @custom-variant tablet (@media screen and (max-width: 1100px));
+@custom-variant phone (@media screen and (max-width: 700px));
+@custom-variant small (@media screen and (max-width: 420px));
+@custom-variant narrow (@media screen and (max-width: 380px));
 @custom-variant desktop (@media (min-width: 701px));
 @custom-variant wide (@media (min-width: 960px));
 /* embed: the ?embed layout (html[data-view='embed']), e.g. the hero's slim banner. */

@@ -13,18 +13,22 @@
   }: { product: Product; compact?: boolean; class?: string } = $props();
   const access = $derived(labelAccess(product));
   const action = $derived(labelActionText(product, access, compact));
-  const PRINT = 'print:text-black';
+  const printClass = 'print:text-black';
 </script>
 
 <a
   class={compact
     ? textLink({
-        class: [PRINT, 'text-sm/normal font-bold [&_.icon]:mr-1 [&_.icon]:size-3.5', className],
+        class: [
+          printClass,
+          'text-sm/normal font-bold [&_.icon]:mr-1 [&_.icon]:size-3.5',
+          className,
+        ],
       })
     : button({
         size: 'sm',
         class: [
-          PRINT,
+          printClass,
           'underline underline-offset-3 print:min-h-0 print:border-0 print:p-0',
           className,
         ],

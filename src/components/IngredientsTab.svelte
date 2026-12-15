@@ -134,9 +134,9 @@
   const filterCount = $derived(ingredientFilterCount(app.ingredientFilters));
 
   /** Phones: Sort and Group by share the first toolbar row, filling it. */
-  const halfRow = 'phone:min-w-0 phone:flex-[1_1_40%]';
+  const halfRowClass = 'phone:min-w-0 phone:flex-[1_1_40%]';
   /** The card grid: three columns, two below 1000px, one on narrow pages. */
-  const grid = 'grid grid-cols-3 gap-4.25 max-[1000px]:grid-cols-2 max-[700px]:grid-cols-1';
+  const gridClass = 'grid grid-cols-3 gap-4.25 max-[1000px]:grid-cols-2 max-[700px]:grid-cols-1';
 
   function reset() {
     app.resetIngredientFilters();
@@ -192,7 +192,7 @@
         class="flex flex-[0_1_auto] flex-wrap items-end gap-x-3 gap-y-2.5 print:hidden phone:w-full pinned:items-center"
       >
         <FilterSelect
-          class={halfRow}
+          class={halfRowClass}
           id="ingredient-sort"
           label="Sort"
           compact
@@ -201,7 +201,7 @@
           bind:value={app.ingredientFilters.sort as string}
         />
         <FilterSelect
-          class={halfRow}
+          class={halfRowClass}
           id="ingredient-group"
           label="Group by"
           compact
@@ -322,13 +322,13 @@
             onjump={(d) => jumpTo(i + d)}
           />
           <!-- Focused controls scroll clear of the stuck heading (--group-head-h). -->
-          <div class={[grid, '**:scroll-mt-(--group-head-h,0px)']}>
+          <div class={[gridClass, '**:scroll-mt-(--group-head-h,0px)']}>
             {#each group.items as row (row.key)}<IngredientCard {row} level={4} />{/each}
           </div>
         </section>
       {/each}
     {:else}
-      <div class={grid} id="ingredient-grid">
+      <div class={gridClass} id="ingredient-grid">
         {#each rows as row (row.key)}
           <IngredientCard {row} />
         {:else}
