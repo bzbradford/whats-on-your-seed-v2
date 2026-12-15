@@ -60,7 +60,7 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 
 **Across the app**
 
-- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_.
+- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_: cards and details print portrait on your usual paper, tables (List views, the comparison) landscape _(v2)_.
 - Shareable links: search, filters, sort, view, tab, open product and comparison are kept in the address, and Back works _(v2)_.
 - Data-currency notices and warnings (offline, update failed), toasts and screen-reader announcements.
 - Reworked phone layouts _(v2)_; checked automatically against WCAG 2.1 AA and usable by keyboard throughout _(v2)_.

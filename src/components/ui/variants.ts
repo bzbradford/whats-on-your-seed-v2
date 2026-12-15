@@ -215,10 +215,11 @@ export const factList = tv({
 
 /**
  * A popup's panel (select list, filter list, Download menu, the matrix picker's list):
- * portalled Bits parts take it as `class`. Its z-index is the page's popup level.
+ * portalled Bits parts take it as `class`. Its z-index is the page's popup level; never
+ * printed (an open menu would repeat on every page).
  */
 export const popupPanel = tv({
-  base: 'z-(--z-popup) rounded-lg border border-line-popup bg-surface-raised font-sans text-sm/[1.4] text-ink shadow-popup',
+  base: 'z-(--z-popup) rounded-lg border border-line-popup bg-surface-raised font-sans text-sm/[1.4] text-ink shadow-popup print:hidden',
 });
 
 /**
@@ -248,5 +249,5 @@ export const popupOption = tv({
 
 /** A tooltip (HeaderTip, portalled): white on dark green, at the page's tooltip level. */
 export const tooltipPanel = tv({
-  base: 'z-(--z-tooltip) max-w-72 rounded-md bg-brand-900 px-2.5 py-2 font-sans text-sm/normal text-white shadow-popup',
+  base: 'print:hidden z-(--z-tooltip) max-w-72 rounded-md bg-brand-900 px-2.5 py-2 font-sans text-sm/normal text-white shadow-popup',
 });

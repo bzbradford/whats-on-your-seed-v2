@@ -300,7 +300,7 @@
   </TabIntro>
   <!-- The filter sidebar beside the results; one column on phones and in print. -->
   <div
-    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 max-[1100px]:grid-cols-[245px_minmax(0,1fr)] max-[1100px]:gap-5.5 print:block phone:block"
+    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 print:block phone:block tablet:grid-cols-[245px_minmax(0,1fr)] tablet:gap-5.5"
     data-testid="workspace"
   >
     {#if !phone.current}{@render filterPanel()}{/if}

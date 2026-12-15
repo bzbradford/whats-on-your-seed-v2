@@ -50,19 +50,21 @@
   as="article"
   raised
   {selected}
-  class="mb-3.5 overflow-hidden transition-[border-color,box-shadow] **:scroll-mt-(--group-head-h,1rem) motion-safe:hover:shadow-card-hover {selected
+  class="mb-3.5 overflow-hidden transition-[border-color,box-shadow] **:scroll-mt-(--group-head-h,1rem) motion-safe:hover:shadow-card-hover print:mb-2 print:break-inside-avoid print:shadow-none {selected
     ? 'forced-colors:border-3 forced-colors:border-[Highlight]'
     : ''}"
   data-testid="product-card"
 >
-  <div class="flex flex-wrap justify-between gap-3 px-5 pt-4 pb-1.5 phone:px-4 phone:pt-3.5">
-    <div class="min-w-0 flex-[1_1_320px] max-[1100px]:basis-full">
+  <div
+    class="flex flex-wrap justify-between gap-3 px-5 pt-4 pb-1.5 print:gap-2 print:px-3 print:pt-2 print:pb-1 phone:px-4 phone:pt-3.5"
+  >
+    <div class="min-w-0 flex-[1_1_320px] tablet:basis-full">
       <h3
-        class={heading({ level: 'section', class: 'm-0 wrap-anywhere' })}
+        class={heading({ level: 'section', class: 'm-0 wrap-anywhere print:text-base' })}
         aria-level={level === 3 ? undefined : level}
       >
         <button
-          class={nameLink({ class: 'min-h-11' })}
+          class={nameLink({ class: 'min-h-11 print:min-h-0' })}
           data-testid="product-name"
           aria-haspopup="dialog"
           data-detail={p.id}
@@ -89,7 +91,7 @@
     </div>
   </div>
   <div
-    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 max-[1100px]:grid-cols-1 phone:px-4 phone:pb-2"
+    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 phone:px-4 phone:pb-2 tablet:grid-cols-1"
   >
     <div>
       <div class={eyebrow({ class: 'my-1' })}>{ingredientsEyebrow(p)}</div>
@@ -123,7 +125,7 @@
     </div>
   </div>
   <div
-    class="mx-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line-subtle py-2.5 text-xs/[1.65] phone:mx-4"
+    class="mx-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line-subtle py-2.5 text-xs/[1.65] print:mx-3 print:py-1 phone:mx-4"
   >
     <SafetyBadges product={p} filter />{#if groups.length}<span
         class="font-semibold text-ink-soft"
@@ -137,7 +139,9 @@
             </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
       </span>{/if}
   </div>
-  <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-5 pb-3 phone:px-4 phone:pb-2.5">
+  <div
+    class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-5 pb-3 print:px-3 print:pb-1.5 phone:px-4 phone:pb-2.5"
+  >
     <LabelAction
       product={p}
       class="phone:w-full"
@@ -149,7 +153,7 @@
       </span>{/each}
   </div>
   <div
-    class="flex flex-wrap items-center justify-between gap-3.5 border-t border-line-subtle bg-surface-tint px-5 py-1.5 text-xs/[1.6] text-ink-muted phone:gap-2 phone:px-4"
+    class="flex flex-wrap items-center justify-between gap-3.5 border-t border-line-subtle bg-surface-tint px-5 py-1.5 text-xs/[1.6] text-ink-muted print:px-3 print:py-1 phone:gap-2 phone:px-4"
   >
     <span class="max-w-full flex-[1_1_220px] phone:basis-full">
       {quality(p)} · EPA status date {fmt(p.status_date)}
@@ -157,7 +161,7 @@
       class={button({
         size: 'sm',
         class: [
-          'shrink-0 cursor-pointer gap-2.5 py-2 forced-colors:border-[CanvasText] phone:mt-1 phone:w-full',
+          'shrink-0 cursor-pointer gap-2.5 py-2 print:hidden forced-colors:border-[CanvasText] phone:mt-1 phone:w-full',
           selected && 'border-brand-600 bg-brand-100 not-disabled:hover:bg-brand-200',
         ],
       })}

@@ -291,7 +291,7 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Step 5 (wave B, 2026-12-14): List views; one name/meta/cell type scale; Group by ↓ / ↑ in a List lands the heading row exactly below the column headers (was 1rem low, showing a strip of the previous heading)
 - [x] Step 6: tab heads (`:global()` child overrides → props; Ben OK 2026-12-14: TabIntro on Explore and the guide, `pinned:` variant, counts 18px, see the migration doc)
 - [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
-- [ ] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later)
+- [x] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later; Ben OK 2026-12-14, with the print fixes (portrait, tables landscape, no popups, denser cards); print content follow-up in the Backlog: AppHeader, Hero, TabBar, `embed:` variant)
 - [ ] Step 9: Tailwind preflight once base.css has shrunk
 
 ## Feature inventory (parity checklist)
@@ -382,6 +382,12 @@ EPA's APPRIL export title-cases every word ("Basf … Us, Llc", "Beck'S", "Maxim
   Decide on the source before building any ranking.
 
 - [ ] State registration selector: parked until a data source exists (see "Future: state registration").
+- [ ] **Print this view: say what is printed** (Ben, 2026-12-14). Today Explore prints only the products on the current page (25 of e.g. 876) while the count above them still says "876 products"; the printout has no header of its own (tool name, date, data date, the search and filters in use) but ends with the full footer text. To decide:
+  1. What a printout covers: the current page (and say so: "Products 1–25 of 876"), or every match (a long printout; cap or warn above some number), or a choice in the Download menu.
+  2. A print header: tool name, printed date, EPA data date, the applied filters (the chips) and the link that reproduces the view (shareable URL).
+  3. Footer in print: keep the short disclaimer and the citation, drop or shorten the rest (the full disclaimer stays on screen and in the dialog print).
+  4. The same for the Ingredient guide (prints every match), the reading tabs and the matrix.
+  5. Ingredient guide cards print roomy (two to a row, screen padding): tighten as the product cards were.
 
 ## Code review and refactor (2026-11-30)
 

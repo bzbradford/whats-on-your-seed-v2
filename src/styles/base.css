@@ -142,9 +142,18 @@ td ul {
 }
 
 @media print {
+  /* Portrait on the reader's paper (Letter, A4). Tables (a List view, the comparison
+     matrix) print landscape for their columns; a detail dialog prints portrait. The page
+     type is set on body, so the whole printout shares it (on #matrix it would start a
+     new page after the header). */
   @page {
-    size: landscape;
     margin: 10mm;
+  }
+  @page wide {
+    size: landscape;
+  }
+  body:has([role='tabpanel']:not([hidden]) :is(.list-table, #matrix-body)):not(:has(dialog[open])) {
+    page: wide;
   }
   .shell {
     padding: 0;
@@ -178,6 +187,12 @@ body:has(dialog[open]) {
   clip-path: inset(50%) !important;
   white-space: nowrap !important;
   border: 0 !important;
+}
+/* Sticky stack: focus, anchors and scrollIntoView land below the pinned tab bar and tab
+   head (their pinned heights, published by src/lib/sticky.ts). ?embed scrolls the body. */
+:root,
+html[data-view='embed'] body {
+  scroll-padding-top: calc(var(--tabs-h, 51px) + var(--head-h, 0px) + 1rem);
 }
 :where(a, button, input, select, summary, [tabindex]) {
   scroll-margin-block: 1rem calc(var(--comparison-clearance) + 1rem);

@@ -172,6 +172,35 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
 - Kept as scoped CSS (sticky stack): the sidebar's sticky top, max-height and flex column
   (ProductsTab), GroupHeading's sticky position, PinnedHead.
 
+### Notes from step 8 (App.svelte)
+
+- App.svelte is the shell only: `AppHeader` (logo and tool name, the candidate for the CPN
+  tools' shared header), `Hero` and `TabBar` (tablist keys, sticky state) are components;
+  the skip link and toast are utilities in App. The root `scroll-padding-top` moved to
+  base.css. ~800 lines of layered overrides (Oct 19 base, screen redesign, 4a.2 hero) are
+  now one set of utilities per element.
+- `embed:` variant (app.css) for `html[data-view='embed']`: the hero's slim banner.
+- The tool name and hero eyebrow are `eyebrow` (12px, tracking 0.05em; were 12px at
+  0.12–0.13em, 10 / 9px on phones); the hero intro 17 → 18px (16px on phones); the data
+  line 13 → 12px; tab labels 14px from 1100px down, phones included (were 13 / 12px).
+  The hero title keeps its fluid clamp (a display size, the one exception to the steps).
+- The tab sentinel is found by `data-tabs-sentinel` (page-dom.ts), not a class. The stuck
+  bar's border stays CSS (`.tabs.stuck`); its padding and margins switch in the class list
+  (`stuck` state), so they beat the phone values without specificity.
+
+### Notes from step 8 follow-up (print)
+
+- Pages print portrait on the reader's paper; the List views and the matrix use a
+  landscape `@page wide`, set on body (`body:has(...)`, base.css) so the header and the
+  table share it (a named page on `#matrix` started a new page after the header). An open
+  dialog prints portrait.
+- `popupPanel` and `tooltipPanel` are `print:hidden`: the Download menu is still open when
+  the print dialog appears, and a fixed popup repeats on every page.
+- `tablet:` (screen, ≤ 1100px) replaces `max-[1100px]:`, so a printed page (about 740px
+  wide) keeps the desktop card layout (ingredients and crops side by side). Product cards
+  print tighter (`print:` paddings, 16px titles, no Compare button, not split across
+  pages); the List drops its Compare column in print.
+
 Suggested order (from the audit below):
 
 0. _Done 2026-12-14._ Tokens: collapse near-duplicate literals into the theme (light green tints ~19 → ~4,

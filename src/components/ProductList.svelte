@@ -71,7 +71,7 @@
     },
     { key: null, label: 'Crops', className: 'w-[10%]' },
     { key: null, label: 'Label', className: 'w-[11%]' },
-    { key: null, label: 'Compare', className: 'w-[8%] wrap-normal' },
+    { key: null, label: 'Compare', className: 'w-[8%] wrap-normal print:hidden' },
   ];
 
   /** FRAC / IRAC codes, only for schemes with reviewed assignments. */
@@ -220,7 +220,7 @@
           <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
         </span>{/each}
     </td>
-    <td class="phone:col-start-2 phone:row-start-1">
+    <td class="print:hidden phone:col-start-2 phone:row-start-1">
       <label
         class="inline-flex min-h-11 cursor-pointer flex-col items-center gap-0.5 text-xs text-brand-700"
       >

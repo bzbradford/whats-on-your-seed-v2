@@ -131,14 +131,21 @@
 }
 
 /*
- * Breakpoint variants (see the list above): phone:, small: and narrow: are screen-only, so a
+ * Breakpoint variants (see the list above): tablet:, phone:, small: and narrow: are screen-only, so a
  * narrow printed page keeps the desktop layout; desktop: and wide: match print too.
  */
 @custom-variant phone (@media screen and (max-width: 700px));
 @custom-variant narrow (@media screen and (max-width: 380px));
 @custom-variant small (@media screen and (max-width: 420px));
+@custom-variant tablet (@media screen and (max-width: 1100px));
 @custom-variant desktop (@media (min-width: 701px));
 @custom-variant wide (@media (min-width: 960px));
+/* embed: the ?embed layout (html[data-view='embed']), e.g. the hero's slim banner. */
+@custom-variant embed {
+  :where(html[data-view='embed']) & {
+    @slot;
+  }
+}
 /*
  * pinned: a tab's head (PinnedHead) while it is pinned under the tab bar (wide screens
  * only), on the head itself or anything in it: the compact pinned layout.

@@ -1212,6 +1212,36 @@ test.describe('guides and sources', () => {
       await page.emulateMedia({ media: 'screen' });
     });
 
+  test('printing: an open menu never prints; cards print portrait, tables landscape', async ({
+    page,
+  }) => {
+    const bodyPage = () => page.evaluate(() => getComputedStyle(document.body).page);
+    // An open Download menu (still open while the print dialog shows) isn't printed.
+    await openDownloads(page);
+    const menu = page.getByRole('menu', { includeHidden: true });
+    await expect(menu).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    expect(await menu.evaluate((el) => el.checkVisibility())).toBe(false);
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.keyboard.press('Escape');
+    // The List view and the matrix print on the landscape page type; a dialog portrait.
+    await page.getByRole('radio', { name: 'List' }).click();
+    await productRows(page).first().waitFor();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('wide');
+    await page.emulateMedia({ media: 'screen' });
+    await productNames(page).first().click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('auto');
+    await page.emulateMedia({ media: 'screen' });
+    await page.keyboard.press('Escape');
+    await page.locator('#tab-matrix').click();
+    await page.emulateMedia({ media: 'print' });
+    expect(await bodyPage()).toBe('wide');
+    await page.emulateMedia({ media: 'screen' });
+  });
+
   test('the dialog links to the treatment guide', async ({ page }) => {
     await page.locator('#query').fill('100-1508');
     await productNames(page).click();
