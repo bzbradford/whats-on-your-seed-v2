@@ -6,6 +6,8 @@ _Last updated: 2026-12-14_
 
 **2026-12-14 (branch `tailwind`, not pushed).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6. Committed (`acb6c68`): stage 1 (Tailwind set up, layers, no visual change) and step 0 (tokens), reviewed by Ben. E2E 174 passed on stage 1.
 
+**Wave C (merged into `tailwind`, `15a26a6`; E2E 174 passed; Ben OK 2026-12-14: ingredient dialog h3s stay 24px, the missing-ingredient warning prints):** steps 4 (cards, dialogs) and 7 (matrix, compare bar). Notes in `docs/tailwind-migration.md` "Notes from wave C". Next: wave D (step 6 tab heads, then 8 App, then 9 preflight) by the lead.
+
 **Wave B (committed, reviewed by Ben; E2E 174 passed):** steps 2, 3, 5 by three agents; combined style diff against `77885ef` matches their reports (summary in the session scratchpad). Notes in `docs/tailwind-migration.md` "Notes from wave B".
 
 **Wave A (committed `77885ef`):** decisions taken (standard type scale, one card frame, this app leads the shared look). New primitives in `src/components/ui/` (`card`/`Card`, `callout`/`Callout`, `eyebrow`, `factList`, `popupPanel`, `popupOption`), not yet used anywhere; badges 13 → 12px; phone notices 13 → 14px. Next: commit, then B1–B3 agents ("Waves" in `docs/tailwind-migration.md`).

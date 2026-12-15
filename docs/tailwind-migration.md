@@ -128,6 +128,22 @@ after his OK runs `pnpm test:e2e`, commits and updates PLAN.md, this doc and HAN
   soft inset card (`card({ inset })`), a `small:` (420px) variant, `DocSection.svelte`,
   and LabelAction `compact` owning its plain-link look (step 4).
 
+### Notes from wave C (steps 4, 7)
+
+- Cards and dialog panels are `card`; product cards `raised` / `selected`. Card titles
+  `heading({ level: 'section' })`, dialog titles `title`, all dialog h3s `section`.
+- The product dialog's missing-ingredient warning is a caution `Callout` and now prints
+  with the dialog (base.css hid `.notice` in print): the missing/unreviewed flags should
+  survive on paper.
+- LabelAction is `button({ size: 'sm' })`; its `compact` look (List, matrix) is `textLink`.
+- The matrix uses TabIntro; its scripted sticky header, bands and zebra stay CSS. The
+  compare bar's fixed positioning stays CSS (script reads it for `--comparison-clearance`).
+- Asked for: a round icon button (`button` size `icon`, used by the matrix ×), a `tone` on
+  `heading` (brand / ink / inherit), a compact `factList` layout (auto label column kept
+  on phones: IngredientCard's Purpose / MOA / Type rows), a screen-only ≤1100px variant
+  (ProductCard uses `max-[1100px]:`). Explore's count (20px) vs the matrix count (24px):
+  match in step 6.
+
 Suggested order (from the audit below):
 
 0. _Done 2026-12-14._ Tokens: collapse near-duplicate literals into the theme (light green tints ~19 → ~4,

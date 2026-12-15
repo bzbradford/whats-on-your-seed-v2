@@ -287,10 +287,10 @@ The tool will live under a CPN parent site beside the other CPN tools, which use
 - [x] Wave A (2026-12-14, lead): decisions (Ben): Tailwind's standard type scale (no 13/15/11px), one card frame, this app leads the shared look (tailwind-variants here; port to the ROI app or a parent-site package later). `variants.ts`: `card` (+ `Card.svelte`; `raised`, `selected`), `callout` (+ `Callout.svelte`; `caution` / `brand`), `eyebrow`, `factList` (slots; `columns` / `stacked`), `popupPanel`, `popupOption` (slots). Badges 13 → 12px; phone notices 13 → 14px. The primitives are wired up by the steps below
 - [x] Step 2 (wave B, 2026-12-14): fields and popups share `popupPanel` / `popupOption`; trigger text 14px, brand-50 hover
 - [x] Step 3 (wave B, 2026-12-14): reading tabs on `Card` / `Callout` / `eyebrow` / `factList`; TabIntro ready for all five tabs (Explore, guide, matrix swap in steps 6/7)
-- [ ] Step 4: cards and detail dialogs
+- [x] Step 4: cards and detail dialogs (wave C; Ben OK 2026-12-14; `.panel` gone from base.css; ingredient dialog h3s stay 24px, the missing-ingredient warning prints)
 - [x] Step 5 (wave B, 2026-12-14): List views; one name/meta/cell type scale; Group by ↓ / ↑ in a List lands the heading row exactly below the column headers (was 1rem low, showing a strip of the previous heading)
 - [ ] Step 6: tab heads (`:global()` child overrides → props)
-- [ ] Step 7: matrix and compare bar
+- [x] Step 7: matrix and compare bar (wave C; Ben OK 2026-12-14; matrix uses TabIntro)
 - [ ] Step 8: App.svelte header/hero/tabs (the shared `AppHeader` candidate; unify with the ROI app's header later)
 - [ ] Step 9: Tailwind preflight once base.css has shrunk
 
