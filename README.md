@@ -2,10 +2,11 @@
 
 A searchable database of EPA-registered field crop seed treatments for the [Crop Protection Network](https://cropprotectionnetwork.org/). The data is checked weekly against EPA's APPRIL database and updated automatically when it changes.
 
-**Live site:** https://bzbradford.github.io/whats-on-your-seed-v2/
+**Live site:** https://seed-treatments.cpn-tools.workers.dev/
 
-- Compact layout for embedding in an iframe: [`?embed`](https://bzbradford.github.io/whats-on-your-seed-v2/?embed)
-- Offline single-file version: [whats-on-your-seed-standalone.html](https://bzbradford.github.io/whats-on-your-seed-v2/whats-on-your-seed-standalone.html)
+- Compact layout for embedding in an iframe: [`?embed`](https://seed-treatments.cpn-tools.workers.dev/?embed)
+- Offline single-file version: [whats-on-your-seed-standalone.html](https://seed-treatments.cpn-tools.workers.dev/whats-on-your-seed-standalone.html)
+- Also published at https://bzbradford.github.io/whats-on-your-seed-v2/ (the original address)
 
 > **Work in progress.** This is a rebuild, as a maintainable Svelte app, of a seed treatment database originally developed in [danieham-97/crop-protection-network](https://github.com/danieham-97/crop-protection-network). For now, the original app is kept unchanged in [`legacy/`](legacy/) as the reference. See [PLAN.md](PLAN.md) for progress.
 

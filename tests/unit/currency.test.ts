@@ -81,7 +81,7 @@ describe('dates and wording', () => {
 
   it('cites CPN and the published site with the catalog dates', () => {
     const c = citationText(catalog);
-    expect(c).toContain('https://bzbradford.github.io/whats-on-your-seed-v2/.');
+    expect(c).toContain('https://seed-treatments.cpn-tools.workers.dev/.');
     expect(c).not.toContain('repository');
     expect(c).not.toContain('danieham');
     expect(c).toMatch(/^Crop Protection Network\. \d{4}\./);
@@ -114,7 +114,7 @@ describe('dates and wording', () => {
   });
 
   it('polls the fork’s Pages data from the standalone file', () => {
-    expect(PUBLISHED_DATA_URL).toBe('https://bzbradford.github.io/whats-on-your-seed-v2/data/');
+    expect(PUBLISHED_DATA_URL).toBe('https://seed-treatments.cpn-tools.workers.dev/data/');
   });
 });
 

@@ -1,4 +1,9 @@
-name: CI and deploy to Pages
+name: CI and deploy
+
+# Deploys the same build from main to GitHub Pages and to Cloudflare
+# (https://seed-treatments.cpn-tools.workers.dev, wrangler.jsonc; needs the repository
+# secret CLOUDFLARE_API_TOKEN). Cloudflare is the address the app names (SITE_URL in
+# src/lib/currency.ts); Pages stays up at the original address.
 
 on:
   push:
@@ -73,6 +78,15 @@ jobs:
         with:
           path: './dist'
 
+      - name: Upload site for Cloudflare
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist/
+          include-hidden-files: true
+          retention-days: 1
+
   pipeline:
     runs-on: ubuntu-24.04
     defaults:
@@ -106,3 +120,36 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  deploy-cloudflare:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, pipeline]
+    runs-on: ubuntu-24.04
+    environment:
+      name: cloudflare
+      url: https://seed-treatments.cpn-tools.workers.dev
+    steps:
+      - name: Checkout (wrangler.jsonc and package.json)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download site
+        uses: actions/download-artifact@v7
+        with:
+          name: site
+          path: dist/
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (v6)
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_HIDE_BANNER: 'true'
+        run: pnpm dlx wrangler@4.173.1 deploy

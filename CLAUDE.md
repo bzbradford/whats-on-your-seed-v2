@@ -2,7 +2,7 @@
 
 ## Project status
 
-**Mid-conversion.** This repo is a fork of `danieham-97/crop-protection-network` (git remote `upstream`), a seed treatment database for the Crop Protection Network (CPN), originally generated with AI agents as one monolithic HTML page. We are rebuilding the frontend as a Svelte app with tests while keeping the Python EPA/APPRIL data pipeline.
+**Mid-conversion.** This repo started as a fork of `danieham-97/crop-protection-network` (detached on GitHub 2026-12-21: no longer a fork, no `upstream` remote; its history up to the fork is part of ours), a seed treatment database for the Crop Protection Network (CPN), originally generated with AI agents as one monolithic HTML page. We are rebuilding the frontend as a Svelte app with tests while keeping the Python EPA/APPRIL data pipeline.
 
 - `PLAN.md` — roadmap, feature inventory (the port checklist), open decisions. Check it before starting work; tick items as they land.
 - `HANDOFF.md` — current state for the next session or person: what works, what's in progress, gotchas. Update it at the end of every working session.
@@ -14,14 +14,14 @@
 - repo root: the Svelte app (`src/`, `tests/`, `public/`)
 - `public/data/` — **pipeline output, committed**: `catalog.json`, `sync-status.json`, `update-history.json`, `epa-import-audit.json`. The weekly job commits here, only when the catalog changes.
 - `pipeline/` — Python (uv). `reference/` holds the hand-curated inputs (scope, ingredient FRAC/IRAC reference, education text, label specs, source references, name cleaning lists), each read and shape-checked by `pipeline/reference.py`.
-- `legacy/` — the original app, **frozen** as the visual/behaviour reference for the port. `static/` is the **Oct 19 UI** (upstream `435c0bf`, see `legacy/REFERENCE.md`), the look the user chose; the later streamlined master UI is `git show 9b45623:legacy/static/index.html`. The other files in `legacy/` (docs, `.cjs` tests) are from the later version. Don't edit it; delete it at cutover.
+- `legacy/` — the original app, **frozen** as the visual/behaviour reference for the port. `static/` is the **Oct 19 UI** (original repo's `435c0bf`, in our history; see `legacy/REFERENCE.md`), the look the user chose; the later streamlined master UI is `git show 9b45623:legacy/static/index.html`. The other files in `legacy/` (docs, `.cjs` tests) are from the later version. Don't edit it; delete it at cutover.
 
 **Port goal:** the legacy Oct 19 UI was replicated exactly (signed off by the user; pixel parity tests are retired). Design now iterates from that base; its styles now live in the components, `base.css` and the shared sheets (the verbatim `legacy.css` was dissolved 2026-12-02). See PLAN.md Phase 3.
 
 ## Target architecture
 
 - **Frontend:** Svelte 5 (runes only) + Vite + TypeScript (strict), Tailwind v4 (mid-migration from scoped CSS, see `docs/tailwind-migration.md`; no preprocessor), pnpm. Static output only, no backend.
-- **Deploy:** GitHub Pages from `main`. We don't plan to merge back to `upstream` (a personal account); it's a reference only.
+- **Deploy:** from `main` to GitHub Pages and to Cloudflare (`https://seed-treatments.cpn-tools.workers.dev`: a static-assets Worker, `wrangler.jsonc`; response headers in `public/_headers`, incl. CORS on `data/*` for the standalone file's poll). Cloudflare is interim: the tools are expected to move to a UW–Madison domain on AWS (e.g. `agtools.cals.wisc.edu/<tool>/`, a path per app), so keep the build host-neutral (relative paths, no host-specific features). The original repo (a personal account) is a reference only; we don't merge back.
 - **Build targets** (one codebase):
   1. Pages site: full-page view by default; `?embed` (or similar) gives a compact layout for iframing.
   2. Standalone single-file HTML (`vite-plugin-singlefile`) with the catalog embedded for offline use. It may poll the published Pages JSON for updates.
@@ -91,7 +91,7 @@ uv run python name_audit.py  # report-only review of possible duplicate names an
 - `tests/unit/` — Vitest; legacy `logic_test.cjs` cases run against the frozen `pipeline/tests/fixtures/catalog-2026-10-19.json.gz`
 - `tests/e2e/app.spec.ts` (legacy `ui_test.cjs` behaviours, Oct 19 and later, plus overflow checks), `standalone.spec.ts` (file://, offline/online/outage)
 - `vite.config.js` — both build modes, `$data` alias, Vitest config (under Vitest, Svelte compiles and resolves for the client, so `$effect` runs in unit tests of `app-state.svelte.ts`)
-- `.github/workflows/deploy.yaml` — CI (web: lint, check, unit, builds, e2e; pipeline: ruff, pytest) and Pages deploy from `main`
+- `.github/workflows/deploy.yaml` — CI (web: lint, check, unit, builds, e2e; pipeline: ruff, pytest) and deploys from `main` to Pages and Cloudflare (job `deploy-cloudflare`, secret `CLOUDFLARE_API_TOKEN`; by hand: `pnpm deploy:cloudflare`)
 - `.github/workflows/data-update.yml` — weekly, Mondays 06:30 America/Chicago (manual run has a `force` option): HEAD-check EPA → download only if changed → if `public/data/` changed, validate everything → commit → dispatch `deploy.yaml`. Unchanged weeks commit nothing; failures fail the job (GitHub emails) and write nothing.
 - `pipeline/ingredient_types.py` — a type per ingredient name (PIP / Microbial / Biochemical / Conventional chemical) by rules plus `reference/ingredient-types.json` overrides with reasons; published as `ingredient_types`
 - `pipeline/scheduled_update.py` — entry point for the weekly job (its docstring explains the write rules); `sync-status.json` holds EPA's last-seen `source_headers`; `SCHEDULE` / `AUTOMATION` describe the cron in `data-update.yml` (a test checks they agree); its check time is the run's one timestamp (products' `imported_at`, meta, status, history); `catalog.py` holds run dates, `redact()`, atomic writes, `catalog_meta()` (the published meta, built only there) and `publish()` (catalog assembly + loss guard vs the previous catalog); `refresh_epa.py` downloads/imports a workbook (also usable directly with `--workbook` for a local file) and attaches the saved Greenbook/CDMS links from `reference/source-references.json` (there is no live provider feed; `meta.greenbook` / `meta.cdms` and the sync-status entries report the saved links only); `appril_workbook.py` parses the EPA xlsx with stdlib only (stored-grain products excluded by the reviewed registration lists in `scope.json`; products with a grain/seed storage site (`STORAGE_SITE`) on neither list are reported as `unreviewed_storage_products` in the import audit and by `name_audit.py`); `fetch.py` is all HTTP (one User-Agent, redirects rejected, capped reads)
@@ -110,7 +110,6 @@ uv run python name_audit.py  # report-only review of possible duplicate names an
 - Scheduled cron times avoid `:00` on purpose: GitHub delays or drops scheduled runs at the top of the hour under load.
 - Pushes made with `GITHUB_TOKEN` don't trigger workflows, which is why `data-update.yml` dispatches the deploy explicitly.
 - `pipeline/tests/test_published_catalog.py` checks the committed `public/data/` files, so a bad data commit fails CI.
-- `gh` defaults to the `upstream` remote when one exists. `gh repo set-default` has been set to the fork locally; pass `-R bzbradford/whats-on-your-seed-v2` in fresh clones.
 - TypeScript is pinned to 6.0.x: typescript-eslint and svelte-check don't support TS 7 yet.
 - Playwright's `webServer` must invoke `vite preview` directly, not through `pnpm`, or the server is orphaned and Playwright hangs on exit.
 - Don't `import` the catalog JSON as a module (TS would infer a type from 2.8 MB of JSON). Use `?raw` + `JSON.parse` + `parseCatalog`.

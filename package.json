@@ -9,6 +9,7 @@
     "build": "vite build",
     "build:standalone": "vite build --mode standalone",
     "preview": "vite preview",
+    "deploy:cloudflare": "pnpm build && pnpm build:standalone && cp dist-standalone/index.html dist/whats-on-your-seed-standalone.html && pnpm dlx wrangler@4.173.1 deploy",
     "check": "svelte-check --diagnostic-sources js,svelte --fail-on-warnings",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",

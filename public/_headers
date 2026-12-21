@@ -1,0 +1,5 @@
+# Response headers on Cloudflare (Workers static assets read this file; GitHub Pages ignores it).
+# The standalone file polls data/ from another origin (file:// or a copy hosted elsewhere), so the
+# published JSON must allow any origin, as GitHub Pages does by default.
+/data/*
+  Access-Control-Allow-Origin: *

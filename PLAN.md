@@ -6,7 +6,7 @@ Goal: rebuild the legacy monolithic `legacy/static/index.html` (~125 KB, one inl
 
 ### 0. Setup — done
 
-- [x] Fork to `bzbradford`, rename to `whats-on-your-seed-v2`, add `upstream` remote
+- [x] Fork to `bzbradford`, rename to `whats-on-your-seed-v2`, add `upstream` remote (detached from the original on GitHub and remote removed 2026-12-21)
 - [x] Baseline: legacy test suite passes
 - [x] Working docs: CLAUDE.md, HANDOFF.md, PLAN.md, `tmp/` session log
 - [x] Default branch renamed `master` → `main` (workflow refs updated)

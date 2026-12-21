@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { fixtureCatalog, productCards, productNames, publishedJson } from './fixture';
 
 const FILE = fileURLToPath(new URL('../../dist-standalone/index.html', import.meta.url));
-const PUBLISHED = 'https://bzbradford.github.io/whats-on-your-seed-v2/data/';
+const PUBLISHED = 'https://seed-treatments.cpn-tools.workers.dev/data/';
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 test.skip(!existsSync(FILE), 'run `pnpm build:standalone` first (pnpm test:e2e does)');

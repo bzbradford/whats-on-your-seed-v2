@@ -1305,7 +1305,7 @@ test.describe('guides and sources', () => {
     await expect(page.locator('#sources-about h3')).toHaveText('About this tool and how to use it');
     await expect(page.locator('#tool-citation')).toContainText('Catalog imported Oct 19, 2026');
     await expect(page.locator('#tool-citation')).toContainText(
-      'https://bzbradford.github.io/whats-on-your-seed-v2/',
+      'https://seed-treatments.cpn-tools.workers.dev/',
     );
     await expect(page.getByRole('contentinfo')).toContainText('Educational reference only.');
     await expect(page.getByRole('contentinfo')).not.toContainText('not been reviewed');

@@ -1,0 +1,12 @@
+// The site on Cloudflare: a static-assets-only Worker serving the Pages build (dist/, with the
+// standalone file copied in) at https://seed-treatments.cpn-tools.workers.dev. Deployed by the
+// deploy-cloudflare job in .github/workflows/deploy.yaml, alongside GitHub Pages, from main; by
+// hand with `pnpm deploy:cloudflare` (`pnpm dlx wrangler login` once). Headers: public/_headers.
+{
+  "$schema": "https://unpkg.com/wrangler@4.173.1/config-schema.json",
+  "name": "seed-treatments",
+  // The CPN Cloudflare account (not a secret: it only says which account a deploy goes to).
+  "account_id": "ffa37a58d51e5dd1427d48b17b893203",
+  "compatibility_date": "2026-12-21",
+  "assets": { "directory": "./dist" },
+}

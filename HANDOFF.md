@@ -1,8 +1,10 @@
 # Handoff
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-21_
 
 ## For Ben to check (start here)
+
+**2026-12-21 (on `main`, not committed): Cloudflare deploy.** Live at https://seed-treatments.cpn-tools.workers.dev (first deploy by hand with `pnpm deploy:cloudflare` from the working tree). Added `wrangler.jsonc` (assets-only Worker `seed-treatments`, CPN account), `public/_headers` (CORS on `data/*`, checked live), the `deploy:cloudflare` script and a `deploy-cloudflare` job in `deploy.yaml` (runs beside the Pages deploy on `main`, so the weekly data job's redeploy updates both). Before pushing: add the repository secret `CLOUDFLARE_API_TOKEN` (as in the ROI app), or the new job fails. `SITE_URL` (`src/lib/currency.ts`: citation and the standalone file's data URL), the README links and the tests now use the workers.dev address (the standalone file isn't being distributed, so no old copies to keep polling Pages). `/whats-on-your-seed-standalone.html` 307-redirects to the extensionless path on Cloudflare (works; default `html_handling`).
 
 **2026-12-14 (branch `tailwind`, not pushed).** New direction: the tool will sit under a CPN parent site with the other CPN tools, all on Tailwind v4; the ROI app (`../cpn-roi-app/web`) is the reference. Plan, goals and the CSS audit: `docs/tailwind-migration.md`; checklist: PLAN.md phase 6. Committed (`acb6c68`): stage 1 (Tailwind set up, layers, no visual change) and step 0 (tokens), reviewed by Ben. E2E 174 passed on stage 1.
 
@@ -51,8 +53,8 @@ The R1–R7 refactor is done and merged into `pre-review` (not pushed: PR #4 sti
 
 ## Where things stand
 
-- Repo: `bzbradford/whats-on-your-seed-v2`, a fork of `danieham-97/crop-protection-network` (remote `upstream`, reference only; we won't merge back). Default branch is `main`.
-- Live: https://bzbradford.github.io/whats-on-your-seed-v2/ (also `?embed` and `/whats-on-your-seed-standalone.html`). `main` now serves the full Oct 19-style UI (PR #1 merged 2026-11-25; live render checked: 880 products, 5 tabs, no errors).
+- Repo: `bzbradford/whats-on-your-seed-v2`, started as a fork of `danieham-97/crop-protection-network` (reference only; we won't merge back). Detached from it on GitHub 2026-12-21 and the local `upstream` remote removed; its commits (e.g. `435c0bf`) remain in our history. Default branch is `main`.
+- Live: https://seed-treatments.cpn-tools.workers.dev (since 2026-12-21; Pages at https://bzbradford.github.io/whats-on-your-seed-v2/ still deployed) (also `?embed` and `/whats-on-your-seed-standalone.html`). `main` now serves the full Oct 19-style UI (PR #1 merged 2026-11-25; live render checked: 880 products, 5 tabs, no errors).
 - **Phase 1 (scaffold) and Phase 2 (pipeline) done.** See PLAN.md.
 - **Phase 3 (UI port with exact visual parity): done and merged to `main` (PR #1).** The target changed: the user's chosen look is the **Oct 19 version** of the legacy app (upstream `435c0bf`, now in `legacy/static/`, see `legacy/REFERENCE.md`), not the streamlined master UI that `phase-3-ui` ported. `phase-3b-ui` re-ports onto Oct 19 (five tabs, cream hero, sidebar filters, cards, icons, Roboto Condensed), without the hero art or any state registration UI, and with the later About/citation/disclaimer/data-currency/online-refresh features brought forward. PLAN.md Phase 3 lists every deviation, where the brought-forward content sits, and the Oct 19 oddities kept on purpose.
 - Tests: Vitest unit tests and Playwright behaviour tests. The 23 Oct 19-vs-new screenshot comparisons (all at 0 px) were retired after the user signed off on the look.
