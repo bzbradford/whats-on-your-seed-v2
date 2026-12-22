@@ -180,3 +180,20 @@ test.describe('shareable links', () => {
     expect(await page.evaluate(() => history.length)).toBe(length);
   });
 });
+
+test('Back keeps a product added to the comparison since', async ({ page }) => {
+  await openApp(page, './?tab=matrix&compare=100-1648,352-937', {
+    ready: (p) => p.locator('#comparison-count, #matrix table').first(),
+  });
+  const search = () => decodeURIComponent(new URL(page.url()).search);
+  await page.locator('#tab-products').click();
+  await page.locator('#query').fill('100-1508');
+  await expect(page.locator('#count')).toHaveText(/^\d+ products?$/);
+  await page
+    .getByRole('checkbox', { name: /Cruisermaxx Vibrance/i })
+    .first()
+    .check();
+  await page.goBack();
+  await expect(page.locator('#tab-matrix')).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(search).toContain('100-1508');
+});

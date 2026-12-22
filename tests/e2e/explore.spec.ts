@@ -391,7 +391,7 @@ test.describe('list view', () => {
     ])
       await expect(row).toContainText(text);
     await expect(row.getByTestId('label-action')).toHaveAttribute('target', '_blank');
-    await row.getByTestId('crops').click();
+    await row.getByTestId('crops').click({ position: { x: 3, y: 3 } });
     await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
     await page.keyboard.press('Escape');
     // Keyboard path: the name button.
@@ -501,10 +501,10 @@ test.describe('clickable tags filter the products', () => {
     const fungicide = first.getByRole('button', { name: 'Filter by Fungicide', exact: true });
     await expect(fungicide).toHaveAttribute('aria-pressed', 'false');
     await fungicide.click();
-    await expect(page.locator('#count')).toHaveText('386 products');
+    await expect(page.locator('#count')).toHaveText('412 products');
     await expect(chips(page)).toHaveText(['Fungicide×']);
     await expect(page.locator('#purpose')).toHaveText('Fungicide');
-    await expect(page.locator('#a11y-status')).toContainText('386 products');
+    await expect(page.locator('#a11y-status')).toContainText('412 products');
     // Every Fungicide tag now looks pressed; clicking one again removes the filter.
     const pressed = page.getByRole('button', { name: 'Filter by Fungicide', exact: true });
     await expect(pressed.first()).toHaveAttribute('aria-pressed', 'true');
@@ -664,4 +664,20 @@ test('newer supplemental-only labeling is linked next to the full label', async 
   const item = dialogBody(page).getByTestId('supplemental-labels').getByRole('link');
   await expect(item).toHaveAttribute('href', url);
   await expect(item).toContainText('Supplemental label: new use');
+});
+
+test('a combined EPA purpose is found under each part, by an old link too', async ({ page }) => {
+  await openApp(page, './?purpose=fungicide-and-nematicide');
+  await expect(chips(page)).toHaveText([/Fungicide/, /Nematicide/]);
+  await expect(productNames(page).first()).toBeVisible();
+});
+
+test('a curly apostrophe searches like a straight one', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#query').fill("Monsanto's");
+  await expect(page.locator('#count')).not.toHaveText('880 products');
+  const straight = await page.locator('#count').textContent();
+  await page.locator('#query').fill('Monsanto’s');
+  await expect(page.locator('#count')).toHaveText(straight!);
+  expect(straight).not.toMatch(/^0 /);
 });

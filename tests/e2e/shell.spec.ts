@@ -242,6 +242,21 @@ test.describe('before the catalog loads', () => {
     await expect(page.locator('#export')).toBeEnabled();
     await closeMenu(page);
   });
+
+  test('a search typed while it loads is kept', async ({ page }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    await freezeClock(page);
+    await page.route('**/data/catalog.json', async (route) => {
+      await gate;
+      await route.fulfill({ contentType: 'application/json', body: fixtureJson() });
+    });
+    await page.goto('./');
+    await page.locator('#query').fill('cruiser');
+    release();
+    await expect(page.locator('#count')).toHaveText(/^\d{1,2} products$/);
+    await expect(page.locator('#query')).toHaveValue('cruiser');
+  });
 });
 
 test('site counts come from the catalog scope, not hard-coded copy', async ({ page }) => {
@@ -351,4 +366,10 @@ test.describe('embedding', () => {
       /noopener/,
     );
   });
+});
+
+test('?embed prints every page, not only the first screen', async ({ page }) => {
+  await openApp(page, './?embed&view=cards');
+  const pdf = (await page.pdf()).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)!.length).toBeGreaterThan(3);
 });

@@ -9,6 +9,7 @@ import {
   openApp,
   productCards,
   productNames,
+  productRows,
   rect,
   resultsHead,
   tabBar,
@@ -306,4 +307,61 @@ test('?embed (the body scrolls): switching tabs starts at the top of the new tab
   );
   expect(gap).toBeGreaterThanOrEqual(0);
   expect(gap).toBeLessThan(40);
+});
+
+test.describe('where the page lands', () => {
+  const COMPARED = './?tab=products&view=cards';
+
+  test('with a product picked, clicking text in a card leaves the page where it is', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openApp(page, COMPARED);
+    await productCards(page).first().getByRole('checkbox').check();
+    await expect(page.locator('#comparebar')).toBeVisible();
+    const heading = productCards(page)
+      .nth(1)
+      .getByText(/^Active ingredients?/)
+      .first();
+    await heading.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await heading.click();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+  });
+
+  for (const [name, url, width] of [
+    ['desktop', './', 1280],
+    ['phone', './', 390],
+    ['?embed', './?embed', 1280],
+  ] as const)
+    test(`Next shows the top of the new page (${name})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openApp(page, url);
+      await page.getByRole('button', { name: 'Next →' }).click();
+      await expect(page.locator('#count')).toBeFocused();
+      const first = productCards(page).or(productRows(page)).first();
+      await expect(first).toBeInViewport();
+      // Not covered by whatever is pinned above it.
+      const head = await rect(resultsHead(page));
+      await expect.poll(async () => (await rect(first)).top - head.top).toBeGreaterThan(0);
+    });
+
+  test('focus stays in the filters when the window crosses the phone width', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await openApp(page);
+    await page.locator('#crop').focus();
+    for (const width of [390, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement !== document.body))
+        .toBe(true);
+    }
+  });
+
+  test('phone: a link to the last tab shows that tab in the tab row', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openApp(page, './?tab=data', { ready: (p) => p.locator('#tab-data') });
+    await expect(page.locator('#tab-data')).toBeInViewport({ ratio: 0.9 });
+  });
 });

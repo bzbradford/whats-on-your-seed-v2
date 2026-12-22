@@ -103,6 +103,7 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   const catalog = fixtureCatalog();
   catalog.products[0].name = 'Browser online refresh fixture';
   catalog.meta.last_successful_sync = '2026-10-30T12:01:00Z';
+  catalog.meta.imported_at = '2026-10-30T12:01:00Z';
   const status = {
     ...(publishedJson('sync-status.json') as object),
     message: 'Browser published status fixture.',
@@ -153,6 +154,7 @@ test('online: loads the published catalog, survives an outage, recovers', async 
   const newer = structuredClone(catalog);
   newer.products[0].name = 'Second refresh fixture';
   newer.meta.last_successful_sync = '2026-10-30T13:01:00Z';
+  newer.meta.imported_at = '2026-10-30T13:01:00Z';
   remote.catalog = newer;
   remote.status = { ...status, last_publication_at: '2026-10-30T13:01:00Z' };
   await page.locator('#tab-products').click();

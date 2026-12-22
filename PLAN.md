@@ -6,13 +6,13 @@ Where things stand and what's next. Keep it short: each major feature gets its o
 
 _2026-12-22._ The rebuild is live at https://seed-treatments.cpn-tools.workers.dev (GitHub Pages is still deployed too). The UI port, the pipeline, the first refactor and the Tailwind v4 migration are done. The weekly data job runs clean.
 
-- **In progress:** fixes from the December code review, [plan 1](docs/plans/1-code-review.md). Its pipeline guards should land before EPA next changes its file.
+- **In progress:** the December code review fixes are merged locally and need Ben's look before the push, [plan 1](docs/plans/1-code-review.md).
 
 ## Feature plans
 
 | #   | Plan                                                           | Status              |
 | --- | -------------------------------------------------------------- | ------------------- |
-| 1   | [Code review fixes and refactors](docs/plans/1-code-review.md) | in progress         |
+| 1   | [Code review fixes and refactors](docs/plans/1-code-review.md) | in review           |
 | 2   | [Printed views](docs/plans/2-printed-views.md)                 | needs Ben's choices |
 
 ## To do
