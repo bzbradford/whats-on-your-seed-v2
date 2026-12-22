@@ -7,12 +7,26 @@ import { gunzipSync } from 'node:zlib';
 
 const root = (path: string) => fileURLToPath(new URL('../../' + path, import.meta.url));
 
-/** The frozen 2026-10-19 pipeline fixture the legacy UI tests used (stable counts). */
+let fixtureText: string | undefined;
+
+/** The frozen 2026-10-19 pipeline fixture the legacy UI tests used (stable counts), as the
+ *  JSON to serve; read and written out once per worker. */
+export function fixtureJson(): string {
+  if (!fixtureText) {
+    const c = JSON.parse(
+      gunzipSync(
+        readFileSync(root('pipeline/tests/fixtures/catalog-2026-10-19.json.gz')),
+      ).toString(),
+    );
+    c.mode = 'live';
+    fixtureText = JSON.stringify(c);
+  }
+  return fixtureText;
+}
+
+/** A copy of the fixture catalog, to look things up in or to change and serve. */
 export function fixtureCatalog() {
-  const c = JSON.parse(
-    gunzipSync(readFileSync(root('pipeline/tests/fixtures/catalog-2026-10-19.json.gz'))).toString(),
-  );
-  c.mode = 'live';
+  const c = JSON.parse(fixtureJson());
   return c as {
     mode: string;
     products: {
@@ -46,10 +60,11 @@ export async function freezeClock(page: Page, now = '2026-10-19T12:00:00Z') {
   }, now);
 }
 
-/** Serve the fixture catalog plus the current status/history to the Pages build. */
-export async function serveFixture(page: Page, catalog: unknown = fixtureCatalog()) {
+/** Serve the fixture (or `catalog`) plus the current status/history to the Pages build. */
+export async function serveFixture(page: Page, catalog?: unknown) {
+  const body = catalog ? JSON.stringify(catalog) : fixtureJson();
   await page.route('**/data/catalog.json', (route) =>
-    route.fulfill({ contentType: 'application/json', body: JSON.stringify(catalog) }),
+    route.fulfill({ contentType: 'application/json', body }),
   );
 }
 
@@ -110,7 +125,7 @@ const isLocator = (x: unknown): x is Locator =>
 
 /** Freeze the clock, serve the fixture catalog, open `url` and wait until it is ready. */
 export async function openApp(page: Page, url = './', options: OpenOptions = {}) {
-  const { ready = PRODUCTS, state = 'visible', catalog = fixtureCatalog() } = options;
+  const { ready = PRODUCTS, state = 'visible', catalog } = options;
   await freezeClock(page);
   await serveFixture(page, catalog);
   await page.goto(url);
@@ -186,3 +201,32 @@ export const frames = (page: Page, n = 2) =>
       }),
     n,
   );
+
+/** Open the products toolbar's Download menu. */
+export async function openDownloads(page: Page) {
+  await page.locator('#download-menu').click();
+  await expect(page.getByRole('menu')).toBeVisible();
+}
+
+/** Close an open menu with Escape. */
+export async function closeMenu(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+/** Whether `target` has the focus. */
+export const isFocused = (target: Locator) => target.evaluate((e) => e === document.activeElement);
+
+/** Explore's search + toolbar row (pinned on wide screens). */
+export const resultsHead = (page: Page) => page.getByTestId('results-head');
+/** The product dialog's body. */
+export const dialogBody = (page: Page) => page.locator('#dialog-body');
+/** The comparison matrix: its table, and the region that scrolls it sideways. */
+export const matrixTable = (page: Page) => page.getByRole('table', { name: /^Selected products/ });
+export const matrixScroller = (page: Page) =>
+  page.getByRole('region', { name: 'Selected product comparison' });
+/** The page hero (title, intro, shortcuts, data sources). */
+export const hero = (page: Page) => page.getByRole('region', { name: /^What’s on your seed/ });
+/** A product card's compare checkbox. */
+export const compareBox = (scope: Page | Locator) =>
+  productCards(scope).getByRole('checkbox', { name: /^Compare / });

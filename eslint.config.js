@@ -56,6 +56,7 @@ export default ts.config(
   {
     ignores: [
       '.claude/',
+      '.wrangler/',
       'dist/',
       'dist-standalone/',
       'public/',
