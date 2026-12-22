@@ -1,0 +1,65 @@
+# Decisions and research
+
+What was decided and why, where the code alone doesn't say. Add to it when a decision is made; the full record of the build is in `docs/history/`.
+
+## Direction
+
+- **Look (2026-11-25):** the original tool's Oct 19 version, without its hero art. It was matched pixel for pixel, signed off, and has been free to change since.
+- **CPN tool:** sanctioned by CPN and carries CPN's identity. The original repo is a reference only; we don't merge back.
+- **Hosting (2026-12-21):** Cloudflare `workers.dev` for now, later a UW–Madison domain on AWS with one path per app. Cloudflare isn't a UW-approved vendor.
+- **Shared look (2026-12-14):** the CPN tools will share one parent site and Tailwind v4. This app leads on styling; token names stay compatible with the ROI app (`../cpn-roi-app/web/src/app.css`).
+- **Phones (2026-12-14):** always the List, as compact cards. No Card / List switch.
+
+## Data updates
+
+- **Weekly, and only real changes are committed.** The job compares EPA's file headers first, so most weeks download nothing. No timestamp-only commits: git history of `public/data/` is the change log.
+- **No "last checked" time or staleness warning in the UI.** Follows from the above: an unchanged week leaves no trace in the published files. The Actions run history is the record of checks.
+- **Catalog not split.** 2.8 MB, about 287 KB gzipped. Moving `target_pests_raw` to its own file would bring it to about 126 KB, but complicates compare, CSV and the offline file.
+- **No live Greenbook or CDMS feeds.** Only the hand-saved links in `source-references.json`.
+
+## Scope: stored-grain products (2026-12-01)
+
+CPN wants them out, but no rule on EPA's data separates them: grain protectants list grain "(Seed Treatment)" sites, and real seed treatments (Cruiser, Gaucho) list Stored Grain or Stored Seeds. So every product with a storage site is reviewed by hand into `scope.json`, as `excluded_registrations` or `kept_storage_products`; distributor records follow their base. The weekly audit reports unreviewed ones.
+
+## Names
+
+- **Company merges (CPN, 2026-12-01):** merge only spellings of one name. Subsidiaries, d/b/a names and seeds divisions stay separate. Reviewed pairs kept apart are in `registrant-aliases.json` `kept_separate`.
+- **EPA's spelling is always kept** (`name_raw`, `registrant_raw`), searchable and exported.
+- **Typo candidates still undecided**, published as EPA has them:
+  - cut off at EPA's old 70-character limit: "… Monsanto's Yieldgar", "… Yie", "… Yield", "… Containing Monsanto's", "Helena … d/b/a Helena Chemical Comp"
+  - "Protrition Feed"
+  - "Frontiers Men, Inc." (its product says "Frontiersmen Inc.")
+  - "Ottilie Ro Seed" (its product says "Ottilie Farms Seed")
+  - "Hawkeye Hybrids, Inc. Containing Monsanto YieldGard" (no possessive)
+- **Not cleaned:** `base_product_name`, `alternate_names_raw` and ingredient names.
+
+## Ingredients and filters
+
+- EPA "Antimicrobial" seed disinfectants and copper sulfate count as conventional chemicals.
+- An ingredient with two purposes is listed under both when grouped.
+- The "Missing ingredients or percentages" filter matches only `missing` and `partial` records. Distributor records with their base's ingredients are complete.
+
+## Labels (researched 2026-11-25)
+
+**What we link.** `safety.label_url` is the newest file in EPA's label system (PPLS) for the exact Section 3 registration that holds a full label. It opens with EPA's acceptance letter and is EPA's master label, not the one on the container, so the UI says "EPA-accepted label".
+
+**Supplemental-only files.** Of 628 newest files surveyed, 3 held only supplemental labeling (Gaucho 600, Laredo EC, Laredo EW). They're listed in `label-files.json`. New ones aren't detected automatically: reading every PDF weekly isn't worth it for 0.5% of products.
+
+**Manufacturer labels** would need a license or an agreement:
+
+- TELUS Label API (formerly CDMS; TELUS also owns Agrian): manufacturer-approved labels, no public pricing. The one worth asking about.
+- Greenbook: commercial API. Its terms forbid giving others access or building a database, and its robots.txt disallows search.
+- Manufacturer sites have no common structure. No search link pattern could be verified for any provider.
+
+## State registrations (parked)
+
+No national bulk source exists. NPIRS (Purdue) is search-based with paid subscriptions, which universities can get; Kelly covers about 39 states, search only; New York and California offer downloads. The data source has to be settled before any UI. The original's state filter had real data for 3 products, so it wasn't ported. A filter would plug into `src/lib/filters.ts`, matrix rows into `src/lib/matrix.ts`.
+
+## "Widely used" ranking (parked)
+
+No free product-level usage data exists. [USGS estimates](https://www.usgs.gov/data/estimated-annual-agricultural-pesticide-use-counties-conterminous-united-states-2013-17-ver-20) are by active ingredient and dropped seed treatments in 2015; NASS and EPA figures are also by ingredient. Kynetec has it but costs too much. Counting distributor records ranks only Bt traits.
+
+Two workable options:
+
+- **A CPN-curated list per crop**, labelled as CPN's judgement.
+- **Our own usage analytics** (GA4 events, as in v1), pulled in by the pipeline and labelled "Most viewed here". It measures interest, not field use; low traffic needs a minimum threshold; it should be an opt-in sort, since a default would feed itself. Adding the events early is the cheap first step.

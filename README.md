@@ -8,12 +8,12 @@ A searchable database of EPA-registered field crop seed treatments for the [Crop
 - Offline single-file version: [whats-on-your-seed-standalone.html](https://seed-treatments.cpn-tools.workers.dev/whats-on-your-seed-standalone.html)
 - Also published at https://bzbradford.github.io/whats-on-your-seed-v2/ (the original address)
 
-> **Work in progress.** This is a rebuild, as a maintainable Svelte app, of a seed treatment database originally developed in [danieham-97/crop-protection-network](https://github.com/danieham-97/crop-protection-network). For now, the original app is kept unchanged in [`legacy/`](legacy/) as the reference. See [PLAN.md](PLAN.md) for progress.
+> **Work in progress.** This is a rebuild, as a maintainable Svelte app, of a seed treatment database originally developed in [danieham-97/crop-protection-network](https://github.com/danieham-97/crop-protection-network). For now, the original app is kept unchanged in [`legacy/`](legacy/) as the reference. See [PLAN.md](PLAN.md) for what's next.
 
 ## How it works
 
 1. **Pipeline** ([`pipeline/`](pipeline/), Python). A weekly GitHub Actions job ([`data-update.yml`](.github/workflows/data-update.yml)) asks EPA whether its APPRIL workbook has changed. If it has, the job downloads it, keeps the 14 seed-treatment sites in scope, and writes validated JSON to [`public/data/`](public/data/). It commits only when the catalog actually changes, so the git history of `public/data/` is the change log.
-2. **Web app** (Svelte, at the repo root). The app loads that JSON. It is built and deployed to GitHub Pages on every push to `main` and after each data update.
+2. **Web app** (Svelte, at the repo root). The app loads that JSON. It is built and deployed to Cloudflare and GitHub Pages on every push to `main` and after each data update.
 
 There is no server: everything is static files.
 
@@ -69,11 +69,11 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 
 **Builds**
 
-- Website on GitHub Pages; checks for a new publication every five minutes.
+- Website; checks for a new publication every five minutes.
 - Offline single file with the catalog built in; when online it checks the website for newer data every five minutes and falls back to its own copy.
 - `?embed`: a slimmer layout without the site header, for iframes on other sites (works in a cross-origin iframe; a more compact layout is in progress) _(v2)_.
 
-Not carried over: the state registration filter (no usable national data source yet; see [PLAN.md](PLAN.md)).
+Not carried over: the state registration filter (no usable national data source yet; see [decisions](docs/decisions.md#state-registrations-parked)).
 
 ## Changes from the original
 

@@ -2,7 +2,7 @@ name: CI and deploy
 
 # Deploys the same build from main to GitHub Pages and to Cloudflare
 # (https://seed-treatments.cpn-tools.workers.dev, wrangler.jsonc; needs the repository
-# secret CLOUDFLARE_API_TOKEN). Cloudflare is the address the app names (SITE_URL in
+# environment secret CLOUDFLARE_API_TOKEN). Cloudflare is the address the app names (SITE_URL in
 # src/lib/currency.ts); Pages stays up at the original address.
 
 on:
