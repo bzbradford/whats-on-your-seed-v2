@@ -18,7 +18,7 @@ const fixture = fixtureCatalog();
 test.describe('comparison', () => {
   test.beforeEach(async ({ page }) => openApp(page));
 
-  test('select from products, fill the matrix to four, export and print', async ({ page }) => {
+  test('select from products, then fill the matrix to four with the picker', async ({ page }) => {
     for (const reg of ['100-1648', '7969-441']) {
       await page.locator('#query').fill(reg);
       await compareBox(page).focus();
@@ -54,6 +54,45 @@ test.describe('comparison', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(page.locator('#matrix-search')).toHaveValue('');
+  });
+
+  test('a fifth product is refused from the product list', async ({ page }) => {
+    for (const reg of ['100-1648', '7969-441', '352-937', '100-1508']) {
+      await page.locator('#query').fill(reg);
+      await page.locator(`[data-select="${reg}"]`).check();
+    }
+    await page.locator('#query').fill('42750-75');
+    await page.locator('[data-select="42750-75"]').click();
+    await expect(page.locator('[data-select="42750-75"]')).not.toBeChecked();
+    await expect(page.locator('#toast')).toHaveText(
+      'Compare up to four formulations. Remove one to add another.',
+    );
+  });
+
+  test('the selection is remembered across reloads', async ({ page }) => {
+    await page.locator('#query').fill('100-1508');
+    await page.locator('[data-select="100-1508"]').check();
+    await page.reload();
+    await productCards(page).first().waitFor();
+    await expect(page.locator('#selected-names')).toHaveText('Cruisermaxx Vibrance');
+  });
+});
+
+test.describe('comparison matrix', () => {
+  const FOUR = './?tab=matrix&compare=100-1648,352-937,100-1508,7969-441';
+  /** Open a matrix link (the products tab, which `openApp` waits for, is hidden). */
+  const openMatrix = (page: Page, url: string) =>
+    openApp(page, url, {
+      ready: async () => {
+        await page.locator('#matrix-search').waitFor();
+        await expect(page.locator('#matrix-count')).not.toHaveText('');
+      },
+    });
+
+  test('four products: every cell names its headers; CSV; fits phones; prints whole', async ({
+    page,
+  }) => {
+    await openMatrix(page, FOUR);
     expect(await page.locator('#matrix').innerText()).not.toMatch(/efficacy/i);
     await expect(page.locator('#matrix-body')).toContainText('0.25 fl oz');
     await expect(matrixTable(page).locator('tbody')).toHaveCount(4);
@@ -110,7 +149,12 @@ test.describe('comparison', () => {
       await page.evaluate(() => (window as unknown as { printedOpen: boolean | null }).printedOpen),
     ).toBe(true);
     expect(await page.locator('#matrix-body details[open]').count()).toBe(0);
+  });
 
+  test('removing columns and clearing keep the focus and disable the downloads', async ({
+    page,
+  }) => {
+    await openMatrix(page, FOUR);
     // Removing a column moves focus to the next column's remove button.
     await page.locator('[data-matrix-remove="352-937"]').click();
     await expect(page.locator('#matrix-count')).toHaveText('3 of 4 products selected');
@@ -125,39 +169,6 @@ test.describe('comparison', () => {
     await expect(page.locator('#matrix-print')).toBeDisabled();
     await page.keyboard.press('Escape');
   });
-
-  test('a fifth product is refused from the product list', async ({ page }) => {
-    for (const reg of ['100-1648', '7969-441', '352-937', '100-1508']) {
-      await page.locator('#query').fill(reg);
-      await page.locator(`[data-select="${reg}"]`).check();
-    }
-    await page.locator('#query').fill('42750-75');
-    await page.locator('[data-select="42750-75"]').click();
-    await expect(page.locator('[data-select="42750-75"]')).not.toBeChecked();
-    await expect(page.locator('#toast')).toHaveText(
-      'Compare up to four formulations. Remove one to add another.',
-    );
-  });
-
-  test('the selection is remembered across reloads', async ({ page }) => {
-    await page.locator('#query').fill('100-1508');
-    await page.locator('[data-select="100-1508"]').check();
-    await page.reload();
-    await productCards(page).first().waitFor();
-    await expect(page.locator('#selected-names')).toHaveText('Cruisermaxx Vibrance');
-  });
-});
-
-test.describe('comparison matrix (4f)', () => {
-  const FOUR = './?tab=matrix&compare=100-1648,352-937,100-1508,7969-441';
-  /** Open a matrix link (the products tab, which `openApp` waits for, is hidden). */
-  const openMatrix = (page: Page, url: string) =>
-    openApp(page, url, {
-      ready: async () => {
-        await page.locator('#matrix-search').waitFor();
-        await expect(page.locator('#matrix-count')).not.toHaveText('');
-      },
-    });
 
   test('the picker: type to search, keys move, Enter or a click adds', async ({ page }) => {
     await openMatrix(page, './?tab=matrix');
