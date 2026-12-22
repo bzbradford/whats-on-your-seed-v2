@@ -8,6 +8,7 @@ import {
   fmt,
   localDate,
   norm,
+  searchText,
   safeUrl,
   shortSite,
   slug,
@@ -17,6 +18,13 @@ import {
 } from '../../src/lib/format';
 
 describe('counts in prose', () => {
+  it('searchText: norm, with typographic apostrophes, quotes and hyphens as plain ones', () => {
+    expect(searchText('  Monsanto’s  YieldGard ')).toBe("monsanto's yieldgard");
+    expect(searchText('Metalaxyl‑M 100–1508 −')).toBe('metalaxyl-m 100-1508 -');
+    expect(searchText('“Bt”')).toBe('"bt"');
+    expect(norm('Monsanto’s')).toBe('monsanto’s');
+  });
+
   it('spells small counts and states the scope size', () => {
     expect(numberWord(4)).toBe('four');
     expect(numberWord(12)).toBe('12');

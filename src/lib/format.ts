@@ -9,6 +9,17 @@ export function norm(value: unknown): string {
 }
 
 /**
+ * Text as the search boxes compare it: `norm`, with typographic apostrophes, quotes and
+ * hyphens as the plain ones (phones type ’, and pasted names bring ‑ or –). Not for keys.
+ */
+export function searchText(value: unknown): string {
+  return norm(value)
+    .replace(/[\u2018\u2019\u02bc\u2032]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, '-');
+}
+
+/**
  * Locale-independent text order for sorting: English rules, case- and accent-insensitive,
  * digits by value ("Product 2" before "Product 10"). Never depends on the browser's locale.
  */

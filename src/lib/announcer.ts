@@ -1,6 +1,7 @@
-// Screen-reader announcements through two always-mounted live regions
-// (legacy `announce`): polite messages are debounced by 250 ms; urgent ones go
-// to the alert region at once and cancel a pending polite message.
+// Screen-reader announcements through two always-mounted live regions: polite messages are
+// debounced by 250 ms; urgent ones go to the alert region at once and cancel a pending
+// polite message. A region is read when its text changes, so repeating a polite message
+// ("Comparison cleared." twice) first empties the region.
 
 export interface LiveRegions {
   status: string;
@@ -21,9 +22,8 @@ export class Announcer {
       if (this.regions.alert !== message) this.regions.alert = message;
       return;
     }
-    this.#timer = setTimeout(() => {
-      if (this.regions.status !== message) this.regions.status = message;
-    }, this.delay);
+    if (this.regions.status === message) this.regions.status = '';
+    this.#timer = setTimeout(() => (this.regions.status = message), this.delay);
   }
 
   clearAlert(): void {

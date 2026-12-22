@@ -21,7 +21,7 @@ import {
   cropFamily,
   fmt,
   localDate,
-  norm,
+  searchText,
   shortSite,
 } from './format';
 import {
@@ -221,7 +221,7 @@ export const DATE_ERROR = 'Start date must be on or before the end date.';
 const haystacks = new WeakMap<Product, { names: string; all: string }>();
 
 /**
- * Lowercased text searched by the product search box: names, EPA number, registrant,
+ * The text (`searchText`) searched by the product search box: names, EPA number, registrant,
  * ingredients (record, short and synonym names) and, unless `groups` is false, the
  * ingredients' FRAC / IRAC group text. The matrix's product picker leaves the groups out.
  * Cached per product.
@@ -233,36 +233,36 @@ export function haystack(
 ): string {
   let hay = haystacks.get(p);
   if (hay === undefined) {
-    const names = [
-      p.name,
-      p.name_raw || '',
-      p.registration_number,
-      p.registrant,
-      p.registrant_raw || '',
-      p.alternate_names_raw || '',
-      ...(p.aliases || []),
-      ...p.ingredients.flatMap((a) => [
-        a.name,
-        shortIngredientName(a.name),
-        ...(ref(reference, a).synonyms || []),
-      ]),
-    ]
-      .join(' ')
-      .toLowerCase();
+    const names = searchText(
+      [
+        p.name,
+        p.name_raw || '',
+        p.registration_number,
+        p.registrant,
+        p.registrant_raw || '',
+        p.alternate_names_raw || '',
+        ...(p.aliases || []),
+        ...p.ingredients.flatMap((a) => [
+          a.name,
+          shortIngredientName(a.name),
+          ...(ref(reference, a).synonyms || []),
+        ]),
+      ].join(' '),
+    );
     const groupText = p.ingredients.map((a) => ref(reference, a).group);
     hay = {
       names,
-      all: groupText.length ? names + ' ' + groupText.join(' ').toLowerCase() : names,
+      all: groupText.length ? names + ' ' + searchText(groupText.join(' ')) : names,
     };
     haystacks.set(p, hay);
   }
   return groups ? hay.all : hay.names;
 }
 
-/** Every whitespace-separated term of the (normalised) query must appear in the haystack. */
+/** Every word of the query must appear in the haystack (`searchText` of both). */
 export function matchesQuery(hay: string, query: string): boolean {
-  const q = norm(query);
-  return !q || q.split(/\s+/).every((t) => hay.includes(t));
+  const q = searchText(query);
+  return !q || q.split(' ').every((t) => hay.includes(t));
 }
 
 function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {

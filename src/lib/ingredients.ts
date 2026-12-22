@@ -22,7 +22,7 @@ import {
   type ValueChip,
 } from './facets';
 import { matchesQuery } from './filters';
-import { aToZ, compareBase, compareText, norm, shortSite } from './format';
+import { aToZ, compareBase, compareText, norm, searchText, shortSite } from './format';
 import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import { filterChoices, type FilterControl, type MultiOption } from './multi-select';
@@ -319,7 +319,7 @@ function haystack(e: IngredientEntry): string {
   let hay = haystacks.get(e);
   if (hay === undefined) {
     const i = e.info;
-    hay = norm(
+    hay = searchText(
       [
         e.key,
         i.name,

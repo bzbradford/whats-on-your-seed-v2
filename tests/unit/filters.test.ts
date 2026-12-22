@@ -9,6 +9,8 @@ import {
   distributorCount,
   facetCounts,
   filterProducts,
+  haystack,
+  matchesQuery,
   invalidDateRange,
   keepValidSelections,
   pageInfo,
@@ -125,6 +127,19 @@ describe('filterProducts (ported from legacy logic_test)', () => {
     expect(run({ purpose: ['Fungicide', 'Insecticide'], rup: ['yes'] })).toHaveLength(
       count((p) => fungicideOrInsecticide(p) && p.safety?.restricted_use === true),
     );
+  });
+
+  it('search takes typographic apostrophes and hyphens as the plain ones', () => {
+    const plain = run({ query: "monsanto's" });
+    expect(plain.length).toBeGreaterThan(0);
+    expect(run({ query: 'Monsanto’s' })).toEqual(plain);
+    expect(run({ query: '100–1508' }).map((p) => p.id)).toEqual(
+      run({ query: '100-1508' }).map((p) => p.id),
+    );
+    // The other way round: a typographic name found by plain typing.
+    const p = { ...all[0], name: 'Grower’s Seed‑Guard' };
+    const hay = haystack(catalog.ingredient_reference, p);
+    expect(matchesQuery(hay, "grower's seed-guard")).toBe(true);
   });
 
   it('a combined EPA purpose counts as each of its parts', () => {

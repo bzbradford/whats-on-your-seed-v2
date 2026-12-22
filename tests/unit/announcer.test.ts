@@ -21,4 +21,16 @@ describe('Announcer', () => {
     a.clearAlert();
     expect(regions.alert).toBe('');
   });
+
+  it('empties the region before repeating a message, so it is read again', () => {
+    vi.useFakeTimers();
+    const regions = { status: '', alert: '' };
+    const a = new Announcer(regions);
+    a.announce('Comparison cleared.');
+    vi.advanceTimersByTime(250);
+    a.announce('Comparison cleared.');
+    expect(regions.status).toBe('');
+    vi.advanceTimersByTime(250);
+    expect(regions.status).toBe('Comparison cleared.');
+  });
 });
