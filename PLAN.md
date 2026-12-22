@@ -7,7 +7,7 @@ Where things stand and what's next. Keep it short: each major feature gets its o
 _2026-12-22._ The rebuild is live at https://seed-treatments.cpn-tools.workers.dev (GitHub Pages is still deployed too). The UI port, the pipeline, the first refactor and the Tailwind v4 migration are done. The weekly data job runs clean.
 
 - **Shipped 2026-12-22:** the December code review fixes ([plan 1](docs/history/1-code-review.md)); both deploys passed, including the first with the `cloudflare` environment token.
-- **Done 2026-12-22, to push:** printed views ([plan 2](docs/history/2-printed-views.md)).
+- **Shipped 2026-12-22:** printed views ([plan 2](docs/history/2-printed-views.md)).
 
 ## Feature plans
 
@@ -26,7 +26,6 @@ None open.
 
 ## Questions for CPN
 
-- Printouts carry a short notice and point to the full disclaimer online. Is that enough on paper?
 - Bt trait short names use the construct in EPA's name ("Bt Cry1Ab (PV-ZMBK07)"). Would trade or event names ("MON 810", "Herculex I") read better? Needs a curated mapping.
 - Are the ingredient type overrides right (`pipeline/reference/ingredient-types.json`), especially copper sulfate pentahydrate and EPA's "Antimicrobial" disinfectants as conventional chemicals?
 - Are the kept and excluded stored-grain calls in `scope.json` right? They were made from EPA site and ingredient data, not labels (e.g. Manzate Pro-Stick kept, Metabrom Q excluded).

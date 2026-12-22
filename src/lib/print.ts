@@ -1,5 +1,5 @@
-// Printing: how much of Explore a printout covers, the link in the print header, and the
-// matrix's own print action. `AppState.printing` is on while the page prints
+// Printing: how much of Explore a printout covers, the link in the print header, and when
+// the page is printing. `AppState.printing` is on while the page prints
 // (`watchPrinting`), so the browser's Print command and our print items give the same pages.
 
 import { PAGE_SIZE, type PageInfo } from './filters';
@@ -78,16 +78,4 @@ export function watchPrinting(win: Window, set: (on: boolean) => void): () => vo
     win.removeEventListener('afterprint', off);
     media.removeEventListener('change', change);
   };
-}
-
-/** Print the comparison matrix with every pest list open, then put them back as they were. */
-export function printMatrix(): void {
-  const lists = [...document.querySelectorAll<HTMLDetailsElement>('#matrix-body details')];
-  const opened = lists.map((x) => x.open);
-  lists.forEach((x) => (x.open = true));
-  try {
-    window.print();
-  } finally {
-    lists.forEach((x, i) => (x.open = opened[i]));
-  }
 }

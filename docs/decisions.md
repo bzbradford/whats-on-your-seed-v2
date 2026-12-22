@@ -16,8 +16,8 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 ## Printing (2026-12-22)
 
 - **Explore prints every match up to 100 rows** (`PRINT_LIMIT`; about 25 pages as a List, 35 as Cards), otherwise the current page, labelled as one page of the results.
-- **Nothing is cut short on paper:** every ingredient, and names in full.
-- **Short footer:** the EPA credit, "Educational reference only", funding, the citation, and where to read the full disclaimer. CPN hasn't been asked whether they want the full text on paper.
+- **Nothing is cut short on paper:** every ingredient, names in full, and the matrix's pest lists open.
+- **Short footer:** the EPA credit, "Educational reference only", funding, the citation, and where to read the full disclaimer. Ben: the short notice is enough on paper.
 - **Two print signals:** the browser's print events and the print media type, because DevTools' emulation sends no events. The printed count is plain CSS, so it's right without either.
 - Pages print portrait on the reader's paper; the List views and a filled matrix print landscape.
 

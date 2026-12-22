@@ -133,22 +133,31 @@ test.describe('comparison matrix', () => {
     await expect(matrixTable(page).locator('th [data-detail]').first()).toBeVisible();
     await expect(matrixTable(page).locator('[data-matrix-remove]').first()).toBeHidden();
     await expect(page.getByTestId('matrix-head')).toBeHidden();
+    const lists = page.locator('#matrix-body details');
+    const open = page.locator('#matrix-body details[open]');
+    const total = await lists.count();
+    expect(total).toBeGreaterThan(1);
+    await expect(open).toHaveCount(total);
     await page.emulateMedia({ media: 'screen' });
+    await expect(open).toHaveCount(0);
+    // The browser's print events (Ctrl+P, our menu) too; a list the viewer opened stays open.
+    await lists.first().locator('summary').click();
+    await expect(open).toHaveCount(1);
     await page.evaluate(() => {
-      const w = window as unknown as { printedOpen: boolean | null };
-      w.printedOpen = null;
+      const w = window as unknown as { printedOpen: number };
       window.print = () => {
-        w.printedOpen = [...document.querySelectorAll('#matrix-body details')].every(
-          (d) => (d as HTMLDetailsElement).open,
-        );
+        window.dispatchEvent(new Event('beforeprint'));
+        w.printedOpen = document.querySelectorAll('#matrix-body details[open]').length;
+        window.dispatchEvent(new Event('afterprint'));
       };
     });
     await page.locator('#matrix-download').click();
     await page.locator('#matrix-print').click();
     expect(
-      await page.evaluate(() => (window as unknown as { printedOpen: boolean | null }).printedOpen),
-    ).toBe(true);
-    expect(await page.locator('#matrix-body details[open]').count()).toBe(0);
+      await page.evaluate(() => (window as unknown as { printedOpen: number }).printedOpen),
+    ).toBe(total);
+    await expect(open).toHaveCount(1);
+    await expect(lists.first()).toHaveAttribute('open');
   });
 
   test('removing columns and clearing keep the focus and disable the downloads', async ({

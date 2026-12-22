@@ -6,7 +6,6 @@
   import { downloadCsv, exportFileNames, matrixCsv } from '../lib/csv';
   import { fmt, numberWord } from '../lib/format';
   import { MATRIX_NOTES, matrixRows, matrixSections } from '../lib/matrix';
-  import { printMatrix } from '../lib/print';
   import { DESKTOP, onScrollFrame, tabsBottom } from '../lib/sticky';
   import Icon from './Icon.svelte';
   import MatrixCellView from './MatrixCellView.svelte';
@@ -131,7 +130,7 @@
             id: 'matrix-print',
             label: 'Print / Save PDF',
             hint: 'The matrix with every pest list expanded',
-            onSelect: printMatrix,
+            onSelect: () => window.print(),
           }}
         />
         {#if ps.length}<Button

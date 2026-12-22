@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getApp } from '../lib/context';
   import type { MatrixCell } from '../lib/matrix';
   import { purposeIcon, purposeParts } from '../lib/product-facts';
   import ExploreTag from './ExploreTag.svelte';
@@ -9,7 +10,11 @@
   import { signalBadgeTone } from './ui/variants';
 
   let { cell }: { cell: MatrixCell } = $props();
+  const app = getApp();
   const view = $derived(cell.view);
+
+  /** The pest list, as the viewer left it; printing opens it meanwhile. */
+  let pestsOpen = $state(false);
 </script>
 
 {#if view.kind === 'text'}
@@ -54,7 +59,14 @@
     />{:else}{view.empty}{/each}
 {:else if view.kind === 'pests'}
   {#if view.pests}
-    <details>
+    <details
+      bind:open={
+        () => app.printing || pestsOpen,
+        (open) => {
+          if (!app.printing) pestsOpen = open;
+        }
+      }
+    >
       <summary class="min-h-11 cursor-pointer py-2.5 font-semibold">View EPA pest list</summary>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <p
