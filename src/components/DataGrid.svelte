@@ -91,9 +91,7 @@
 </Card>
 
 <!--
-  Brought forward from the later (master-era) UI: About, dates and citation. The Oct 19
-  reference has no About section; these panels sit in Sources & updates. The usage steps
-  are reworded for the Oct 19 tabs and controls.
+  About, dates and citation. The usage steps name the tabs and controls: keep them in step.
 -->
 <Card as="section" class="doc-section" id="sources-about" aria-labelledby="sources-about-title">
   <h3 id="sources-about-title">About this tool and how to use it</h3>
@@ -137,10 +135,8 @@
 </Card>
 
 <!--
-  Intentional deviation (PLAN.md Phase 3): legacy's "Automatic source checks" panel
-  showed the last EPA check and a 48-hour staleness warning. Checks no longer commit,
-  so this panel shows the EPA data date, when the catalog last changed, and the
-  update history instead.
+  The EPA data date, when the catalog last changed, and the update history. Not when EPA was
+  last checked: a check that finds no change publishes nothing, so the app can't know.
 -->
 <Card
   as="section"
@@ -402,7 +398,8 @@
   <h3 id="sources-updates-title">Automatic EPA updates</h3>
   <p>
     The supplied updater downloads the official APPRIL workbook, checks the entire export, applies
-    the 14-site scope and exclusions, and publishes a new catalog with change history.
+    the {app.catalog.scope.sites.length}-site scope and exclusions, and publishes a new catalog with
+    change history.
   </p>
   <p>
     The GitHub source job checks weekly, on Mondays at 6:30 a.m. America/Chicago, downloads the

@@ -1,13 +1,16 @@
-/* ?embed: compact layout for iframes. Minimal until Phase 4. */
-/* The page header is hidden; the hero becomes a slim banner (App.svelte). */
+/* ?embed: compact layout for iframes. */
+/* The page header is hidden; the hero becomes a slim banner (Hero.svelte). */
 html[data-view='embed'] header {
   display: none;
 }
-html[data-view='embed'] {
-  height: 100%;
-  overflow: hidden;
-}
-html[data-view='embed'] body {
-  height: 100%;
-  overflow: auto;
+/* The body scrolls, not the window. Screen only: a page this tall would print as one sheet. */
+@media screen {
+  html[data-view='embed'] {
+    height: 100%;
+    overflow: hidden;
+  }
+  html[data-view='embed'] body {
+    height: 100%;
+    overflow: auto;
+  }
 }

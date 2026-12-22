@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Master-era footer text and draft disclaimer, plus (4a.5) the catalog details that the
-  // Oct 19 "EPA workbook loaded" notice used to show.
+  // The footer: where the data come from and which catalog is loaded, label links, funding
+  // and the full disclaimer. Its bottom padding also makes room for the compare tray.
   import { getApp } from '../lib/context';
   import { loadedNotice } from '../lib/currency';
 

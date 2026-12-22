@@ -108,7 +108,15 @@ a {
   font-weight: 700;
 }
 .table-scroll {
+  position: relative;
+  max-width: 100%;
   overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+  scroll-padding: 8px;
+}
+.table-scroll table {
+  min-width: 480px;
 }
 table {
   width: 100%;
@@ -140,6 +148,9 @@ th {
   }
   .table-scroll {
     overflow: visible;
+  }
+  .table-scroll table {
+    min-width: 0;
   }
   th,
   td {
@@ -180,9 +191,6 @@ th {
 }
 html {
   scroll-padding-block: 1rem calc(var(--comparison-clearance) + 1rem);
-}
-body {
-  padding-bottom: var(--comparison-clearance);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -239,16 +247,6 @@ td,
 th {
   overflow-wrap: anywhere;
 }
-.table-scroll {
-  position: relative;
-  max-width: 100%;
-  overscroll-behavior-inline: contain;
-  scrollbar-gutter: stable;
-  scroll-padding: 8px;
-}
-.table-scroll table {
-  min-width: 480px;
-}
 tbody th[scope='row'] {
   background: var(--color-surface-tint);
 }
@@ -268,14 +266,8 @@ tbody th[scope='row'] {
   }
 }
 @media print {
-  body {
-    padding-bottom: 0;
-  }
   .sr-only {
     display: none !important;
-  }
-  .table-scroll table {
-    min-width: 0;
   }
   body:has(dialog[open]) {
     overflow: visible;

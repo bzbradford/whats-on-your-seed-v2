@@ -1,4 +1,4 @@
-// The sticky stack (4a follow-up 4): the tab bar pins at the top at every width; on
+// The sticky stack: the tab bar pins at the top at every width; on
 // wide screens (`PIN_HEADS`) the products search + toolbar row pins under it. Their pinned heights are
 // published as CSS custom properties on <html> so other parts can sit below them:
 //   --tabs-h  height of the stuck tab bar (CSS fallbacks until it first sticks)
@@ -120,6 +120,15 @@ export function tabsBottom(stuckOnly = true): number {
     globalThis.document?.querySelector(stuckOnly ? '.tabs.stuck' : '.tabs')?.getBoundingClientRect()
       .bottom ?? 0
   );
+}
+
+/**
+ * Bottom edge of everything pinned at the top of the window (the stuck tab bar, the
+ * visible tab's pinned head); 0 when nothing is pinned. Hidden heads measure 0.
+ */
+export function stackBottom(): number {
+  const pinned = globalThis.document?.querySelectorAll('.tabs.stuck, .tab-head.pinned') ?? [];
+  return Math.max(0, ...[...pinned].map((el) => el.getBoundingClientRect().bottom));
 }
 
 /**

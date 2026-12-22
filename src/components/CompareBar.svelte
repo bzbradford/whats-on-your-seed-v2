@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MAX_COMPARE } from '../lib/compare';
-  import { scroller } from '../lib/sticky';
+  import { scroller, stackBottom } from '../lib/sticky';
   import { getApp } from '../lib/context';
   import Button from './ui/Button.svelte';
 
@@ -9,7 +9,8 @@
   const hidden = $derived(!ps.length || app.view === 'matrix');
   let bar: HTMLDivElement | undefined = $state();
 
-  /** Reserve page space under the fixed tray so it never covers content. */
+  /** Publish the space the fixed tray takes, so it never covers content: the footer reserves
+      it at the page's end, scroll-padding (base.css) for anything scrolled to. */
   function updateClearance() {
     if (!bar) return;
     const height =
@@ -30,7 +31,8 @@
     const observer = 'ResizeObserver' in window ? new ResizeObserver(updateClearance) : null;
     observer?.observe(bar);
     window.addEventListener('resize', updateClearance);
-    // Keep the focused control clear of the fixed tray.
+    // Keep the focused control clear of the fixed tray. Not for targets that can't fit between
+    // the pinned stack and the tray (a tab panel, <main>): that would throw the page to their end.
     const onFocusIn = (event: FocusEvent) =>
       requestAnimationFrame(() => {
         const target = event.target as HTMLElement;
@@ -44,8 +46,10 @@
           return;
         const rect = target.getBoundingClientRect();
         const top = bar.getBoundingClientRect().top;
+        const gap = 24;
+        if (rect.height + gap > top - stackBottom()) return;
         if (rect.bottom > top - 12 && rect.top < window.innerHeight)
-          scroller().scrollBy({ top: rect.bottom - top + 24, behavior: 'instant' });
+          scroller().scrollBy({ top: rect.bottom - top + gap, behavior: 'instant' });
       });
     document.addEventListener('focusin', onFocusIn);
     return () => {

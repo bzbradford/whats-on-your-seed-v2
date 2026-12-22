@@ -2,10 +2,29 @@
 // back to the tab bar, the phone tab row, closing the <dialog>. Safe to call without a
 // document (unit tests): everything is then a no-op.
 
-import { scroller } from './sticky';
+import { PIN_HEADS, scroller, stackBottom } from './sticky';
 
 export function focusById(id: string, options?: FocusOptions): void {
   globalThis.document?.getElementById(id)?.focus(options);
+}
+
+/**
+ * After a page change: back to the top of the results if it is out of view, with focus on
+ * the result count. Where the tab head pins, the count is always in view in it, so the
+ * results themselves are brought up below the head; elsewhere the count above them is.
+ */
+export function showResultsTop(resultsId: string, countId: string): void {
+  const doc = globalThis.document;
+  if (!doc) return;
+  const target = doc.getElementById(matchMedia(PIN_HEADS).matches ? resultsId : countId);
+  const align = () => {
+    if (target && target.getBoundingClientRect().top < stackBottom())
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  align();
+  focusById(countId, { preventScroll: true });
+  // If this scroll is what pins the head, it covers the target a frame later: align again.
+  requestAnimationFrame(() => requestAnimationFrame(align));
 }
 
 /**
