@@ -11,10 +11,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // CI: every core instead of the default half (its runners do nothing else meanwhile). The
+  // saving there is unmeasured; go back to the default if tests start to time out.
+  workers: process.env.CI ? '100%' : undefined,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${port}/`,
-    trace: 'retain-on-failure',
+    // Tracing copies the page at every action, which more than doubles these tests' time (big
+    // DOMs, many key presses), so only a retry (CI) records one. By hand: `--trace on`.
+    trace: 'on-first-retry',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
