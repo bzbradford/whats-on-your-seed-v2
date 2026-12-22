@@ -157,6 +157,25 @@
   }
 }
 
+/* Explore's cards with room beside the sidebar: the name across the top, the ingredients on
+   the left, the other facts stacked on the right (the last row takes up any slack). */
+@media screen and (min-width: 880px) and (max-width: 1100px) {
+  .list-table[data-cards='tablet'] .list-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 20px;
+  }
+  .list-table[data-cards='tablet'] .list-row > * {
+    grid-column: 2 / -1;
+  }
+  .list-table[data-cards='tablet'] .list-row > th {
+    grid-column: 1 / -2;
+  }
+  .list-table[data-cards='tablet'] .list-row > th + td {
+    grid-area: 2 / 1 / span 5;
+  }
+}
+
 /* Print: a plain table (both List views), whatever the page width. */
 @media print {
   .list-table thead th,

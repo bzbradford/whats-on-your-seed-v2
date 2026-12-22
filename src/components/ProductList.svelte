@@ -223,7 +223,7 @@
           <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
         </span>{/each}
     </td>
-    <td class="print:hidden cards:col-start-2 cards:row-start-1">
+    <td class="print:hidden cards:col-[auto/-1] cards:row-start-1">
       <label
         class="inline-flex min-h-11 cursor-pointer flex-col items-center gap-0.5 text-xs text-brand-700"
       >

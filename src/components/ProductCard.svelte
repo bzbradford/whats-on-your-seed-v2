@@ -49,7 +49,7 @@
   <div
     class="flex flex-wrap justify-between gap-3 px-5 pt-4 pb-1.5 print:gap-2 print:px-3 print:pt-2 print:pb-1 phone:px-4 phone:pt-3.5"
   >
-    <div class="min-w-0 flex-[1_1_320px] tablet:basis-full">
+    <div class="min-w-0 flex-[1_1_320px] tablet:max-[880px]:basis-full">
       <h3
         class={heading({ level: 'section', class: 'm-0 wrap-anywhere print:text-base' })}
         aria-level={level === 3 ? undefined : level}
@@ -82,7 +82,7 @@
     </div>
   </div>
   <div
-    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 tablet:grid-cols-1 phone:px-4 phone:pb-2"
+    class="grid grid-cols-[minmax(0,1.25fr)_minmax(180px,1fr)] gap-4 px-5 pb-2.5 *:min-w-0 print:gap-3 print:px-3 print:pb-1 tablet:max-[880px]:grid-cols-1 phone:px-4 phone:pb-2"
   >
     <div>
       <div class={eyebrow({ class: 'my-1' })}>{ingredientsEyebrow(p)}</div>
@@ -115,28 +115,30 @@
       </div>
     </div>
   </div>
+  <!-- Signal word and FRAC / IRAC on the left, the label links on the right (below when
+       they don't fit). -->
   <div
-    class="mx-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line-subtle py-2.5 text-xs/[1.65] print:mx-3 print:py-1 phone:mx-4"
+    class="mx-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-line-subtle py-2 print:mx-3 print:py-1 phone:mx-4"
   >
-    <SafetyBadges product={p} filter />{#if groups.length}<span
-        class="font-semibold text-ink-soft"
-        data-testid="resistance-groups"
-      >
-        <ResistanceTags {groups} />
-      </span>{/if}
-  </div>
-  <div
-    class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-5 pb-3 print:px-3 print:pb-1.5 phone:px-4 phone:pb-2.5"
-  >
-    <LabelAction
-      product={p}
-      class="phone:w-full"
-    />{#each labelAccess(p).supplemental as s (s.url)}<span
-        class="text-xs"
-        data-testid="supplemental-label"
-      >
-        <ExtLink url={s.url} text={'Supplemental labeling · ' + fmt(s.date)} />
-      </span>{/each}
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs/[1.65]">
+      <SafetyBadges product={p} filter />{#if groups.length}<span
+          class="font-semibold text-ink-soft"
+          data-testid="resistance-groups"
+        >
+          <ResistanceTags {groups} />
+        </span>{/if}
+    </div>
+    <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 phone:w-full">
+      <LabelAction
+        product={p}
+        class="phone:w-full"
+      />{#each labelAccess(p).supplemental as s (s.url)}<span
+          class="text-xs"
+          data-testid="supplemental-label"
+        >
+          <ExtLink url={s.url} text={'Supplemental labeling · ' + fmt(s.date)} />
+        </span>{/each}
+    </div>
   </div>
   <div
     class="flex flex-wrap items-center justify-between gap-3.5 border-t border-line-subtle bg-surface-tint px-5 py-1.5 text-xs/[1.6] text-ink-muted print:px-3 print:py-1 phone:gap-2 phone:px-4"

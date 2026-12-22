@@ -9,7 +9,7 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 - **Hosting (2026-12-21):** Cloudflare `workers.dev` for now, later a UW–Madison domain on AWS with one path per app. Cloudflare isn't a UW-approved vendor.
 - **Shared look (2026-12-14):** the CPN tools will share one parent site and Tailwind v4. This app leads on styling; token names stay compatible with the ROI app (`../cpn-roi-app/web/src/app.css`).
 - **Phones (2026-12-14):** always the List, as compact cards. No Card / List switch.
-- **Explore's List (2026-12-22):** compact cards up to 1100px, because the table's columns overlap beside the sidebar.
+- **Explore's List (2026-12-22):** compact cards up to 1100px, because the table's columns overlap beside the sidebar. In both views, product cards use two columns down to 880px and one below.
 - **Back button (2026-12-22):** `compare=` is read only when a link is first opened, so Back never discards or restores comparison picks.
 - **Module splits (2026-12-22):** the review advised against splitting the large `src/lib` modules further, merging the Explore and Ingredient guide tabs, or merging the two List tables.
 

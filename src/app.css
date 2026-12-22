@@ -35,7 +35,8 @@
  *
  * Breakpoints (media queries can't read custom properties, so they are written out):
  *   laptop  (1101-1240px): Explore's List is tightest beside the sidebar.
- *   tablet  (max-width: 1100px): the narrower desktop layout (tab labels, card columns).
+ *   tablet  (max-width: 1100px): the narrower desktop layout (tab labels). Below 880px in
+ *           it, Explore's cards (both views) have one column.
  *   phone   (max-width: 700px) / desktop (min-width: 701px): Explore's filter sidebar
  *           (a panel under the toolbar on phones); script uses PHONE / DESKTOP from
  *           sticky.ts.

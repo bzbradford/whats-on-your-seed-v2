@@ -15,7 +15,6 @@ None open.
 
 ## To do
 
-- **Explore's List, 701–1100px:** the compact cards leave the right half empty near 1100px; two columns inside the card would fill it. Then e2e tests for the new layout.
 - **First real EPA change:** check the data job's run when it comes. EPA's file hasn't changed since September 22, so the new safety checks haven't met a new workbook.
 - **Embed layout:** make `?embed` properly compact and test it in an iframe on another origin. Needs a plan.
 - **Accessibility, by hand:** NVDA and VoiceOver pass; zoom at 200–400%; Windows high contrast. Decide whether the filter sidebar (about 8 tab stops) should stay before the search box.
