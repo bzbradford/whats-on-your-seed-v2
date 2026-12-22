@@ -1,6 +1,6 @@
 // Comparison selection (at most MAX_COMPARE, insertion order) and the matrix picker search.
 
-import { capitalize, compareText, count as countOf, norm, numberWord } from './format';
+import { capitalize, compareText, count as countOf, norm, numberWord, searchText } from './format';
 import { findIngredient } from './ingredient-identity';
 import { haystack, matchesQuery } from './filters';
 import { readStored, writeStored } from './preferences';
@@ -100,10 +100,10 @@ export function pickerMatches(
   query: string,
   limit = 50,
 ): PickerMatches {
-  const q = norm(query);
+  const q = searchText(query);
   if (!q) return { products: [], total: 0 };
   const rank = (p: Product) => {
-    const name = norm(p.name);
+    const name = searchText(p.name);
     if (p.registration_number.toLowerCase() === q) return 0;
     if (name.startsWith(q)) return 1;
     if (name.includes(q)) return 2;

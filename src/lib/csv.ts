@@ -5,7 +5,7 @@
 import { count, localDate } from './format';
 import { labelAccess } from './labels';
 import { MATRIX_NOTE, matrixRows } from './matrix';
-import { quality, ref, rupText, signalText } from './product-facts';
+import { isReviewed, moaCodeText, quality, ref, rupText, signalText } from './product-facts';
 import type { Catalog, Product } from './types';
 
 export function csvCell(value: unknown): string {
@@ -33,9 +33,10 @@ export const RESULTS_HEADERS = [
   'Product name as in EPA workbook',
   'Registrant as in EPA workbook',
   'Sites in scope',
+  'EPA product categories',
   'Ingredient',
   'EPA reported percent; see source for basis',
-  'Purpose',
+  'Ingredient purpose (reviewed)',
   'Mode-of-action group',
   'Data quality',
   'EPA status in supplied export',
@@ -79,6 +80,7 @@ export function resultsCsv(catalog: Catalog, products: Product[]): string {
       : [{ name: 'Unknown', percent: null, pc_code: undefined }];
     for (const a of ingredients) {
       const r = ref(reference, a);
+      const reviewed = isReviewed(reference, a);
       rows.push([
         p.name,
         p.registration_number,
@@ -86,12 +88,13 @@ export function resultsCsv(catalog: Catalog, products: Product[]): string {
         epaName(p),
         epaRegistrant(p),
         p.sites.join('; '),
+        p.purposes.join('; ') || 'Not supplied',
         a.name,
         a.percent,
         r.purpose,
         r.group,
         quality(p),
-        p.epa_verified ? 'Yes' : 'No',
+        p.epa_status_description || p.status,
         p.status_date,
         p.source_snapshot_date,
         p.imported_at || p.retrieved_at,
@@ -105,8 +108,8 @@ export function resultsCsv(catalog: Catalog, products: Product[]): string {
         a.pc_code,
         p.pesticide_type,
         p.pesticide_type_raw ?? p.pesticide_type,
-        r.frac_code || 'Not reviewed',
-        r.irac_code || 'Not reviewed',
+        moaCodeText(r.frac_code, reviewed),
+        moaCodeText(r.irac_code, reviewed),
         r.source_version,
         r.reviewed_on,
         signalText(p),
@@ -180,7 +183,7 @@ export function matrixCsv(catalog: Catalog, products: Product[], today = localDa
   return toCsv(rows);
 }
 
-/** Toasts after an export (legacy wording, correctly pluralised). */
+/** Toasts after an export. */
 export const exportToasts = {
   results: (n: number) => `${count(n, 'product')} exported with source and quality fields.`,
   labels: (n: number) =>

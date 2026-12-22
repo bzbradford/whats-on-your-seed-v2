@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { MatrixCell } from '../lib/matrix';
-  import { purposeIcon } from '../lib/product-facts';
+  import { purposeIcon, purposeParts } from '../lib/product-facts';
   import ExploreTag from './ExploreTag.svelte';
   import ExtLink from './ExtLink.svelte';
   import IngredientPill from './IngredientPill.svelte';
@@ -20,7 +20,7 @@
   {#if view.tags.length}<span class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
       {#each view.tags as tag (tag.value)}{#if tag.look === 'purpose'}<ExploreTag
             field={tag.field}
-            value={tag.value}
+            patch={{ purpose: purposeParts(tag.value) }}
             label={tag.label}
           >
             <Icon name={purposeIcon(tag.value)} />{tag.text}

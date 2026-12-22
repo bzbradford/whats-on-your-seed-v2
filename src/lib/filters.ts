@@ -1,6 +1,6 @@
 // Products tab: search, filters, sort, pagination, applied-filter summary.
-// Ported from legacy `render()`; semantics (token search over a haystack, exact
-// site matching, signal "None reported" vs "Not supplied", date range) unchanged.
+// Every search word must appear somewhere in a product's text; sites match exactly; a
+// signal word EPA reports as none differs from one it doesn't supply.
 
 import {
   countFacets,
@@ -21,7 +21,7 @@ import {
   cropFamily,
   fmt,
   localDate,
-  norm,
+  searchText,
   shortSite,
 } from './format';
 import {
@@ -36,6 +36,7 @@ import {
   compareMoaCodes,
   moaGroups,
   moaLabel,
+  productPurposes,
   asSignalKey,
   ref,
   rupKey,
@@ -71,7 +72,7 @@ export type SortColumn = 'name' | 'ingredient' | 'purpose' | 'signal';
 
 /**
  * Result orders (`sorts.ts`). Each list column sorts by a key and its reverse (`-desc` /
- * `-asc`); the Sort menu offers all of them. `name` and `updated` are the legacy options.
+ * `-asc`); the Sort menu offers all of them.
  * Severity: "most severe first" reads as descending.
  */
 export const SORTS: SortTable<SortKey, SortColumn> = {
@@ -150,6 +151,7 @@ export interface Filters {
   ingredient: string[];
   /** EPA seed-treatment sites, in catalog order. */
   sites: string[];
+  /** EPA purposes; combined ones by their parts (`purposeParts`). */
   purpose: string[];
   technology: string[];
   manufacturer: string[];
@@ -219,7 +221,7 @@ export const DATE_ERROR = 'Start date must be on or before the end date.';
 const haystacks = new WeakMap<Product, { names: string; all: string }>();
 
 /**
- * Lowercased text searched by the product search box: names, EPA number, registrant,
+ * The text (`searchText`) searched by the product search box: names, EPA number, registrant,
  * ingredients (record, short and synonym names) and, unless `groups` is false, the
  * ingredients' FRAC / IRAC group text. The matrix's product picker leaves the groups out.
  * Cached per product.
@@ -231,36 +233,36 @@ export function haystack(
 ): string {
   let hay = haystacks.get(p);
   if (hay === undefined) {
-    const names = [
-      p.name,
-      p.name_raw || '',
-      p.registration_number,
-      p.registrant,
-      p.registrant_raw || '',
-      p.alternate_names_raw || '',
-      ...(p.aliases || []),
-      ...p.ingredients.flatMap((a) => [
-        a.name,
-        shortIngredientName(a.name),
-        ...(ref(reference, a).synonyms || []),
-      ]),
-    ]
-      .join(' ')
-      .toLowerCase();
+    const names = searchText(
+      [
+        p.name,
+        p.name_raw || '',
+        p.registration_number,
+        p.registrant,
+        p.registrant_raw || '',
+        p.alternate_names_raw || '',
+        ...(p.aliases || []),
+        ...p.ingredients.flatMap((a) => [
+          a.name,
+          shortIngredientName(a.name),
+          ...(ref(reference, a).synonyms || []),
+        ]),
+      ].join(' '),
+    );
     const groupText = p.ingredients.map((a) => ref(reference, a).group);
     hay = {
       names,
-      all: groupText.length ? names + ' ' + groupText.join(' ').toLowerCase() : names,
+      all: groupText.length ? names + ' ' + searchText(groupText.join(' ')) : names,
     };
     haystacks.set(p, hay);
   }
   return groups ? hay.all : hay.names;
 }
 
-/** Every whitespace-separated term of the (normalised) query must appear in the haystack. */
+/** Every word of the query must appear in the haystack (`searchText` of both). */
 export function matchesQuery(hay: string, query: string): boolean {
-  const q = norm(query);
-  return !q || q.split(/\s+/).every((t) => hay.includes(t));
+  const q = searchText(query);
+  return !q || q.split(' ').every((t) => hay.includes(t));
 }
 
 function matchesFilters(catalog: Catalog, p: Product, f: Filters): boolean {
@@ -285,7 +287,7 @@ export function sortProducts(products: Product[], sort: SortKey): Product[] {
   const compare: Record<SortKey, (a: Product, b: Product) => number> = {
     name: byName,
     'name-desc': (a, b) => byName(b, a),
-    // Legacy order: newest status date first; no tie-break (stable).
+    // Newest status date first; ties keep catalog order.
     updated: (a, b) => compareText(b.status_date || '', a.status_date || ''),
     'updated-asc': byText((p) => p.status_date, 1),
     registrant: byText((p) => p.registrant, 1),
@@ -527,20 +529,29 @@ export function pageInfo(total: number, requested: number, unit = ''): PageInfo 
 }
 
 export interface CategoryOptions {
-  ingredient: string[];
-  sites: string[];
-  purpose: string[];
-  technology: string[];
-  frac: string[];
-  irac: string[];
-  manufacturer: string[];
+  readonly ingredient: readonly string[];
+  readonly sites: readonly string[];
+  readonly purpose: readonly string[];
+  readonly technology: readonly string[];
+  readonly frac: readonly string[];
+  readonly irac: readonly string[];
+  readonly manufacturer: readonly string[];
 }
+
+const optionCache = new WeakMap<Catalog, CategoryOptions>();
 
 /**
  * Filter options derived from the catalog: names A–Z ignoring case, FRAC / IRAC codes in
- * group order (`compareMoaCodes`).
+ * group order (`compareMoaCodes`). Cached per catalog (building them takes ~20 ms, and the
+ * URL is written against them on every state change).
  */
 export function categoryOptions(catalog: Catalog): CategoryOptions {
+  let options = optionCache.get(catalog);
+  if (!options) optionCache.set(catalog, (options = buildCategoryOptions(catalog)));
+  return options;
+}
+
+function buildCategoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
   // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
   const uniq = aToZ;
@@ -551,7 +562,7 @@ export function categoryOptions(catalog: Catalog): CategoryOptions {
       .sort((a, b) => compareBase(a.short, b.short) || compareBase(a.name, b.name))
       .map((x) => x.name),
     sites: [...(catalog.scope?.sites ?? [])],
-    purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
+    purpose: uniq(catalog.products.flatMap(productPurposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),
     frac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac')))].sort(
       compareMoaCodes,
@@ -569,11 +580,26 @@ export function filterOptions(options: CategoryOptions): Record<ListFilter, read
 }
 
 /**
- * After the catalog is replaced, drop chosen values that no longer exist (the legacy
- * select lost them when its options were rebuilt).
+ * After the catalog is replaced, drop chosen values that no longer exist.
  */
 export function keepValidSelections(f: Filters, options: CategoryOptions): Filters {
   return keepValid(f, LIST_FILTERS, filterOptions(options));
+}
+
+const catalogCounts = new WeakMap<Catalog, { end: string; counts: ProductFacetCounts }>();
+
+/**
+ * Products per option with no other filter set (`resetFilters`), counted once per catalog
+ * (and default end date, which is today's for a catalog without a cutoff).
+ */
+export function catalogFacetCounts(catalog: Catalog): ProductFacetCounts {
+  const end = defaultEnd(catalog);
+  let cached = catalogCounts.get(catalog);
+  if (cached?.end !== end) {
+    cached = { end, counts: facetCounts(catalog, resetFilters({ sort: 'name' }, catalog)) };
+    catalogCounts.set(catalog, cached);
+  }
+  return cached.counts;
 }
 
 /** Distributor products the other filters leave in (the "Hide distributor products" count). */
@@ -615,7 +641,7 @@ function productFacets(catalog: Catalog): FacetModel<Product, ListFilter> {
 /**
  * Each product's values for a list filter (the option values it matches). "Missing
  * ingredients or percentages" (`needs-review`) covers only records with gaps (missing or
- * partial); base-linked distributor records have their own option (PLAN.md 3c).
+ * partial); base-linked distributor records have their own option.
  */
 function facetValues(
   reference: ReferenceMap,
@@ -626,7 +652,7 @@ function facetValues(
     case 'sites':
       return p.sites;
     case 'purpose':
-      return p.purposes;
+      return productPurposes(p);
     case 'technology':
       return p.pesticide_type ? [p.pesticide_type] : [];
     case 'manufacturer':

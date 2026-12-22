@@ -4,6 +4,7 @@
 import { DATA_USE_NOTICE, toCsv } from './csv';
 import { count, localDate, shortSite } from './format';
 import { REVIEW_LABELS, type IngredientRow } from './ingredients';
+import { moaCodeText } from './product-facts';
 
 export const INGREDIENT_CSV_HEADERS = [
   'Ingredient',
@@ -41,8 +42,8 @@ export function ingredientCsv(rows: readonly IngredientRow[]): string {
       e.type,
       e.typeBasis,
       i.group,
-      i.frac_code || (e.reviewed ? 'None' : 'Not reviewed'),
-      i.irac_code || (e.reviewed ? 'None' : 'Not reviewed'),
+      moaCodeText(i.frac_code, e.reviewed),
+      moaCodeText(i.irac_code, e.reviewed),
       e.reviewed ? i.classification : 'Awaiting review',
       REVIEW_LABELS[e.reviewed ? 'reviewed' : 'awaiting'],
       i.source_version,

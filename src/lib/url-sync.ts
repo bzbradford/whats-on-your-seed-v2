@@ -1,4 +1,4 @@
-// Keeping the address bar and history in step with the app (PLAN 4b). Framework-free:
+// Keeping the address bar and history in step with the app. Framework-free:
 // `AppState.startUrlSync()` feeds it the serialized state (`url-state.ts`) from an effect,
 // and applies popped entries itself.
 //

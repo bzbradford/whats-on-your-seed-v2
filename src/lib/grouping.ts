@@ -1,4 +1,4 @@
-// Group by (PLAN 4i): dividing a filtered, sorted list into headed sections, shared by
+// Group by: dividing a filtered, sorted list into headed sections, shared by
 // Explore (products) and the Ingredient guide (ingredients). Framework-free.
 //
 // Rules, the same on both tabs:

@@ -1,5 +1,5 @@
-// Refreshing the published catalog (initial load on Pages, and the five-minute poll
-// in both builds, as legacy did). Framework-free; app-state applies the results.
+// Refreshing the published catalog (the website's first load, and the five-minute poll
+// in both builds). Framework-free; app-state applies the results.
 
 import { fetchJson, parseCatalog, parseSyncStatus, parseUpdateHistory } from './catalog';
 import { sanitizeSelection } from './compare';
@@ -63,17 +63,12 @@ export async function fetchCatalogOrNull(
 }
 
 /**
- * Whether `next` describes a different publication than the one the displayed catalog
- * came from (`known`; null when unknown). The pipeline rewrites sync-status.json
- * whenever it publishes a catalog, so an unchanged status means an unchanged catalog.
+ * Whether a status was published with this catalog. The pipeline writes one publication
+ * time to both files (true of every version in `public/data/`'s history), and a status
+ * rewritten without a new catalog (EPA's file headers only) keeps it.
  */
-export function publicationChanged(known: SyncStatus | null, next: SyncStatus): boolean {
-  return (
-    !known ||
-    next.last_publication_at !== known.last_publication_at ||
-    next.workbook_sha256 !== known.workbook_sha256 ||
-    next.checked_at !== known.checked_at
-  );
+export function describesCatalog(status: SyncStatus, catalog: Pick<Catalog, 'meta'>): boolean {
+  return !!status.last_publication_at && status.last_publication_at === catalog.meta.imported_at;
 }
 
 /** A different catalog version: new sync time or new workbook hash. */

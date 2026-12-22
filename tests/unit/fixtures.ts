@@ -6,7 +6,7 @@ import type { Catalog, SyncStatus, UpdateHistory } from '../../src/lib/types';
 const root = (path: string) => fileURLToPath(new URL('../../' + path, import.meta.url));
 
 /**
- * The frozen pipeline fixture the legacy logic tests used (2026-10-19), so edge
+ * The frozen pipeline fixture (2026-10-19), so edge
  * cases stay stable as the weekly catalog changes. Returns a fresh copy each call.
  */
 export function fixtureCatalog(): Catalog {
@@ -26,5 +26,5 @@ export function publishedHistory(): UpdateHistory {
   return JSON.parse(readFileSync(root('public/data/update-history.json'), 'utf8')) as UpdateHistory;
 }
 
-/** Fixture "today", matching the legacy tests' frozen clock. */
+/** "Today" for the fixture. */
 export const FIXTURE_TODAY = '2026-10-19';

@@ -9,6 +9,8 @@ import {
   distributorCount,
   facetCounts,
   filterProducts,
+  haystack,
+  matchesQuery,
   invalidDateRange,
   keepValidSelections,
   pageInfo,
@@ -33,11 +35,14 @@ const base = (): Filters => ({
   end: '',
 });
 const run = (patch: Partial<Filters>) => filterProducts(catalog, { ...base(), ...patch }).products;
+/** Lists either purpose, alone or in a combined one ("Fungicide/Fungistat"). */
+const fungicideOrInsecticide = (p: Product) =>
+  p.purposes.some((x) => /^(Fungicide|Insecticide)\b/.test(x));
 const count = (test: (p: Product) => boolean) => all.filter(test).length;
 const refCode = (name: string, scheme: 'frac_code' | 'irac_code') =>
   catalog.ingredient_reference[norm(name)]?.[scheme];
 
-describe('filterProducts (ported from legacy logic_test)', () => {
+describe('filterProducts', () => {
   it('countProducts counts what filterProducts shows, without sorting', () => {
     for (const patch of [
       {},
@@ -113,21 +118,49 @@ describe('filterProducts (ported from legacy logic_test)', () => {
   it('matches any of the values within a filter and every filter across them', () => {
     const fungi = run({ purpose: ['Fungicide'] }).length;
     const insect = run({ purpose: ['Insecticide'] }).length;
-    const either = count(
-      (p) => p.purposes.includes('Fungicide') || p.purposes.includes('Insecticide'),
-    );
+    const either = count(fungicideOrInsecticide);
     expect(run({ purpose: ['Fungicide', 'Insecticide'] })).toHaveLength(either);
     expect(either).toBeGreaterThan(Math.max(fungi, insect));
     expect(run({ signal: ['DANGER', 'WARNING'] })).toHaveLength(
       count((p) => signalKey(p) === 'DANGER' || signalKey(p) === 'WARNING'),
     );
     expect(run({ purpose: ['Fungicide', 'Insecticide'], rup: ['yes'] })).toHaveLength(
-      count(
-        (p) =>
-          (p.purposes.includes('Fungicide') || p.purposes.includes('Insecticide')) &&
-          p.safety?.restricted_use === true,
-      ),
+      count((p) => fungicideOrInsecticide(p) && p.safety?.restricted_use === true),
     );
+  });
+
+  it('search takes typographic apostrophes and hyphens as the plain ones', () => {
+    const plain = run({ query: "monsanto's" });
+    expect(plain.length).toBeGreaterThan(0);
+    expect(run({ query: 'Monsanto’s' })).toEqual(plain);
+    expect(run({ query: '100–1508' }).map((p) => p.id)).toEqual(
+      run({ query: '100-1508' }).map((p) => p.id),
+    );
+    // The other way round: a typographic name found by plain typing.
+    const p = { ...all[0], name: 'Grower’s Seed‑Guard' };
+    const hay = haystack(catalog.ingredient_reference, p);
+    expect(matchesQuery(hay, "grower's seed-guard")).toBe(true);
+  });
+
+  it('a combined EPA purpose counts as each of its parts', () => {
+    const listed = (...names: string[]) =>
+      catalog.products.filter((p) => p.purposes.some((x) => names.includes(x)));
+    const ids = (ps: Product[]) => ps.map((p) => p.id).sort();
+    const fungicides = run({ purpose: ['Fungicide'] });
+    expect(ids(fungicides)).toEqual(
+      ids(listed('Fungicide', 'Fungicide/Fungistat', 'Fungicide And Nematicide')),
+    );
+    // More than the products EPA lists as plain "Fungicide" / "Nematicide".
+    expect(fungicides).toHaveLength(listed('Fungicide').length + 26);
+    expect(ids(run({ purpose: ['Nematicide'] }))).toEqual(
+      ids(listed('Nematicide', 'Fungicide And Nematicide')),
+    );
+    expect(run({ purpose: ['Insecticide'] })).toHaveLength(listed('Insecticide').length);
+    // The options are the parts; a category that isn't two purposes stays whole.
+    const { purpose } = categoryOptions(catalog);
+    expect(purpose).toEqual(expect.arrayContaining(['Fungicide', 'Fungistat', 'Bacteriostat']));
+    expect(purpose).toContain('Nonviable Microbial/Transgenic Plant');
+    expect(purpose.filter((x) => / and /i.test(x) || /cide\//i.test(x))).toEqual([]);
   });
 
   it('filters by technology, purpose and manufacturer', () => {

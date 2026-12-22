@@ -1,19 +1,18 @@
 // Data currency: catalog dates, update history, status notices and citation text.
 //
-// Intentional deviation from legacy (PLAN.md Phase 3): the weekly job commits only
-// when the catalog changes, so there is no record of the last EPA *check*. We show
-// "EPA data as of" (workbook creation date) and "catalog last changed"
-// (sync-status `last_publication_at`) plus the update history, and drop legacy's
-// "last EPA retrieval" date and its "EPA check not verified" / 48-hour overdue warnings.
+// The weekly job commits only when the catalog changes, so there is no record of the last
+// EPA *check* and nothing here claims one. We show "EPA data as of" (workbook creation
+// date) and "catalog last changed" (sync-status `last_publication_at`) plus the update
+// history; there is no "last checked" date or overdue warning.
 
 import { count, fmt } from './format';
 import type { Catalog, SyncStatus, UpdateHistoryEntry } from './types';
 
 const REPOSITORY_URL = 'https://github.com/bzbradford/whats-on-your-seed-v2';
 export const UPDATE_WORKFLOW_URL = REPOSITORY_URL + '/actions/workflows/data-update.yml';
-/** The published site (GitHub Pages) during the CPN preview; its permanent address is pending. */
+/** The published site (Cloudflare) during the CPN preview; its permanent address is pending. */
 const SITE_URL = 'https://seed-treatments.cpn-tools.workers.dev/';
-/** Published data the standalone file polls (the Pages build reads its own data/). */
+/** Published data the standalone file polls (the website reads its own data/). */
 export const PUBLISHED_DATA_URL = SITE_URL + 'data/';
 export const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -79,11 +78,7 @@ export function importedAt(catalog: Catalog): string | undefined {
   return catalog.meta.imported_at || catalog.meta.last_successful_sync;
 }
 
-/**
- * The Oct 19 "EPA workbook loaded" notice. Deviation: legacy's "Last official workbook
- * retrieval" sentence (a check time) is replaced by when the catalog last changed, and
- * the standalone's "fixed snapshot" sentence by the master-era embedded-snapshot note.
- */
+/** The "EPA workbook loaded" notice: what is loaded, its dates, and records with gaps. */
 export function loadedNotice(
   catalog: Catalog,
   status: SyncStatus | null,
@@ -103,7 +98,7 @@ export function loadedNotice(
   };
 }
 
-/** The hero's data line (`#hero-mode`). Deviation: "EPA data as of" replaces "EPA workbook created". */
+/** The hero's data line (`#hero-mode`). */
 export function heroModeText(
   loadState: 'loading' | 'ready' | 'unavailable',
   catalog: Catalog,

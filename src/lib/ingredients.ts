@@ -1,6 +1,6 @@
 // Ingredient guide: every ingredient named in the catalog with its reviewed
 // classification and the products listing it; search, filters (with counts), sorting and
-// the applied-filter chips of the guide tab (PLAN 4e). Group by is in
+// the applied-filter chips of the guide tab. Group by is in
 // `ingredient-groups.ts`, the CSV export in `ingredient-csv.ts`. Framework-free.
 //
 // Three kinds of facts, kept apart in the wording:
@@ -22,7 +22,7 @@ import {
   type ValueChip,
 } from './facets';
 import { matchesQuery } from './filters';
-import { aToZ, compareBase, compareText, norm, shortSite } from './format';
+import { aToZ, compareBase, compareText, norm, searchText, shortSite } from './format';
 import { ingredientIdentities, productsWithIngredient } from './ingredient-identity';
 import { shortIngredientName, traitProteins } from './ingredient-names';
 import { filterChoices, type FilterControl, type MultiOption } from './multi-select';
@@ -48,7 +48,7 @@ export interface IngredientEntry {
   /** Has a reviewed classification (an `ingredient_reference` entry). */
   reviewed: boolean;
   /** Catalog products listing it. */
-  products: Product[];
+  products: readonly Product[];
   count: number;
   /** EPA sites of those products, in catalog scope order. */
   sites: string[];
@@ -319,7 +319,7 @@ function haystack(e: IngredientEntry): string {
   let hay = haystacks.get(e);
   if (hay === undefined) {
     const i = e.info;
-    hay = norm(
+    hay = searchText(
       [
         e.key,
         i.name,
@@ -353,7 +353,10 @@ export function matchesIngredient(e: IngredientEntry, f: IngredientFilters): boo
  * The products of an entry that the crop filter keeps: the guide's product count, and
  * what "show these products" opens in Explore.
  */
-export function shownProducts(e: IngredientEntry, f: Pick<IngredientFilters, 'sites'>): Product[] {
+export function shownProducts(
+  e: IngredientEntry,
+  f: Pick<IngredientFilters, 'sites'>,
+): readonly Product[] {
   if (!f.sites.length) return e.products;
   return e.products.filter((p) => p.sites.some((site) => f.sites.includes(site)));
 }
@@ -435,8 +438,19 @@ function sortIngredients<T extends IngredientEntry & { shown?: number }>(
 
 export type IngredientOptions = Record<IngredientFilter, readonly string[]>;
 
-/** Each filter's choices, in display order ("Unclassified" last; codes in group order). */
+const optionCache = new WeakMap<Catalog, IngredientOptions>();
+
+/**
+ * Each filter's choices, in display order ("Unclassified" last; codes in group order).
+ * Cached per catalog.
+ */
 export function ingredientFilterOptions(catalog: Catalog): IngredientOptions {
+  let options = optionCache.get(catalog);
+  if (!options) optionCache.set(catalog, (options = buildFilterOptions(catalog)));
+  return options;
+}
+
+function buildFilterOptions(catalog: Catalog): IngredientOptions {
   const entries = ingredientEntries(catalog);
   const all = (field: IngredientFilter) => entries.flatMap((e) => ingredientFacetValues(e, field));
   const purposes = aToZ(all('purpose'));

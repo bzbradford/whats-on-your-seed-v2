@@ -1,6 +1,5 @@
-// The Treatment guide's "Abbreviations & terms" (brought forward from the master-era UI,
-// legacy #seed-abbreviations), as data, and the filter behind its search box. The wording
-// is the legacy text; keep it when editing.
+// The Treatment guide's "Abbreviations & terms" , as data, and the filter behind its
+// search box. The wording is the original tool's reviewed text; keep it when editing.
 
 export interface GlossaryTerm {
   /** As shown ("AI / a.i."). */

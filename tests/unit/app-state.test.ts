@@ -1,6 +1,5 @@
 // AppState glue: initial load, five-minute refresh, failure handling, and that a
-// refresh keeps the user's filters, page and comparison (legacy logic_test's
-// refresh harness). Runs the real runes-based class with a stubbed fetch.
+// refresh keeps the user's filters, page and comparison. Runs the real runes-based class with a stubbed fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { AppState } from '../../src/lib/app-state.svelte';
@@ -8,6 +7,9 @@ import { SEARCH_URL_DELAY_MS, type UrlHost } from '../../src/lib/url-sync';
 import { POLL_INTERVAL_MS } from '../../src/lib/currency';
 import type { Catalog, SyncStatus } from '../../src/lib/types';
 import { fixtureCatalog, publishedHistory } from './fixtures';
+
+const PUBLISHED_AT = fixtureCatalog().meta.imported_at!;
+const NEWER_AT = '2026-10-26T12:00:00Z';
 
 let files: Record<string, unknown>;
 const requests: string[] = [];
@@ -17,7 +19,8 @@ const status = (
 ): SyncStatus => ({
   state,
   message,
-  last_publication_at: '2026-10-19T12:00:00Z',
+  // The fixture catalog's import time: the two files are of one publication.
+  last_publication_at: PUBLISHED_AT,
   sources: { EPA: { state: 'checked', checked_at: '2026-10-19T11:00:00Z' } },
 });
 
@@ -57,12 +60,12 @@ async function started() {
 function publishNewer(rename?: { id: string; name: string }) {
   const newer = fixtureCatalog();
   newer.mode = 'live';
-  newer.meta.last_successful_sync = '2026-10-19T11:30:00Z';
+  newer.meta.last_successful_sync = newer.meta.imported_at = NEWER_AT;
   if (rename) newer.products.find((p) => p.id === rename.id)!.name = rename.name;
   files['catalog.json'] = newer;
   files['sync-status.json'] = {
     ...status(),
-    last_publication_at: '2026-10-26T12:00:00Z',
+    last_publication_at: NEWER_AT,
     workbook_sha256: 'newer',
   };
 }
@@ -93,7 +96,7 @@ describe('AppState loading and refresh', () => {
     expect(app.catalog.products.find((p) => p.id === '100-1508')?.name).toBe(
       'Updated fixture product',
     );
-    expect(app.status?.last_publication_at).toBe('2026-10-26T12:00:00Z');
+    expect(app.status?.last_publication_at).toBe(NEWER_AT);
     await app.poll();
     expect(catalogRequests()).toBe(1);
   });
@@ -146,7 +149,7 @@ describe('AppState loading and refresh', () => {
     await app.poll();
     expect(app.flags.catalogPollFailed).toBe(true);
     expect(app.catalog.products[0].ingredients).toBeDefined();
-    expect(app.status?.last_publication_at).toBe('2026-10-19T12:00:00Z');
+    expect(app.status?.last_publication_at).toBe(PUBLISHED_AT);
     publishNewer({ id: '100-1508', name: 'Fixed' });
     await app.poll();
     expect(app.flags.catalogPollFailed).toBe(false);
@@ -175,6 +178,66 @@ describe('AppState loading and refresh', () => {
       message: 'The published catalog has been updated.',
       visible: true,
     });
+  });
+});
+
+describe('AppState when the published files are of different publications', () => {
+  it('a status ahead of its catalog: waits, asks again, and moves on when they agree', async () => {
+    const app = await started();
+    const old = files['catalog.json'];
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    const newer = files['catalog.json'];
+    files['catalog.json'] = old;
+    requests.length = 0;
+    await app.poll();
+    // The displayed catalog keeps its own status; nothing failed, nothing to warn about.
+    expect(app.status?.last_publication_at).toBe(PUBLISHED_AT);
+    expect(app.flags).toMatchObject({ catalogPollFailed: false, statusPollFailed: false });
+    await app.poll();
+    expect(catalogRequests()).toBe(2);
+    files['catalog.json'] = newer;
+    await app.poll();
+    expect(app.catalog.products.find((p) => p.id === '100-1508')?.name).toBe(
+      'Updated fixture product',
+    );
+    expect(app.status?.last_publication_at).toBe(NEWER_AT);
+    requests.length = 0;
+    await app.poll();
+    expect(catalogRequests()).toBe(0);
+  });
+
+  it('the same at startup: the old catalog shows without the new status, then catches up', async () => {
+    const old = files['catalog.json'];
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    const newer = files['catalog.json'];
+    files['catalog.json'] = old;
+    const app = await started();
+    expect(app.loadState).toBe('ready');
+    expect(app.status).toBeNull();
+    files['catalog.json'] = newer;
+    await app.poll();
+    expect(app.catalog.meta.imported_at).toBe(NEWER_AT);
+    expect(app.status?.last_publication_at).toBe(NEWER_AT);
+  });
+
+  it('files that never agree still update: a new catalog is always taken', async () => {
+    const app = await started();
+    publishNewer({ id: '100-1508', name: 'Updated fixture product' });
+    files['sync-status.json'] = { ...status(), last_publication_at: '2026-10-25T00:00:00Z' };
+    await app.poll();
+    expect(app.catalog.meta.imported_at).toBe(NEWER_AT);
+    // The old status isn't about this catalog, and neither is the new one.
+    expect(app.status).toBeNull();
+    expect(app.flags).toMatchObject({ catalogPollFailed: false, statusPollFailed: false });
+  });
+
+  it('a status rewritten without a new catalog is shown without downloading it', async () => {
+    const app = await started();
+    files['sync-status.json'] = { ...status(), message: 'Headers only.' };
+    requests.length = 0;
+    await app.poll();
+    expect(app.status?.message).toBe('Headers only.');
+    expect(catalogRequests()).toBe(0);
   });
 });
 
@@ -425,6 +488,26 @@ describe('AppState URL state', () => {
     expect(history.entries).toHaveLength(1);
   });
 
+  it('Back keeps products picked since, and the entry is rewritten with them', async () => {
+    const { app, history, storage } = await startedAt('?tab=matrix&compare=100-1648,352-937');
+    app.view = 'products';
+    flushSync();
+    app.setComparison('100-1508', true);
+    flushSync();
+    await history.back();
+    expect(app.view).toBe('matrix');
+    expect(app.selected).toEqual(['100-1648', '352-937', '100-1508']);
+    expect(history.search).toBe('?tab=matrix&compare=100-1648,352-937,100-1508');
+    expect(storage.data.get('cpn-seed-compare')).toBe('["100-1648","352-937","100-1508"]');
+    // Cleared picks don't come back either.
+    app.clearComparison();
+    app.view = 'products';
+    flushSync();
+    await history.back();
+    expect(app.selected).toEqual([]);
+    expect(history.search).toBe('?tab=matrix');
+  });
+
   it('without a compare link, the saved comparison is used', async () => {
     const storage = memoryStorage({ 'cpn-seed-compare': JSON.stringify(['7969-441']) });
     const { app, history } = await startedAt('?tab=matrix', storage);
@@ -618,6 +701,84 @@ describe('AppState URL state', () => {
     app.filters.purpose = ['Fungicide'];
     flushSync();
     expect(history.search).toBe('');
+  });
+});
+
+describe('AppState edits made before the catalog arrives', () => {
+  /** An app at a link, with `edit` applied while the catalog is still loading. */
+  async function editedWhileLoading(search: string, edit: (app: AppState) => void) {
+    vi.stubGlobal('localStorage', memoryStorage());
+    const history = fakeHistory(search);
+    const app = new AppState({ standalone: false, baseUrl: './', host: history.host });
+    app.startUrlSync();
+    const loading = app.load();
+    edit(app);
+    flushSync();
+    await loading;
+    flushSync();
+    return { app, history };
+  }
+
+  it('keeps the typed search on a clean URL', async () => {
+    const { app, history } = await editedWhileLoading('', (a) => (a.filters.query = 'thiram'));
+    expect(app.filters).toMatchObject({ query: 'thiram', end: '2026-10-19' });
+    expect(app.result.products.length).toBeLessThan(880);
+    expect(history.search).toBe('?q=thiram');
+  });
+
+  it("an edit wins over the link's value for that control; the link's others apply", async () => {
+    const { app, history } = await editedWhileLoading(
+      '?q=thiram&crop=wheat&sort=updated&view=list&page=2&product=100-1508',
+      (a) => {
+        a.filters.query = 'fludioxonil';
+        a.filters.group = 'crop';
+      },
+    );
+    expect(app.filters).toMatchObject({
+      query: 'fludioxonil',
+      sites: ['Wheat (seed treatment)'],
+      sort: 'updated',
+      group: 'crop',
+    });
+    expect(app.page).toBe(1);
+    expect(app.dialog).toEqual({ kind: 'product', id: '100-1508' });
+    expect(history.search).toBe(
+      '?q=fludioxonil&crop=wheat&sort=updated&group=crop&view=list&product=100-1508',
+    );
+  });
+
+  it("a view chosen while loading wins over the link's", async () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    const { app } = await editedWhileLoading('?view=cards', (a) => a.setProductView('list'));
+    expect(app.productView).toBe('list');
+  });
+
+  it('keeps the Ingredient guide search too', async () => {
+    const { app } = await editedWhileLoading(
+      '?tab=ingredients&frac=3',
+      (a) => (a.ingredientFilters.query = 'tebu'),
+    );
+    expect(app.ingredientFilters).toMatchObject({ query: 'tebu', frac: ['3'] });
+  });
+
+  it('keeps edits made while the data was unavailable, when a later poll recovers', async () => {
+    const catalog = files['catalog.json'];
+    delete files['catalog.json'];
+    const { app, history } = await startedAt('?crop=wheat');
+    expect(app.loadState).toBe('unavailable');
+    // Reset with no catalog sets the end date to today; the catalog's cutoff replaces it.
+    app.reset();
+    app.filters.query = 'thiram';
+    flushSync();
+    files['catalog.json'] = catalog;
+    await app.poll();
+    flushSync();
+    expect(app.filters).toMatchObject({
+      query: 'thiram',
+      sites: ['Wheat (seed treatment)'],
+      end: '2026-10-19',
+    });
+    expect(history.search).toBe('?q=thiram&crop=wheat');
   });
 });
 

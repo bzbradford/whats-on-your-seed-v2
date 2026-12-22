@@ -1,4 +1,4 @@
-// The Ingredient guide's Group by (PLAN 4i): headed sections of the filtered, sorted
+// The Ingredient guide's Group by: headed sections of the filtered, sorted
 // entries, built with the shared grouping rules (`grouping.ts`, as Explore's). Framework-free.
 
 import { compareMoaCodes, chemicalGroup, moaGroupName, type ReferenceMap } from './product-facts';

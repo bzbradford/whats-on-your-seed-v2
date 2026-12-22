@@ -1,11 +1,25 @@
-// Small formatting helpers ported from the legacy script (legacy/static/index.html).
+// Small text, date and number formatting helpers.
 
-/** Lowercase, trim and collapse whitespace. Matches legacy `norm`. */
+/**
+ * Lowercase, trim and collapse whitespace. The catalog's ingredient keys are built the same
+ * way (`norm` in pipeline/reference.py), so don't fold more here.
+ */
 export function norm(value: unknown): string {
   return String(value || '')
     .trim()
     .replace(/\s+/g, ' ')
     .toLowerCase();
+}
+
+/**
+ * Text as the search boxes compare it: `norm`, with typographic apostrophes, quotes and
+ * hyphens as the plain ones (phones type ’, and pasted names bring ‑ or –). Not for keys.
+ */
+export function searchText(value: unknown): string {
+  return norm(value)
+    .replace(/[\u2018\u2019\u02bc\u2032]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, '-');
 }
 
 /**

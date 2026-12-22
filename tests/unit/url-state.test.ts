@@ -19,6 +19,7 @@ import {
 import {
   onlySearchDiffers,
   ownedQuery,
+  keepEdits,
   parseState,
   serializeState,
   withState,
@@ -429,6 +430,44 @@ describe('onlySearchDiffers', () => {
     expect(onlySearchDiffers('q=a', 'q=a')).toBe(false);
     expect(onlySearchDiffers('q=a', 'q=a&page=2')).toBe(false);
     expect(onlySearchDiffers('q=a', 'tab=data')).toBe(false);
+  });
+});
+
+describe('combined purposes in links from before 2026-12-22', () => {
+  const purposes = (value: string) => parse('?purpose=' + value).products!.filters.purpose;
+
+  it.each([
+    ['fungicide-and-nematicide', ['Fungicide', 'Nematicide']],
+    ['fungicide-fungistat', ['Fungicide', 'Fungistat']],
+    ['bacteriocide-bacteriostat', ['Bacteriocide', 'Bacteriostat']],
+    ['Fungicide/Fungistat', ['Fungicide', 'Fungistat']],
+    ['Fungicide+And+Nematicide', ['Fungicide', 'Nematicide']],
+    ['insecticide,fungicide-and-nematicide', ['Fungicide', 'Insecticide', 'Nematicide']],
+  ])('%s is read as its parts', (value, expected) => {
+    expect(purposes(value)).toEqual(expected);
+  });
+
+  it('other values are read as before: whole categories, and unknown ones dropped', () => {
+    expect(purposes('nonviable-microbial-transgenic-plant')).toEqual([
+      'Nonviable Microbial/Transgenic Plant',
+    ]);
+    expect(purposes('plant-growth-regulator')).toEqual(['Plant Growth Regulator']);
+    expect(purposes('fungicide-nothing')).toEqual([]);
+  });
+});
+
+describe('keepEdits', () => {
+  it('fields changed from the untouched value win over the described ones', () => {
+    const untouched = { query: '', purpose: [] as string[], sort: 'name' };
+    const described = { query: 'thiram', purpose: ['Fungicide'], sort: 'updated' };
+    expect(keepEdits(described, untouched, untouched)).toEqual(described);
+    expect(keepEdits(described, { ...untouched, query: 'cap' }, untouched)).toEqual({
+      ...described,
+      query: 'cap',
+    });
+    expect(
+      keepEdits(described, { ...untouched, purpose: ['Miticide'] }, untouched).purpose,
+    ).toEqual(['Miticide']);
   });
 });
 

@@ -24,7 +24,7 @@ const ok: SyncFlags = {
   statusPollFailed: false,
 };
 
-describe('update warnings (legacy updateWarning, minus the check-age warnings)', () => {
+describe('update warnings', () => {
   it('is quiet when the published data loaded', () => {
     expect(updateWarning(ok, status)).toBeNull();
   });
@@ -113,7 +113,7 @@ describe('dates and wording', () => {
     expect(automaticUpdatesText(catalog, false, false)).toBe(catalog.meta.automation);
   });
 
-  it('polls the fork’s Pages data from the standalone file', () => {
+  it('polls the published site from the standalone file', () => {
     expect(PUBLISHED_DATA_URL).toBe('https://seed-treatments.cpn-tools.workers.dev/data/');
   });
 });
@@ -123,14 +123,14 @@ describe('update history', () => {
     const rows = historyRows(publishedHistory().updates);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].counts).toMatch(/^\d+ added · \d+ changed · \d+ removed$/);
-    const legacyEntry = historyRows([
+    const oldEntry = historyRows([
       {
         checked_at: '2026-10-19T17:09:19Z',
         counts: { added: 1, changed: 2, removed: 3 },
         records: [],
       },
     ])[0];
-    expect(legacyEntry).toMatchObject({
+    expect(oldEntry).toMatchObject({
       date: 'Oct 19, 2026',
       outcome: 'Catalog published.',
       workbook: 'Not supplied',

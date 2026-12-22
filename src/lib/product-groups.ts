@@ -1,4 +1,4 @@
-// Explore's Group by (PLAN 4i): headed sections of the filtered products, built with
+// Explore's Group by: headed sections of the filtered products, built with
 // the shared grouping rules (`grouping.ts`, as the Ingredient guide's). A product with
 // several values (purposes, FRAC / IRAC groups, crops) is listed under each, so a
 // grouped list can hold more rows than products; Explore pages through those rows.
@@ -16,6 +16,7 @@ import {
 import {
   compareMoaCodes,
   moaGroups,
+  productPurposes,
   signalKey,
   SIGNAL_VALUES,
   SIGNAL_WORDING,
@@ -39,10 +40,10 @@ export const PRODUCT_GROUPS = {
 } as const;
 export type ProductGroupBy = keyof typeof PRODUCT_GROUPS;
 
-/** Groupings that can list a product more than once (it has several values). */
-const MULTI: readonly ProductGroupBy[] = ['purpose', 'moa', 'crop'];
-
-/** What a product with several values is listed under, for the note ("crops"). */
+/**
+ * The groupings that can list a product more than once, with what it then has several of,
+ * for the note ("crops").
+ */
 const PLURAL: Partial<Record<ProductGroupBy, string>> = {
   purpose: 'purposes',
   moa: 'FRAC / IRAC groups',
@@ -59,7 +60,7 @@ function productGroupKeys(
   switch (by) {
     case 'purpose':
       return p.purposes.length
-        ? p.purposes.map((x) => ({ key: x, label: x, rank: 0 }))
+        ? productPurposes(p).map((x) => ({ key: x, label: x, rank: 0 }))
         : [{ key: 'none', label: 'No purpose listed', rank: 1 }];
     case 'technology':
       return p.pesticide_type
@@ -112,18 +113,19 @@ export function groupProducts(
 }
 
 /**
- * The note under a grouped list when products appear more than once: "Products with
- * several crops are listed under each: 880 products, 1,204 listings." Null otherwise.
+ * The note under a grouped list when products appear more than once: "1,204 listings:
+ * products with several crops appear under each". Null otherwise.
  */
 export function groupNote(
   by: ProductGroupBy,
   products: number,
   sections: readonly Section<unknown>[] | null,
 ): string | null {
-  if (!sections || !MULTI.includes(by)) return null;
+  const plural = PLURAL[by];
+  if (!sections || !plural) return null;
   const listed = listedRows(sections);
   if (listed <= products) return null;
-  return `${listed.toLocaleString()} listings: products with several ${PLURAL[by]} appear under each`;
+  return `${listed.toLocaleString()} listings: products with several ${plural} appear under each`;
 }
 
 /** A section heading's count ("412 products"). */

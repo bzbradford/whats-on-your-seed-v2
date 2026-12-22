@@ -16,7 +16,7 @@ const catalog = fixtureCatalog();
 const saltro = catalog.products.find((p) => p.id === '100-1648')!;
 const lumitreo = catalog.products.find((p) => p.id === '352-937')!;
 
-describe('labelSpec guards (ported from legacy logic_test)', () => {
+describe('labelSpec guards', () => {
   it('uses a reviewed extract that still matches', () => {
     const x = labelSpec(catalog, saltro, FIXTURE_TODAY);
     expect(x.ready).toBe(true);
@@ -157,6 +157,20 @@ describe('matrixRows', () => {
     expect(cell.text.split('\n')[0]).toBe(
       cell.view.items[0].name + ' · ' + cell.view.items[0].detail,
     );
+  });
+
+  it("writes EPA's pest list, with the warning that it is product-wide", () => {
+    const cell = row('EPA product-wide pest index').get(cruiser);
+    expect(cruiser.target_pests_raw).toMatch(/^Aphids, Bean Leaf Beetle, /);
+    expect(cell).toEqual({
+      text:
+        cruiser.target_pests_raw +
+        '\nProduct-wide index; not specific to a seed-treatment crop. Verify crop and pest on the label.',
+      view: { kind: 'pests', pests: cruiser.target_pests_raw },
+    });
+    const none = row('EPA product-wide pest index').get({ ...cruiser, target_pests_raw: '' });
+    expect(none.text).toMatch(/^Not supplied\nProduct-wide index/);
+    expect(none.view).toEqual({ kind: 'pests', pests: null });
   });
 
   it('says the extract reason once on screen, in every CSV cell', () => {

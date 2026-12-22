@@ -1,7 +1,7 @@
 // Logic of the filter multi-select (FilterMultiSelect.svelte): narrowing the option list
 // by the typed text, and the keyboard model of its option list. Framework-free.
 
-import { norm } from './format';
+import { searchText } from './format';
 
 export interface MultiOption {
   value: string;
@@ -45,10 +45,10 @@ export function filterChoices(
  * their original order. Case is ignored; blank text keeps them all.
  */
 export function matchOptions<T extends MultiOption>(options: readonly T[], text: string): T[] {
-  const terms = norm(text).split(/\s+/).filter(Boolean);
+  const terms = searchText(text).split(' ').filter(Boolean);
   if (!terms.length) return [...options];
   return options.filter((o) => {
-    const hay = norm([o.label, o.short ?? '', o.value].join(' '));
+    const hay = searchText([o.label, o.short ?? '', o.value].join(' '));
     return terms.every((t) => hay.includes(t));
   });
 }

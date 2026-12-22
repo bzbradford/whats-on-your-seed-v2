@@ -1,6 +1,5 @@
 // Per-product derived facts: ingredient classification lookup, FRAC/IRAC grouping,
 // EPA signal word / restricted-use classification and ingredient-data quality.
-// Ported from the legacy script; wording is part of the parity target.
 
 import { compareBase, compareText, count, norm } from './format';
 import type { IngredientReference, Product } from './types';
@@ -32,6 +31,36 @@ export function ingredientPurposes(r: Pick<IngredientReference, 'purpose' | 'pur
     .map((p) => p.trim())
     .filter(Boolean);
   return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+}
+
+/**
+ * The purposes a combined EPA product purpose names: "Fungicide/Fungistat" → Fungicide,
+ * Fungistat; "Fungicide And Nematicide" → Fungicide, Nematicide. Only where every part is
+ * a purpose by its name (-cide or -stat): "Nonviable Microbial/Transgenic Plant" is one
+ * category, and any other value is itself. Filters, counts, links and Group by go by the
+ * parts; the display and the exports keep EPA's wording.
+ */
+export function purposeParts(purpose: string): string[] {
+  const parts = purpose.split(/\s*\/\s*|\s+and\s+/i);
+  return parts.length > 1 && parts.every((x) => /(?:cide|stat)$/i.test(x)) ? parts : [purpose];
+}
+
+/** A product's purposes as filters and groups use them (`purposeParts`), each once. */
+export function productPurposes(p: Pick<Product, 'purposes'>): string[] {
+  return [...new Set(p.purposes.flatMap(purposeParts))];
+}
+
+/** Whether an ingredient has a reviewed classification. */
+export function isReviewed(reference: ReferenceMap, ai: { name: string }): boolean {
+  return norm(ai.name) in reference;
+}
+
+/**
+ * A FRAC or IRAC code as the CSV exports write it: a reviewed ingredient without one has
+ * "None"; "Not reviewed" is only for ingredients awaiting review.
+ */
+export function moaCodeText(code: string | null | undefined, reviewed: boolean): string {
+  return code || (reviewed ? 'None' : 'Not reviewed');
 }
 
 export type Scheme = 'frac' | 'irac';
@@ -330,8 +359,7 @@ export function shownIngredientCount(total: number): number {
 export type PurposeIcon = 'fungus' | 'bug' | 'worm' | 'seed' | 'flask';
 
 /**
- * The icon for an EPA product purpose or a reviewed ingredient purpose (legacy
- * `purposeBadge`): by the first purpose named, so "Fungicide / nematicide" and
+ * The icon for an EPA product purpose or a reviewed ingredient purpose: by the first purpose named, so "Fungicide / nematicide" and
  * "Fungicide/Fungistat" read as fungicides. Anything else gets the flask.
  */
 export function purposeIcon(purpose: string): PurposeIcon {

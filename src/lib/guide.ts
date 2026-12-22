@@ -4,7 +4,14 @@
 // so a tag's number is what Explore then shows.
 
 import { compareText } from './format';
-import { countProducts, resetFilters, type Filters } from './filters';
+import {
+  catalogFacetCounts,
+  categoryOptions,
+  countProducts,
+  LIST_FILTERS,
+  resetFilters,
+  type Filters,
+} from './filters';
 import { moaClassifications, moaCodes, type Scheme, type SignalKey } from './product-facts';
 import type { Catalog } from './types';
 
@@ -15,16 +22,25 @@ export interface ExploreLink {
   count: number;
 }
 
-/** Products Explore shows for `patch` (all other filters reset, as `showProducts` does). */
+/**
+ * Products Explore shows for `patch` (all other filters reset, as `showProducts` does).
+ * One value of one list filter, which is what nearly every link applies, is read from the
+ * catalog's option counts; anything else is counted.
+ */
 export function exploreCount(catalog: Catalog, patch: Partial<Filters>): number {
+  const [field, ...others] = Object.keys(patch);
+  const list = LIST_FILTERS.find((f) => f === field);
+  const values = list && patch[list];
+  if (list && !others.length && values?.length === 1) {
+    const known = catalogFacetCounts(catalog)[list].get(values[0]);
+    if (known !== undefined) return known;
+  }
   return countProducts(catalog, { ...resetFilters({ sort: 'name' }, catalog), ...patch });
 }
 
 function link(catalog: Catalog, label: string, patch: Partial<Filters>): ExploreLink {
   return { label, patch, count: exploreCount(catalog, patch) };
 }
-
-const has = (values: Iterable<string>, value: string) => [...values].includes(value);
 
 /**
  * Explore filters for a row of the guide's treatment-type table, by its type name:
@@ -36,14 +52,15 @@ const has = (values: Iterable<string>, value: string) => [...values].includes(va
  */
 export function treatmentLinks(catalog: Catalog, type: string): ExploreLink[] {
   const t = type.trim().toLowerCase();
-  const purposes = new Set(catalog.products.flatMap((p) => p.purposes));
-  const technologies = new Set(catalog.products.map((p) => p.pesticide_type));
+  const options = categoryOptions(catalog);
   for (const purpose of ['Fungicide', 'Insecticide', 'Nematicide'])
     if (t === purpose.toLowerCase())
-      return has(purposes, purpose) ? [link(catalog, purpose, { purpose: [purpose] })] : [];
+      return options.purpose.includes(purpose)
+        ? [link(catalog, purpose, { purpose: [purpose] })]
+        : [];
   if (t.startsWith('biological'))
     return ['Microbial', 'Biochemical']
-      .filter((tech) => has(technologies, tech))
+      .filter((tech) => options.technology.includes(tech))
       .map((tech) => link(catalog, tech, { technology: [tech] }));
   return [];
 }
@@ -99,8 +116,7 @@ export function codesForAbbreviation(rows: readonly MoaRow[], abbreviation: stri
 
 /** EPA pesticide types (Explore's Technology filter) with their product counts, most first. */
 export function technologyLinks(catalog: Catalog): ExploreLink[] {
-  const types = [...new Set(catalog.products.map((p) => p.pesticide_type).filter(Boolean))];
-  return types
-    .map((tech) => link(catalog, tech, { technology: [tech] }))
+  return categoryOptions(catalog)
+    .technology.map((tech) => link(catalog, tech, { technology: [tech] }))
     .sort((a, b) => b.count - a.count || compareText(a.label, b.label));
 }

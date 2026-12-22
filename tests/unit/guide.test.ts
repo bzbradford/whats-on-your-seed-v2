@@ -7,7 +7,13 @@ import {
 } from '../../src/lib/doc-sections';
 import { COPY_MESSAGES, copyText } from '../../src/lib/clipboard';
 import { currencySummary } from '../../src/lib/currency';
-import { filterProducts, resetFilters } from '../../src/lib/filters';
+import {
+  categoryOptions,
+  filterOptions,
+  filterProducts,
+  LIST_FILTERS,
+  resetFilters,
+} from '../../src/lib/filters';
 import { GLOSSARY, GLOSSARY_SIZE, filterGlossary, listSeparator } from '../../src/lib/glossary';
 import {
   codesForAbbreviation,
@@ -30,6 +36,31 @@ describe('guide links into Explore', () => {
     });
     expect(exploreCount(catalog, { purpose: ['Fungicide'] })).toBe(shown.products.length);
     expect(exploreCount(catalog, {})).toBe(catalog.products.length);
+  });
+
+  it('the count of any single option is what filtering by it shows', () => {
+    const options = filterOptions(categoryOptions(catalog));
+    for (const field of LIST_FILTERS) {
+      // Every option of the short lists; a sample of the ingredients and companies.
+      const step = Math.ceil(options[field].length / 40);
+      for (const value of options[field].filter((_, i) => i % step === 0)) {
+        const patch = { [field]: [value] };
+        const f = { ...resetFilters({ sort: 'name' }, catalog), ...patch };
+        expect(exploreCount(catalog, patch), `${field} ${value}`).toBe(
+          filterProducts(catalog, f).products.length,
+        );
+      }
+    }
+    // Several values, several filters, and a value the catalog doesn't have.
+    const both = exploreCount(catalog, { signal: ['DANGER', 'WARNING'] });
+    expect(both).toBe(
+      exploreCount(catalog, { signal: ['DANGER'] }) +
+        exploreCount(catalog, { signal: ['WARNING'] }),
+    );
+    expect(exploreCount(catalog, { purpose: ['Fungicide'], rup: ['yes'] })).toBeLessThan(
+      exploreCount(catalog, { purpose: ['Fungicide'] }),
+    );
+    expect(exploreCount(catalog, { frac: ['ZZ'] })).toBe(0);
   });
 
   it('maps treatment types to EPA purposes and pesticide types', () => {

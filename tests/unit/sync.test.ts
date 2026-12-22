@@ -3,11 +3,11 @@ import { resetFilters } from '../../src/lib/filters';
 import {
   carryOver,
   catalogChanged,
+  describesCatalog,
   fetchPublished,
   fetchStatus,
-  publicationChanged,
 } from '../../src/lib/sync';
-import { fixtureCatalog, publishedHistory, publishedStatus } from './fixtures';
+import { fixtureCatalog, publishedCatalog, publishedHistory, publishedStatus } from './fixtures';
 
 function fakeFetch(files: Record<string, unknown>) {
   return vi.fn(async (url: RequestInfo | URL) => {
@@ -124,14 +124,21 @@ describe('catalog refresh', () => {
 describe('status-first polling', () => {
   const known = publishedStatus();
 
-  it('detects a new publication from the status alone', () => {
-    expect(publicationChanged(known, { ...known })).toBe(false);
-    expect(publicationChanged(null, known)).toBe(true);
+  it('a status describes the catalog published with it, and no other', () => {
+    const { meta } = publishedCatalog();
+    expect(describesCatalog(known, { meta })).toBe(true);
+    // EPA re-uploaded the same workbook: the status is rewritten without a new catalog.
+    expect(describesCatalog({ ...known, message: 'Headers updated.' }, { meta })).toBe(true);
+    const later = '2030-01-01T00:00:00Z';
+    expect(describesCatalog({ ...known, last_publication_at: later }, { meta })).toBe(false);
+    expect(describesCatalog(known, { meta: { ...meta, imported_at: later } })).toBe(false);
+    // Neither file says: unknown, so the catalog is asked for.
     expect(
-      publicationChanged(known, { ...known, last_publication_at: '2030-01-01T00:00:00Z' }),
-    ).toBe(true);
-    expect(publicationChanged(known, { ...known, workbook_sha256: 'other' })).toBe(true);
-    expect(publicationChanged(known, { ...known, checked_at: '2030-01-01T00:00:00Z' })).toBe(true);
+      describesCatalog(
+        { ...known, last_publication_at: undefined },
+        { meta: { ...meta, imported_at: undefined } },
+      ),
+    ).toBe(false);
   });
 
   it('fetches only the status and history files', async () => {
