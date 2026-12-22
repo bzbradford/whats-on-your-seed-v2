@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { emptyFilters, filterProducts, pageInfo, PAGE_SIZE } from '../../src/lib/filters';
+import {
+  catalogFacetCounts,
+  emptyFilters,
+  filterProducts,
+  pageInfo,
+  PAGE_SIZE,
+} from '../../src/lib/filters';
 import { listedRows, pageSections, sectionPage } from '../../src/lib/grouping';
 import { compareText, cropFamily } from '../../src/lib/format';
 import { groupNote, groupProducts, PRODUCT_GROUPS } from '../../src/lib/product-groups';
@@ -45,6 +51,22 @@ describe('Explore Group by', () => {
     const order = [...new Set(catalog.scope.sites.map(cropFamily))];
     const shown = crops.map((s) => s.label);
     expect(shown).toEqual(order.filter((f) => shown.includes(f)));
+  });
+
+  it('purpose: a combined EPA purpose is listed under its parts, with no section of its own', () => {
+    const sections = groupProducts(catalog, products, 'purpose')!;
+    const names = sections.map((s) => s.label);
+    expect(names).not.toContain('Fungicide And Nematicide');
+    expect(names).not.toContain('Fungicide/Fungistat');
+    const both = products.find((p) => p.purposes.join() === 'Fungicide And Nematicide')!;
+    expect(sections.filter((s) => s.items.includes(both)).map((s) => s.label)).toEqual([
+      'Fungicide',
+      'Nematicide',
+    ]);
+    // Section counts are the filter's counts.
+    const counts = catalogFacetCounts(catalog).purpose;
+    for (const s of sections.filter((x) => x.key !== 'none'))
+      expect(s.count, s.label).toBe(counts.get(s.key));
   });
 
   it('MOA: FRAC then IRAC in code order, the shared labels, products without one last', () => {

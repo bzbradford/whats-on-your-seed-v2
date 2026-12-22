@@ -36,6 +36,7 @@ import {
   compareMoaCodes,
   moaGroups,
   moaLabel,
+  productPurposes,
   asSignalKey,
   ref,
   rupKey,
@@ -150,6 +151,7 @@ export interface Filters {
   ingredient: string[];
   /** EPA seed-treatment sites, in catalog order. */
   sites: string[];
+  /** EPA purposes; combined ones by their parts (`purposeParts`). */
   purpose: string[];
   technology: string[];
   manufacturer: string[];
@@ -560,7 +562,7 @@ function buildCategoryOptions(catalog: Catalog): CategoryOptions {
       .sort((a, b) => compareBase(a.short, b.short) || compareBase(a.name, b.name))
       .map((x) => x.name),
     sites: [...(catalog.scope?.sites ?? [])],
-    purpose: uniq(catalog.products.flatMap((p) => p.purposes)),
+    purpose: uniq(catalog.products.flatMap(productPurposes)),
     technology: uniq(catalog.products.map((p) => p.pesticide_type).filter(Boolean)),
     frac: [...new Set(catalog.products.flatMap((p) => moaGroups(reference, p, 'frac')))].sort(
       compareMoaCodes,
@@ -651,7 +653,7 @@ function facetValues(
     case 'sites':
       return p.sites;
     case 'purpose':
-      return p.purposes;
+      return productPurposes(p);
     case 'technology':
       return p.pesticide_type ? [p.pesticide_type] : [];
     case 'manufacturer':

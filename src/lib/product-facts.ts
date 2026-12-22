@@ -34,6 +34,23 @@ export function ingredientPurposes(r: Pick<IngredientReference, 'purpose' | 'pur
   return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
 }
 
+/**
+ * The purposes a combined EPA product purpose names: "Fungicide/Fungistat" → Fungicide,
+ * Fungistat; "Fungicide And Nematicide" → Fungicide, Nematicide. Only where every part is
+ * a purpose by its name (-cide or -stat): "Nonviable Microbial/Transgenic Plant" is one
+ * category, and any other value is itself. Filters, counts, links and Group by go by the
+ * parts; the display and the exports keep EPA's wording.
+ */
+export function purposeParts(purpose: string): string[] {
+  const parts = purpose.split(/\s*\/\s*|\s+and\s+/i);
+  return parts.length > 1 && parts.every((x) => /(?:cide|stat)$/i.test(x)) ? parts : [purpose];
+}
+
+/** A product's purposes as filters and groups use them (`purposeParts`), each once. */
+export function productPurposes(p: Pick<Product, 'purposes'>): string[] {
+  return [...new Set(p.purposes.flatMap(purposeParts))];
+}
+
 /** Whether an ingredient has a reviewed classification. */
 export function isReviewed(reference: ReferenceMap, ai: { name: string }): boolean {
   return norm(ai.name) in reference;

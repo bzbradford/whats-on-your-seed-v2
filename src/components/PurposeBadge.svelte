@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { purposeIcon } from '../lib/product-facts';
+  import { purposeIcon, purposeParts } from '../lib/product-facts';
   import FilterTag from './FilterTag.svelte';
   import Icon from './Icon.svelte';
   import Badge from './ui/Badge.svelte';
@@ -10,7 +10,7 @@
 </script>
 
 {#if filter}
-  <FilterTag field="purpose" values={[purpose]} label={purpose}>
+  <FilterTag field="purpose" values={purposeParts(purpose)} label={purpose}>
     <Icon name={purposeIcon(purpose)} />{purpose}
   </FilterTag>
 {:else}

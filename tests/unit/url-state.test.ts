@@ -432,6 +432,29 @@ describe('onlySearchDiffers', () => {
   });
 });
 
+describe('combined purposes in links from before 2026-12-22', () => {
+  const purposes = (value: string) => parse('?purpose=' + value).products!.filters.purpose;
+
+  it.each([
+    ['fungicide-and-nematicide', ['Fungicide', 'Nematicide']],
+    ['fungicide-fungistat', ['Fungicide', 'Fungistat']],
+    ['bacteriocide-bacteriostat', ['Bacteriocide', 'Bacteriostat']],
+    ['Fungicide/Fungistat', ['Fungicide', 'Fungistat']],
+    ['Fungicide+And+Nematicide', ['Fungicide', 'Nematicide']],
+    ['insecticide,fungicide-and-nematicide', ['Fungicide', 'Insecticide', 'Nematicide']],
+  ])('%s is read as its parts', (value, expected) => {
+    expect(purposes(value)).toEqual(expected);
+  });
+
+  it('other values are read as before: whole categories, and unknown ones dropped', () => {
+    expect(purposes('nonviable-microbial-transgenic-plant')).toEqual([
+      'Nonviable Microbial/Transgenic Plant',
+    ]);
+    expect(purposes('plant-growth-regulator')).toEqual(['Plant Growth Regulator']);
+    expect(purposes('fungicide-nothing')).toEqual([]);
+  });
+});
+
 describe('list filter tables', () => {
   it('every Explore list filter round-trips through its parameter (last two options)', () => {
     const options = filterOptions(categoryOptions(catalog));

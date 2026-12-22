@@ -9,6 +9,7 @@
   import { labelAccess } from '../lib/labels';
   import {
     moaGroups,
+    purposeParts,
     shownIngredientCount,
     signalClass,
     signalKey,
@@ -151,7 +152,12 @@
           class="row-purpose block phone:inline"
           data-testid="purpose"
         >
-          <FilterTag field="purpose" values={[purpose]} label={purpose} variant="subtle">
+          <FilterTag
+            field="purpose"
+            values={purposeParts(purpose)}
+            label={purpose}
+            variant="subtle"
+          >
             {#each purpose.split('/') as part, k (k)}{#if k}/<wbr />{/if}{part}{/each}
           </FilterTag>
         </span>{/each}

@@ -15,7 +15,8 @@
 //   parameter is accepted too, as are the single-value links written before 4c):
 //   ai=thiram,metalaxyl     active ingredients (reference name, slugged)
 //   crop=soybeans,corn      seed-treatment sites (short site name, slugged)
-//   purpose=fungicide,insecticide   purposes
+//   purpose=fungicide,insecticide   purposes (a combined EPA purpose in a link from before
+//                           2026-12-22, "fungicide-and-nematicide", is read as its parts)
 //   technology=microbial    technology (pesticide type)
 //   manufacturer=bayer-cropscience-lp,syngenta-crop-protection-llc   registrants
 //   quality=verified        verified | base-linked | needs-review
@@ -305,6 +306,19 @@ const productOptions = (catalog: Catalog) => filterOptions(categoryOptions(catal
 /** Display names of the catalog's ingredients (`ingredient=` values). */
 const dialogNames = (catalog: Catalog) => ingredientIdentities(catalog).map((i) => i.display);
 
+/**
+ * A `purpose` value as option names: a combined EPA purpose, verbatim or slugged
+ * ("fungicide-fungistat"), was an option until 2026-12-22 and stands for its parts. Any
+ * other value is itself.
+ */
+function purposePieces(raw: string, options: readonly string[]): string[] {
+  if (readOption(raw.trim(), options)) return [raw];
+  const parts = slug(raw)
+    .split(/-and-|-/)
+    .map((part) => readOption(part, options));
+  return parts.every((part) => part !== undefined) ? parts : [raw];
+}
+
 /** The key a URL value names (`readOption`), typed. */
 function oneOf<K extends string>(raw: string, keys: readonly K[]): K | undefined {
   return readOption(raw, keys) as K | undefined;
@@ -408,8 +422,11 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
   // links use the same names for its own filters.
   if (tab === 'products' || (tab !== 'ingredients' && PRODUCTS_PARAMS.some((k) => params.has(k)))) {
     // Option order (sites: catalog order), as the lists show them.
-    const lists = readLists(PRODUCT_LISTS, productOptions(catalog), (param) =>
-      pieces(params, param),
+    const options = productOptions(catalog);
+    const lists = readLists(PRODUCT_LISTS, options, (param) =>
+      param === 'purpose'
+        ? pieces(params, param).flatMap((raw) => purposePieces(raw, options.purpose))
+        : pieces(params, param),
     ) as Pick<Filters, ListFilter>;
     const from = get('from');
     const to = get('to');

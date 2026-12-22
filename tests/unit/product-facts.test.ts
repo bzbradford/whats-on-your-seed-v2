@@ -12,6 +12,8 @@ import {
   moaCodes,
   moaLabel,
   moaName,
+  productPurposes,
+  purposeParts,
   quality,
   ref,
   shownIngredientCount,
@@ -34,6 +36,23 @@ const catalog = fixtureCatalog();
 const reference = catalog.ingredient_reference;
 const product = (id: string) => catalog.products.find((p) => p.id === id)!;
 const withSafety = (safety: Product['safety']) => ({ ...product('100-1508'), safety }) as Product;
+
+describe('combined purposes', () => {
+  it('splits only where every part is a purpose', () => {
+    expect(purposeParts('Fungicide And Nematicide')).toEqual(['Fungicide', 'Nematicide']);
+    expect(purposeParts('Fungicide/Fungistat')).toEqual(['Fungicide', 'Fungistat']);
+    for (const whole of [
+      'Fungicide',
+      'Nonviable Microbial/Transgenic Plant',
+      'Repellent Or Feeding Depressant',
+      'Herbicide Terrestrial',
+    ])
+      expect(purposeParts(whole)).toEqual([whole]);
+    expect(
+      productPurposes({ purposes: ['Fungicide', 'Fungicide/Fungistat', 'Unclassified'] }),
+    ).toEqual(['Fungicide', 'Fungistat', 'Unclassified']);
+  });
+});
 
 describe('FRAC / IRAC group labels (one source for both tabs)', () => {
   it('one index of the reference: codes in group order, names and classification texts', () => {
