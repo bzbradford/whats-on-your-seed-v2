@@ -762,20 +762,6 @@
     "source_version": "IRAC MoA v11.5, February 2026",
     "reviewed_on": "2026-10-19"
   },
-  "pyrethrins": {
-    "name": "Pyrethrins",
-    "purposes": [
-      "Insecticide"
-    ],
-    "group": "IRAC 3A",
-    "classification": "Pyrethroids / pyrethrins; sodium channels",
-    "explanation": "IRAC 3A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
-    "frac_code": null,
-    "irac_code": "3A",
-    "source_url": "https://irac-online.org/documents/moa-classification/",
-    "source_version": "IRAC MoA v11.5, February 2026",
-    "reviewed_on": "2026-10-19"
-  },
   "tefluthrin": {
     "name": "Tefluthrin",
     "purposes": [
@@ -885,34 +871,6 @@
     "explanation": "IRAC 6 describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
     "frac_code": null,
     "irac_code": "6",
-    "source_url": "https://irac-online.org/documents/moa-classification/",
-    "source_version": "IRAC MoA v11.5, February 2026",
-    "reviewed_on": "2026-10-19"
-  },
-  "methyl bromide (no inert use)": {
-    "name": "Methyl bromide    (NO INERT USE)",
-    "purposes": [
-      "Insecticide"
-    ],
-    "group": "IRAC 8A",
-    "classification": "Alkyl halides; multiple sites",
-    "explanation": "IRAC 8A describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
-    "frac_code": null,
-    "irac_code": "8A",
-    "source_url": "https://irac-online.org/documents/moa-classification/",
-    "source_version": "IRAC MoA v11.5, February 2026",
-    "reviewed_on": "2026-10-19"
-  },
-  "sulfuryl fluoride": {
-    "name": "Sulfuryl fluoride",
-    "purposes": [
-      "Insecticide"
-    ],
-    "group": "IRAC 8C",
-    "classification": "Fluorides; multiple sites",
-    "explanation": "IRAC 8C describes a mode-of-action group. Confirm the labeled target pest and use; group membership is not an efficacy rating.",
-    "frac_code": null,
-    "irac_code": "8C",
     "source_url": "https://irac-online.org/documents/moa-classification/",
     "source_version": "IRAC MoA v11.5, February 2026",
     "reviewed_on": "2026-10-19"
