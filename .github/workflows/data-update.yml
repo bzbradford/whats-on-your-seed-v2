@@ -3,8 +3,9 @@ name: Data update
 # Weekly: ask EPA whether the APPRIL workbook changed (HEAD request). If it did,
 # download and reconcile it; if the catalog changed, validate everything, commit
 # public/data/ to main, and redeploy Pages. Unchanged weeks write and commit
-# nothing. Failures fail the job (GitHub emails the workflow's owner) and leave
+# no data. Failures fail the job (GitHub emails the workflow's owner) and leave
 # the published catalog untouched. Git history of public/data/ is the change log.
+# After 45 days without any commit, an empty one keeps GitHub from switching the schedule off.
 
 on:
   schedule:
@@ -15,6 +16,10 @@ on:
     inputs:
       force:
         description: Download and reconcile even if EPA reports the workbook unchanged
+        type: boolean
+        default: false
+      allow_large_change:
+        description: Publish even if much of the catalog would disappear (use with force, after checking why)
         type: boolean
         default: false
 
@@ -50,7 +55,11 @@ jobs:
         working-directory: pipeline
         env:
           FORCE: ${{ inputs.force }}
-        run: uv run python scheduled_update.py $([ "$FORCE" = true ] && echo --force)
+          ALLOW_LARGE_CHANGE: ${{ inputs.allow_large_change }}
+        run: |
+          uv run python scheduled_update.py \
+            $([ "$FORCE" = true ] && echo --force) \
+            $([ "$ALLOW_LARGE_CHANGE" = true ] && echo --allow-large-change)
 
       - name: Detect changes
         id: diff
@@ -130,3 +139,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yaml --ref main
+
+      # GitHub switches off schedules in a public repo after 60 days without repository
+      # activity, and EPA can go that long without a new workbook. Re-enabling the workflow
+      # through the API isn't documented to restart that clock, so after 45 quiet days push
+      # an empty commit (no file changes; it triggers no other workflow). Also when the
+      # check above failed, so an EPA outage can't end the schedule.
+      - name: Keep the schedule alive
+        if: ${{ !cancelled() && steps.diff.outputs.changed != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          quiet_days=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "Last commit on main: $quiet_days days ago."
+          if [ "$quiet_days" -ge 45 ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit --allow-empty -m 'Keep the weekly EPA check scheduled (no data change)'
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          fi

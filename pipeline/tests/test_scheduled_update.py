@@ -145,41 +145,36 @@ class ScheduledTests(unittest.TestCase):
             status['message'], 'Reference or scope changes published; source data unchanged.'
         )
 
-    def test_label_file_review_is_reference_data(self):
-        """label-files.json: marking the newest file supplemental-only moves the link to the
-        newest full label; EPA's file list is unchanged."""
-        self.candidate = copy.deepcopy(self.catalog)
-        p = next(x for x in self.candidate['products'] if x['safety'].get('label_url'))
-        newest = {'url': p['safety']['label_url'], 'date': p['safety']['label_date']}
-        p['safety']['label_url'] = newest['url'].replace('.pdf', '-older.pdf')
-        p['safety']['label_date'] = '2001-01-01'
-        p['safety']['label_basis'] = 'Latest full label; supplemental listed separately'
-        p['safety']['supplemental_labels'] = [dict(newest, description='Supplemental')]
-        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['label_files'])
-        status = self.run_candidate()
-        self.assertEqual(status['outcome'], 'reference_updated')
-        # EPA listing a newer label file is a source change.
-        published = json.loads(self.out.read_text())
-        relabelled = copy.deepcopy(published)
-        q = next(x for x in relabelled['products'] if x['safety'].get('label_url'))
-        q['safety']['label_url'] = q['safety']['label_url'].replace('.pdf', '-newer.pdf')
-        q['safety']['label_date'] = '2099-01-01'
-        self.assertEqual(publication_reasons(published, relabelled), ['product_records'])
+    def test_the_same_workbook_is_never_new_source_data(self):
+        """Whatever our code or reference files change, with an unchanged sha256."""
 
-    def test_reference_purposes_are_derived_not_epa_data(self):
-        """ingredients.json: purposes that fall back to the reviewed ingredient reference
-        (EPA lists no pest category) and their basis are derived fields."""
-        self.candidate = copy.deepcopy(self.catalog)
-        p = next(x for x in self.candidate['products'] if not x.get('pest_categories'))
-        p['purposes'] = ['Herbicide']
-        p['purpose_basis'] = 'Reviewed ingredient reference; EPA lists no pest category'
-        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['derived_fields'])
-        self.assertEqual(self.run_candidate()['outcome'], 'reference_updated')
-        # EPA's own pest categories changing is a source change.
-        published = json.loads(self.out.read_text())
-        recategorised = copy.deepcopy(published)
-        recategorised['products'][0]['pest_categories'] = ['Nematicide']
-        self.assertEqual(publication_reasons(published, recategorised), ['product_records'])
+        def edit(**kw):
+            return lambda products: products[0].update(kw)
+
+        def label(products):
+            products[0]['safety']['label_url'] = 'https://www3.epa.gov/other.pdf'
+
+        cases = {
+            'catalog_scope': lambda products: products.pop(),
+            'derived_fields': edit(purposes=['Herbicide']),
+            'name_cleaning': edit(name='Display name'),
+            'source_references': edit(cdms={'source_url': 'https://www.cdms.net/x'}),
+        }
+        for reason, change in [*cases.items(), ('derived_fields', label)]:
+            with self.subTest(reason=reason):
+                self.out.write_text(json.dumps(self.catalog))
+                self.candidate = copy.deepcopy(self.catalog)
+                change(self.candidate['products'])
+                status = self.run_candidate()
+                self.assertEqual(status['publication_reasons'], [reason])
+                self.assertEqual(status['outcome'], 'reference_updated')
+                self.assertIn('source data unchanged', status['message'])
+                # The same change arriving with a new workbook is EPA's.
+                self.candidate['meta']['audit']['sha256'] = 'a' * 64
+                self.assertEqual(
+                    publication_reasons(self.catalog, self.candidate),
+                    ['epa_workbook', 'product_records'],
+                )
 
     def test_failed_refresh_writes_nothing(self):
         status_path = self.out.with_name('sync-status.json')
@@ -282,9 +277,12 @@ class ScheduledTests(unittest.TestCase):
         self.candidate = copy.deepcopy(self.catalog)
         self.candidate['meta']['automation'] = 'Changed scheduler metadata'
         self.candidate['products'][0]['name'] += ' revised'
+        self.candidate['meta']['audit']['sha256'] = 'a' * 64
         status = self.run_candidate()
         self.assertEqual(status['outcome'], 'updated')
-        self.assertEqual(status['publication_reasons'], ['automation', 'product_records'])
+        self.assertEqual(
+            status['publication_reasons'], ['automation', 'epa_workbook', 'product_records']
+        )
         self.assertEqual(status['changes']['changed'], 1)
         self.assertEqual(status['message'], 'Source data published.')
 
@@ -320,37 +318,6 @@ class ScheduledTests(unittest.TestCase):
             status['message'], 'Name display cleaning published; source data unchanged.'
         )
         self.assertEqual(status['changes']['changed'], len(self.catalog['products']))
-        # EPA renaming a product is a source change, cleaned or not.
-        published = json.loads(self.out.read_text())
-        renamed = copy.deepcopy(published)
-        renamed['products'][0]['name_raw'] += ' revised'
-        self.assertEqual(publication_reasons(published, renamed), ['product_records'])
-        recased = copy.deepcopy(published)
-        recased['products'][0]['registrant'] = 'Reviewed display name'
-        self.assertEqual(publication_reasons(published, recased), ['name_cleaning'])
-
-    def test_inherited_pesticide_type_is_not_new_source_data(self):
-        self.candidate = copy.deepcopy(self.catalog)
-        p = next(x for x in self.candidate['products'] if x['record_type'] == 'DP')
-        p['pesticide_type_raw'] = p['pesticide_type']
-        p['pesticide_type'] = 'Plant-Incorp. Protectant'
-        p['notes'] += ' Pesticide type: inherited.'
-        first = self.candidate['products'][0]
-        first['name_raw'], first['name'] = first['name'], first['name'] + ' (display)'
-        self.assertEqual(publication_reasons(self.catalog, self.candidate), ['derived_fields'])
-        status = self.run_candidate()
-        self.assertEqual(status['outcome'], 'reference_updated')
-        self.assertEqual(status['publication_reasons'], ['derived_fields'])
-        # EPA changing its own value is a source change, inherited or not.
-        published = json.loads(self.out.read_text())
-        retyped = copy.deepcopy(published)
-        q = next(x for x in retyped['products'] if x.get('pesticide_type_raw'))
-        q['pesticide_type_raw'] = 'Microbial'
-        self.assertEqual(publication_reasons(published, retyped), ['product_records'])
-        plain = copy.deepcopy(published)
-        q = next(x for x in plain['products'] if 'pesticide_type_raw' not in x)
-        q['pesticide_type'] = 'Microbial'
-        self.assertEqual(publication_reasons(published, plain), ['product_records'])
 
     def test_ingredient_types_are_reference_data(self):
         self.candidate = copy.deepcopy(self.catalog)
@@ -428,6 +395,59 @@ class ScheduledTests(unittest.TestCase):
         ):
             self.assertEqual(run(self.args), 1)
         self.assertEqual(published, self.out.read_bytes())
+
+    def test_large_change_needs_the_flag(self):
+        """Renamed EPA site: a failure with a reason, then published with the flag."""
+        rows = [record(REG_NUM='100-' + str(i)) for i in range(1, 6)]
+        fixture(self.root / 'first.xlsx', rows)
+        products, audit = read_workbook(self.root / 'first.xlsx', '2026-10-19')
+        self.out.write_text(
+            json.dumps({'mode': 'live', 'products': products, 'meta': {'audit': audit}})
+        )
+        before = self.out.read_bytes()
+        for r in rows:
+            r['SITES'] = 'Wheat Seed (Seed Treatment), Barley (Seed Treatment), '
+
+        def fake_download(destination):
+            fixture(destination, rows)
+            return {'bytes': destination.stat().st_size}
+
+        stderr = io.StringIO()
+        with patch('refresh_epa.download_workbook', side_effect=fake_download):
+            with redirect_stderr(stderr):
+                self.assertEqual(run(self.args), 1)
+            self.assertIn('Wheat (seed treatment) 5 -> 0', stderr.getvalue())
+            self.assertEqual(before, self.out.read_bytes())
+            self.args.allow_large_change = True
+            self.assertEqual(run(self.args), 0)
+        self.assertNotEqual(before, self.out.read_bytes())
+
+    def test_reprocessing_a_local_copy(self):
+        """--workbook: only the published file, and only while EPA still has it."""
+        path = self.root / 'epa.xlsx'
+        fixture(path, [record(REG_NUM='100-' + str(i)) for i in range(1, 6)])
+        products, audit = read_workbook(path, '2026-10-19')
+        products[0]['notes'] = 'From older code'
+        self.out.write_text(
+            json.dumps({'mode': 'live', 'products': products, 'meta': {'audit': audit}})
+        )
+        headers = {'etag': '"v1"'}
+        self.out.with_name('sync-status.json').write_text(json.dumps({'source_headers': headers}))
+        self.args.workbook = str(path)
+        before = self.out.read_bytes()
+        self.probe_mock.return_value = {'etag': '"v2"'}
+        self.assertEqual(run(self.args), 1)
+        self.probe_mock.return_value = headers
+        other = self.root / 'other.xlsx'
+        fixture(other, [record()])
+        self.args.workbook = str(other)
+        self.assertEqual(run(self.args), 1)
+        self.assertEqual(before, self.out.read_bytes())
+        self.args.workbook = str(path)
+        self.assertEqual(run(self.args), 0)
+        self.assertEqual(self.status()['outcome'], 'reference_updated')
+        self.assertEqual(self.status()['source_headers'], headers)
+        self.assertEqual(json.loads(self.out.read_text())['mode'], 'live')
 
     def test_a_failure_while_writing_publishes_nothing(self):
         """All four files are staged before any is replaced."""

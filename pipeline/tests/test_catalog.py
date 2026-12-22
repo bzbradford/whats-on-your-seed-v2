@@ -74,6 +74,62 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(publish(previous, many[:2], {}, True)['products']), 2)
         self.assertEqual(len(publish(previous, many[:4], {})['products']), 4)
 
+    def guarded(self, change, count=10, previous=None, **kwargs):
+        """publish() over `count` products after `change(product, index)` on each."""
+        site = SCOPE['sites'][0]
+        before = []
+        for i in range(count):
+            p = copy.deepcopy(products()[0])
+            p['id'] = '100-' + str(100 + i)
+            p['sites'] = [site]
+            p['safety'] = {'signal_word': 'CAUTION', 'restricted_use_raw': 'N', 'label_url': 'x'}
+            before.append(p)
+        after = copy.deepcopy(before)
+        for i, p in enumerate(after):
+            change(p, i)
+        old = {**publish(None, before, {}), **(previous or {})}
+        return publish(old, after, {}, **kwargs)
+
+    def test_a_wiped_field_or_site_fails(self):
+        def wipe(field):
+            return lambda p, i: p['safety'].update({field: None})
+
+        def rename_site(p, i):
+            p['sites'] = [SCOPE['sites'][1]]
+
+        for what, change in (
+            ('signal words', wipe('signal_word')),
+            ('restricted-use flags', wipe('restricted_use_raw')),
+            ('label links', wipe('label_url')),
+            ('products with ingredients', lambda p, i: p.update(ingredients=[])),
+            ('Alfalfa', rename_site),
+        ):
+            with self.subTest(what=what):
+                with self.assertRaisesRegex(ValueError, what + '.* 10 -> 0'):
+                    self.guarded(change)
+                self.assertTrue(self.guarded(change, allow_large_change=True))
+
+    def test_partial_drops(self):
+        def drop(n):
+            return lambda p, i: p['safety'].update(label_url=None) if i < n else None
+
+        with self.assertRaisesRegex(ValueError, 'label links 10 -> 5'):
+            self.guarded(drop(5))
+        # Under 5 products is ordinary for a small site or field; under 30% for a large one.
+        self.assertTrue(self.guarded(drop(4)))
+        self.assertTrue(self.guarded(drop(6), count=20))
+        with self.assertRaisesRegex(ValueError, 'label links 3 -> 0'):
+            self.guarded(drop(3), count=3)
+
+    def test_a_site_changed_in_the_scope_file_needs_no_override(self):
+        """The site is no longer (or not yet) in both scopes, so it isn't compared."""
+
+        def move(p, i):
+            p['sites'] = [SCOPE['sites'][1]]
+
+        old_scope = {**SCOPE, 'sites': ['Old name', *SCOPE['sites'][1:]]}
+        self.assertTrue(self.guarded(move, previous={'scope': old_scope}))
+
     def test_catalog_meta_is_built_once_from_the_run(self):
         audit = {'workbook_created_at': '2026-09-21T11:58:19Z', 'sha256': 'a' * 64}
         args = dict(date_end=DAY, audit=audit, automation='Weekly', greenbook={}, cdms={})
@@ -87,6 +143,10 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(meta['source_acquisition'], 'Official EPA download')
         self.assertIn('stored-grain products', meta['coverage_note'])
         self.assertNotIn('quarantined_count', meta)
+        self.assertNotIn('distributor', meta['coverage_note'])
+        args['audit'] = {**audit, 'unlisted_distributor_products': 1251}
+        note = catalog_meta(run_at='T', downloaded=True, **args)['coverage_note']
+        self.assertIn('Also not listed: 1,251 active distributor products', note)
         local = catalog_meta(run_at='T', downloaded=False, **args)
         self.assertIsNone(local['source_checked'])
         self.assertEqual(local['source_acquisition'], 'User-supplied EPA workbook')

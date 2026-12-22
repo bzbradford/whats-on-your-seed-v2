@@ -98,6 +98,7 @@ def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, 
     `automation` is how the catalog is kept current (scheduled_update.AUTOMATION, or
     MANUAL_AUTOMATION for a direct refresh_epa.py run). The scheduled job adds
     `last_update_summary` and `source_updates`."""
+    unlisted = audit.get('unlisted_distributor_products')
     return {
         'last_successful_sync': run_at,
         'source_checked': run_at if downloaded else None,
@@ -108,8 +109,14 @@ def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, 
         'greenbook': greenbook,
         'cdms': cdms,
         'coverage_note': 'All matching Active registrations in this complete workbook, except'
-        ' stored-grain products (a reviewed list in the catalog scope). This is not a claim of'
-        ' current EPA website parity.',
+        ' stored-grain products (a reviewed list in the catalog scope). '
+        + (
+            f'Also not listed: {unlisted:,} active distributor products sold under a listed'
+            ' product’s registration, because EPA’s workbook names no crops or sites for them. '
+            if unlisted
+            else ''
+        )
+        + 'This is not a claim of current EPA website parity.',
         'imported_at': run_at,
         'source_snapshot_date': (audit.get('workbook_created_at') or '')[:10] or None,
         'source_acquisition': 'Official EPA download'
@@ -120,9 +127,50 @@ def catalog_meta(*, run_at, date_end, audit, downloaded, automation, greenbook, 
     }
 
 
+# Publishing fails when a count below falls to 0, or by more than this share and at least
+# this many products (a site with 8 products may well lose 3).
+MAX_DROP = 0.30
+MIN_DROP = 5
+
+
+def coverage_counts(catalog):
+    """How many products have each thing a changed EPA column or value would wipe out."""
+    products = catalog['products']
+    safety = [p.get('safety') or {} for p in products]
+    return {
+        'signal words': sum(bool(s.get('signal_word')) for s in safety),
+        'restricted-use flags': sum(s.get('restricted_use_raw') in ('Y', 'N') for s in safety),
+        'label links': sum(bool(s.get('label_url')) for s in safety),
+        'products with ingredients': sum(bool(p.get('ingredients')) for p in products),
+        **{
+            site: sum(site in p.get('sites', ()) for p in products)
+            for site in catalog['scope']['sites']
+        },
+    }
+
+
+def check_coverage(previous, products):
+    """Fail when an EPA rename or format change would publish as a success with data
+    missing. Only sites in both scopes are compared, so adding, removing or renaming one in
+    scope.json needs no override."""
+    before = coverage_counts({'scope': SCOPE, **previous})
+    after = coverage_counts({'scope': SCOPE, 'products': products})
+    lost = []
+    for what in before.keys() & after.keys():
+        a, b = before[what], after[what]
+        if a and (b == 0 or (a - b >= MIN_DROP and (a - b) / a > MAX_DROP)):
+            lost.append(f'{what} {a} -> {b}')
+    if lost:
+        raise ValueError(
+            'Large drop from the published catalog: '
+            + '; '.join(sorted(lost))
+            + '. Check EPA column names and values; if intended, use --allow-large-change'
+        )
+
+
 def publish(previous, products, meta, allow_large_change=False, mode='live'):
     """Assemble the public catalog around `meta` (catalog_meta()). `previous` is the
-    currently published catalog (or None); the loss guard compares against it."""
+    currently published catalog (or None); the loss guards compare against it."""
     if not products:
         raise ValueError('No publishable products; keeping last good snapshot')
     oldids = {p['id'] for p in (previous or {}).get('products', [])}
@@ -131,6 +179,8 @@ def publish(previous, products, meta, allow_large_change=False, mode='live'):
         raise ValueError(
             'More than 30% of existing registrations would disappear; review source then use --allow-large-change'
         )
+    if oldids and not allow_large_change:
+        check_coverage(previous, products)
     return {
         'mode': mode,
         'scope': SCOPE,
