@@ -245,6 +245,27 @@ class AuditTests(unittest.TestCase):
         self.assertIn('  Broflanilide', text)
         self.assertIn('registrations not in the catalog: 1\n  3-3', text)
 
+    def test_type_disagreements_and_unknown_epa_types(self):
+        def one(number, name, kind):
+            p = product(number, 'A', ingredients=[(name, '1')])
+            return {**p, 'record_type': 'Sec3', 'pesticide_type': kind}
+
+        cat = catalog(
+            one('1-1', 'Novelgenus inventus', 'Microbial'),
+            one('1-2', 'Fludioxonil', 'Conventional Chemical'),
+            one('1-3', 'Natamycin', 'Biochemical'),
+            one('1-4', 'Thing', 'Brand New Type'),
+        )
+        result = audit(cat, NO_ALIASES, None, {'natamycin': {'name': 'Natamycin'}}, {})
+        self.assertEqual(
+            result['type_disagreements'],
+            [{'name': 'Novelgenus inventus', 'rule': 'Conventional chemical', 'epa': 'Microbial'}],
+        )
+        self.assertEqual(result['unknown_epa_types'], [('Brand New Type', 1)])
+        text = report(result)
+        self.assertIn('rules say Conventional chemical, EPA says Microbial', text)
+        self.assertIn('"Brand New Type" (1 products)', text)
+
     def test_report_renders_every_section(self):
         text = report(audit(catalog(product('1-1', 'A')), {'registrants': []}))
         self.assertIn('Name audit: 1 EPA registrant spellings shown as 1 names.', text)

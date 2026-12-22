@@ -4,7 +4,8 @@
    recorded in sync-status.json. If they match, nothing is downloaded or written.
 2. Otherwise the workbook is downloaded, staged and validated. Files are written
    only when the catalog content changes, or (status only) when EPA re-uploaded
-   an identical workbook, so the next check can skip the download again.
+   an identical workbook, so the next check can skip the download again. A catalog that
+   changed while the workbook didn't (code, reference files) isn't new EPA data.
 3. On failure nothing is written; the last published catalog stays in place and
    the caller (the GitHub Actions job) fails visibly.
 
@@ -14,6 +15,7 @@ source credentials, or workbook files are published.
 
 import argparse
 import copy
+import hashlib
 import json
 import pathlib
 import shutil
@@ -22,9 +24,8 @@ import tempfile
 from types import SimpleNamespace
 
 from catalog import atomic_write, atomic_write_all, now, product_facts, redact
-from names import NOT_SUPPLIED
 from reference import ROOT
-from refresh_epa import probe_source
+from refresh_epa import ALLOW_LARGE_CHANGE, probe_source
 from refresh_epa import run as refresh
 
 # The schedule is set by the cron in .github/workflows/data-update.yml; these describe it
@@ -85,98 +86,37 @@ def history_records(changes):
 
 # Display-only fields derived by names.py; their EPA values are name_raw / registrant_raw.
 DISPLAY_FIELDS = {'name', 'name_raw', 'registrant', 'registrant_raw'}
-# Fields the pipeline derives from EPA's values (name cleaning, a distributor record's
-# pesticide type inherited from its base registration, the notes describing both, and
-# purposes, which fall back to the reviewed ingredient reference when EPA lists no pest
-# category; `pest_categories` keeps EPA's). EPA's own values are compared by
-# `epa_values()`.
-DERIVED_FIELDS = DISPLAY_FIELDS | {
-    'pesticide_type',
-    'pesticide_type_raw',
-    'notes',
-    'purposes',
-    'purpose_basis',
-}
 # Saved Greenbook / CDMS links: reference/source-references.json, not EPA data.
 SOURCE_REFERENCE_FIELDS = {'greenbook', 'cdms'}
-# The label link and its supplemental-only files: EPA's file list, split by the review in
-# reference/label-files.json.
-LABEL_FIELDS = ('label_url', 'label_date', 'label_basis', 'supplemental_labels')
 
 
-def epa_name_values(p):
-    """The EPA spellings of a product's names (catalogs before cleaning stored them as is,
-    with a blank registrant published as "Not supplied")."""
-    return (
-        p.get('name_raw', p.get('name')),
-        p.get('registrant_raw', p.get('registrant')) or NOT_SUPPLIED,
-    )
-
-
-def newest_label_file(safety):
-    """The newest label file EPA lists (full or supplemental): unchanged by how
-    label-files.json classifies the files."""
-    files = [(safety.get('label_date') or '', safety.get('label_url'))] + [
-        (x.get('date') or '', x.get('url')) for x in safety.get('supplemental_labels') or []
-    ]
-    files = [f for f in files if f[1]]
-    return list(max(files)) if files else None
-
-
-def epa_values(p):
-    """A product's EPA values only: derived and reference-driven fields replaced by (or
-    reduced to) what EPA published."""
-    q = {
-        k: v
-        for k, v in product_facts(p).items()
-        if k not in DERIVED_FIELDS | SOURCE_REFERENCE_FIELDS
-    }
-    q['name'], q['registrant'] = epa_name_values(p)
-    q['pesticide_type'] = p.get('pesticide_type_raw', p.get('pesticide_type'))
-    if isinstance(q.get('safety'), dict):
-        safety = {k: v for k, v in q['safety'].items() if k not in LABEL_FIELDS}
-        safety['newest_label_file'] = newest_label_file(p['safety'])
-        q['safety'] = safety
-    return q
-
-
-def label_fields(p):
-    return {k: (p.get('safety') or {}).get(k) for k in LABEL_FIELDS}
-
-
-def product_change_reasons(old, new, changes):
-    """Why product records changed: 'product_records' when EPA's own values changed (or a
-    record was added or removed), else which derivation or reference file changed them:
-    'name_cleaning' (display names only), 'derived_fields', 'label_files' (label link
-    review), 'source_references' (saved Greenbook / CDMS links)."""
-    before = {p['id']: p for p in old['products']}
-    after = {p['id']: p for p in new['products']}
+def product_change_reasons(changes, new_workbook):
+    """Why product records changed. Only a new workbook can bring new EPA data
+    ('product_records'); from the same one, the change is ours: 'catalog_scope' (records
+    added or removed), 'source_references' (saved Greenbook / CDMS links), 'name_cleaning'
+    (display names only) or 'derived_fields' (anything else)."""
+    if not changes:
+        return []
+    if new_workbook:
+        return ['product_records']
     found = set()
     for c in changes:
-        rid = c['registration_number']
-        if c['action'] != 'changed' or epa_values(before[rid]) != epa_values(after[rid]):
-            found.add('product_records')
+        if c['action'] != 'changed':
+            found.add('catalog_scope')
             continue
         fields = set(c['fields'])
         if fields & SOURCE_REFERENCE_FIELDS:
             found.add('source_references')
-        if 'safety' in fields and label_fields(before[rid]) != label_fields(after[rid]):
-            found.add('label_files')
-        rest = fields - SOURCE_REFERENCE_FIELDS - {'safety'}
+        rest = fields - SOURCE_REFERENCE_FIELDS
         if rest:
             found.add('name_cleaning' if rest <= DISPLAY_FIELDS else 'derived_fields')
     if 'derived_fields' in found:
         found.discard('name_cleaning')
-    order = (
-        'product_records',
-        'name_cleaning',
-        'derived_fields',
-        'label_files',
-        'source_references',
-    )
-    return [r for r in order if r in found]
+    return [r for r in PRODUCT_REASONS if r in found]
 
 
+# The reasons above that aren't new EPA data, in published order.
+PRODUCT_REASONS = ('catalog_scope', 'name_cleaning', 'derived_fields', 'source_references')
 # Top-level catalog keys built from reviewed reference files (and rules), not EPA data.
 REFERENCE_KEYS = ('scope', 'ingredient_reference', 'ingredient_types', 'education', 'label_specs')
 
@@ -203,8 +143,13 @@ def meta_text(catalog):
     return {k: v for k, v in catalog['meta'].items() if k not in RUN_META}
 
 
+def workbook_sha(catalog):
+    return (catalog['meta'].get('audit') or {}).get('sha256')
+
+
 def publication_reasons(old, new):
     """Describe why a catalog must be republished, independently of check dates."""
+    new_workbook = workbook_sha(old) != workbook_sha(new)
     reasons = []
     if old.get('mode') != new.get('mode'):
         reasons.append('mode')
@@ -212,9 +157,9 @@ def publication_reasons(old, new):
         reasons.append('automation')
     if meta_text(old) != meta_text(new):
         reasons.append('catalog_metadata')
-    if old['meta'].get('audit', {}).get('sha256') != new['meta'].get('audit', {}).get('sha256'):
+    if new_workbook:
         reasons.append('epa_workbook')
-    reasons += product_change_reasons(old, new, changes_between(old, new))
+    reasons += product_change_reasons(changes_between(old, new), new_workbook)
     # Reviewed references and scope can change independently of source data.
     for key in REFERENCE_KEYS:
         if old.get(key) != new.get(key):
@@ -227,21 +172,12 @@ def publication_reasons(old, new):
 
 
 def publication_report(reasons):
-    """Do not infer new source data from a publication or registration count alone."""
-    if any(k in reasons for k in ('epa_workbook', 'product_records')):
+    """(outcome, message). New source data means a new workbook, whatever else changed."""
+    if 'epa_workbook' in reasons:
         return 'updated', 'Source data published.'
     if reasons == ['name_cleaning']:
         return 'reference_updated', 'Name display cleaning published; source data unchanged.'
-    if any(
-        k in reasons
-        for k in (
-            *REFERENCE_KEYS,
-            'name_cleaning',
-            'derived_fields',
-            'label_files',
-            'source_references',
-        )
-    ):
+    if any(k in reasons for k in (*REFERENCE_KEYS, *PRODUCT_REASONS)):
         return 'reference_updated', 'Reference or scope changes published; source data unchanged.'
     if reasons:
         return 'metadata_updated', 'Catalog metadata published; source data unchanged.'
@@ -264,6 +200,16 @@ def check_download(headers, received):
         raise ValueError(
             'Downloaded workbook date does not match the date EPA reported; try again later'
         )
+
+
+def check_local_copy(path, old, headers, previous_headers):
+    """--workbook reprocesses the published workbook without downloading it again: EPA must
+    still have that file, and the local one must be identical to it."""
+    if not headers or headers != previous_headers:
+        raise ValueError('EPA has another workbook, or did not answer; run without --workbook')
+    with open(path, 'rb') as source:
+        if hashlib.file_digest(source, 'sha256').hexdigest() != workbook_sha(old):
+            raise ValueError('The local workbook is not the published one; run without --workbook')
 
 
 def source_states(catalog, checked):
@@ -295,9 +241,12 @@ def run(args):
         raise ValueError('An existing validated catalog is required for a scheduled update')
     previous_status = read_json(status_path, {})
     checked = now()
+    workbook = getattr(args, 'workbook', None)
     try:
         headers = probe_source()
-        if (
+        if workbook:
+            check_local_copy(workbook, old, headers, previous_status.get('source_headers'))
+        elif (
             headers
             and headers == previous_status.get('source_headers')
             and not getattr(args, 'force', False)
@@ -311,9 +260,10 @@ def run(args):
             staged = stage / 'catalog.json'
             shutil.copyfile(output, staged)
             job = SimpleNamespace(
-                workbook=None,
+                workbook=workbook,
+                verified_copy=bool(workbook),
                 output=str(staged),
-                allow_large_change=False,
+                allow_large_change=getattr(args, 'allow_large_change', False),
                 # Registrations that leave scope get an EPA status observation in the audit.
                 tracked_registrations=sorted(p['id'] for p in old['products']),
                 automation=AUTOMATION,
@@ -322,7 +272,8 @@ def run(args):
             )
             if refresh(job):
                 raise RuntimeError('Source update did not complete')
-            check_download(headers, job.download)
+            if not workbook:
+                check_download(headers, job.download)
             candidate = read_json(staged)
         changes = changes_between(old, candidate)
         reasons = publication_reasons(old, candidate)
@@ -409,6 +360,11 @@ def main():
         action='store_true',
         help='Download and reconcile even if EPA reports the workbook is unchanged',
     )
+    parser.add_argument(
+        '--workbook',
+        help='Reprocess this local copy of the published workbook instead of downloading it',
+    )
+    parser.add_argument('--allow-large-change', action='store_true', help=ALLOW_LARGE_CHANGE)
     return run(parser.parse_args())
 
 

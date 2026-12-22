@@ -101,6 +101,9 @@ describe.each([
       expect(['DANGER', 'WARNING', 'CAUTION', 'NONE', null, undefined]).toContain(
         p.safety.signal_word,
       );
+      expect([true, false, null, undefined]).toContain(p.safety.restricted_use);
+      expect([true, undefined]).toContain(p.safety.base_restricted_use);
+      expect(p.safety.label_registration ?? '1-1', p.id).toMatch(/^\d+-\d+$/);
     }
   });
 

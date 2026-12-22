@@ -12,7 +12,8 @@ reasons (reference/ingredient-types.json):
 - Biochemical: naturally occurring substances with a non-toxic mode of action that
   EPA reviews as biochemical pesticides (plant hormones and signals, extracts,
   chitosan, harpin, phosphites ...).
-- Conventional chemical: everything else (synthetic or inorganic chemicals).
+- Conventional chemical: everything else (synthetic or inorganic chemicals), unless EPA
+  types every product with only that ingredient as something else.
 
 Standard library only.
 """
@@ -93,9 +94,45 @@ def classify(name, overrides=None):
     return DEFAULT
 
 
-def ingredient_types(names, overrides=None):
-    """The published map: normalised name -> {type, basis}, sorted by key."""
+# EPA product type -> ingredient type. EPA's Antimicrobial seed disinfectants count as
+# conventional chemicals here (docs/decisions.md).
+EPA_TYPE = {
+    'Plant-Incorp. Protectant': 'Plant-incorporated protectant',
+    'Conventional Chemical': 'Conventional chemical',
+    'Antimicrobial': 'Conventional chemical',
+    'Microbial': 'Microbial',
+    'Biochemical': 'Biochemical',
+}
+
+
+def epa_ingredient_types(products):
+    """Normalised ingredient name -> its type according to EPA: that of the Section 3
+    products with it as their only ingredient, where they agree. A blank or unknown EPA
+    type says nothing (name_audit.py lists unknown ones)."""
+    found = {}
+    for p in products:
+        kind = EPA_TYPE.get(p.get('pesticide_type'))
+        if kind and p.get('record_type') == 'Sec3' and len(p['ingredients']) == 1:
+            found.setdefault(norm(p['ingredients'][0]['name']), set()).add(kind)
+    return {name: next(iter(kinds)) for name, kinds in found.items() if len(kinds) == 1}
+
+
+FROM_EPA = 'Rule: no name rule matched; EPA types its single-ingredient products this way'
+
+
+def ingredient_types(products, overrides=None):
+    """The published map: normalised name -> {type, basis}, sorted by key. A name no rule
+    knows (a new genus, say) takes EPA's type before the conventional default."""
+    names = {norm(a['name']): a['name'] for p in products for a in p['ingredients']}
+    epa = epa_ingredient_types(products)
+
+    def typed(key, name):
+        found = classify(name, overrides)
+        if found == DEFAULT and epa.get(key, DEFAULT[0]) != DEFAULT[0]:
+            return epa[key], FROM_EPA
+        return found
+
     return {
-        key: dict(zip(('type', 'basis'), classify(name, overrides), strict=True))
-        for key, name in sorted({norm(n): n for n in names}.items())
+        key: dict(zip(('type', 'basis'), typed(key, name), strict=True))
+        for key, name in sorted(names.items())
     }

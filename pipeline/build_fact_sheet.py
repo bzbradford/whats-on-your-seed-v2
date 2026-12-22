@@ -1,5 +1,5 @@
 """Build the educational PDF from the same reviewed content used by the database.
-Install requirements-docs.txt for this optional editorial build step.
+Optional editorial step: uv sync --extra factsheet, then uv run python build_fact_sheet.py
 """
 
 import json

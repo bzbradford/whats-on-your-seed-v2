@@ -50,7 +50,9 @@
     <LabelAction product={p} class="phone:w-full" />{#if x.pdf}<ExtLink
         url={x.lookup}
         text="Search EPA label history"
-      />{/if}
+      />{/if}{#if x.formerNumber}<span>
+        Filed under its former number {x.formerNumber}
+      </span>{/if}
   </div>
   {#if x.supplemental.length}
     <p><strong>Newer supplemental labeling</strong> (adds to or changes the label above):</p>
@@ -63,7 +65,7 @@
   <p>{x.note}</p>
   <p class="small muted">
     {x.pdf
-      ? 'Source: the newest EPA file with a full label for this exact registration, from the files listed in its workbook row. '
+      ? `Source: the newest EPA file with a full label for this ${x.formerNumber ? 'registration, now transferred' : 'exact registration'}, from the files listed in its workbook row. `
       : ''}An internet connection is needed to open label documents. If a link fails, <ExtLink
       url={EPA_LABEL_SEARCH}
       text="open EPA label search"
@@ -84,6 +86,14 @@
     {rupText(p)}{#if p.safety?.restricted_use_reason}<br /><strong>EPA reason:</strong>
       {p.safety.restricted_use_reason}{/if}
   </p>
+  {#if p.safety?.base_restricted_use}
+    <p data-testid="base-restricted">
+      <strong>
+        Its base registration (EPA {baseRegistration(p.id)}) is a restricted-use product.
+      </strong>
+      EPA doesn’t give distributor records a flag of their own; check the distributor label.
+    </p>
+  {/if}
   <p>
     These fields come from this registration’s EPA workbook row, created {fmt(
       p.source_snapshot_date,
@@ -103,7 +113,10 @@
         url={workbookLabel.url}
         text={'EPA-accepted label listed in the workbook · ' + fmt(workbookLabel.date)}
       /><br /><span class="small muted">
-        Exact registration match; file contents and current applicability have not been reviewed.
+        {x.formerNumber
+          ? `Filed under this registration’s former number ${x.formerNumber}`
+          : 'Exact registration match'}; file contents and current applicability have not been
+        reviewed.
       </span>
     </p>
   {/if}

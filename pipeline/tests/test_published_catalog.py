@@ -151,9 +151,14 @@ class PublishedCatalogTests(unittest.TestCase):
                 self.assertEqual(s['signal_word_state'], 'reported-none')
             if p['record_type'] == 'DP':
                 self.assertIsNone(s['label_url'])
+                # EPA's "N" on a distributor record says nothing about it.
+                self.assertIsNot(s['restricted_use'], False, p['id'])
             if s['label_url']:
                 filename = s['label_url'].rsplit('/', 1)[1]
-                self.assertEqual('-'.join(str(int(x)) for x in filename.split('-')[:2]), p['id'])
+                filed_as = '-'.join(str(int(x)) for x in filename.split('-')[:2])
+                self.assertEqual(filed_as, s.get('label_registration', p['id']))
+                if filed_as != p['id']:
+                    self.assertIn('former number ' + filed_as, p['notes'])
                 self.assertLessEqual(
                     valid_date(s['label_date']), self.catalog['meta']['status_date_end']
                 )
@@ -181,7 +186,7 @@ class PublishedCatalogTests(unittest.TestCase):
         names = [a['name'] for p in self.products for a in p['ingredients']]
         published = self.catalog['ingredient_types']
         self.assertEqual(set(published), {norm(n) for n in names})
-        self.assertEqual(published, ingredient_types(names))
+        self.assertEqual(published, ingredient_types(self.products))
         self.assertTrue(all(v['type'] in INGREDIENT_TYPES for v in published.values()))
 
     def test_distributor_records_take_their_published_base_type(self):

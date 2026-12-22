@@ -79,6 +79,51 @@ describe('labelAccess (ported from legacy logic_test)', () => {
   });
 });
 
+describe('labels of transferred registrations', () => {
+  const url = 'https://www3.epa.gov/pesticides/chem_search/ppls/068467-00007-20250101.pdf';
+  const moved = (safety: object, extra: object = {}) =>
+    ({
+      ...labelProduct,
+      registration_number: '29964-53',
+      safety: { label_url: url, label_date: '2025-01-01', ...safety },
+      ...extra,
+    }) as typeof labelProduct;
+
+  it('links the file under the published former number, and says so', () => {
+    const p = moved({ label_registration: '68467-7' });
+    const x = labelAccess(p);
+    expect(x.pdf).toBe(url);
+    expect(x.formerNumber).toBe('68467-7');
+    expect(x.note).toContain('under this registration’s former number 68467-7');
+    expect(workbookLabelFile(p)?.url).toBe(url);
+    expect(labelAccess(labelProduct).formerNumber).toBeNull();
+  });
+
+  it('rejects any other number, and distributor records', () => {
+    for (const p of [
+      moved({}),
+      moved({ label_registration: '68467-8' }),
+      moved({ label_registration: '' }),
+      moved({ label_registration: '68467-7-1' }),
+      moved({ label_registration: '68467-7', label_date: '2025-01-02' }),
+      moved({ label_registration: '68467-7' }, { record_type: 'DP' }),
+      moved({ label_registration: '68467-7' }, { registration_number: '29964-53-9' }),
+    ]) {
+      expect(labelAccess(p).pdf).toBeNull();
+      expect(labelAccess(p).formerNumber).toBeNull();
+    }
+  });
+
+  it('guards supplemental files by their own former number', () => {
+    const file = { url, date: '2025-01-01', description: 'New use' };
+    const list = (s: object) =>
+      labelAccess(moved({ label_url: null, label_date: null, supplemental_labels: [s] }))
+        .supplemental;
+    expect(list({ ...file, registration: '68467-7' })).toHaveLength(1);
+    expect(list(file)).toHaveLength(0);
+  });
+});
+
 describe('workbookLabelFile (safety panel link)', () => {
   it('links the workbook file only when it passes the identity guards', () => {
     expect(workbookLabelFile(labelProduct)).toEqual({

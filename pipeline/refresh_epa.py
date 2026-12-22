@@ -17,6 +17,7 @@ from reference import ROOT, load_source_references
 
 # A direct run of this script (a local workbook or a one-off download) is not scheduled.
 MANUAL_AUTOMATION = 'Manual import with refresh_epa.py; not scheduled'
+ALLOW_LARGE_CHANGE = 'Publish even if many products, or much of a field, would disappear'
 EPA_REDIRECT = 'EPA download redirected; review the official download URL'
 # meta.greenbook / meta.cdms state: the saved links are the only Greenbook/CDMS data.
 SAVED_REFERENCES_STATE = 'Saved references only; no live feed'
@@ -56,7 +57,6 @@ def download_workbook(destination):
         total = read_capped(r, WORKBOOK_MAX_BYTES, 'EPA workbook', out)
         received = {
             'bytes': total,
-            'etag': r.headers.get('ETag'),
             'last_modified': r.headers.get('Last-Modified'),
         }
     if total < 1000:
@@ -138,6 +138,8 @@ def publish_workbook(products, audit, args, downloaded=False, run_at=None):
 def run(args):
     # One timestamp per run: the scheduled job passes the time it checked EPA.
     run_at = getattr(args, 'run_at', None) or now()
+    # The scheduled job may pass a local copy it has matched to EPA's current download.
+    downloaded = not args.workbook or getattr(args, 'verified_copy', False)
     try:
         if args.workbook:
             products, audit = read_workbook(
@@ -155,7 +157,7 @@ def run(args):
                 products, audit = read_workbook(
                     file, today(), True, getattr(args, 'tracked_registrations', ()), run_at
                 )
-        result = publish_workbook(products, audit, args, not bool(args.workbook), run_at)
+        result = publish_workbook(products, audit, args, downloaded, run_at)
         print(
             json.dumps(
                 {
@@ -163,7 +165,7 @@ def run(args):
                     'products': len(result['products']),
                     'excluded': len(audit['excluded_records']),
                     'workbook_created_at': audit['workbook_created_at'],
-                    'live_download': not bool(args.workbook),
+                    'live_download': downloaded,
                 }
             )
         )
@@ -182,7 +184,7 @@ def main():
         '--workbook', help='Read this local EPA XLSX instead of downloading the official workbook'
     )
     parser.add_argument('--output', default=str(ROOT.parent / 'public/data/catalog.json'))
-    parser.add_argument('--allow-large-change', action='store_true')
+    parser.add_argument('--allow-large-change', action='store_true', help=ALLOW_LARGE_CHANGE)
     return run(parser.parse_args())
 
 
