@@ -1,4 +1,4 @@
-// The Ingredient guide tab (PLAN 4e): search, the filter bar with counts, clickable tags,
+// The Ingredient guide tab: search, the filter bar with counts, clickable tags,
 // chips and Reset, sorting, Cards / List, the CSV export, links to Explore, URL state,
 // the pinned head (and its share of --head-h with Explore's) and the phone layout.
 
@@ -392,39 +392,33 @@ test.describe('ingredient guide: names, purposes, types and sections', () => {
       .boundingBox())!;
     expect((await target.boundingBox())!.y).toBeGreaterThanOrEqual(th.y + th.height - 1);
   });
+});
 
-  test('grouped List: trait sub-headings leave the section its sticky heading height', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('./?tab=ingredients&group=type&view=list');
-    // The section (a <tbody>) with trait sub-group rows (level-4 headings); its first row
-    // is the section's own (sticky) heading row.
-    const body = page
-      .getByTestId('ingredient-list')
-      .getByRole('rowgroup')
-      .filter({ has: page.getByRole('heading', { level: 4 }) });
-    await expect(groupHeadings(body, 4).first()).toBeVisible();
-    await expect
-      .poll(() =>
-        body.evaluate((b) => ({
-          published: getComputedStyle(b).getPropertyValue('--group-head-h'),
-          sticky: (b as HTMLTableSectionElement).rows[0].cells[0].offsetHeight + 'px',
-        })),
-      )
-      .toEqual(
-        await body.evaluate((b) => {
-          const h = (b as HTMLTableSectionElement).rows[0].cells[0].offsetHeight;
-          return { published: h + 'px', sticky: h + 'px' };
-        }),
-      );
-  });
-
-  test('old ing-tech links read as the ingredient type', async ({ page }) => {
-    await page.goto('./?tab=ingredients&ing-tech=microbial');
-    await expect(page.locator('#ig-type')).toHaveText(/Microbial/);
-    await expect.poll(() => search(page)).toBe('?tab=ingredients&type=microbial');
-  });
+test('ingredient guide grouped List: trait sub-headings leave the section its sticky heading height', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, './?tab=ingredients&group=type&view=list', { filters: false });
+  // The section (a <tbody>) with trait sub-group rows (level-4 headings); its first row
+  // is the section's own (sticky) heading row.
+  const body = page
+    .getByTestId('ingredient-list')
+    .getByRole('rowgroup')
+    .filter({ has: page.getByRole('heading', { level: 4 }) });
+  await expect(groupHeadings(body, 4).first()).toBeVisible();
+  await expect
+    .poll(() =>
+      body.evaluate((b) => ({
+        published: getComputedStyle(b).getPropertyValue('--group-head-h'),
+        sticky: (b as HTMLTableSectionElement).rows[0].cells[0].offsetHeight + 'px',
+      })),
+    )
+    .toEqual(
+      await body.evaluate((b) => {
+        const h = (b as HTMLTableSectionElement).rows[0].cells[0].offsetHeight;
+        return { published: h + 'px', sticky: h + 'px' };
+      }),
+    );
 });
 
 test.describe('ingredient guide URL', () => {

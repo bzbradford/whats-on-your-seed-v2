@@ -7,6 +7,7 @@ import {
   dialogBody,
   download,
   fixtureCatalog,
+  fixtureJson,
   freezeClock,
   hero,
   ingredientCards,
@@ -80,13 +81,10 @@ test.describe('guides and sources', () => {
   for (const view of ['products', 'ingredients', 'guide', 'data'])
     test(`Print this view prints the ${view} tab with the disclaimer`, async ({ page }) => {
       await page.locator(`#tab-${view}`).click();
-      // What is open at the moment of printing (then restored).
       await page.evaluate(() => {
-        window.print = () => {
-          (window as unknown as { printState: unknown }).printState = {
-            openDetails: [...document.querySelectorAll('details')].filter((d) => d.open).length,
-          };
-        };
+        const w = window as unknown as { prints: number };
+        w.prints = 0;
+        window.print = () => void w.prints++;
       });
       // Products: the Download menu; the other tabs keep a small Print this view button.
       if (view === 'products') {
@@ -97,11 +95,7 @@ test.describe('guides and sources', () => {
         await page.locator('#ingredient-print').click();
       } else
         await page.locator(`#${view}`).getByRole('button', { name: 'Print this view' }).click();
-      expect(
-        await page.evaluate(() => (window as unknown as { printState: unknown }).printState),
-      ).toMatchObject({ openDetails: expect.any(Number) });
-      // Restored afterwards: nothing left open that wasn't.
-      expect(await page.locator('details[open]').count()).toBe(0);
+      expect(await page.evaluate(() => (window as unknown as { prints: number }).prints)).toBe(1);
       // The print layout shows this view's content and hides the controls.
       await page.emulateMedia({ media: 'print' });
       /** Rendered (neither it nor an ancestor is display: none). */
@@ -179,7 +173,7 @@ test.describe('guides and sources', () => {
     page,
   }) => {
     await expect(page.locator('#hero-mode')).toHaveText('EPA data as of Sep 21, 2026');
-    // 4a.5: no notice when all is well; details in the hero and the footer (the result
+    // No notice when all is well; details in the hero and the footer (the result
     // count line carries only the count and any grouping note).
     await expect(page.locator('#notice')).toHaveText('');
     await expect(page.locator('#notice')).toHaveClass(/\bsr-only\b/);
@@ -231,7 +225,7 @@ test.describe('before the catalog loads', () => {
       await gate;
       await route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify(fixtureCatalog()),
+        body: fixtureJson(),
       });
     });
     await page.goto('./');

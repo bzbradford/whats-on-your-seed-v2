@@ -2,9 +2,19 @@
 // switch leaves the page.
 // Pages build, on the frozen 2026-10-19 fixture and clock, so counts stay stable.
 import { expect, test, type Locator } from '@playwright/test';
-import { PINNED, chips, hero, openApp, productNames, rect, resultsHead, tabBar } from './fixture';
+import {
+  PINNED,
+  chips,
+  hero,
+  openApp,
+  productCards,
+  productNames,
+  rect,
+  resultsHead,
+  tabBar,
+} from './fixture';
 
-test.describe('sticky stack (4a follow-up 4)', () => {
+test.describe('sticky stack', () => {
   test('desktop: the tab bar and the search + toolbar row stay pinned', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openApp(page);
@@ -60,7 +70,7 @@ test.describe('sticky stack (4a follow-up 4)', () => {
   });
 });
 
-test.describe('hero and tabs (4a.4)', () => {
+test.describe('hero and tabs', () => {
   test('the title is on one line and the step strip is gone', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openApp(page);
@@ -72,8 +82,8 @@ test.describe('hero and tabs (4a.4)', () => {
       return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
     });
     expect(lines).toBe(1);
-    // Includes the short disclaimer notice under the hero's facts.
-    expect((await hero(page).boundingBox())!.height).toBeLessThan(400);
+    // The hero (its short disclaimer included) leaves room for results on the first screen.
+    await expect(productCards(page).first()).toBeInViewport();
   });
 
   test('phones: the tabs are one row that scrolls sideways', async ({ page }) => {
@@ -92,11 +102,12 @@ test.describe('hero and tabs (4a.4)', () => {
   });
 
   test('?embed shows a slim banner instead of the full hero', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
     await openApp(page, './?embed');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero(page).getByText('Get to know the ingredients')).toBeHidden();
-    // The title, the facts line and the short disclaimer notice.
-    expect((await hero(page).boundingBox())!.height).toBeLessThan(120);
+    // In a typical 600 px high frame, results still start on the first screen.
+    await expect(productCards(page).first()).toBeInViewport();
   });
 });
 

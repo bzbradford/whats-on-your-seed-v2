@@ -5,31 +5,39 @@
 // region (a popup list, a menu, the filter row) scans that region only.
 
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PINNED,
   chips,
+  frames,
   groupHeadings,
   PRODUCTS,
   ingredientCards,
   ingredientRows,
+  isFocused,
   openApp,
   productCards,
   productNames,
   productRows,
+  rect,
 } from './fixture';
 
-// Axe scans of the whole page and 40-120 key presses with a check after each are slow,
-// more so when the whole suite runs in parallel.
+// Axe scans of the whole page are slow, more so when the whole suite runs in parallel.
 test.describe.configure({ timeout: 90_000 });
 
-/** Open `url` once the first product (Ingredient guide links: ingredient) shows, as a card
- *  or a List row (phones always show the List). */
+/** The matrix's product column headers. */
+const matrixColumns = (page: Page) => page.locator('th[id^="matrix-col-"]');
+
+/** Open `url` once the first product (Ingredient guide links: ingredient; matrix links:
+ *  product column) shows; products and ingredients as a card or a List row (phones always
+ *  show the List). */
 const open = (page: Page, url = './') =>
   openApp(page, url, {
     ready: url.includes('tab=ingredients')
       ? (p) => ingredientCards(p).or(ingredientRows(p))
-      : PRODUCTS,
+      : url.includes('tab=matrix')
+        ? matrixColumns
+        : PRODUCTS,
   });
 
 /** Axe `include` selectors for regions scanned on their own. */
@@ -147,10 +155,14 @@ test.describe('axe: open states', () => {
     await page.keyboard.press('ArrowDown');
     await expectNoViolations(page, '[data-testid="matrix-picker"]');
   });
+});
+
+test.describe('axe: matrix links', () => {
+  const FOUR = './?tab=matrix&compare=100-1648,352-937,100-1508,7969-441';
 
   test('matrix with four products, scrolled, and its Download menu', async ({ page }) => {
-    await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
-    await expect(page.locator('th[id^="matrix-col-"]')).toHaveCount(4);
+    await open(page, FOUR);
+    await expect(matrixColumns(page)).toHaveCount(4);
     await page.evaluate(() => scrollTo(0, 2000));
     await expectNoViolations(page);
     await page.locator('#matrix-download').click();
@@ -160,11 +172,18 @@ test.describe('axe: open states', () => {
 
   test('matrix with four products in a narrow window (sideways scrolling)', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
-    await page.goto('./?tab=matrix&compare=100-1648,352-937,100-1508,7969-441');
+    await open(page, FOUR);
     const scroller = page.getByRole('region', { name: 'Selected product comparison' });
     await expect(scroller).toBeVisible();
     await expect(scroller).toHaveAttribute('tabindex', '0');
     await page.evaluate(() => scrollTo(0, 1500));
+    await expectNoViolations(page);
+  });
+
+  test('phone: matrix with two products', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, './?tab=matrix&compare=100-1648,352-937');
+    await expect(matrixColumns(page)).toHaveCount(2);
     await expectNoViolations(page);
   });
 });
@@ -204,20 +223,20 @@ test.describe('axe: Ingredient guide states', () => {
     await expectNoViolations(page, MENU, '#ingredient-download');
   });
 
-  test('grouped by type: cards, then the List', async ({ page }) => {
-    await page.goto('./?tab=ingredients&group=type');
-    await expect(groupHeadings(page)).toHaveCount(4);
-    await expectNoViolations(page);
-    await page.getByRole('radio', { name: 'List' }).click();
-    await expect(groupHeadings(page.getByTestId('ingredient-list'))).toHaveCount(4);
-    await expectNoViolations(page, '#ingredients');
-  });
-
   test('no matches', async ({ page }) => {
     await page.locator('#ingredient-search').fill('zzzz');
     await expect(page.locator('#ingredients').getByText('No matching ingredients.')).toBeVisible();
     await expectNoViolations(page);
   });
+});
+
+test('axe: Ingredient guide grouped by type: cards, then the List', async ({ page }) => {
+  await open(page, './?tab=ingredients&group=type');
+  await expect(groupHeadings(page)).toHaveCount(4);
+  await expectNoViolations(page);
+  await page.getByRole('radio', { name: 'List' }).click();
+  await expect(groupHeadings(page.getByTestId('ingredient-list'))).toHaveCount(4);
+  await expectNoViolations(page, '#ingredients');
 });
 
 test.describe('axe: Explore grouped', () => {
@@ -253,12 +272,6 @@ test.describe('axe: phone layout', () => {
     await expectNoViolations(page);
   });
 
-  test('matrix with two products', async ({ page }) => {
-    await page.goto('./?tab=matrix&compare=100-1648,352-937');
-    await expect(page.locator('th[id^="matrix-col-"]')).toHaveCount(2);
-    await expectNoViolations(page);
-  });
-
   test('Ingredient guide with its filters shown (the List)', async ({ page }) => {
     await showTab(page, 'ingredients');
     await page.locator('#ingredient-filters-toggle').click();
@@ -274,28 +287,34 @@ test('axe: ?embed', async ({ page }) => {
 });
 
 test.describe('keyboard', () => {
-  /** Where the focused element overlaps a pinned or fixed part of the page, if anywhere. */
+  /** The parts of the page that pin or float over it. Group by headings stick too (cards:
+   *  the band; the List: its heading row's cell, except the Ingredient guide's trait
+   *  sub-group rows, which don't stick). The `stuck` / `pinned` classes are the sticky state
+   *  under test. */
+  const TRAY = '#comparebar';
+  const TABS = '[role="tablist"].stuck';
+  const EXPLORE_HEAD = '[data-testid="results-head"].pinned';
+  const GUIDE_HEAD = '[data-testid="ingredient-head"].pinned';
+  const GROUP_BAND = '[data-testid="group-head"]:not(td > *)';
+  const GROUP_ROW = '[data-testid="group-row"]:not(:has(h4)) > td';
+
+  /** `hidden`: where the focused element is under one of those parts, if anywhere;
+   *  `pinned`: the parts in their pinned place now; `bottom`: the lowest edge of those
+   *  pinned to the top. */
   const obscured = (page: Page) =>
-    page.evaluate(() => {
-      const e = document.activeElement as HTMLElement;
-      const a = e.getBoundingClientRect();
-      // Group by headings stick too (cards: the band; the List: its heading row's cell,
-      // except the Ingredient guide's trait sub-group rows, which don't stick). The
-      // `stuck` / `pinned` classes are the sticky state under test.
-      return [
-        '#comparebar',
-        '[role="tablist"].stuck',
-        '[data-testid="results-head"].pinned',
-        '[data-testid="ingredient-head"].pinned',
-        '[data-testid="group-head"]:not(td > *)',
-        '[data-testid="group-row"]:not(:has(h4)) > td',
-      ]
-        .flatMap((sel) =>
-          [...document.querySelectorAll(sel)].map((o) => ({ sel, o: o as HTMLElement })),
-        )
-        .filter(({ sel, o }) => {
+    page.evaluate(
+      (selectors) => {
+        const e = document.activeElement as HTMLElement;
+        const a = e.getBoundingClientRect();
+        const parts = selectors.flatMap((sel) =>
+          [...document.querySelectorAll<HTMLElement>(sel)].map((o) => ({
+            sel,
+            o,
+            b: o.getBoundingClientRect(),
+          })),
+        );
+        const hidden = parts.filter(({ sel, o, b }) => {
           if (o.contains(e) || o.closest('tr')?.contains(e)) return false;
-          const b = o.getBoundingClientRect();
           const overlaps =
             b.height > 0 &&
             Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) &&
@@ -305,13 +324,76 @@ test.describe('keyboard', () => {
           // over the focused element's centre hides it.
           const top = document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2);
           return !!top && o.contains(top);
-        })
-        .map(({ sel }) => `${e.outerHTML.slice(0, 80)} under ${sel}`);
-    });
+        });
+        const pinned = parts.filter(
+          ({ sel, o, b }) =>
+            b.height > 0 &&
+            (!sel.includes('group') || Math.abs(b.top - parseFloat(getComputedStyle(o).top)) <= 1),
+        );
+        return {
+          hidden: hidden.map(({ sel }) => `${e.outerHTML.slice(0, 80)} under ${sel}`),
+          pinned: pinned.map(({ sel }) => sel),
+          bottom: Math.max(
+            0,
+            ...pinned.filter((p) => p.sel !== '#comparebar').map((p) => p.b.bottom),
+          ),
+        };
+      },
+      [TRAY, TABS, EXPLORE_HEAD, GUIDE_HEAD, GROUP_BAND, GROUP_ROW],
+    );
 
-  for (const [layout, width] of [
-    ['desktop', 1280],
-    ['phone', 390],
+  /**
+   * Tab over every part of a results page that can hide focus, `n` presses each: from the
+   * search box through its toolbar; down from `item` at the bottom edge of the window (where
+   * the compare tray floats); and back up from `item` at the top edge (under the pinned head
+   * and group heading). `item` is a control some screens down the results. Expects focus
+   * never hidden, and the parts in `over` pinned on the way up.
+   */
+  async function tabThrough(page: Page, n: number, search: Locator, item: Locator, over: string[]) {
+    const hidden: string[] = [];
+    const walk = async (key: 'Tab' | 'Shift+Tab') => {
+      const pinned = new Set<string>();
+      for (let i = 0; i < n; i++) {
+        await page.keyboard.press(key);
+        const now = await obscured(page);
+        hidden.push(...now.hidden);
+        now.pinned.forEach((sel) => pinned.add(sel));
+      }
+      return [...pinned];
+    };
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    /** Focus `item` and scroll it to an edge of the window. */
+    const focusAt = async (block: ScrollLogicalPosition) => {
+      await item.focus();
+      await item.evaluate((el, block) => el.scrollIntoView({ block }), block);
+      await frames(page);
+    };
+    await search.focus();
+    await walk('Tab');
+
+    await focusAt('end');
+    const low = await scrollY();
+    await walk('Tab');
+    expect(await scrollY(), 'Tab went past the bottom edge').toBeGreaterThan(low);
+
+    // Just below the pinned parts, so the controls before it are behind them.
+    await focusAt('start');
+    const gap = (await rect(item)).top - (await obscured(page)).bottom;
+    await page.evaluate((y) => window.scrollBy(0, y), gap - 4);
+    const high = await scrollY();
+    expect(await walk('Shift+Tab')).toEqual(expect.arrayContaining(over));
+    expect(await scrollY(), 'Shift+Tab went past the top edge').toBeLessThan(high);
+
+    expect(hidden).toEqual([]);
+  }
+
+  /** A product's label link some screens down: the controls before it are right above it, so
+   *  they start behind whatever is pinned there. */
+  const labelLink = (page: Page) => page.getByTestId('label-action').nth(10);
+
+  for (const [layout, width, over] of [
+    ['desktop', 1280, [TRAY, TABS, EXPLORE_HEAD]],
+    ['phone', 390, [TRAY, TABS]],
   ] as const)
     test(`${layout}: focus is never hidden under the pinned header or the trays`, async ({
       page,
@@ -320,17 +402,7 @@ test.describe('keyboard', () => {
       await open(page);
       await page.locator('[data-select]').first().check();
       await expect(page.locator('#comparebar')).toBeVisible();
-      const hidden: string[] = [];
-      await page.locator('#query').focus();
-      for (let i = 0; i < 45; i++) {
-        await page.keyboard.press('Tab');
-        hidden.push(...(await obscured(page)));
-      }
-      for (let i = 0; i < 45; i++) {
-        await page.keyboard.press('Shift+Tab');
-        hidden.push(...(await obscured(page)));
-      }
-      expect(hidden).toEqual([]);
+      await tabThrough(page, 12, page.locator('#query'), labelLink(page), [...over]);
     });
 
   test('?embed phone (the body scrolls): a control focused under the compare tray moves clear', async ({
@@ -366,35 +438,19 @@ test.describe('keyboard', () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page);
     await expect(page.locator('#comparebar')).toBeHidden();
-    const hidden: string[] = [];
-    await page.locator('#query').focus();
-    for (let i = 0; i < 45; i++) {
-      await page.keyboard.press('Tab');
-      hidden.push(...(await obscured(page)));
-    }
-    for (let i = 0; i < 45; i++) {
-      await page.keyboard.press('Shift+Tab');
-      hidden.push(...(await obscured(page)));
-    }
-    expect(hidden).toEqual([]);
+    await tabThrough(page, 12, page.locator('#query'), labelLink(page), [TABS]);
   });
 
   test('Ingredient guide: focus is never hidden under its pinned head', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await open(page);
-    await showTab(page, 'ingredients');
-    await page.getByRole('radio', { name: 'List' }).click();
-    const hidden: string[] = [];
-    await page.locator('#ingredient-search').focus();
-    for (let i = 0; i < 60; i++) {
-      await page.keyboard.press('Tab');
-      hidden.push(...(await obscured(page)));
-    }
-    for (let i = 0; i < 60; i++) {
-      await page.keyboard.press('Shift+Tab');
-      hidden.push(...(await obscured(page)));
-    }
-    expect(hidden).toEqual([]);
+    await open(page, './?tab=ingredients&view=list');
+    await tabThrough(
+      page,
+      12,
+      page.locator('#ingredient-search'),
+      page.getByTestId('show-products').nth(40),
+      [TABS, GUIDE_HEAD],
+    );
   });
 
   for (const [layout, width] of [
@@ -408,41 +464,31 @@ test.describe('keyboard', () => {
       await open(page, './?group=signal');
       // As above: the compare tray is open.
       await page.locator('[data-select]').first().check();
-      const hidden: string[] = [];
       // Phones have no Cards / List pill: always the List.
       for (const view of width > 700 ? ['Cards', 'List'] : ['List']) {
         if (width > 700) await page.getByRole('radio', { name: view }).click();
         await page.locator('#results').getByTestId('group-heading').first().waitFor();
-        await page.locator('#query').focus();
-        for (let i = 0; i < 40; i++) {
-          await page.keyboard.press('Tab');
-          hidden.push(...(await obscured(page)));
-        }
-        for (let i = 0; i < 40; i++) {
-          await page.keyboard.press('Shift+Tab');
-          hidden.push(...(await obscured(page)));
-        }
+        await tabThrough(page, 12, page.locator('#query'), labelLink(page), [
+          TRAY,
+          TABS,
+          view === 'Cards' ? GROUP_BAND : GROUP_ROW,
+        ]);
       }
-      expect(hidden).toEqual([]);
     });
 
   test('Ingredient guide grouped: focus clears the stuck group headings', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, './?tab=ingredients&group=moa');
-    const hidden: string[] = [];
     for (const view of ['Cards', 'List']) {
       await page.getByRole('radio', { name: view }).click();
-      await page.locator('#ingredient-search').focus();
-      for (let i = 0; i < 50; i++) {
-        await page.keyboard.press('Tab');
-        hidden.push(...(await obscured(page)));
-      }
-      for (let i = 0; i < 50; i++) {
-        await page.keyboard.press('Shift+Tab');
-        hidden.push(...(await obscured(page)));
-      }
+      await tabThrough(
+        page,
+        12,
+        page.locator('#ingredient-search'),
+        page.getByTestId('show-products').nth(30),
+        [TABS, GUIDE_HEAD, view === 'Cards' ? GROUP_BAND : GROUP_ROW],
+      );
     }
-    expect(hidden).toEqual([]);
   });
 
   test('the dialog keeps focus inside and returns it on close', async ({ page }) => {
@@ -451,18 +497,22 @@ test.describe('keyboard', () => {
     await opener.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#dialog-title')).toBeFocused();
-    for (const key of ['Tab', 'Shift+Tab'])
-      for (let i = 0; i < 40; i++) {
-        await page.keyboard.press(key);
-        // Focus is in the dialog, or briefly on the browser's own UI (reported as body).
-        expect(
-          await page.evaluate(
-            () =>
-              document.activeElement === document.body ||
-              !!document.activeElement?.closest('#dialog'),
-          ),
-        ).toBe(true);
-      }
+    // Back over the dialog's start to its last controls, then forward over its end again.
+    const last = page.locator('#dialog').locator('a, button').last();
+    let wrapped = false;
+    for (const key of [...Array(4).fill('Shift+Tab'), ...Array(6).fill('Tab')]) {
+      await page.keyboard.press(key);
+      // Focus is in the dialog, or briefly on the browser's own UI (reported as body).
+      expect(
+        await page.evaluate(
+          () =>
+            document.activeElement === document.body ||
+            !!document.activeElement?.closest('#dialog'),
+        ),
+      ).toBe(true);
+      wrapped ||= await isFocused(last);
+    }
+    expect(wrapped).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.locator('#dialog')).toBeHidden();
     await expect(opener).toBeFocused();

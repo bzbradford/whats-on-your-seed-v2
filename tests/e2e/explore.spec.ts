@@ -54,24 +54,20 @@ test.describe('products', () => {
     await expect(page.locator('[role="tab"]')).toHaveCount(5);
   });
 
-  test('filters: exact crop, technology, provenance, signal words, restricted use', async ({
+  test('filters: a choice, its chip, × and Reset; distributors; restricted use', async ({
     page,
   }) => {
+    // Which products each filter matches is unit-tested (filters.test.ts); this checks
+    // that the controls, count, chips and cards follow a choice.
     await expect(page.locator('#filters')).toBeVisible();
-    await expect(page.locator('#filters details[open]')).toHaveCount(0);
     await pick(page, 'crop', 'Barley (seed treatment)');
     await expect(page.locator('#count')).toHaveText('299 products');
     await expect(page.locator('#crop')).toHaveText('Barley');
+    await expect(page.locator('#crop')).toHaveClass(/active/);
     await expect(chips(page)).toHaveText(['Barley×']);
-    await page.locator('#reset').click();
-    await expect(page.locator('#count')).toHaveText('880 products');
-    await expect(page.locator('#crop')).toHaveText('All crops');
-    await pick(page, 'technology', 'Plant-Incorp. Protectant');
-    await expect(page.locator('#count')).toHaveText('85 products');
-    await page.locator('#reset').click();
     // The × beside a changed filter clears just that filter and returns focus to it.
     await pick(page, 'purpose', 'Fungicide');
-    await pick(page, 'crop', 'Barley (seed treatment)');
+    await expect(page.locator('#count')).not.toHaveText('299 products');
     await expect(page.locator('#purpose-clear')).toHaveAccessibleName('Clear Purpose filter');
     await page.locator('#purpose-clear').click();
     await expect(page.locator('#purpose')).toHaveText('All purposes');
@@ -79,30 +75,17 @@ test.describe('products', () => {
     await expect(page.locator('#purpose-clear')).toHaveCount(0);
     await expect(page.locator('#count')).toHaveText('299 products');
     await page.locator('#reset').click();
-    // Distributor products: hidden on request (the fixture has 187 DP records).
+    await expect(page.locator('#count')).toHaveText('880 products');
+    await expect(page.locator('#crop')).toHaveText('All crops');
+    await expect(page.locator('#crop')).not.toHaveClass(/active/);
+    // Distributor products: hidden on request.
     await page.locator('#hide-distributors').check();
     await expect(page.locator('#count')).toHaveText('693 products');
     await expect(chips(page)).toHaveText(['Distributor products hidden×']);
     await page.locator('#reset').click();
     await expect(page.locator('#hide-distributors')).not.toBeChecked();
-    // Active ingredient: any of the chosen ones.
-    await pick(page, 'ingredient-filter', 'Thiram');
-    await expect(chips(page)).toHaveText(['Ingredient: Thiram×']);
-    await expect(page.locator('#ingredient-filter')).toHaveClass(/active/);
-    await page.locator('#reset').click();
-    await expect(page.locator('#ingredient-filter')).not.toHaveClass(/active/);
-    await pick(page, 'signal', 'None reported by EPA');
-    await expect(page.locator('#count')).toHaveText('25 products');
-    // Any of the chosen signal words.
-    await pick(page, 'signal', 'Not supplied / needs review');
-    await expect(page.locator('#count')).toHaveText('212 products');
-    await expect(page.locator('#signal')).toHaveText('2 selected');
-    await pick(page, 'signal', 'None reported by EPA');
-    await expect(page.locator('#count')).toHaveText('187 products');
-    await page.locator('#reset').click();
+    // Cards show a restricted-use badge only when the flag is Yes.
     await pick(page, 'rup', 'Yes');
-    await expect(page.locator('#count')).toHaveText('19 products');
-    // Oct 19 cards show a restricted-use badge only when the flag is Yes.
     const rupBadge = (scope: Locator) =>
       scope.getByRole('button', { name: /^Filter by Restricted-use flag/, includeHidden: true });
     await expect(rupBadge(productCards(page).first())).toHaveText('Restricted-use flag: Yes');
@@ -111,42 +94,6 @@ test.describe('products', () => {
     await expect(rupBadge(productCards(page))).toHaveCount(0);
     // User decision: no state registration UI.
     await expect(page.locator('#state, #state-status, #state-help, #matrix-state')).toHaveCount(0);
-  });
-
-  test('applied filters include search and dates, and each chip removes its filter', async ({
-    page,
-  }) => {
-    // The date range is no longer in the sidebar; a link can still carry it.
-    await page.goto('./?q=fludioxonil&rup=no&from=2020-01-01');
-    await productCards(page).first().waitFor();
-    await expect(chips(page)).toHaveText([
-      'Search: “fludioxonil”×',
-      'Restricted-use flag: No×',
-      'Status date: Jan 1, 2020 – Oct 19, 2026×',
-    ]);
-    const before = await page.locator('#count').textContent();
-    await page.getByRole('button', { name: 'Remove filter: Search: “fludioxonil”' }).click();
-    await expect(page.locator('#query')).toHaveValue('');
-    await expect(page.locator('#count')).not.toHaveText(before!);
-    await expect(chips(page).first()).toBeFocused();
-    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
-    expect(new URL(page.url()).searchParams.get('from')).toBeNull();
-    await page.getByRole('button', { name: /Remove filter: Restricted-use/ }).click();
-    await expect(chips(page)).toHaveCount(0);
-    await expect(page.locator('#count')).toBeFocused();
-    await expect(page.locator('#count')).toHaveText('880 products');
-  });
-
-  test('an invalid date range from a link says so', async ({ page }) => {
-    await page.goto('./?from=2099-01-01');
-    await expect(page.locator('#count')).toHaveText('Check your dates');
-    await expect(page.locator('#results')).toContainText('Start date is after end date.');
-    await expect(page.locator('#pager')).toBeHidden();
-    await openDownloads(page);
-    await expect(page.locator('#export-labels')).toBeDisabled();
-    await closeMenu(page);
-    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
-    await expect(page.locator('#count')).toHaveText('880 products');
   });
 
   test('empty results', async ({ page }) => {
@@ -280,6 +227,69 @@ test.describe('products', () => {
     await expect(productNames(page)).toBeFocused();
   });
 
+  test('ingredient dialog links to products', async ({ page }) => {
+    await page.locator('#query').fill('100-1508');
+    const pill = productCards(page).locator('[data-ingredient="Sedaxane"]');
+    await pill.click();
+    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
+    await expect(page.locator('#dialog-body')).toContainText('catalog product');
+    await page.locator('#dialog-body [data-detail="100-1508"]').click();
+    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
+    await page.locator('#close-dialog').click();
+    await expect(pill).toBeFocused();
+  });
+
+  test('disclosures for missing formulations and signal words', async ({ page }) => {
+    await page.locator('#query').fill('5905-491-38167');
+    await productNames(page).click();
+    await expect(page.locator('#dialog-body')).toContainText(
+      'exclusion cannot be independently confirmed',
+    );
+    await expect(page.locator('#dialog-body')).toContainText('EPA signal: Not supplied');
+    // A distributor never gets the workbook-file link or its "exact match" claim.
+    await expect(dialogBody(page).getByTestId('safety-panel')).not.toContainText(
+      'Exact registration match',
+    );
+    await page.keyboard.press('Escape');
+  });
+});
+
+test.describe('products: opened from a link, or with changed records', () => {
+  test('applied filters include search and dates, and each chip removes its filter', async ({
+    page,
+  }) => {
+    // The date range is no longer in the sidebar; a link can still carry it.
+    await openApp(page, './?q=fludioxonil&rup=no&from=2020-01-01');
+    await expect(chips(page)).toHaveText([
+      'Search: “fludioxonil”×',
+      'Restricted-use flag: No×',
+      'Status date: Jan 1, 2020 – Oct 19, 2026×',
+    ]);
+    const before = await page.locator('#count').textContent();
+    await page.getByRole('button', { name: 'Remove filter: Search: “fludioxonil”' }).click();
+    await expect(page.locator('#query')).toHaveValue('');
+    await expect(page.locator('#count')).not.toHaveText(before!);
+    await expect(chips(page).first()).toBeFocused();
+    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
+    expect(new URL(page.url()).searchParams.get('from')).toBeNull();
+    await page.getByRole('button', { name: /Remove filter: Restricted-use/ }).click();
+    await expect(chips(page)).toHaveCount(0);
+    await expect(page.locator('#count')).toBeFocused();
+    await expect(page.locator('#count')).toHaveText('880 products');
+  });
+
+  test('an invalid date range from a link says so', async ({ page }) => {
+    await openApp(page, './?from=2099-01-01', { ready: false });
+    await expect(page.locator('#count')).toHaveText('Check your dates');
+    await expect(page.locator('#results')).toContainText('Start date is after end date.');
+    await expect(page.locator('#pager')).toBeHidden();
+    await openDownloads(page);
+    await expect(page.locator('#export-labels')).toBeDisabled();
+    await closeMenu(page);
+    await page.getByRole('button', { name: /Remove filter: Status date/ }).click();
+    await expect(page.locator('#count')).toHaveText('880 products');
+  });
+
   test("product dialog: EPA's spelling when a typo was corrected", async ({ page }) => {
     const c = fixtureCatalog();
     const corrected = c.products.find((p) => p.id === '100-1508')!;
@@ -336,32 +346,6 @@ test.describe('products', () => {
     );
     await expect(body.getByTestId('epa-type')).toHaveCount(0);
   });
-
-  test('ingredient dialog links to products', async ({ page }) => {
-    await page.locator('#query').fill('100-1508');
-    const pill = productCards(page).locator('[data-ingredient="Sedaxane"]');
-    await pill.click();
-    await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
-    await expect(page.locator('#dialog-body')).toContainText('catalog product');
-    await page.locator('#dialog-body [data-detail="100-1508"]').click();
-    await expect(page.locator('#dialog-title')).toHaveText('Cruisermaxx Vibrance');
-    await page.locator('#close-dialog').click();
-    await expect(pill).toBeFocused();
-  });
-
-  test('disclosures for missing formulations and signal words', async ({ page }) => {
-    await page.locator('#query').fill('5905-491-38167');
-    await productNames(page).click();
-    await expect(page.locator('#dialog-body')).toContainText(
-      'exclusion cannot be independently confirmed',
-    );
-    await expect(page.locator('#dialog-body')).toContainText('EPA signal: Not supplied');
-    // A distributor never gets the workbook-file link or its "exact match" claim.
-    await expect(dialogBody(page).getByTestId('safety-panel')).not.toContainText(
-      'Exact registration match',
-    );
-    await page.keyboard.press('Escape');
-  });
 });
 
 test.describe('list view', () => {
@@ -388,15 +372,6 @@ test.describe('list view', () => {
     await page.reload();
     await productRows(page).first().waitFor();
     await expect(pill.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
-  });
-
-  test('grouped: the List stays a list through the last page', async ({ page }) => {
-    // Grouped paging counts listings (a product under each crop), so there are more pages
-    // than the ungrouped results fill; the late pages used to fall back to cards.
-    await openApp(page, './?group=crop&view=list&page=999');
-    await expect(page.locator('#page-label')).toContainText(/Page (\d+) of \1/);
-    await expect(productRows(page).first()).toBeVisible();
-    await expect(productCards(page)).toHaveCount(0);
   });
 
   test('rows show the key facts, open the dialog, and compare', async ({ page }) => {
@@ -473,6 +448,17 @@ test.describe('list view', () => {
       return false;
     });
     expect(breaksMidWord).toBe(false);
+  });
+});
+
+test.describe('list view from a link', () => {
+  test('grouped: the List stays a list through the last page', async ({ page }) => {
+    // Grouped paging counts listings (a product under each crop), so there are more pages
+    // than the ungrouped results fill; the late pages used to fall back to cards.
+    await openApp(page, './?group=crop&view=list&page=999');
+    await expect(page.locator('#page-label')).toContainText(/Page (\d+) of \1/);
+    await expect(productRows(page).first()).toBeVisible();
+    await expect(productCards(page)).toHaveCount(0);
   });
 
   test('phones: always the List, as compact cards, with no Cards / List pill', async ({ page }) => {

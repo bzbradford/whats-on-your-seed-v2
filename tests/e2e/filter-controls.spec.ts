@@ -172,7 +172,7 @@ test.describe('filter controls: keyboard and screen readers', () => {
       const before = await page.evaluate(() => scrollY);
       const box = (await list.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 60));
-      for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 400);
+      for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 2400);
       await page.mouse.wheel(0, -100);
       expect(await page.evaluate(() => scrollY)).toBe(before);
       expect((await list.boundingBox())!.y).toBeCloseTo(box.y, 0);

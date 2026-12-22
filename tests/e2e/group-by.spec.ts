@@ -12,7 +12,7 @@ import {
   tabBar,
 } from './fixture';
 
-test.describe('Group by (4i)', () => {
+test.describe('Group by', () => {
   test('sections with counts, paged as listings; continued headings; Cards and List', async ({
     page,
   }) => {
@@ -58,7 +58,7 @@ test.describe('Group by (4i)', () => {
   });
 });
 
-test.describe('Group by: sticky, navigable headings (4i)', () => {
+test.describe('Group by: sticky, navigable headings', () => {
   const stackBottom = (page: Page) =>
     page.evaluate(() => {
       const css = getComputedStyle(document.documentElement);

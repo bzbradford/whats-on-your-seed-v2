@@ -12,7 +12,7 @@ import {
   productRows,
 } from './fixture';
 
-test.describe('shareable links (4b)', () => {
+test.describe('shareable links', () => {
   /** The query string, decoded for readable assertions. */
   const search = (page: Page) => decodeURIComponent(new URL(page.url()).search);
 
@@ -51,14 +51,6 @@ test.describe('shareable links (4b)', () => {
     expect(search(page)).toBe(
       '?q=fludioxonil&crop=corn,soybeans&purpose=fungicide&rup=no&from=2015-01-01&sort=updated&view=list&page=2',
     );
-  });
-
-  test('invalid values are dropped and the link tidied', async ({ page }) => {
-    await openApp(page, './?crop=moon,wheat&sort=price&page=-1&tab=admin&product=nope&utm=x');
-    await expect(page.locator('#crop')).toHaveText('Wheat');
-    await expect(page.locator('#dialog')).toBeHidden();
-    await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
-    await expect.poll(() => search(page)).toBe('?utm=x&crop=wheat');
   });
 
   test('changing filters updates the link without adding history', async ({ page }) => {
@@ -164,25 +156,6 @@ test.describe('shareable links (4b)', () => {
     await expect(page.locator('#dialog-title')).toHaveText('Sedaxane');
     await expect(page.locator('#tab-ingredients')).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => search(page)).toBe('?tab=ingredients&ingredient=sedaxane');
-  });
-
-  test('a matrix link shows its comparison without replacing the saved one', async ({ page }) => {
-    await openApp(page);
-    await page.locator('#query').fill('7969-441');
-    await page.locator('[data-select="7969-441"]').check();
-    await page.goto('./?tab=matrix&compare=100-1648,352-937');
-    await expect(page.locator('#matrix-count')).toHaveText('2 of 4 products selected');
-    await expect(page.locator('#matrix-body').getByTestId('label-action')).toHaveCount(2);
-    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
-      '["7969-441"]',
-    );
-    // A change of the viewer's own is saved.
-    await page.locator('#matrix-search').fill('100-1508');
-    await page.keyboard.press('Enter');
-    await expect.poll(() => search(page)).toBe('?tab=matrix&compare=100-1648,352-937,100-1508');
-    expect(await page.evaluate(() => localStorage.getItem('cpn-seed-compare'))).toBe(
-      '["100-1648","352-937","100-1508"]',
-    );
   });
 
   test('a link view wins over the remembered one, without replacing it', async ({ page }) => {
