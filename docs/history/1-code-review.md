@@ -1,6 +1,6 @@
 # 1. Code review fixes and refactors
 
-_Status: everything below is fixed and merged locally (2026-12-22). Waiting for Ben to look at the visible changes, then push._
+_Status: shipped 2026-12-22. Lasting decisions are in `docs/decisions.md`; open follow-ups are in `PLAN.md`._
 
 Four read-only reviews: `src/lib`, the UI, the pipeline, and tests and deploy. Everything passes today (487 unit, 175 e2e, 141 pytest) and nothing is failing in production. Line numbers are as of `5c55fbb`. Items marked † were read in the code but not reproduced.
 

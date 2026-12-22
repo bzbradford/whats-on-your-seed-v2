@@ -9,11 +9,23 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 - **Hosting (2026-12-21):** Cloudflare `workers.dev` for now, later a UW–Madison domain on AWS with one path per app. Cloudflare isn't a UW-approved vendor.
 - **Shared look (2026-12-14):** the CPN tools will share one parent site and Tailwind v4. This app leads on styling; token names stay compatible with the ROI app (`../cpn-roi-app/web/src/app.css`).
 - **Phones (2026-12-14):** always the List, as compact cards. No Card / List switch.
+- **Explore's List (2026-12-22):** compact cards up to 1100px, because the table's columns overlap beside the sidebar.
+- **Back button (2026-12-22):** `compare=` is read only when a link is first opened, so Back never discards or restores comparison picks.
+- **Module splits (2026-12-22):** the review advised against splitting the large `src/lib` modules further, merging the Explore and Ingredient guide tabs, or merging the two List tables.
+
+## Printing (2026-12-22)
+
+- **Explore prints every match up to 100 rows** (`PRINT_LIMIT`; about 25 pages as a List, 35 as Cards), otherwise the current page, labelled as one page of the results.
+- **Nothing is cut short on paper:** every ingredient, and names in full.
+- **Short footer:** the EPA credit, "Educational reference only", funding, the citation, and where to read the full disclaimer. CPN hasn't been asked whether they want the full text on paper.
+- **Two print signals:** the browser's print events and the print media type, because DevTools' emulation sends no events. The printed count is plain CSS, so it's right without either.
+- Pages print portrait on the reader's paper; the List views and a filled matrix print landscape.
 
 ## Data updates
 
 - **Weekly, and only real changes are committed.** The job compares EPA's file headers first, so most weeks download nothing. No timestamp-only commits: git history of `public/data/` is the change log. One exception, which touches no files: after 45 days without a commit the job pushes an empty one, because GitHub switches off schedules after 60 quiet days and doesn't document that re-enabling the workflow restarts the clock (2026-12-22).
 - **No "last checked" time or staleness warning in the UI.** Follows from the above: an unchanged week leaves no trace in the published files. The Actions run history is the record of checks.
+- **Status and catalog are paired** by `last_publication_at` and `imported_at`, so a refresh never sticks on an old catalog (2026-12-22).
 - **Catalog not split.** 2.8 MB, about 287 KB gzipped. Moving `target_pests_raw` to its own file would bring it to about 126 KB, but complicates compare, CSV and the offline file.
 - **No live Greenbook or CDMS feeds.** Only the hand-saved links in `source-references.json`.
 
