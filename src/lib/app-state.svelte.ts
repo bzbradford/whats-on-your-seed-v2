@@ -36,10 +36,10 @@ import {
 import {
   carryOver,
   catalogChanged,
+  describesCatalog,
   fetchCatalogOrNull,
   fetchPublished,
   fetchStatus,
-  publicationChanged,
 } from './sync';
 import { countFacets, keepValid, toggleValues } from './facets';
 import {
@@ -67,6 +67,7 @@ import {
 } from './page-dom';
 import {
   VIEWS,
+  keepEdits,
   parseState,
   serializeState,
   type DialogContent,
@@ -95,6 +96,7 @@ export class AppState {
 
   // Large immutable data: replaced wholesale, never deep-proxied.
   catalog = $state.raw<Catalog>(EMPTY_CATALOG);
+  /** The published status of the displayed catalog (null when unknown). */
   status = $state.raw<SyncStatus | null>(null);
   history = $state.raw<UpdateHistory | null>(null);
   loadState = $state<'loading' | 'ready' | 'unavailable'>('loading');
@@ -114,7 +116,7 @@ export class AppState {
   /** Cards or List on the products tab; remembered per viewer. */
   productView = $state<ProductView>(viewPref.load());
   matrixQuery = $state('');
-  /** Ingredient guide: search, filters and order (PLAN 4e). */
+  /** Ingredient guide: search, filters and order. */
   ingredientFilters = $state<IngredientFilters>(emptyIngredientFilters());
   /** Cards or List on the Ingredient guide; remembered per viewer. */
   ingredientView = $state<ProductView>(ingredientViewPref.load());
@@ -128,9 +130,9 @@ export class AppState {
   #pageState = $state({ key: '', page: 1 });
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #polling = false;
-  /** The sync status of the publication the displayed catalog came from. */
-  #catalogStatus: SyncStatus | null = null;
   readonly announcer: Announcer;
+  /** The remembered views at startup, to tell a choice made while the catalog loads. */
+  readonly #startViews = { products: this.productView, ingredients: this.ingredientView };
   readonly #host: UrlHost | null;
   readonly #sync: UrlSync | null;
   /**
@@ -146,7 +148,7 @@ export class AppState {
   facets = $derived(facetCounts(this.catalog, this.filters));
   result = $derived(filterProducts(this.catalog, this.filters));
   count = $derived(countText(this.result));
-  /** Any filter or catalog change returns to page 1 (legacy `render()`). */
+  /** Any filter or catalog change returns to page 1. */
   #pageKey = $derived(JSON.stringify(this.filters) + this.catalog.meta.last_successful_sync);
   /** The results in sections (Group by), or null when not grouped. */
   productSections = $derived(groupProducts(this.catalog, this.result.products, this.filters.group));
@@ -229,24 +231,23 @@ export class AppState {
     const embedded = await loadEmbedded();
     if (embedded) {
       this.flags.usingEmbeddedSnapshot = true;
-      this.status = embedded.status;
-      this.#catalogStatus = embedded.status;
       this.history = embedded.history;
       this.#setup(embedded.catalog);
+      this.#settleStatus(embedded.status);
       await this.poll();
-    } else {
-      const r = await fetchPublished(this.dataBase);
-      if (r.catalog) {
-        this.flags.catalogPollFailed = false;
-        this.#catalogStatus = r.status;
-        this.#setup(r.catalog);
-      } else {
-        this.flags.catalogPollFailed = true;
-        this.loadState = 'unavailable';
-      }
-      this.#applyStatus(r.status, r.history);
-    }
+    } else await this.#loadPublished();
     setInterval(() => void this.poll(), POLL_INTERVAL_MS);
+  }
+
+  /** The first catalog: at startup, or from a later poll when none could be loaded then. */
+  async #loadPublished(): Promise<void> {
+    const { catalog, status, history } = await fetchPublished(this.dataBase);
+    this.flags.catalogPollFailed = !catalog;
+    this.flags.statusPollFailed = !status;
+    if (history) this.history = history;
+    if (catalog) this.#setup(catalog);
+    else this.loadState = 'unavailable';
+    this.#settleStatus(status);
   }
 
   #setup(catalog: Catalog): void {
@@ -259,18 +260,21 @@ export class AppState {
     this.loadState = 'ready';
   }
 
-  #applyStatus(status: SyncStatus | null, history: UpdateHistory | null): void {
-    if (status) {
-      this.status = status;
-      this.flags.statusPollFailed = false;
-    } else this.flags.statusPollFailed = true;
-    if (history) this.history = history;
+  /**
+   * Show a fetched status only with the catalog it describes: the files can arrive from
+   * different publications while one is being deployed. Without one, the dates shown are
+   * the catalog's own.
+   */
+  #settleStatus(fetched: SyncStatus | null): void {
+    if (fetched && describesCatalog(fetched, this.catalog)) this.status = fetched;
+    else if (this.status && !describesCatalog(this.status, this.catalog)) this.status = null;
   }
 
   /**
    * The five-minute check. Fetches the small sync-status.json (and history) and only
-   * re-downloads catalog.json when the status shows a new publication, or when no
-   * catalog is displayed yet. A newer catalog keeps the user's filters and selection.
+   * re-downloads catalog.json when the status isn't about the displayed catalog, or when
+   * none is displayed yet. So a catalog that lags its status is asked for again on every
+   * poll until they agree. A newer catalog keeps the user's filters and selection.
    */
   async poll(): Promise<void> {
     this.today = localDate();
@@ -278,13 +282,7 @@ export class AppState {
     this.#polling = true;
     try {
       if (!this.catalog.products.length) {
-        const r = await fetchPublished(this.dataBase);
-        if (r.catalog) {
-          this.flags.catalogPollFailed = false;
-          this.#catalogStatus = r.status;
-          this.#setup(r.catalog);
-        } else this.flags.catalogPollFailed = true;
-        this.#applyStatus(r.status, r.history);
+        await this.#loadPublished();
         return;
       }
       const { status, history } = await fetchStatus(this.dataBase);
@@ -296,40 +294,37 @@ export class AppState {
         return;
       }
       this.flags.statusPollFailed = false;
-      if (!publicationChanged(this.#catalogStatus, status)) {
-        // The displayed catalog is the published one.
-        this.status = status;
-        this.flags.catalogPollFailed = false;
-        this.flags.usingEmbeddedSnapshot = false;
-        return;
+      if (!describesCatalog(status, this.catalog)) {
+        const next = await fetchCatalogOrNull(this.dataBase);
+        if (!next) {
+          // Keep the displayed catalog and its status; retry on the next poll.
+          this.flags.catalogPollFailed = true;
+          return;
+        }
+        if (catalogChanged(this.catalog, next)) this.#replaceCatalog(next);
       }
-      const next = await fetchCatalogOrNull(this.dataBase);
-      if (!next) {
-        // Keep the displayed catalog and its status; retry on the next poll.
-        this.flags.catalogPollFailed = true;
-        return;
-      }
+      // The displayed catalog is the published one.
       this.flags.catalogPollFailed = false;
       this.flags.usingEmbeddedSnapshot = false;
-      this.#catalogStatus = status;
-      this.status = status;
-      if (catalogChanged(this.catalog, next)) {
-        const kept = carryOver(this.catalog, next, this.filters, this.selected);
-        this.catalog = next;
-        this.filters = kept.filters;
-        this.selected = kept.selected;
-        this.ingredientFilters = keepValid(
-          this.ingredientFilters,
-          INGREDIENT_FILTERS,
-          ingredientFilterOptions(next),
-        );
-        if (!this.#compareFromUrl) saveSelection(this.selected);
-        if (this.dialog) this.closeDialog();
-        this.showToast('The published catalog has been updated.');
-      }
+      this.#settleStatus(status);
     } finally {
       this.#polling = false;
     }
+  }
+
+  #replaceCatalog(next: Catalog): void {
+    const kept = carryOver(this.catalog, next, this.filters, this.selected);
+    this.catalog = next;
+    this.filters = kept.filters;
+    this.selected = kept.selected;
+    this.ingredientFilters = keepValid(
+      this.ingredientFilters,
+      INGREDIENT_FILTERS,
+      ingredientFilterOptions(next),
+    );
+    if (!this.#compareFromUrl) saveSelection(this.selected);
+    if (this.dialog) this.closeDialog();
+    this.showToast('The published catalog has been updated.');
   }
 
   // ---- products ------------------------------------------------------------
@@ -410,7 +405,7 @@ export class AppState {
 
   // ---- navigation, dialog, toast -------------------------------------------
 
-  /** Switch tab (legacy `tabs`); the ingredient guide announces its count on arrival. */
+  /** Switch tab; the ingredient guide announces its count on arrival. */
   async goTo(id: string, moveFocus = false): Promise<void> {
     if (!(VIEWS as readonly string[]).includes(id)) return;
     if (this.dialog) this.closeDialog(false);
@@ -501,8 +496,11 @@ export class AppState {
   }
 
   /**
-   * Apply a parsed URL. `initial`: the first load, where an absent value keeps the
-   * viewer's saved preference (view pill, comparison) and the tab was already set.
+   * Apply a parsed URL. `initial`: the first catalog, where an absent value keeps the
+   * viewer's saved preference (view pill, comparison), the tab was already set, and what
+   * the viewer typed or chose while it loaded (minutes, if it was unavailable) wins over
+   * the link's value for that control. A link's comparison is only taken then: later
+   * entries differ from it because the viewer changed it, and Back shouldn't undo that.
    */
   #applyUrl(parsed: ParsedUrl, initial: boolean): void {
     const tabChanges = !initial && parsed.tab !== this.view;
@@ -511,19 +509,29 @@ export class AppState {
     if (this.dialog && !parsed.dialog) this.closeDialog(!tabChanges);
     if (tabChanges) void this.goTo(parsed.tab, focusFollowsTab(this.view));
     if (parsed.products) {
-      this.filters = parsed.products.filters;
-      this.page = parsed.products.page;
+      const described = parsed.products.filters;
+      this.filters = initial
+        ? keepEdits(described, this.filters, { ...emptyFilters(), end: this.filters.end })
+        : described;
+      // The link's page is a page of the link's results.
+      const edited = initial && JSON.stringify(this.filters) !== JSON.stringify(described);
+      this.page = edited ? 1 : parsed.products.page;
       const view = parsed.products.productView;
-      if (view) this.productView = view;
+      const chosen = initial && this.productView !== this.#startViews.products;
+      if (view && !chosen) this.productView = view;
       else if (!initial) this.productView = 'cards';
     }
     if (parsed.ingredients) {
-      this.ingredientFilters = parsed.ingredients.filters;
+      const described = parsed.ingredients.filters;
+      this.ingredientFilters = initial
+        ? keepEdits(described, this.ingredientFilters, emptyIngredientFilters())
+        : described;
       const view = parsed.ingredients.view;
-      if (view) this.ingredientView = view;
+      const chosen = initial && this.ingredientView !== this.#startViews.ingredients;
+      if (view && !chosen) this.ingredientView = view;
       else if (!initial) this.ingredientView = 'cards';
     }
-    if (parsed.compare) {
+    if (parsed.compare && initial) {
       this.selected = parsed.compare;
       this.#compareFromUrl = true;
     }

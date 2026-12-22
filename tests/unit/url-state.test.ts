@@ -19,6 +19,7 @@ import {
 import {
   onlySearchDiffers,
   ownedQuery,
+  keepEdits,
   parseState,
   serializeState,
   withState,
@@ -452,6 +453,21 @@ describe('combined purposes in links from before 2026-12-22', () => {
     ]);
     expect(purposes('plant-growth-regulator')).toEqual(['Plant Growth Regulator']);
     expect(purposes('fungicide-nothing')).toEqual([]);
+  });
+});
+
+describe('keepEdits', () => {
+  it('fields changed from the untouched value win over the described ones', () => {
+    const untouched = { query: '', purpose: [] as string[], sort: 'name' };
+    const described = { query: 'thiram', purpose: ['Fungicide'], sort: 'updated' };
+    expect(keepEdits(described, untouched, untouched)).toEqual(described);
+    expect(keepEdits(described, { ...untouched, query: 'cap' }, untouched)).toEqual({
+      ...described,
+      query: 'cap',
+    });
+    expect(
+      keepEdits(described, { ...untouched, purpose: ['Miticide'] }, untouched).purpose,
+    ).toEqual(['Miticide']);
   });
 });
 

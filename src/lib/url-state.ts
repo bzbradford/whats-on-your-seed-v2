@@ -395,6 +395,18 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join('&');
 }
 
+/**
+ * A link's filters (`described`) with what the viewer changed before they could be
+ * applied: every field of `current` that no longer has its `untouched` value.
+ */
+export function keepEdits<T extends object>(described: T, current: T, untouched: T): T {
+  const kept = { ...described };
+  for (const field of Object.keys(described) as (keyof T)[])
+    if (JSON.stringify(current[field]) !== JSON.stringify(untouched[field]))
+      kept[field] = current[field];
+  return kept;
+}
+
 /** Read a query string against the catalog. Unknown or invalid values are dropped. */
 export function parseState(search: string, catalog: Catalog): ParsedUrl {
   let params: URLSearchParams;
