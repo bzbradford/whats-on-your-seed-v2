@@ -15,7 +15,7 @@ Read this before changing styles, sticky parts or Bits UI controls. Tokens, brea
 
 - Tokens only: no raw hex, no radius, shadow or z-index outside the scales, nothing from Tailwind's stock palette. If a role is missing, add a token for it.
 - Type sizes are Tailwind's standard steps. Text inputs stay 16px so phones don't zoom. The hero title's clamp is the one exception.
-- `tablet:`, `phone:`, `small:` and `narrow:` are screen-only, so print keeps the desktop layout. `desktop:` and `wide:` match print too, and sort after `print:`, so `desktop:flex` beats `print:hidden`. In plain CSS, write `screen and (max-width: 700px)`.
+- `laptop:`, `tablet:`, `phone:`, `small:`, `narrow:` and `cards:` (a List shown as compact cards) are screen-only, so print keeps the desktop layout. `desktop:` and `wide:` match print too, and sort after `print:`, so `desktop:flex` beats `print:hidden`. In plain CSS, write `screen and (max-width: 700px)`.
 - `pinned:` styles a pinned tab head and its contents; `embed:` the `?embed` layout.
 
 ## Shared looks
@@ -24,7 +24,7 @@ Use `src/components/ui/` for buttons, badges, cards, callouts, headings, fact li
 
 Looks that aren't components yet live in `src/styles/`: `field-controls.css`, `tags.css`, `list-table.css` (both List views), `doc.css` (reading tabs), `embed.css`. `base.css` holds element defaults, focus, scroll and page-wide print rules; preflight is the reset, so a list that needs bullets says `list-disc` and a heading sets its own size.
 
-**Stay as CSS:** the sticky stack, portalled Bits parts, print, forced colors, pseudo-elements, and the List views' phone cards.
+**Stay as CSS:** the sticky stack, portalled Bits parts, print, forced colors, pseudo-elements, and the List views' compact cards (phones; Explore up to 1100px).
 
 ## Lint
 

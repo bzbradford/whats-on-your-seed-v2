@@ -29,14 +29,15 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 - Records with missing or partial ingredient data are flagged, never hidden.
 - Ingredient type (conventional chemical, biochemical, microbial, plant-incorporated protectant) _(v2)_; short display names for Bt traits _(v2)_; distributor records take their base registration's type _(v2)_.
 - Cleaned display names (capitalization, reviewed company merges and typo fixes), with EPA's spelling kept, searchable and exported _(v2)_.
+- Products whose registration was transferred link to their label under its former number, and say so _(v2)_. Distributor products show restricted use as "Not supplied", because EPA doesn't record it for them _(v2)_.
 - Weekly automatic update that publishes only real changes, validated before it goes live _(v2; the original updated daily)_.
 
 **Explore products**
 
 - Search by product name, EPA registration number, alternate brand names, ingredient or company.
-- Filters: crop / EPA site, purpose, FRAC group, IRAC group, company, technology (EPA pesticide type), signal word, restricted use; active ingredient and "hide distributor products" _(v2)_. Every list filter is multi-select with type-to-filter and option counts _(v2)_.
+- Filters: crop / EPA site, purpose, FRAC group, IRAC group, company, technology (EPA pesticide type), signal word, restricted use; active ingredient and "hide distributor products" _(v2)_. Every list filter is multi-select with type-to-filter and option counts _(v2)_. Purpose matches each part of a combined EPA purpose, so "Fungicide And Nematicide" is found under both _(v2)_.
 - Applied-filter chips and Reset; sort (12 orders); 25 per page.
-- Card view; List view (sortable table) _(v2)_; phones always show the List, as compact cards, without the Card / List switch _(v2)_; Group by purpose, technology, company, MOA group, signal word or crop, with sticky group headings _(v2)_.
+- Card view; List view (sortable table) _(v2)_; phones always show the List, as compact cards, without the Card / List switch, and narrow windows show the List as compact cards too _(v2)_; Group by purpose, technology, MOA group, signal word or crop, with sticky group headings _(v2)_.
 - Clickable tags on cards and rows filter by that value _(v2)_.
 - Product details dialog: ingredients, registration and distributor details, safety (signal word, restricted use), label link with identity checks, provenance; "EPA lists the name as …" where the display name differs _(v2)_.
 - Select up to four products to compare.
@@ -61,7 +62,7 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 
 **Across the app**
 
-- Downloads: results CSV, label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_: cards and details print portrait on your usual paper, tables (List views, the comparison) landscape _(v2)_.
+- Downloads: results CSV (EPA's product categories and registration status, beside each ingredient's reviewed purpose _(v2)_), label links CSV (with its export date and a note that the container, supplemental or state label may differ _(v2)_), ingredient list CSV _(v2)_, comparison CSV; Print this view on every tab _(v2)_: cards and details print portrait on your usual paper, tables (List views, the comparison) landscape _(v2)_.
 - Shareable links: search, filters, sort, view, tab, open product and comparison are kept in the address, and Back works _(v2)_.
 - Data-currency notices and warnings (offline, update failed), toasts and screen-reader announcements.
 - Reworked phone layouts _(v2)_; checked automatically against WCAG 2.1 AA and usable by keyboard throughout _(v2)_.
@@ -82,11 +83,11 @@ The rebuild starts from the October 19, 2026 version of the original tool (five 
 **Data updates and cleaning**
 
 - **Weekly instead of daily.** The update runs Mondays at 6:30 a.m. Central. It first asks EPA whether the APPRIL file has changed and downloads it only if it has. A new version is published only when the product data actually changes, so the update history lists real changes rather than daily timestamps. If an update fails, nothing is published and the maintainer is emailed.
-- **Every update is checked before it goes live.** New data must pass the full test suite. The update also stops if it would remove an unusually large share of products, or if the downloaded file doesn't match what EPA said it was.
+- **Every update is checked before it goes live.** New data must pass the full test suite. The update also stops if it would remove an unusually large share of products, signal words, restricted-use flags or label links, if EPA renames a column the tool reads, or if the downloaded file doesn't match what EPA said it was.
 - **Cleaner names.** EPA's export capitalizes every word ("Basf … Us, Llc", "Maxim 4fs"). The tool fixes capitalization for display, merges two companies listed under two spellings each (Albaugh, BASF), and corrects reviewed typos (e.g. "Monsnato's" → "Monsanto's"). EPA's original spelling is kept: it can still be searched, it's in the CSV downloads, and the product details show "EPA lists the name as …" where it differs. Only different spellings of the same company name are merged; related companies with different names (a subsidiary, a d/b/a trade name, a seeds division) stay separate, as agreed with CPN.
 - **Stored-grain products left out by a reviewed list.** The original excluded every deltamethrin product, meant to keep stored-grain products out. The tool now uses a hand-reviewed list instead: four more stored-grain products (two pyrethrin grain-storage treatments and two fumigants) are now left out too, and every product that lists a grain or seed storage site has been checked. True seed treatments that also mention stored seed (e.g. Cruiser, Gaucho) stay. New products with storage sites are flagged for review at each update.
 - **Better ingredient data.** Each ingredient has a type: Conventional chemical, Biochemical, Microbial or Plant-incorporated protectant. Long Bt trait names get short display names, e.g. "Bt Cry1Ab (PV-ZMBK07)". Ingredients with two uses list both (fluopyram is a fungicide and a nematicide). Distributor records take their base registration's type; before, most Bt-corn distributor records showed up as "Biochemical" because EPA lists them that way.
-- **Clearer sources.** Where a product's purpose comes from the ingredient reference rather than EPA's own record, the product says so. Label links point to the newest _full_ EPA-accepted label; files checked by hand and found to be supplemental-only are shown separately.
+- **Clearer sources.** Where a product's purpose comes from the ingredient reference rather than EPA's own record, the product says so. Label links point to the newest _full_ EPA-accepted label; files checked by hand and found to be supplemental-only are shown separately. 64 products whose registration moved to another company had no label link; they now link to the label under its former number. EPA marks every distributor product as not restricted use, whatever its base product, so the tool shows "Not supplied" for those instead of "No". Active distributor products for which EPA lists no sites (about 250) are left out, and the Sources page now says so.
 
 **Architecture and security**
 
@@ -98,8 +99,8 @@ The rebuild starts from the October 19, 2026 version of the original tool (five 
 **What users will notice**
 
 - **Shareable links.** The address bar keeps the search, filters, sort, tab and open product, so a link to "soybean fungicides, FRAC 7" can be copied, and the Back button works.
-- **Better filters.** Every filter allows several values, type-to-narrow and a count beside each option. New filters for active ingredient and for hiding distributor products. Tags on product cards (purpose, FRAC/IRAC group, company, crop) filter by that value.
-- **Card or List view and Group by** on Explore and the Ingredient guide (purpose, type, MOA group, company, signal word, crop), with group headings that stay in view while scrolling. On phones the List shows as compact cards and is the only view.
+- **Better filters.** Every filter allows several values, type-to-narrow and a count beside each option. The Fungicide filter now includes products EPA lists only as "Fungicide/Fungistat" or "Fungicide And Nematicide". New filters for active ingredient and for hiding distributor products. Tags on product cards (purpose, FRAC/IRAC group, company, crop) filter by that value.
+- **Card or List view and Group by** on Explore and the Ingredient guide (purpose, type, MOA group, signal word, crop), with group headings that stay in view while scrolling. On phones the List shows as compact cards and is the only view.
 - **Ingredient guide.** The same filters, sorting, List view and CSV download as Explore; each ingredient links to its products.
 - **Comparison.** Products are added from one search box; the comparison downloads as CSV or prints.
 - **Treatment guide and Sources.** Linkable sections with an "On this page" menu, guide terms linking to the matching products with counts, a filterable abbreviations list, and a Copy citation button.

@@ -10,48 +10,7 @@
     "Inactive": 308939,
     "Active": 57898
   },
-  "tracked_out_of_scope": [
-    {
-      "registration_number": "1015-81",
-      "found": true,
-      "status_group": "Active",
-      "epa_status": "Conditionally Registered",
-      "epa_status_description": "Active - Conditionally Registered",
-      "status_date": "2015-12-02",
-      "source_row": 349395,
-      "reason": "Stored-grain product excluded: Sulfuryl fluoride fumigant for grain silos and stored commodities."
-    },
-    {
-      "registration_number": "1021-2575",
-      "found": true,
-      "status_group": "Active",
-      "epa_status": "Registered",
-      "epa_status_description": "Active - Registered",
-      "status_date": "2011-10-07",
-      "source_row": 341110,
-      "reason": "Stored-grain product excluded: Stored-product fogging/fumigant insecticide (pyrethrins + piperonyl butoxide) for stored grain and grain storage areas."
-    },
-    {
-      "registration_number": "47000-187",
-      "found": true,
-      "status_group": "Active",
-      "epa_status": "Conditionally Registered",
-      "epa_status_description": "Active - Conditionally Registered",
-      "status_date": "1991-12-17",
-      "source_row": 288086,
-      "reason": "Stored-grain product excluded: Stored-product space and grain storage treatment (pyrethrins + piperonyl butoxide), not a seed-treatment formulation."
-    },
-    {
-      "registration_number": "8622-55",
-      "found": true,
-      "status_group": "Active",
-      "epa_status": "Conditionally Registered",
-      "epa_status_description": "Active - Conditionally Registered",
-      "status_date": "1997-04-30",
-      "source_row": 18187,
-      "reason": "Stored-grain product excluded: Methyl bromide fumigant for stored commodities, grain bins and elevators."
-    }
-  ],
+  "tracked_out_of_scope": [],
   "all_status_matching_site_rows": 2127,
   "active_matching_site_rows": 886,
   "published_products": 876,
@@ -123,6 +82,7 @@
     "Sec3": 689,
     "DP": 187
   },
+  "unlisted_distributor_products": 251,
   "counts_by_site": {
     "Alfalfa (seed treatment)": 99,
     "Barley (seed treatment)": 296,
@@ -140,7 +100,7 @@
     "Wheat (seed treatment)": 332
   },
   "status_date_start": null,
-  "status_date_end": "2026-12-01",
+  "status_date_end": "2026-12-22",
   "min_published_status_date": "1962-05-28",
   "max_published_status_date": "2026-03-23",
   "base_linked_formulations": 185,
@@ -159,8 +119,9 @@
     "NONE": 25
   },
   "restricted_use_products": 17,
-  "missing_restricted_use_products": 0,
+  "missing_restricted_use_products": 187,
   "exact_registration_label_links": 625,
+  "former_registration_label_links": 64,
   "complete_for_uploaded_workbook": true,
   "currency_note": "Workbook creation metadata is shown as provenance; it does not prove that the file is the latest EPA release or that every source field was current on that date."
 }

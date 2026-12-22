@@ -42,6 +42,7 @@ CPN wants them out, but no rule on EPA's data separates them: grain protectants 
 
 - EPA "Antimicrobial" seed disinfectants and copper sulfate count as conventional chemicals.
 - An ingredient with two purposes is listed under both when grouped.
+- A combined EPA purpose ("Fungicide And Nematicide", "Fungicide/Fungistat") counts under each part in filters, counts and Group by; EPA's wording stays on display and in exports (2026-12-22, to confirm with CPN).
 - The "Missing ingredients or percentages" filter matches only `missing` and `partial` records. Distributor records with their base's ingredients are complete.
 
 ## Labels (researched 2026-11-25)

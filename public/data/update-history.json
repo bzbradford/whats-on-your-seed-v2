@@ -2,6 +2,756 @@
   "schema_version": 1,
   "updates": [
     {
+      "checked_at": "2026-12-22T18:08:20.419583+00:00",
+      "published_at": "2026-12-22T18:08:20.419583+00:00",
+      "outcome": "reference_updated",
+      "publication_reasons": [
+        "catalog_metadata",
+        "derived_fields",
+        "ingredient_reference"
+      ],
+      "message": "Reference or scope changes published; source data unchanged.",
+      "workbook_created": "2026-09-21",
+      "workbook_sha256": "c8ae0c3f1d683914689d3b4e08904b4c617735b19120dc819412a70b652258bb",
+      "counts": {
+        "added": 0,
+        "changed": 355,
+        "removed": 0
+      },
+      "records": [
+        {
+          "registration_number": "100-1141",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1146-1381",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "100-1159",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1382",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1383",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1428",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1515",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "100-1517",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "100-1519",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "100-1526",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-1588",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-740",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-826",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "100-889",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "101627-1",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "10163-395",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "19713-301",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "228-731",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1145",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1153",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1186",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1224",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1235",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-1238",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-751",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "264-777",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-825",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-955",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "264-964",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "2686-22",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "2749-670",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "279-3567",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "279-3592",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety",
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "29964-39",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-40",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-41",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-42",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-43",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-44",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-45",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-46",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-47",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-48",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-49",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-50",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-51",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-53",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-54",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-62",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-63",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-64",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-65",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "29964-66",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "34704-1109",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "34704-934",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "34704-971",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "34704-972",
+          "action": "changed",
+          "fields": [
+            "notes",
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "352-920",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "352-940",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-165",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-226",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-256",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-270",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-284",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-295",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-298",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-300",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-324",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-351",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-389",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "42750-75",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "45002-40",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "45002-45",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "45728-26",
+          "action": "changed",
+          "fields": [
+            "target_pests_raw"
+          ]
+        },
+        {
+          "registration_number": "51517-3-11600",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-11773",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-15826",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-18155",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-18179",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-18182",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-22066",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-22614",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-23698",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-24915",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-29964",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-31215",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-31413",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-46608",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-4904",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-534",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-56900",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-56945",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-57754",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-61209",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-69229",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-69575",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-71341",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-71431",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-71432",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        },
+        {
+          "registration_number": "524-489-71433",
+          "action": "changed",
+          "fields": [
+            "safety"
+          ]
+        }
+      ],
+      "records_omitted": 255
+    },
+    {
       "checked_at": "2026-12-01T19:24:11.974438+00:00",
       "published_at": "2026-12-01T19:24:11.974438+00:00",
       "outcome": "updated",
