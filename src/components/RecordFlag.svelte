@@ -2,8 +2,7 @@
   import type { Product } from '../lib/types';
   import Badge from './ui/Badge.svelte';
 
-  // 4a.5: records without EPA ingredients are flagged on the record itself (this replaced
-  // the page-level "N records lack ingredients" notice).
+  // Flags a record that EPA lists without ingredients.
   let { product }: { product: Product } = $props();
 </script>
 

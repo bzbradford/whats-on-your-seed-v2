@@ -1,6 +1,5 @@
 <script lang="ts">
-  // Static copy of the legacy inline SVG icon set (legacy/static/index.html, first body element),
-  // plus a print icon in the same stroke style.
+  // The app's icons, drawn once and referenced by Icon.svelte.
 </script>
 
 <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -23,8 +22,6 @@
       <path d="M12 5v16M3 3c4 0 6 1 9 3 3-2 5-3 9-3v15c-4 0-6 1-9 3-3-2-5-3-9-3Z" />
     </symbol><symbol id="icon-source" viewBox="0 0 24 24">
       <path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h6" />
-    </symbol><symbol id="icon-arrow" viewBox="0 0 24 24">
-      <path d="M4 12h16m-6-6 6 6-6 6" />
     </symbol><symbol id="icon-download" viewBox="0 0 24 24">
       <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
     </symbol><symbol id="icon-fungus" viewBox="0 0 24 24">

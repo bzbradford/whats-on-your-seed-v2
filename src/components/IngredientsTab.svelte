@@ -187,7 +187,6 @@
           class={halfRowClass}
           id="ingredient-sort"
           label="Sort"
-          compact
           minWidth="11rem"
           options={SORT_OPTIONS}
           bind:value={app.ingredientFilters.sort as string}
@@ -196,7 +195,6 @@
           class={halfRowClass}
           id="ingredient-group"
           label="Group by"
-          compact
           minWidth="9.5rem"
           clearTo="none"
           options={GROUP_OPTIONS}

@@ -10,7 +10,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
  * secondary actions), `solid` (the primary action), `quiet` (no box until hovered: Reset,
  * Clear), `onDark` (quiet on dark green: the compare bar). Sizes: `md` (44px touch
  * target), `sm` (smaller text, same target), `xs` (32px, inside a table row), `toolbar`
- * (the toolbar row's --control-h: 44px, 40px in a pinned head), `lg` (the hero).
+ * (the toolbar row's --control-h: 44px, 40px in a pinned head).
  * Buttons that read as text use nameLink or textLink below.
  */
 export const button = tv({
@@ -37,7 +37,6 @@ export const button = tv({
       xs: 'min-h-8 px-2 py-0.5 text-sm',
       sm: 'min-h-11 px-3 py-1.5 text-sm',
       toolbar: 'h-(--control-h) px-3 text-sm [&_.icon]:size-4.5',
-      lg: 'min-h-11 gap-2.5 px-5 py-3 phone:flex-auto phone:px-3 phone:py-2.5 phone:text-sm narrow:px-2.5',
     },
   },
   defaultVariants: { variant: 'outline', size: 'md' },

@@ -5,7 +5,7 @@
   import Badge from './ui/Badge.svelte';
   import { signalBadgeTone } from './ui/variants';
 
-  // Oct 19 `safetyBadge`: the signal word, plus a badge only when the RUP flag is Yes.
+  // The signal word, plus a badge only when the RUP flag is Yes.
   // With `filter` (product cards) each is a tag that toggles its filter.
   let { product, filter = false }: { product: Product; filter?: boolean } = $props();
   const signal = $derived(`EPA signal: ${signalText(product)}`);

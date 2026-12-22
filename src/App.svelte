@@ -30,7 +30,7 @@
     return stopUrlSync;
   });
 
-  // 4a.5: the notice is for loading, failures and warnings only. When the catalog loads
+  // The notice is for loading, failures and warnings only. When the catalog loads
   // normally it stays empty (an always-present live region, visually collapsed); the data
   // date sits by the result count and the details are in the footer and Sources tab.
   const warning = $derived(updateWarning(app.flags, app.status));

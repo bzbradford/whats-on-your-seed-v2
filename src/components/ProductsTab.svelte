@@ -322,7 +322,6 @@
               class={halfRowClass}
               id="sort"
               label="Sort"
-              compact
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
             />
@@ -330,7 +329,6 @@
               class={halfRowClass}
               id="group"
               label="Group by"
-              compact
               clearTo="none"
               minWidth="8rem"
               options={GROUP_OPTIONS}

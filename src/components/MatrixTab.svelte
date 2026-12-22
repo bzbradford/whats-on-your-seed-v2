@@ -23,7 +23,7 @@
   const sections = $derived(matrixSections(matrixRows(app.catalog, app.today)));
   const suggestions = $derived(app.loadState === 'ready' ? commonIngredients(app.catalog, 4) : []);
 
-  /** Row ids are numbered across sections, as in legacy. */
+  /** Row ids are numbered across sections. */
   const rowOffsets = $derived(
     sections.reduce<number[]>(
       (acc, s, i) => [...acc, i ? acc[i - 1] + sections[i - 1].rows.length : 0],

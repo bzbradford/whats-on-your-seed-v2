@@ -22,7 +22,6 @@
     count,
     variant = 'badge',
     tone,
-    class: className = '',
     children,
   }: {
     label: string;
@@ -35,7 +34,6 @@
     variant?: 'badge' | 'text' | 'subtle';
     /** A badge's tone (ui/variants.ts). */
     tone?: BadgeTone;
-    class?: string;
     children?: Snippet;
   } = $props();
 
@@ -53,8 +51,8 @@
 <button
   type="button"
   class={variant === 'badge'
-    ? badge({ tone, interactive: true, class: ['tag-button explore-tag badge', className] })
-    : ['tag-button', 'explore-tag', variant, className]}
+    ? badge({ tone, interactive: true, class: 'tag-button explore-tag badge' })
+    : ['tag-button', 'explore-tag', variant]}
   data-testid="explore-tag"
   {title}
   aria-label={ariaLabel}

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  // Legacy `icon(name)`: a reference into the inline sprite (IconSprite.svelte).
+  // An icon: a reference into the inline sprite (IconSprite.svelte).
   export type IconName =
     | 'search'
     | 'seed'
@@ -7,7 +7,6 @@
     | 'flask'
     | 'book'
     | 'source'
-    | 'arrow'
     | 'download'
     | 'fungus'
     | 'bug'

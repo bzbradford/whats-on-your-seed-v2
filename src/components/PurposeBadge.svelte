@@ -4,7 +4,7 @@
   import Icon from './Icon.svelte';
   import Badge from './ui/Badge.svelte';
 
-  // Legacy `purposeBadge`: icon per EPA purpose (flask for anything else). With `filter`
+  // An EPA purpose with its icon (flask for anything else). With `filter`
   // (product cards) it is a tag that toggles the purpose filter.
   let { purpose, filter = false }: { purpose: string; filter?: boolean } = $props();
 </script>
