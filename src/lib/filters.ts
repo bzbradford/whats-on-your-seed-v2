@@ -527,20 +527,29 @@ export function pageInfo(total: number, requested: number, unit = ''): PageInfo 
 }
 
 export interface CategoryOptions {
-  ingredient: string[];
-  sites: string[];
-  purpose: string[];
-  technology: string[];
-  frac: string[];
-  irac: string[];
-  manufacturer: string[];
+  readonly ingredient: readonly string[];
+  readonly sites: readonly string[];
+  readonly purpose: readonly string[];
+  readonly technology: readonly string[];
+  readonly frac: readonly string[];
+  readonly irac: readonly string[];
+  readonly manufacturer: readonly string[];
 }
+
+const optionCache = new WeakMap<Catalog, CategoryOptions>();
 
 /**
  * Filter options derived from the catalog: names A–Z ignoring case, FRAC / IRAC codes in
- * group order (`compareMoaCodes`).
+ * group order (`compareMoaCodes`). Cached per catalog (building them takes ~20 ms, and the
+ * URL is written against them on every state change).
  */
 export function categoryOptions(catalog: Catalog): CategoryOptions {
+  let options = optionCache.get(catalog);
+  if (!options) optionCache.set(catalog, (options = buildCategoryOptions(catalog)));
+  return options;
+}
+
+function buildCategoryOptions(catalog: Catalog): CategoryOptions {
   const reference = catalog.ingredient_reference || {};
   // Case-insensitive: cleaned names keep acronyms ("AMVAC" files under A, not before "Aceto").
   const uniq = aToZ;
@@ -574,6 +583,22 @@ export function filterOptions(options: CategoryOptions): Record<ListFilter, read
  */
 export function keepValidSelections(f: Filters, options: CategoryOptions): Filters {
   return keepValid(f, LIST_FILTERS, filterOptions(options));
+}
+
+const catalogCounts = new WeakMap<Catalog, { end: string; counts: ProductFacetCounts }>();
+
+/**
+ * Products per option with no other filter set (`resetFilters`), counted once per catalog
+ * (and default end date, which is today's for a catalog without a cutoff).
+ */
+export function catalogFacetCounts(catalog: Catalog): ProductFacetCounts {
+  const end = defaultEnd(catalog);
+  let cached = catalogCounts.get(catalog);
+  if (cached?.end !== end) {
+    cached = { end, counts: facetCounts(catalog, resetFilters({ sort: 'name' }, catalog)) };
+    catalogCounts.set(catalog, cached);
+  }
+  return cached.counts;
 }
 
 /** Distributor products the other filters leave in (the "Hide distributor products" count). */

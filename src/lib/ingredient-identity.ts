@@ -75,8 +75,26 @@ export function ingredientDisplay(catalog: Catalog, name: string): string {
   return findIngredient(catalog, name)?.display ?? name;
 }
 
-/** Products listing an ingredient (by key, so any spelling of it). */
-export function productsWithIngredient(products: readonly Product[], name: string): Product[] {
-  const key = ingredientKey(name);
-  return products.filter((p) => p.ingredients.some((a) => ingredientKey(a.name) === key));
+const listings = new WeakMap<readonly Product[], Map<string, Product[]>>();
+
+/**
+ * Products listing an ingredient (by key, so any spelling of it), in catalog order. The
+ * index of a catalog's products is built once.
+ */
+export function productsWithIngredient(
+  products: readonly Product[],
+  name: string,
+): readonly Product[] {
+  let byKey = listings.get(products);
+  if (!byKey) {
+    byKey = new Map();
+    for (const p of products)
+      for (const key of new Set(p.ingredients.map((a) => ingredientKey(a.name)))) {
+        const listing = byKey.get(key);
+        if (listing) listing.push(p);
+        else byKey.set(key, [p]);
+      }
+    listings.set(products, byKey);
+  }
+  return byKey.get(ingredientKey(name)) ?? [];
 }

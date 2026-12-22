@@ -299,31 +299,11 @@ function readOption(
   return s && bySlug.length === 1 ? bySlug[0] : undefined;
 }
 
-/**
- * The option lists the URL is written and read against, built once per catalog: the
- * URL is rebuilt on every state change, and `categoryOptions` alone takes ~20 ms.
- */
-const optionCache = new WeakMap<
-  Catalog,
-  {
-    products: ReturnType<typeof filterOptions>;
-    ingredients: ReturnType<typeof ingredientFilterOptions>;
-    /** Display names of the catalog's ingredients (`ingredient=` values). */
-    dialog: string[];
-  }
->();
-function urlOptions(catalog: Catalog) {
-  let options = optionCache.get(catalog);
-  if (!options) {
-    options = {
-      products: filterOptions(categoryOptions(catalog)),
-      ingredients: ingredientFilterOptions(catalog),
-      dialog: ingredientIdentities(catalog).map((i) => i.display),
-    };
-    optionCache.set(catalog, options);
-  }
-  return options;
-}
+/** Explore's option lists, which its parameters are written and read against. */
+const productOptions = (catalog: Catalog) => filterOptions(categoryOptions(catalog));
+
+/** Display names of the catalog's ingredients (`ingredient=` values). */
+const dialogNames = (catalog: Catalog) => ingredientIdentities(catalog).map((i) => i.display);
 
 /** The key a URL value names (`readOption`), typed. */
 function oneOf<K extends string>(raw: string, keys: readonly K[]): K | undefined {
@@ -374,7 +354,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab === 'products') {
     const f = state.filters;
     add('q', f.query.trim());
-    writeLists(add, PRODUCT_LISTS, f, urlOptions(catalog).products);
+    writeLists(add, PRODUCT_LISTS, f, productOptions(catalog));
     if (f.hideDistributors) add('distributors', 'hide');
     add('from', f.start);
     if (f.end !== defaultEnd(catalog)) add('to', f.end || NO_END);
@@ -387,7 +367,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.tab === 'ingredients' && state.ingredients) {
     const { filters: f, view } = state.ingredients;
     add('q', f.query.trim());
-    writeLists(add, INGREDIENT_LISTS, f, urlOptions(catalog).ingredients);
+    writeLists(add, INGREDIENT_LISTS, f, ingredientFilterOptions(catalog));
     if (f.sort !== 'name') add('sort', f.sort);
     if (f.group !== 'none') add('group', f.group);
     if (view !== 'cards') add('view', view);
@@ -396,7 +376,7 @@ export function serializeState(state: UrlState, catalog: Catalog): string {
   if (state.dialog?.kind === 'ingredient') {
     // Written by display name; the dialog may hold either name (`ingredient-identity.ts`).
     const ingredient = findIngredient(catalog, state.dialog.name);
-    if (ingredient) add('ingredient', writeOption(ingredient.display, urlOptions(catalog).dialog));
+    if (ingredient) add('ingredient', writeOption(ingredient.display, dialogNames(catalog)));
   }
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join('&');
 }
@@ -416,7 +396,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
 
   let dialog: DialogContent = null;
   const productId = get('product');
-  const display = readOption(get('ingredient'), urlOptions(catalog).dialog);
+  const display = readOption(get('ingredient'), dialogNames(catalog));
   // The dialog names the ingredient as the records do, not by its display name.
   const ingredient = display && findIngredient(catalog, display)?.name;
   if (productId && ids.has(productId)) dialog = { kind: 'product', id: productId };
@@ -428,7 +408,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
   // links use the same names for its own filters.
   if (tab === 'products' || (tab !== 'ingredients' && PRODUCTS_PARAMS.some((k) => params.has(k)))) {
     // Option order (sites: catalog order), as the lists show them.
-    const lists = readLists(PRODUCT_LISTS, urlOptions(catalog).products, (param) =>
+    const lists = readLists(PRODUCT_LISTS, productOptions(catalog), (param) =>
       pieces(params, param),
     ) as Pick<Filters, ListFilter>;
     const from = get('from');
@@ -454,7 +434,7 @@ export function parseState(search: string, catalog: Catalog): ParsedUrl {
       tab === 'ingredients' && params.has(key) ? key : params.has('ing-' + key) ? 'ing-' + key : '';
     const value = (key: string) => (name(key) ? params.get(name(key))?.trim() || '' : '');
     const listOf = (key: string) => (name(key) ? pieces(params, name(key)) : []);
-    const options = urlOptions(catalog).ingredients;
+    const options = ingredientFilterOptions(catalog);
     const filters: IngredientFilters = {
       ...emptyIngredientFilters(),
       query: name('q') ? (params.get(name('q'))?.slice(0, 200) ?? '') : '',
