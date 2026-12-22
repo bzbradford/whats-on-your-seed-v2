@@ -8,7 +8,7 @@
   import { shortIngredientName } from '../lib/ingredient-names';
   import { labelAccess } from '../lib/labels';
   import {
-    moaGroups,
+    resistanceGroups,
     shownIngredientCount,
     signalClass,
     signalKey,
@@ -25,10 +25,13 @@
   import HeaderTip from './HeaderTip.svelte';
   import LabelAction from './LabelAction.svelte';
   import RecordFlag from './RecordFlag.svelte';
+  import ResistanceTags from './ResistanceTags.svelte';
   import SortHeader from './SortHeader.svelte';
   import { heading, nameLink } from './ui/variants';
 
-  // List view: one dense row per product. The product name button is the keyboard path
+  // List view: one dense row per product; compact cards up to 1100px (`data-cards`), where
+  // the columns don't fit beside the filter sidebar (sort with the Sort menu there).
+  // The product name button is the keyboard path
   // to the detail dialog; clicking elsewhere on a row is a mouse shortcut to it.
   // Grouped (`sections`), each section of the page is a <tbody> led by a row holding its
   // heading (h3), as in the guide's List.
@@ -52,38 +55,31 @@
   const reference = $derived(app.catalog.ingredient_reference);
   const shown = (p: Product) => shownIngredientCount(p.ingredients.length);
 
-  // Column widths go on the header cells (the table's layout is fixed).
-  const COLUMNS: { key: SortColumn | null; label: string; className: string; tip?: string }[] = [
-    { key: 'name', label: 'Product', className: 'w-[20%]' },
-    { key: 'ingredient', label: 'Active ingredients', className: 'w-[23%]' },
-    { key: 'purpose', label: 'Purpose', className: 'w-[11%] wrap-normal' },
+  // Column widths go on the header cells (the table's layout is fixed): each narrow column
+  // fits its longest word ("Bacteriocide", "WARNING", "Cereal crops,"), and the ingredients
+  // take what is left.
+  const COLUMNS: { key: SortColumn | null; label: string; className?: string; tip?: string }[] = [
+    { key: 'name', label: 'Product', className: 'w-[20%] laptop:w-[16%]' },
+    { key: 'ingredient', label: 'Active ingredients' },
+    { key: 'purpose', label: 'Purpose', className: 'w-24 laptop:w-22' },
     {
       key: 'signal',
       label: 'Signal / RUP',
-      className: 'w-[9%]',
+      className: 'w-23 laptop:w-22.5',
       tip: 'EPA signal word (DANGER, WARNING, CAUTION, none reported, or not supplied) and whether EPA flags the product as a restricted-use pesticide (RUP).',
     },
     {
       key: null,
       label: 'FRAC / IRAC',
-      className: 'w-[8%]',
+      className: 'w-16 laptop:w-14',
       tip: 'Fungicide (FRAC) and insecticide (IRAC) resistance-group codes of the ingredients, where reviewed. Groups describe mode of action, not efficacy.',
     },
-    { key: null, label: 'Crops', className: 'w-[10%]' },
-    { key: null, label: 'Label', className: 'w-[11%]' },
-    { key: null, label: 'Compare', className: 'w-[8%] wrap-normal print:hidden' },
+    { key: null, label: 'Crops', className: 'w-26 laptop:w-24' },
+    { key: null, label: 'Label', className: 'w-23' },
+    { key: null, label: 'Compare', className: 'w-18 print:hidden' },
   ];
-
-  /** FRAC / IRAC codes, only for schemes with reviewed assignments. */
-  function groups(p: Product) {
-    return (['frac', 'irac'] as const)
-      .map((field) => ({
-        field,
-        scheme: field.toUpperCase(),
-        codes: moaGroups(reference, p, field),
-      }))
-      .filter((g) => g.codes.length);
-  }
+  /** The short facts' cells: smaller where the table is tightest. */
+  const factClass = 'wrap-normal laptop:text-xs';
 
   const SIGNAL_COLOUR = { danger: 'text-danger', warning: 'text-caution', '': '' } as const;
 
@@ -100,7 +96,7 @@
 {#snippet productRow(p: Product)}
   {@const selected = app.selected.includes(p.id)}
   {@const access = labelAccess(p)}
-  {@const g = groups(p)}
+  {@const groups = resistanceGroups(reference, p)}
   <tr
     class={['list-row', selected && 'selected']}
     data-testid="product-row"
@@ -130,7 +126,7 @@
     </th>
     <td data-testid="ingredients">
       {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
-        <span class="flex items-baseline gap-1.5">
+        <span class="flex items-baseline gap-x-1.5 laptop:flex-wrap">
           <span class="line-clamp-2 min-w-0" title={a.name}>
             {shortIngredientName(a.name)}
           </span>{#if a.percent != null}<span class="flex-none font-bold whitespace-nowrap">
@@ -145,10 +141,13 @@
         </span>{/if}
     </td>
     <td
-      class="wrap-normal phone:flex phone:flex-wrap phone:items-center phone:gap-x-2 phone:gap-y-1"
+      class={[
+        'cards:flex cards:flex-wrap cards:items-center cards:gap-x-2 cards:gap-y-1',
+        factClass,
+      ]}
     >
       {#each p.purposes as purpose (purpose)}<span
-          class="row-purpose block phone:inline"
+          class="block cards:inline cards:not-first:before:content-['·_']"
           data-testid="purpose"
         >
           <FilterTag field="purpose" values={[purpose]} label={purpose} variant="subtle">
@@ -156,9 +155,14 @@
           </FilterTag>
         </span>{/each}
     </td>
-    <td class="phone:flex phone:flex-wrap phone:items-center phone:gap-x-2 phone:gap-y-1">
+    <td
+      class={[
+        'cards:flex cards:flex-wrap cards:items-center cards:gap-x-2 cards:gap-y-1',
+        factClass,
+      ]}
+    >
       <span
-        class={['block font-semibold phone:inline', SIGNAL_COLOUR[signalClass(p)]]}
+        class={['block font-semibold cards:inline', SIGNAL_COLOUR[signalClass(p)]]}
         data-testid="signal-word"
       >
         <FilterTag field="signal" values={[signalKey(p)]} label={signalText(p)} variant="subtle">
@@ -171,31 +175,24 @@
           label="Restricted use"
           tone="caution"
           size="sm"
-          class="mt-1 phone:mt-0"
+          class="mt-1 cards:mt-0"
         >
           Restricted use
         </FilterTag>{/if}
     </td>
-    <td class={['text-ink-soft', !g.length && 'phone:hidden']} data-label="FRAC/IRAC">
-      {#each g as group, gi (group.field)}{gi ? ' · ' : ''}{group.scheme}
-        {#each group.codes as code, ci (code)}<span class="whitespace-nowrap">
-            <FilterTag
-              field={group.field}
-              values={[code]}
-              label="{group.scheme} {code}"
-              variant="subtle"
-            >
-              {code}
-            </FilterTag>{ci < group.codes.length - 1 ? ',' : ''}
-          </span>{ci < group.codes.length - 1 ? ' ' : ''}{/each}{:else}<span
+    <td
+      class={['text-ink-soft', factClass, !groups.length && 'cards:hidden']}
+      data-label="FRAC/IRAC"
+    >
+      {#if groups.length}<ResistanceTags {groups} />{:else}<span
           class="text-ink-muted"
-          aria-label="None assigned"
+          aria-hidden="true"
         >
           —
-        </span>{/each}
+        </span><span class="sr-only">None assigned</span>{/if}
     </td>
     <td
-      class="text-ink-soft"
+      class={['text-ink-soft', factClass]}
       data-testid="crops"
       data-label="Crops"
       title={p.sites.map(shortSite).join('; ')}
@@ -220,7 +217,7 @@
           <ExtLink url={s.url} text={'Supplemental · ' + fmt(s.date)} />
         </span>{/each}
     </td>
-    <td class="print:hidden phone:col-start-2 phone:row-start-1">
+    <td class="print:hidden cards:col-start-2 cards:row-start-1">
       <label
         class="inline-flex min-h-11 cursor-pointer flex-col items-center gap-0.5 text-xs text-brand-700"
       >
@@ -238,7 +235,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-  <table class="list-table" data-testid="product-list" bind:this={table}>
+  <table class="list-table" data-cards="tablet" data-testid="product-list" bind:this={table}>
     <caption class="sr-only">
       Products, {app.pageInfo.label}. Select a product name for its full record.
     </caption>
@@ -295,12 +292,3 @@
     {/if}
   </table>
 </Tooltip.Provider>
-
-<style>
-  /* Phones: the purposes run on one line, separated by a dot. */
-  @media screen and (max-width: 700px) {
-    .row-purpose + .row-purpose::before {
-      content: '· ';
-    }
-  }
-</style>

@@ -1,16 +1,15 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
-  import { allChosen } from '../lib/facets';
   import { s } from '../lib/format';
-  import { moaCode, type IngredientFilter, type IngredientRow } from '../lib/ingredients';
+  import { moaCode, type IngredientRow } from '../lib/ingredients';
   import { chemicalGroup, moaLabel, purposeIcon } from '../lib/product-facts';
-  import FilterTag from './FilterTag.svelte';
+  import IngredientTag from './IngredientTag.svelte';
   import Icon from './Icon.svelte';
   import Button from './ui/Button.svelte';
   import Card from './ui/Card.svelte';
   import { factList, heading as headingLook, nameLink } from './ui/variants';
 
-  // An ingredient card (PLAN 4h): the short name (opens the ingredient dialog), then
+  // An ingredient card: the short name (opens the ingredient dialog), then
   // labelled rows of tags (purposes, FRAC / IRAC group, type), the chemical group and
   // mode of action, and the product count with the way into Explore. Tags toggle the
   // guide's filters. `level` is the name's heading level (4 or 5 inside group sections).
@@ -23,11 +22,6 @@
   const facts = factList();
   const term = facts.term({ class: 'pt-1.25 font-semibold' });
   const value = facts.value({ class: 'flex flex-wrap items-center gap-1.5 phone:mb-0' });
-
-  const on = (field: IngredientFilter, value: string) =>
-    allChosen(app.ingredientFilters[field], [value]);
-  const toggle = (field: IngredientFilter, value: string) =>
-    app.toggleIngredientFilter(field, [value]);
 
   function showProducts() {
     void app.showIngredientProducts(a.name, { sites: [...app.ingredientFilters.sites] });
@@ -57,58 +51,44 @@
   >
     <dt class={term}>Purpose:</dt>
     <dd class={value} data-testid="purposes">
-      {#each row.purposes as purpose (purpose)}<FilterTag
-          label={purpose}
-          pressed={on('purpose', purpose)}
-          ontoggle={() => toggle('purpose', purpose)}
-        >
+      {#each row.purposes as purpose (purpose)}<IngredientTag field="purpose" value={purpose}>
           <Icon name={purposeIcon(purpose)} />{purpose}
-        </FilterTag>{/each}
+        </IngredientTag>{/each}
     </dd>
     <dt class={term}>MOA:</dt>
     <dd class={value} data-testid="moa">
       {#if code}
         {@const text = `${code.scheme} ${moaLabel(app.catalog.ingredient_reference, code.field, code.value)}`}
-        <FilterTag
-          tone="green"
-          label={text}
-          pressed={on(code.field, code.value)}
-          ontoggle={() => toggle(code.field, code.value)}
-        >
+        <IngredientTag field={code.field} value={code.value} tone="green" label={text}>
           {text}
-        </FilterTag>
+        </IngredientTag>
       {:else if row.reviewed}<span class="pt-1.25 text-ink-muted">
           No FRAC or IRAC group
-        </span>{:else}<FilterTag
+        </span>{:else}<IngredientTag
+          field="review"
+          value="awaiting"
           tone="green"
           label="Not classified"
-          pressed={on('review', 'awaiting')}
-          ontoggle={() => toggle('review', 'awaiting')}
         >
           Not classified
-        </FilterTag>{/if}
+        </IngredientTag>{/if}
     </dd>
     <dt class={term}>Type:</dt>
     <dd class={value} data-testid="type">
-      <FilterTag
-        tone="info"
-        label={row.type}
-        pressed={on('type', row.type)}
-        ontoggle={() => toggle('type', row.type)}
-      >
+      <IngredientTag field="type" value={row.type} tone="info">
         {row.type}
-      </FilterTag>
+      </IngredientTag>
     </dd>
   </dl>
   <p class="mt-3 mb-4 text-sm/[1.6] font-semibold text-ink">
-    {#if row.reviewed}<FilterTag
+    {#if row.reviewed}<IngredientTag
+        field="chemistry"
+        value={chemicalGroup(a.classification)}
         variant="subtle"
         label={a.classification}
-        pressed={on('chemistry', chemicalGroup(a.classification))}
-        ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
       >
         {a.classification}
-      </FilterTag>{:else}<span class="font-normal text-ink-muted italic">
+      </IngredientTag>{:else}<span class="font-normal text-ink-muted italic">
         Classification awaiting review
       </span>{/if}
   </p>

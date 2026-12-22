@@ -1,17 +1,15 @@
 <script lang="ts">
   import { getApp } from '../lib/context';
-  import { allChosen } from '../lib/facets';
   import { count, s } from '../lib/format';
   import {
     INGREDIENT_SORTS,
     moaCode,
-    type IngredientFilter,
     type IngredientRow,
     type IngredientSortColumn,
   } from '../lib/ingredients';
   import type { IngredientGroup } from '../lib/ingredient-groups';
   import { chemicalGroup } from '../lib/product-facts';
-  import FilterTag from './FilterTag.svelte';
+  import IngredientTag from './IngredientTag.svelte';
   import GroupHeading from './GroupHeading.svelte';
   import SortHeader from './SortHeader.svelte';
   import { rowClickOpens } from '../lib/page-dom';
@@ -33,22 +31,18 @@
   const app = getApp();
   const shown = $derived(new Set(groups.flatMap((g) => g.items)).size);
 
-  // Column widths go on the header cells (the table's layout is fixed).
+  // Column widths go on the header cells (the table's layout is fixed); Products fits its
+  // button ("112 products") on one line, the chemical group takes what is left.
   const COLUMNS: { key: IngredientSortColumn; label: string; className: string }[] = [
     { key: 'name', label: 'Ingredient', className: 'w-[24%]' },
     { key: 'purpose', label: 'Purpose', className: 'w-[13%] wrap-normal' },
     { key: 'type', label: 'Type', className: 'w-[13%] wrap-normal' },
     { key: 'group', label: 'FRAC / IRAC', className: 'w-[10%]' },
-    { key: 'chemistry', label: 'Chemical group / mode of action', className: 'w-[28%]' },
-    { key: 'products', label: 'Products', className: 'w-[12%]' },
+    { key: 'chemistry', label: 'Chemical group / mode of action', className: '' },
+    { key: 'products', label: 'Products', className: 'w-30' },
   ];
 
   const sort = $derived(app.ingredientFilters.sort);
-
-  const on = (field: IngredientFilter, value: string) =>
-    allChosen(app.ingredientFilters[field], [value]);
-  const toggle = (field: IngredientFilter, value: string) =>
-    app.toggleIngredientFilter(field, [value]);
 
   function onRowClick(event: MouseEvent, row: IngredientRow) {
     if (rowClickOpens(event)) app.openDialog({ kind: 'ingredient', name: row.key });
@@ -62,6 +56,7 @@
 {#snippet rowView(row: IngredientRow)}
   {@const a = row.info}
   {@const c = moaCode(row)}
+  {@const chemistry = chemicalGroup(a.classification)}
   <tr class="list-row" data-testid="ingredient-row" onclick={(e) => onRowClick(e, row)}>
     <th scope="row">
       <!-- Long trait names: two lines (the full name is the title and in the dialog). -->
@@ -78,57 +73,49 @@
     <td class="wrap-normal">
       {#each row.purposes as purpose, i (purpose)}{#if i}<span aria-hidden="true">
             ,
-          </span>{/if}<FilterTag
-          variant="subtle"
-          label={purpose}
-          pressed={on('purpose', purpose)}
-          ontoggle={() => toggle('purpose', purpose)}
-        >
+          </span>{/if}<IngredientTag field="purpose" value={purpose} variant="subtle">
           {purpose}
-        </FilterTag>{/each}
+        </IngredientTag>{/each}
     </td>
     <td class="wrap-normal" data-label="Type">
-      <FilterTag
-        variant="subtle"
-        label={row.type}
-        pressed={on('type', row.type)}
-        ontoggle={() => toggle('type', row.type)}
-      >
+      <IngredientTag field="type" value={row.type} variant="subtle">
         {row.type}
-      </FilterTag>
+      </IngredientTag>
     </td>
-    <td class={[!c && 'phone:hidden']} data-testid="moa" data-label="Group">
-      {#if c}<FilterTag
+    <td class={[!c && 'cards:hidden']} data-testid="moa" data-label="Group">
+      {#if c}<IngredientTag
+          field={c.field}
+          value={c.value}
           variant="subtle"
           label="{c.scheme} {c.value}"
-          pressed={on(c.field, c.value)}
-          ontoggle={() => toggle(c.field, c.value)}
         >
           {c.scheme}
           {c.value}
-        </FilterTag>{:else}<span class="text-ink-muted" aria-label="None assigned">—</span>{/if}
+        </IngredientTag>{:else}<span class="text-ink-muted" aria-hidden="true">—</span><span
+          class="sr-only"
+        >
+          None assigned
+        </span>{/if}
     </td>
     <td class="text-ink-soft">
-      {#if row.reviewed}<FilterTag
+      {#if row.reviewed}<IngredientTag
+          field="chemistry"
+          value={chemistry}
           variant="subtle"
           label={a.classification}
-          pressed={on('chemistry', chemicalGroup(a.classification))}
-          ontoggle={() => toggle('chemistry', chemicalGroup(a.classification))}
         >
-          <strong>{chemicalGroup(a.classification)}</strong>{a.classification.slice(
-            chemicalGroup(a.classification).length,
-          )}
-        </FilterTag>{:else}<FilterTag
+          <strong>{chemistry}</strong>{a.classification.slice(chemistry.length)}
+        </IngredientTag>{:else}<IngredientTag
+          field="review"
+          value="awaiting"
           variant="subtle"
           class="text-ink-muted italic"
           label="Awaiting review"
-          pressed={on('review', 'awaiting')}
-          ontoggle={() => toggle('review', 'awaiting')}
         >
           Awaiting review
-        </FilterTag>{/if}
+        </IngredientTag>{/if}
     </td>
-    <td class="phone:col-start-2 phone:row-start-1">
+    <td class="cards:col-start-2 cards:row-start-1">
       <button
         type="button"
         class={button({ size: 'xs', class: 'tabular-nums' })}

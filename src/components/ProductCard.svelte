@@ -4,8 +4,8 @@
   import { labelAccess } from '../lib/labels';
   import {
     ingredientsEyebrow,
-    moaGroups,
     quality,
+    resistanceGroups,
     shownIngredientCount,
   } from '../lib/product-facts';
   import type { Product } from '../lib/types';
@@ -15,6 +15,7 @@
   import LabelAction from './LabelAction.svelte';
   import PurposeBadge from './PurposeBadge.svelte';
   import RecordFlag from './RecordFlag.svelte';
+  import ResistanceTags from './ResistanceTags.svelte';
   import SafetyBadges from './SafetyBadges.svelte';
   import Card from './ui/Card.svelte';
   import { button, eyebrow, heading, nameLink, textLink } from './ui/variants';
@@ -23,19 +24,10 @@
   // h3, aria-level says the level).
   let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
-  const reference = $derived(app.catalog.ingredient_reference);
   const selected = $derived(app.selected.includes(p.id));
   const shown = $derived(shownIngredientCount(p.ingredients.length));
   /** FRAC / IRAC codes, only when the ingredients have reviewed assignments. */
-  const groups = $derived(
-    (['frac', 'irac'] as const)
-      .map((field) => ({
-        field,
-        scheme: field.toUpperCase(),
-        codes: moaGroups(reference, p, field),
-      }))
-      .filter((g) => g.codes.length),
-  );
+  const groups = $derived(resistanceGroups(app.catalog.ingredient_reference, p));
 
   function onCompareChange(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
@@ -130,12 +122,7 @@
         class="font-semibold text-ink-soft"
         data-testid="resistance-groups"
       >
-        {#each groups as g, gi (g.field)}{gi ? ' · ' : ''}{g.scheme}
-          {#each g.codes as code, ci (code)}<span class="whitespace-nowrap">
-              <FilterTag field={g.field} values={[code]} label="{g.scheme} {code}" variant="subtle">
-                {code}
-              </FilterTag>{ci < g.codes.length - 1 ? ',' : ''}
-            </span>{ci < g.codes.length - 1 ? ' ' : ''}{/each}{/each}
+        <ResistanceTags {groups} />
       </span>{/if}
   </div>
   <div

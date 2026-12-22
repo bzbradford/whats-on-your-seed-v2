@@ -44,6 +44,25 @@ export function moaGroups(reference: ReferenceMap, p: Product, scheme: Scheme): 
   return [...new Set(codes)].sort(compareMoaCodes);
 }
 
+/** One scheme's codes on a product, as cards and List rows show them ("FRAC 4, 7"). */
+export interface ResistanceGroup {
+  field: Scheme;
+  /** "FRAC" or "IRAC". */
+  scheme: string;
+  codes: string[];
+}
+
+/** A product's FRAC and IRAC codes, leaving out a scheme without reviewed assignments. */
+export function resistanceGroups(reference: ReferenceMap, p: Product): ResistanceGroup[] {
+  return (['frac', 'irac'] as const)
+    .map((field) => ({
+      field,
+      scheme: field.toUpperCase(),
+      codes: moaGroups(reference, p, field),
+    }))
+    .filter((g) => g.codes.length);
+}
+
 /**
  * Order of FRAC / IRAC group codes: numeric codes first, by number then suffix
  * (1, 1A, 1B, 2, 3, 4A, 11, 28), then letter-prefixed groups by prefix, then number
