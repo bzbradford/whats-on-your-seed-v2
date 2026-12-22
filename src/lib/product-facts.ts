@@ -34,6 +34,19 @@ export function ingredientPurposes(r: Pick<IngredientReference, 'purpose' | 'pur
   return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
 }
 
+/** Whether an ingredient has a reviewed classification. */
+export function isReviewed(reference: ReferenceMap, ai: { name: string }): boolean {
+  return norm(ai.name) in reference;
+}
+
+/**
+ * A FRAC or IRAC code as the CSV exports write it: a reviewed ingredient without one has
+ * "None"; "Not reviewed" is only for ingredients awaiting review.
+ */
+export function moaCodeText(code: string | null | undefined, reviewed: boolean): string {
+  return code || (reviewed ? 'None' : 'Not reviewed');
+}
+
 export type Scheme = 'frac' | 'irac';
 
 /** Distinct FRAC or IRAC codes across a product's ingredients, in numeric-aware order. */
