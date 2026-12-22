@@ -1,9 +1,10 @@
 name: CI and deploy
 
 # Deploys the same build from main to GitHub Pages and to Cloudflare
-# (https://seed-treatments.cpn-tools.workers.dev, wrangler.jsonc; needs the repository
-# environment secret CLOUDFLARE_API_TOKEN). Cloudflare is the address the app names (SITE_URL in
-# src/lib/currency.ts); Pages stays up at the original address.
+# (https://seed-treatments.cpn-tools.workers.dev, wrangler.jsonc). Its token,
+# CLOUDFLARE_API_TOKEN, is a secret of the `cloudflare` environment, which only main may
+# deploy to: other branches' workflows can't read it. Cloudflare is the address the app names
+# (SITE_URL in src/lib/currency.ts); Pages stays up at the original address.
 
 on:
   push:
@@ -26,6 +27,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04 # the same image as data-update.yml
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -57,8 +59,9 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
+      # Against the two builds above (`pnpm test:e2e` would build them again).
       - name: E2E tests
-        run: pnpm test:e2e
+        run: pnpm exec playwright test
 
       - name: Save Playwright report
         if: failure()
@@ -89,6 +92,7 @@ jobs:
 
   pipeline:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: pipeline
@@ -110,6 +114,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [build, pipeline]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -125,6 +130,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [build, pipeline]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment:
       name: cloudflare
       url: https://seed-treatments.cpn-tools.workers.dev
