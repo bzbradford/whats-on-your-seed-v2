@@ -6,6 +6,7 @@ import collections
 import copy
 import datetime as dt
 import hashlib
+import html
 import pathlib
 import re
 import sys
@@ -20,6 +21,7 @@ from reference import INGREDIENTS, LABEL_FILES, SCOPE, base_regno, norm, regno, 
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 SOURCE_URL = 'https://www3.epa.gov/pesticides/appril/apprildatadump_public.xlsx'
+# Every column the code reads: a renamed one must fail, not publish blanks.
 REQUIRED = {
     'REG_NUM',
     'REG_TYPE',
@@ -33,6 +35,18 @@ REQUIRED = {
     'SITES',
     'PEST_CAT',
     'MAX_LABEL_DT',
+    'SIGNAL_WORD',
+    'RUP_FLAG',
+    'RUP_REASON',
+    'LABEL_NAMES',
+    'TRANSFER_HISTORY',
+    'PESTICIDE_TYPE',
+    'USE_TYPE',
+    'FIRST_REG_DT',
+    'PESTS',
+    'PHYS_FORM',
+    'USE_PATTERN',
+    'ABNS',
 }
 SITE_PATTERNS = [
     (s, re.compile(r'(?:^|,\s*)' + re.escape(s).replace(r'\ ', r'\s+') + r'(?=,|$)', re.I))
@@ -186,12 +200,28 @@ def selected_sites(text):
 
 PPLS = 'https://www3.epa.gov/pesticides/chem_search/ppls/'
 LABEL_FILE = re.compile(r'(\d{6})-(\d{5})-(\d{8})\.pdf')
+# TRANSFER_HISTORY: "51036-236 (11/02/2006) -> 66330-354 (05/26/2021) -> 70506-485", the
+# earlier numbers with the date each was given up, then the current one.
+TRANSFERRED_FROM = re.compile(r'(\d{1,6}-\d{1,5}) \(\d{2}/\d{2}/\d{4}\)')
+
+
+def former_registrations(history, registration):
+    """The earlier numbers of this Section 3 registration in its own transfer history; none
+    unless the history ends at this registration."""
+    *earlier, current = [x.strip() for x in str(history or '').split('->')]
+    if current != registration:
+        return set()
+    # Other kinds of number ("9-G", "9-E") have no PPLS file name to match.
+    matches = (TRANSFERRED_FROM.fullmatch(x) for x in earlier)
+    return {regno(m.group(1)) for m in matches if m} - {registration}
 
 
 def safety_fields(raw, registration, date_end, supplemental_only=None):
     """Keep product-row hazards distinct from base-linked ingredient evidence.
 
-    The label link is the newest exact-registration PPLS file that holds a full label.
+    The label link is the newest PPLS file that holds a full label, filed under this exact
+    registration or a former number of it (EPA leaves a transferred registration's older
+    files under the old number); `label_registration` is that former number, when used.
     Files reviewed as supplemental-only (reference/label-files.json) are skipped for
     the link but listed in `supplemental_labels` when newer than the chosen label.
     """
@@ -203,25 +233,34 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
     rup = str(raw.get('RUP_FLAG') or '').strip().upper()
     # Use only filenames actually supplied for this exact Section 3 registration.
     # Never synthesize a distributor label from its base registration.
-    labels = []
+    labels = []  # (date, filed under this number, filename, number it is filed under)
     if raw.get('REG_TYPE') == 'Sec3' and len(registration.split('-')) == 2:
+        former = former_registrations(raw.get('TRANSFER_HISTORY'), registration)
         for filename in str(raw.get('LABEL_NAMES') or '').split(','):
             filename = filename.strip()
             m = LABEL_FILE.fullmatch(filename)
-            if not m or '-'.join(str(int(x)) for x in m.group(1, 2)) != registration:
+            if not m:
+                continue
+            filed_as = '-'.join(str(int(x)) for x in m.group(1, 2))
+            if filed_as != registration and filed_as not in former:
                 continue
             try:
                 date = dt.datetime.strptime(m.group(3), '%Y%m%d').date().isoformat()
             except ValueError:
                 continue
             if date <= date_end:
-                labels.append((date, filename))
-    full = [x for x in labels if x[1] not in supplemental_only]
+                labels.append((date, filed_as == registration, filename, filed_as))
+    full = [x for x in labels if x[2] not in supplemental_only]
     label = max(full) if full else None
     supplemental = sorted(
-        (x for x in set(labels) if x[1] in supplemental_only and (label is None or x > label)),
+        (x for x in set(labels) if x[2] in supplemental_only and (label is None or x > label)),
         reverse=True,
     )
+    label_as = label[3] if label and label[3] != registration else None
+    filed = 'former-registration' if label_as else 'exact-registration'
+    # EPA puts "N" on every distributor record, whatever its base is, so there it says
+    # nothing; the raw value is kept.
+    flags = {'Y': True} if raw.get('REG_TYPE') == 'DP' else {'Y': True, 'N': False}
     fields = {
         'signal_word': normalized if recognized else None,
         'signal_word_raw': word,
@@ -232,20 +271,22 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
         else 'unrecognized'
         if word
         else 'missing',
-        'restricted_use': True if rup == 'Y' else False if rup == 'N' else None,
+        'restricted_use': flags.get(rup),
         'restricted_use_raw': rup,
         'restricted_use_reason': str(raw.get('RUP_REASON') or '').strip(),
         'basis': 'EPA product row; current label not reviewed',
-        'label_url': PPLS + label[1] if label else None,
+        'label_url': PPLS + label[2] if label else None,
         'label_date': label[0] if label else None,
         'label_basis': (
-            'Latest exact-registration filename listed in the workbook'
+            f'Latest {filed} filename listed in the workbook'
             if label and not supplemental
-            else 'Latest exact-registration full label listed in the workbook; newer supplemental-only labeling listed separately'
+            else f'Latest {filed} full label listed in the workbook; newer supplemental-only labeling listed separately'
             if label
             else 'No exact-registration label filename available'
         ),
     }
+    if label_as:
+        fields['label_registration'] = label_as
     if supplemental:
         # Only present when there is something to list, so unaffected products are unchanged.
         fields['supplemental_labels'] = [
@@ -253,8 +294,9 @@ def safety_fields(raw, registration, date_end, supplemental_only=None):
                 'url': PPLS + name,
                 'date': date,
                 'description': supplemental_only[name].get('description', 'Supplemental labeling'),
+                **({} if own else {'registration': filed_as}),
             }
-            for date, name in supplemental
+            for date, own, name, filed_as in supplemental
         ]
     return fields
 
@@ -336,6 +378,8 @@ class Scan:
     # Active rows with an in-scope site: (row number, row, sites).
     candidates: list = field(default_factory=list)
     matching_rows: int = 0
+    # Active distributor rows with no SITES at all, by base registration.
+    siteless_distributors: collections.Counter = field(default_factory=collections.Counter)
     # Status of the `tracked` registrations found, for those that left the catalog.
     observations: dict = field(default_factory=dict)
 
@@ -348,6 +392,7 @@ BASE_FIELDS = (
     'AIS',
     'PEST_CAT',
     'PESTICIDE_TYPE',
+    'RUP_FLAG',
 )
 
 
@@ -388,6 +433,17 @@ def observe(scan, raw, rownum, sites, tracked):
     }
 
 
+def count_siteless_distributor(scan, raw):
+    if raw['STATUS_GROUP'] != 'Active' or raw.get('REG_TYPE') != 'DP':
+        return
+    if raw.get('SITES', '').strip():
+        return
+    try:
+        scan.siteless_distributors[base_regno(regno(raw['REG_NUM']))] += 1
+    except ValueError:
+        pass  # No usable EPA number, so no base to count it under.
+
+
 def scan_workbook(path, date_end, tracked=frozenset(), progress=False):
     """Read every row once, keeping the in-scope active rows and all base registrations."""
     # Validation can stop iteration early. Explicitly close the generator so its
@@ -418,6 +474,7 @@ def scan_workbook(path, date_end, tracked=frozenset(), progress=False):
             sites = selected_sites(raw.get('SITES', ''))
             if tracked:
                 observe(scan, raw, rownum, sites, tracked)
+            count_siteless_distributor(scan, raw)
             if not sites:
                 continue
             scan.matching_rows += 1
@@ -501,7 +558,7 @@ def build_product(raw, rid, rownum, sites, status_date, *, bases, meta, date_end
         'epa_status_description': raw.get('STATUS_DESC'),
         'status_date': status_date,
         'first_registration_date': excel_date(raw.get('FIRST_REG_DT', ''), meta['date1904']),
-        'target_pests_raw': str(raw.get('PESTS') or '').strip(),
+        'target_pests_raw': html.unescape(str(raw.get('PESTS') or '')).strip(),
         'target_pests_basis': 'EPA product-wide index; not specific to the selected seed-treatment crop',
         'physical_form': str(raw.get('PHYS_FORM') or '').strip(),
         'use_pattern': str(raw.get('USE_PATTERN') or '').strip(),
@@ -549,7 +606,27 @@ def build_product(raw, rid, rownum, sites, status_date, *, bases, meta, date_end
             + p['pesticide_type']
             + ').'
         )
+    note_restricted_base(p, bases)
+    if p['safety'].get('label_registration'):
+        p['notes'] += (
+            ' EPA files the linked label under this registration’s former number '
+            + p['safety']['label_registration']
+            + '.'
+        )
     return p
+
+
+def note_restricted_base(p, bases):
+    """Say so on a distributor record whose base registration EPA flags restricted-use (its
+    own flag tells nothing: safety_fields)."""
+    base = bases.get(base_regno(p['id'])) if p['record_type'] == 'DP' else None
+    if not base or base['RUP_FLAG'].strip().upper() != 'Y':
+        return
+    p['safety']['base_restricted_use'] = True
+    p['notes'] += (
+        ' Its base registration ' + regno(base['REG_NUM']) + ' is a restricted-use product;'
+        ' check the distributor label.'
+    )
 
 
 def out_of_scope(scan, tracked, products, excluded):
@@ -606,6 +683,11 @@ def build_audit(
             - {base_regno(regno(raw['REG_NUM'])) for _, raw, _ in scan.candidates}
         ),
         'record_type_counts': dict(types),
+        # Sold under a published product's registration, but not listed: EPA names no sites
+        # for them (the coverage note gives this count).
+        'unlisted_distributor_products': sum(
+            scan.siteless_distributors[p['id']] for p in products if p['record_type'] == 'Sec3'
+        ),
         'counts_by_site': {s: site_counts[s] for s in SCOPE['sites']},
         'status_date_start': None,
         'status_date_end': date_end,
@@ -632,7 +714,13 @@ def build_audit(
         'missing_restricted_use_products': sum(
             p['safety']['restricted_use'] is None for p in products
         ),
-        'exact_registration_label_links': sum(bool(p['safety']['label_url']) for p in products),
+        'exact_registration_label_links': sum(
+            bool(p['safety']['label_url']) and 'label_registration' not in p['safety']
+            for p in products
+        ),
+        'former_registration_label_links': sum(
+            'label_registration' in p['safety'] for p in products
+        ),
         'complete_for_uploaded_workbook': True,
         'currency_note': 'Workbook creation metadata is shown as provenance; it does not prove that the file is the latest EPA release or that every source field was current on that date.',
     }

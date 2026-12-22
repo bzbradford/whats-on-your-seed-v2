@@ -16,13 +16,21 @@ export interface Safety {
   signal_word?: SignalWord | null;
   signal_word_raw?: string;
   signal_word_state?: 'reported' | 'reported-none' | 'missing' | 'unrecognized';
+  /** Null on distributor records: EPA puts "N" on all of them (`restricted_use_raw`). */
   restricted_use?: boolean | null;
   restricted_use_raw?: string;
   restricted_use_reason?: string;
+  /** Distributor records only, when EPA flags the base registration restricted-use. */
+  base_restricted_use?: true;
   basis?: string;
   label_url?: string | null;
   label_date?: string | null;
   label_basis?: string;
+  /**
+   * The former number of this registration that EPA files `label_url` under, from its
+   * transfer history. Absent when the file has this registration's own number.
+   */
+  label_registration?: string;
   /** Newer PPLS files reviewed as supplemental-only (pipeline/reference/label-files.json). */
   supplemental_labels?: SupplementalLabel[];
 }
@@ -31,6 +39,8 @@ export interface SupplementalLabel {
   url: string;
   date: string;
   description: string;
+  /** As `label_registration`, for this file. */
+  registration?: string;
 }
 
 export interface ProviderDocument {
@@ -239,6 +249,10 @@ export interface Audit {
   signal_word_counts?: Record<string, number>;
   restricted_use_products?: number;
   exact_registration_label_links?: number;
+  /** Labels filed under a former number of a transferred registration. */
+  former_registration_label_links?: number;
+  /** Active distributor products of listed registrations for which EPA names no sites. */
+  unlisted_distributor_products?: number;
   currency_note?: string;
   [key: string]: unknown;
 }

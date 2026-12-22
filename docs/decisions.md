@@ -12,7 +12,7 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 
 ## Data updates
 
-- **Weekly, and only real changes are committed.** The job compares EPA's file headers first, so most weeks download nothing. No timestamp-only commits: git history of `public/data/` is the change log.
+- **Weekly, and only real changes are committed.** The job compares EPA's file headers first, so most weeks download nothing. No timestamp-only commits: git history of `public/data/` is the change log. One exception, which touches no files: after 45 days without a commit the job pushes an empty one, because GitHub switches off schedules after 60 quiet days and doesn't document that re-enabling the workflow restarts the clock (2026-12-22).
 - **No "last checked" time or staleness warning in the UI.** Follows from the above: an unchanged week leaves no trace in the published files. The Actions run history is the record of checks.
 - **Catalog not split.** 2.8 MB, about 287 KB gzipped. Moving `target_pests_raw` to its own file would bring it to about 126 KB, but complicates compare, CSV and the offline file.
 - **No live Greenbook or CDMS feeds.** Only the hand-saved links in `source-references.json`.
@@ -20,6 +20,11 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 ## Scope: stored-grain products (2026-12-01)
 
 CPN wants them out, but no rule on EPA's data separates them: grain protectants list grain "(Seed Treatment)" sites, and real seed treatments (Cruiser, Gaucho) list Stored Grain or Stored Seeds. So every product with a storage site is reviewed by hand into `scope.json`, as `excluded_registrations` or `kept_storage_products`; distributor records follow their base. The weekly audit reports unreviewed ones.
+
+## Distributor records (2026-12-22)
+
+- **Restricted-use flag:** EPA puts "N" on every distributor record, so it is published as "Not supplied". When EPA flags the base registration, the record says so.
+- **Unlisted products:** EPA names no sites for some active distributor products of listed registrations (251 in the September 2026 workbook). They are counted in the coverage note, not listed. Open question for CPN: an "also sold as" list on the base product.
 
 ## Names
 
@@ -44,6 +49,8 @@ CPN wants them out, but no rule on EPA's data separates them: grain protectants 
 **What we link.** `safety.label_url` is the newest file in EPA's label system (PPLS) for the exact Section 3 registration that holds a full label. It opens with EPA's acceptance letter and is EPA's master label, not the one on the container, so the UI says "EPA-accepted label".
 
 **Supplemental-only files.** Of 628 newest files surveyed, 3 held only supplemental labeling (Gaucho 600, Laredo EC, Laredo EW). They're listed in `label-files.json`. New ones aren't detected automatically: reading every PDF weekly isn't worth it for 0.5% of products.
+
+**Transferred registrations (2026-12-22).** EPA leaves older labels under the number a product had before it was transferred. We link such a file only when the product's own EPA transfer history names that number, and say which number it is filed under. 64 products.
 
 **Manufacturer labels** would need a license or an agreement:
 

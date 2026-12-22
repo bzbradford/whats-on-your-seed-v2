@@ -1,4 +1,5 @@
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -17,21 +18,7 @@ from appril_workbook import (
 )
 from refresh_epa import publish_workbook, run
 
-HEADERS = sorted(
-    REQUIRED
-    | {
-        'FIRST_REG_DT',
-        'PESTS',
-        'PHYS_FORM',
-        'USE_PATTERN',
-        'ABNS',
-        'PESTICIDE_TYPE',
-        'SIGNAL_WORD',
-        'RUP_FLAG',
-        'RUP_REASON',
-        'LABEL_NAMES',
-    }
-)
+HEADERS = sorted(REQUIRED)
 
 
 def column(i):
@@ -336,6 +323,117 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(r['pesticide_type_raw'], '')
         self.assertIn('EPA lists this distributor record as blank', r['notes'])
         self.assertIn('base registration 100-5 (Microbial)', r['notes'])
+
+    def test_every_column_the_code_reads_is_required(self):
+        source = (pathlib.Path(__file__).resolve().parents[1] / 'appril_workbook.py').read_text()
+        read = set(re.findall(r"raw(?:\.get\(|\[)'([A-Z_]+)'", source))
+        self.assertGreater(len(read), 20)
+        self.assertEqual(read - REQUIRED, set())
+
+    def test_a_renamed_column_fails(self):
+        for name in ('SIGNAL_WORD', 'RUP_FLAG', 'LABEL_NAMES', 'PESTS', 'TRANSFER_HISTORY'):
+            headers = [name + '_NEW' if h == name else h for h in HEADERS]
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                self.parse([record()], headers=headers)
+
+    def test_label_under_a_former_number(self):
+        def fields(files, history, number='29964-53', kind='Sec3'):
+            raw = record(REG_TYPE=kind, LABEL_NAMES=files, TRANSFER_HISTORY=history)
+            return safety_fields(raw, number, '2026-10-19', {})
+
+        old = '068467-00007-20250101.pdf'
+        history = '68467-7 (08/05/2026) -> 29964-53'
+        s = fields(old, history)
+        self.assertTrue(s['label_url'].endswith('/' + old))
+        self.assertEqual((s['label_date'], s['label_registration']), ('2025-01-01', '68467-7'))
+        self.assertIn('former-registration', s['label_basis'])
+        # Every earlier number of a longer chain counts; the newest file wins.
+        s = fields(
+            '000051-00236-20011231.pdf, 000066-00354-20130522.pdf',
+            '51-236 (11/02/2006) -> 66-354 (05/26/2021) -> 29964-53',
+        )
+        self.assertEqual(s['label_registration'], '66-354')
+        # A file under its own number: no former number, also on the same date.
+        s = fields('029964-00053-20250101.pdf, ' + old, history)
+        self.assertTrue(s['label_url'].endswith('/029964-00053-20250101.pdf'))
+        self.assertNotIn('label_registration', s)
+        # Never: no history, another product's history, a number it was transferred to, an
+        # unrelated file, a distributor record.
+        for args in (
+            (old, ''),
+            (old, '68467-7 (08/05/2026) -> 29964-54'),
+            (old, '29964-53 (08/05/2026) -> 68467-7'),
+            ('068467-00008-20250101.pdf', history),
+            (old, history, '29964-53-9', 'DP'),
+        ):
+            with self.subTest(args=args):
+                s = fields(*args)
+                self.assertIsNone(s['label_url'])
+                self.assertNotIn('label_registration', s)
+
+    def test_former_number_is_in_the_notes_and_supplemental_files(self):
+        p, a = self.parse(
+            [
+                record(
+                    REG_NUM='29964-53',
+                    LABEL_NAMES='068467-00007-20250101.pdf',
+                    TRANSFER_HISTORY='68467-7 (08/05/2026) -> 29964-53',
+                )
+            ]
+        )
+        self.assertIn('former number 68467-7', p[0]['notes'])
+        self.assertEqual(a['former_registration_label_links'], 1)
+        self.assertEqual(a['exact_registration_label_links'], 0)
+        raw = record(
+            LABEL_NAMES='000009-00001-20250101.pdf',
+            TRANSFER_HISTORY='9-1 (01/01/2026) -> 100-1',
+        )
+        s = safety_fields(raw, '100-1', '2026-10-19', {'000009-00001-20250101.pdf': {}})
+        self.assertIsNone(s['label_url'])
+        self.assertEqual(s['supplemental_labels'][0]['registration'], '9-1')
+
+    def test_distributor_restricted_use_is_not_supplied(self):
+        p, a = self.parse(
+            [
+                record(RUP_FLAG='Y', RUP_REASON='Human Hazard'),
+                record(REG_NUM='100-2', RUP_FLAG='N'),
+                record(REG_NUM='100-1-9', REG_TYPE='DP', RUP_FLAG='N'),
+                record(REG_NUM='100-2-9', REG_TYPE='DP', RUP_FLAG='N'),
+                record(REG_NUM='100-2-8', REG_TYPE='DP', RUP_FLAG='Y'),
+            ]
+        )
+        by = {x['id']: x['safety'] for x in p}
+        self.assertEqual(
+            {i: s['restricted_use'] for i, s in by.items()},
+            {'100-1': True, '100-2': False, '100-1-9': None, '100-2-9': None, '100-2-8': True},
+        )
+        self.assertEqual(by['100-1-9']['restricted_use_raw'], 'N')
+        self.assertEqual([i for i, s in by.items() if 'base_restricted_use' in s], ['100-1-9'])
+        notes = next(x['notes'] for x in p if x['id'] == '100-1-9')
+        self.assertIn('base registration 100-1 is a restricted-use product', notes)
+        self.assertEqual(a['missing_restricted_use_products'], 2)
+
+    def test_pest_names_are_unescaped(self):
+        p, _ = self.parse([record(PESTS='Damping-off &amp; Root Rot, Stewart&apos;s Wilt')])
+        self.assertEqual(p[0]['target_pests_raw'], "Damping-off & Root Rot, Stewart's Wilt")
+
+    def test_siteless_distributors_of_listed_products_are_counted(self):
+        def dp(number, **kw):
+            return record(REG_NUM=number, REG_TYPE='DP', AIS='', SITES='', **kw)
+
+        p, a = self.parse(
+            [
+                record(),
+                dp('100-1-1'),
+                dp('100-1-2'),
+                dp('100-1-3', STATUS_GROUP='Inactive'),
+                dp('100-7-1'),
+                dp('BAD'),
+                record(REG_NUM='100-1-4', REG_TYPE='DP', SITES='Apples'),
+            ]
+        )
+        self.assertEqual([x['id'] for x in p], ['100-1'])
+        self.assertEqual(a['unlisted_distributor_products'], 2)
 
     def test_unavailable_formulation_retained_with_visible_uncertainty(self):
         p, a = self.parse([record(REG_NUM='100-8-99', REG_TYPE='DP', AIS='')])

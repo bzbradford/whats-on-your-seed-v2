@@ -1,6 +1,8 @@
 // Product label access. Ported from legacy `labelAccess` with its identity guards:
 // only link an EPA PPLS PDF whose filename matches this exact Section 3 registration
-// (never an inferred distributor label or a URL built from a registration/date).
+// (never an inferred distributor label or a URL built from a registration/date), or the
+// former number of a transferred registration that the pipeline took from EPA's transfer
+// history (`safety.label_registration`).
 
 import { fmt } from './format';
 import type { Product } from './types';
@@ -12,6 +14,8 @@ export interface LabelAccess {
   pdf: string | null;
   /** YYYY-MM-DD from the PDF filename. */
   date: string | null;
+  /** The former registration number the PDF is filed under, or null if this one's. */
+  formerNumber: string | null;
   /** Newer supplemental-only EPA files for this registration, newest first (same guards). */
   supplemental: { url: string; date: string; description: string }[];
   /** EPA PPLS lookup for this registration (or the generic search for distributors). */
@@ -23,7 +27,7 @@ export interface LabelAccess {
 const PPLS_PATH = /^\/pesticides\/chem_search\/ppls\/(\d{6})-(\d{5})-(\d{8})\.pdf$/;
 
 /**
- * An EPA PPLS PDF URL for exactly this Section 3 registration, with the date from its
+ * An EPA PPLS PDF URL for exactly this Section 3 registration (or its `former` number), with the date from its
  * filename; null for anything else (other hosts, query strings, mismatched numbers, or a
  * filename date that disagrees with `expectedDate`).
  */
@@ -31,8 +35,11 @@ function pplsFile(
   url: unknown,
   registration: string,
   expectedDate?: string | null,
+  /** A former number of the registration; when given, the file must have that one. */
+  former?: string,
 ): { url: string; date: string } | null {
-  const parts = registration.split('-');
+  if (former !== undefined && !/^\d+-\d+$/.test(former)) return null;
+  const parts = (former ?? registration).split('-');
   if (!/^\d+-\d+$/.test(registration)) return null;
   try {
     const u = new URL(url as string);
@@ -61,15 +68,21 @@ export function labelAccess(p: Product): LabelAccess {
   const distributor = p.record_type === 'DP' || registration.split('-').length === 3;
   const file = distributor
     ? null
-    : pplsFile(p.safety?.label_url, registration, p.safety?.label_date);
+    : pplsFile(
+        p.safety?.label_url,
+        registration,
+        p.safety?.label_date,
+        p.safety?.label_registration,
+      );
   const supplemental = distributor
     ? []
     : (p.safety?.supplemental_labels ?? []).flatMap((s) => {
-        const f = pplsFile(s?.url, registration, s?.date);
+        const f = pplsFile(s?.url, registration, s?.date, s?.registration);
         return f ? [{ ...f, description: String(s.description || 'Supplemental labeling') }] : [];
       });
   const pdf = file?.url ?? null;
   const date = file?.date ?? null;
+  const formerNumber = (file && p.safety?.label_registration) || null;
   const lookup =
     !distributor && /^\d+-\d+$/.test(registration)
       ? 'https://ordspub.epa.gov/ords/pesticides/f?p=PPLS:102:::NO::P102_REG_NUM:' +
@@ -78,6 +91,7 @@ export function labelAccess(p: Product): LabelAccess {
   const note = pdf
     ? 'EPA-accepted label, filed ' +
       fmt(date) +
+      (formerNumber ? ` under this registration’s former number ${formerNumber}` : '') +
       '. The PDF opens with EPA’s acceptance letter; the label follows it. This is EPA’s master label, which can differ from the label on the container.' +
       (supplemental.length ? ' Newer supplemental labeling is listed separately.' : '')
     : supplemental.length
@@ -87,7 +101,7 @@ export function labelAccess(p: Product): LabelAccess {
           registration +
           '; request the marketed label from the registrant if needed.'
         : 'No direct PDF in this catalog. Search EPA label records for ' + registration + '.';
-  return { pdf, date, supplemental, lookup, distributor, note };
+  return { pdf, date, formerNumber, supplemental, lookup, distributor, note };
 }
 
 /**
@@ -112,8 +126,8 @@ export function labelActionText(p: Product, access: LabelAccess = labelAccess(p)
 
 /**
  * The workbook's label file for the dialog's safety panel, only when it passes the same
- * identity guards as the label buttons (exact Section 3 registration, EPA PPLS file,
- * matching date). Legacy linked `safety.label_url` here unchecked while calling it an
+ * identity guards as the label buttons (this Section 3 registration's own or former number,
+ * EPA PPLS file, matching date). Legacy linked `safety.label_url` here unchecked while calling it an
  * "Exact registration match".
  */
 export function workbookLabelFile(p: Product): { url: string; date: string | null } | null {

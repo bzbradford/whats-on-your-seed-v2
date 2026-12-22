@@ -151,9 +151,14 @@ class PublishedCatalogTests(unittest.TestCase):
                 self.assertEqual(s['signal_word_state'], 'reported-none')
             if p['record_type'] == 'DP':
                 self.assertIsNone(s['label_url'])
+                # EPA's "N" on a distributor record says nothing about it.
+                self.assertIsNot(s['restricted_use'], False, p['id'])
             if s['label_url']:
                 filename = s['label_url'].rsplit('/', 1)[1]
-                self.assertEqual('-'.join(str(int(x)) for x in filename.split('-')[:2]), p['id'])
+                filed_as = '-'.join(str(int(x)) for x in filename.split('-')[:2])
+                self.assertEqual(filed_as, s.get('label_registration', p['id']))
+                if filed_as != p['id']:
+                    self.assertIn('former number ' + filed_as, p['notes'])
                 self.assertLessEqual(
                     valid_date(s['label_date']), self.catalog['meta']['status_date_end']
                 )
