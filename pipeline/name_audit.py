@@ -6,7 +6,7 @@ names. It only reports: nothing here changes the catalog, and findings never
 fail a job. Decide each candidate by hand; record reviewed registrant merges (and pairs
 kept separate) in reference/registrant-aliases.json, casing fixes in reference/name-casing.json, and
 typo fixes (or words checked and found correct) in reference/name-corrections.json.
-It also lists reference entries no published product uses (reviewed ingredients,
+It also lists ingredients whose type by name disagrees with EPA's, and reference entries no published product uses (reviewed ingredients,
 ingredient type overrides, label extracts, saved Greenbook/CDMS links).
 
     uv run python name_audit.py                 # the committed public/data/catalog.json
@@ -23,6 +23,7 @@ import pathlib
 import re
 import sys
 
+from ingredient_types import EPA_TYPE, classify, epa_ingredient_types
 from names import ALIASES, CORRECTIONS, alias_index, correction_rules, display_names, loose_key
 from reference import ROOT, load_ingredient_type_overrides, load_source_references, norm
 
@@ -327,6 +328,25 @@ def unused_reference(catalog, overrides=None, source_refs=None):
     }
 
 
+def type_disagreements(products, overrides=None):
+    """Ingredients whose name rule (ingredient_types.py) gives another type than EPA gives
+    the products with only that ingredient. Reviewed overrides are settled."""
+    overrides = load_ingredient_type_overrides() if overrides is None else overrides
+    epa = epa_ingredient_types(products)
+    names = {norm(a['name']): a['name'] for p in products for a in p['ingredients']}
+    return [
+        {'name': names[key], 'rule': classify(names[key], {})[0], 'epa': epa[key]}
+        for key in sorted(epa)
+        if key not in overrides and classify(names[key], {})[0] != epa[key]
+    ]
+
+
+def unknown_epa_types(products):
+    """EPA pesticide types ingredient_types.EPA_TYPE doesn't know, with product counts."""
+    kinds = collections.Counter(p.get('pesticide_type') for p in products)
+    return sorted((k, n) for k, n in kinds.items() if k and k not in EPA_TYPE)
+
+
 def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=None):
     aliases = ALIASES if aliases is None else aliases
     corrections = CORRECTIONS if corrections is None else corrections
@@ -422,6 +442,8 @@ def audit(catalog, aliases=None, corrections=None, overrides=None, source_refs=N
         },
         'ingredients_without_reference': len(unmatched),
         'ingredient_near_misses': sorted(ingredient_near, key=lambda x: (x['distance'], x['name'])),
+        'type_disagreements': type_disagreements(products, overrides),
+        'unknown_epa_types': unknown_epa_types(products),
         'unused_reference': unused_reference(catalog, overrides, source_refs),
         'corrections': {
             'entries': len(applied),
@@ -497,6 +519,17 @@ def report(result):
         'Ingredient near-misses against the reference (check for a spelling variant)',
         result['ingredient_near_misses'],
         lambda x: f'[{x["distance"]}] "{x["name"]}"  ->  reference "{x["reference"]}"',
+    )
+    section(
+        "Ingredient types where the name rules and EPA's own type disagree (add a genus or"
+        ' term to ingredient_types.py, or an override to ingredient-types.json)',
+        result['type_disagreements'],
+        lambda x: f'"{x["name"]}": rules say {x["rule"]}, EPA says {x["epa"]}',
+    )
+    section(
+        'EPA pesticide types ingredient_types.py does not know (add to EPA_TYPE)',
+        result['unknown_epa_types'],
+        lambda x: f'"{x[0]}" ({x[1]} products)',
     )
     unused = result['unused_reference']
     section(

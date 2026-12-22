@@ -137,7 +137,7 @@ def publish(previous, products, meta, allow_large_change=False, mode='live'):
         'ingredient_reference': INGREDIENTS,
         # Every ingredient named by a product: its type (ingredient_types.py), keyed by
         # the normalised EPA name like ingredient_reference.
-        'ingredient_types': ingredient_types(a['name'] for p in products for a in p['ingredients']),
+        'ingredient_types': ingredient_types(products),
         'education': EDUCATION,
         'label_specs': load_label_specs(),
         'products': products,

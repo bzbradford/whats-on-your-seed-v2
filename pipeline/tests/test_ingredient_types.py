@@ -1,6 +1,6 @@
-"""Ingredient type rules against every ingredient the catalog and the fixture name."""
+"""Ingredient type rules against the frozen fixture. Not the published catalog: a new
+ingredient in EPA's data must never block an update (name_audit.py reports those)."""
 
-import collections
 import gzip
 import json
 import pathlib
@@ -8,41 +8,30 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from ingredient_types import OVERRIDES, classify, ingredient_types
+from ingredient_types import FROM_EPA, classify, epa_ingredient_types, ingredient_types
+from name_audit import type_disagreements
 from reference import INGREDIENT_TYPES as TYPES
 from reference import load_ingredient_type_overrides as load_overrides
 from reference import norm
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# EPA product type -> ingredient type, for the agreement check.
-EPA_TYPE = {
-    'Plant-Incorp. Protectant': 'Plant-incorporated protectant',
-    'Conventional Chemical': 'Conventional chemical',
-    'Antimicrobial': 'Conventional chemical',
-    'Microbial': 'Microbial',
-    'Biochemical': 'Biochemical',
-}
 
 
-def catalogs():
-    yield json.loads((ROOT.parent / 'public/data/catalog.json').read_text(encoding='utf-8'))
-    yield json.loads(
-        gzip.decompress((ROOT / 'tests/fixtures/catalog-2026-10-19.json.gz').read_bytes())
-    )
+def product(name, kind, record_type='Sec3', others=()):
+    return {
+        'record_type': record_type,
+        'pesticide_type': kind,
+        'ingredients': [{'name': n} for n in (name, *others)],
+    }
 
 
 class IngredientTypeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.names = sorted(
-            {a['name'] for c in catalogs() for p in c['products'] for a in p['ingredients']}
-        )
-        # EPA types of the single-ingredient Section 3 products naming each ingredient.
-        cls.single = collections.defaultdict(set)
-        for c in catalogs():
-            for p in c['products']:
-                if p['record_type'] == 'Sec3' and len(p['ingredients']) == 1:
-                    cls.single[p['ingredients'][0]['name']].add(EPA_TYPE[p['pesticide_type']])
+        cls.products = json.loads(
+            gzip.decompress((ROOT / 'tests/fixtures/catalog-2026-10-19.json.gz').read_bytes())
+        )['products']
+        cls.names = sorted({a['name'] for p in cls.products for a in p['ingredients']})
 
     def test_every_ingredient_gets_one_of_the_four_types(self):
         self.assertGreater(len(self.names), 150)
@@ -54,13 +43,27 @@ class IngredientTypeTests(unittest.TestCase):
     def test_agrees_with_epa_on_single_ingredient_registrations(self):
         """Where EPA types a single-ingredient Section 3 product, the ingredient type agrees
         (EPA's Antimicrobial products are conventional chemicals here)."""
-        checked = 0
-        for name, epa in self.single.items():
-            if len(epa) != 1 or norm(name) in OVERRIDES:
-                continue
-            checked += 1
-            self.assertEqual(classify(name)[0], next(iter(epa)), name)
-        self.assertGreater(checked, 100)
+        self.assertEqual(type_disagreements(self.products), [])
+        self.assertGreater(len(epa_ingredient_types(self.products)), 100)
+
+    def test_an_unknown_genus_takes_epas_type(self):
+        name = 'Novelgenus inventus strain X1'
+        found = ingredient_types([product(name, 'Microbial')])[norm(name)]
+        self.assertEqual(found, {'type': 'Microbial', 'basis': FROM_EPA})
+        # Not from a mixture, a distributor record, a disagreement or a type EPA just added.
+        for products in (
+            [product(name, 'Microbial', others=['Fludioxonil'])],
+            [product(name, 'Microbial', 'DP')],
+            [product(name, 'Microbial'), product(name, 'Biochemical')],
+            [product(name, 'Brand New Type')],
+            [product(name, '')],
+        ):
+            with self.subTest(products=products):
+                found = ingredient_types(products)[norm(name)]
+                self.assertEqual(found['type'], 'Conventional chemical')
+        # A name rule still wins over EPA.
+        found = ingredient_types([product('Bacillus firmus', 'Biochemical')])['bacillus firmus']
+        self.assertEqual(found['type'], 'Microbial')
 
     def test_examples(self):
         cases = {
@@ -84,16 +87,19 @@ class IngredientTypeTests(unittest.TestCase):
         for name, kind in cases.items():
             self.assertEqual(classify(name)[0], kind, name)
 
-    def test_overrides_are_reviewed_and_in_use(self):
-        names = {norm(n) for n in self.names}
-        for key, item in load_overrides().items():
-            self.assertIn(key, names, 'stale override: ' + item['name'])
+    def test_overrides_are_reviewed_and_win(self):
+        for item in load_overrides().values():
             self.assertIn(item['type'], TYPES)
             self.assertTrue(item['reason'])
             self.assertEqual(classify(item['name'])[1], 'Reviewed: ' + item['reason'])
 
     def test_published_map(self):
-        m = ingredient_types(['Fludioxonil', ' fludioxonil ', 'Bacillus firmus strain I-1582'])
+        m = ingredient_types(
+            [
+                product('Fludioxonil', '', others=['Bacillus firmus strain I-1582']),
+                product(' fludioxonil ', ''),
+            ]
+        )
         self.assertEqual(list(m), ['bacillus firmus strain i-1582', 'fludioxonil'])
         self.assertEqual(m['fludioxonil']['type'], 'Conventional chemical')
         self.assertEqual(m['bacillus firmus strain i-1582']['type'], 'Microbial')

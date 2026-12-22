@@ -181,7 +181,7 @@ class PublishedCatalogTests(unittest.TestCase):
         names = [a['name'] for p in self.products for a in p['ingredients']]
         published = self.catalog['ingredient_types']
         self.assertEqual(set(published), {norm(n) for n in names})
-        self.assertEqual(published, ingredient_types(names))
+        self.assertEqual(published, ingredient_types(self.products))
         self.assertTrue(all(v['type'] in INGREDIENT_TYPES for v in published.values()))
 
     def test_distributor_records_take_their_published_base_type(self):
