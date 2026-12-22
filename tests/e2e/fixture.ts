@@ -186,3 +186,31 @@ export const frames = (page: Page, n = 2) =>
       }),
     n,
   );
+
+/** Open the products toolbar's Download menu. */
+export async function openDownloads(page: Page) {
+  await page.locator('#download-menu').click();
+  await expect(page.getByRole('menu')).toBeVisible();
+}
+
+/** Close an open menu with Escape. */
+export async function closeMenu(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+export const isFocused = (target: Locator) => target.evaluate((e) => e === document.activeElement);
+
+/** Explore's search + toolbar row (pinned on wide screens). */
+export const resultsHead = (page: Page) => page.getByTestId('results-head');
+/** The product dialog's body. */
+export const dialogBody = (page: Page) => page.locator('#dialog-body');
+/** The comparison matrix: its table, and the region that scrolls it sideways. */
+export const matrixTable = (page: Page) => page.getByRole('table', { name: /^Selected products/ });
+export const matrixScroller = (page: Page) =>
+  page.getByRole('region', { name: 'Selected product comparison' });
+/** The page hero (title, intro, shortcuts, data sources). */
+export const hero = (page: Page) => page.getByRole('region', { name: /^What’s on your seed/ });
+/** A product card's compare checkbox. */
+export const compareBox = (scope: Page | Locator) =>
+  productCards(scope).getByRole('checkbox', { name: /^Compare / });
