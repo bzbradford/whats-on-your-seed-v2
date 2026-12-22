@@ -103,7 +103,6 @@
     title="Seed Treatment Side-by-Side Comparison Matrix"
     titleId="matrix-title"
     focusTitle
-    printed
     intro="Compare registration, composition, target pests and label specifications for up to {maxWord} products."
   />
   <div class="mb-1.5 print:hidden" data-testid="matrix-head">

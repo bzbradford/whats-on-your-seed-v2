@@ -225,7 +225,9 @@ describe('ingredient-data quality', () => {
 
 describe('shownIngredientCount', () => {
   it('shows up to four, otherwise three and counts the rest', () => {
-    expect([0, 1, 4, 5, 9].map(shownIngredientCount)).toEqual([0, 1, 4, 3, 3]);
+    expect([0, 1, 4, 5, 9].map((n) => shownIngredientCount(n))).toEqual([0, 1, 4, 3, 3]);
+    // Printouts list them all.
+    expect([4, 5, 9].map((n) => shownIngredientCount(n, true))).toEqual([4, 5, 9]);
   });
 });
 

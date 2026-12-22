@@ -163,4 +163,13 @@
   .group-row:not(.subgroup-row) td {
     position: static;
   }
+  .list-row {
+    break-inside: avoid;
+  }
+  /* Dark on white: browsers drop the fill and fade the white text. */
+  .list-table thead th {
+    background: white;
+    color: var(--color-ink);
+    border-bottom: 1.5pt solid var(--color-brand-700);
+  }
 }

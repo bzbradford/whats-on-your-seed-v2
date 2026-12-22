@@ -100,6 +100,14 @@ import type { Catalog, IngredientTypeName } from './types';
 /** The five tabs, in order. */
 export const VIEWS = ['products', 'matrix', 'ingredients', 'guide', 'data'] as const;
 export type View = (typeof VIEWS)[number];
+/** The tabs' names (the tab bar, the print header). */
+export const VIEW_LABELS: Record<View, string> = {
+  products: 'Explore products',
+  matrix: 'Comparison matrix',
+  ingredients: 'Ingredient guide',
+  guide: 'Treatment guide',
+  data: 'Sources & updates',
+};
 export type DialogContent =
   { kind: 'product'; id: string } | { kind: 'ingredient'; name: string } | null;
 

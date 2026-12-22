@@ -6,7 +6,7 @@
   // The applied-filter chips in a tab's head: each a button that removes its filter.
   // Hidden when there are none (no empty row in the pinned head). Removing one keeps
   // keyboard focus in the row (the chip now in its place, else the last), or on the result
-  // count once the row is empty. `trailing` (Reset) follows the chips while there are any.
+  // count once the row is empty. Not printed (PrintHeader lists the filters). `trailing` (Reset) follows the chips while there are any.
   let {
     id,
     label,
@@ -41,7 +41,7 @@
 
 <div
   {id}
-  class={chips.length ? ['mb-3 flex flex-wrap gap-1.75', className] : 'hidden'}
+  class={chips.length ? ['mb-3 flex flex-wrap gap-1.75 print:hidden', className] : 'hidden'}
   role="group"
   aria-label={label}
 >
@@ -52,6 +52,6 @@
       aria-label="Remove filter: {chip.label}"
       onclick={() => remove(chip, i)}
     >
-      {chip.label}<span class="text-base/none print:hidden" aria-hidden="true">×</span>
+      {chip.label}<span class="text-base/none" aria-hidden="true">×</span>
     </button>{/each}{#if chips.length && trailing}{@render trailing()}{/if}
 </div>

@@ -74,6 +74,7 @@ import {
   type ParsedUrl,
   type View,
 } from './url-state';
+import { pageLabel, printScope } from './print';
 import { browserHost, UrlSync, type UrlHost } from './url-sync';
 import type { Catalog, SyncStatus, UpdateHistory } from './types';
 import { getViewMode } from './view-mode';
@@ -127,6 +128,9 @@ export class AppState {
    */
   today = $state(localDate());
 
+  /** While the page prints (`print.ts`): Explore lists every match if few enough, and all ingredients. */
+  printing = $state(false);
+
   #pageState = $state({ key: '', page: 1 });
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #polling = false;
@@ -163,9 +167,27 @@ export class AppState {
       this.#listed > this.result.products.length ? 'listings' : '',
     ),
   );
+  /** What Explore prints: every match, or the current page of a long list. */
+  printScope = $derived(
+    printScope(this.#listed, this.pageInfo, this.count, this.#listed > this.result.products.length),
+  );
+  /**
+   * What the printed page says it holds. Until `printing` is on, only the current page is
+   * drawn, so a list of several pages is labelled as one page of it.
+   */
+  printLabel = $derived(
+    this.printing || this.pageInfo.pages === 1
+      ? this.printScope.label
+      : pageLabel(this.#listed, this.pageInfo, this.#listed > this.result.products.length),
+  );
+  #printsAll = $derived(this.printing && this.printScope.all);
   /** Grouped: the sections (or parts of them) the current page shows; null when not grouped. */
   pageGroups = $derived(
-    this.productSections ? pageSections(this.productSections, this.pageInfo.page, PAGE_SIZE) : null,
+    !this.productSections
+      ? null
+      : this.#printsAll
+        ? pageSections(this.productSections, 1, this.#listed)
+        : pageSections(this.productSections, this.pageInfo.page, PAGE_SIZE),
   );
   /**
    * The products the current page shows, each once. Grouped, paging counts listings (a
@@ -175,10 +197,12 @@ export class AppState {
   pageProducts = $derived(
     this.pageGroups
       ? this.pageGroups.flatMap((part) => part.items).filter((p, i, all) => all.indexOf(p) === i)
-      : this.result.products.slice(
-          (this.pageInfo.page - 1) * PAGE_SIZE,
-          this.pageInfo.page * PAGE_SIZE,
-        ),
+      : this.#printsAll
+        ? this.result.products
+        : this.result.products.slice(
+            (this.pageInfo.page - 1) * PAGE_SIZE,
+            this.pageInfo.page * PAGE_SIZE,
+          ),
   );
   /** Every ingredient of the catalog, its classification and products. */
   ingredients = $derived(ingredientEntries(this.catalog));
@@ -325,6 +349,14 @@ export class AppState {
     if (!this.#compareFromUrl) saveSelection(this.selected);
     if (this.dialog) this.closeDialog();
     this.showToast('The published catalog has been updated.');
+  }
+
+  // ---- printing ------------------------------------------------------------
+
+  /** Printing starts or ends (`watchPrinting`): the caller draws the change at once (flushSync). */
+  setPrinting(on: boolean): void {
+    if (on) this.today = localDate();
+    this.printing = on;
   }
 
   // ---- products ------------------------------------------------------------

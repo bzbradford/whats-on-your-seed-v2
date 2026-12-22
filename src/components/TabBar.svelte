@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getApp } from '../lib/context';
-  import type { View } from '../lib/app-state.svelte';
+  import { VIEW_LABELS, type View } from '../lib/url-state';
   import { revealTab } from '../lib/page-dom';
   import { flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import Icon, { type IconName } from './Icon.svelte';
@@ -12,12 +12,12 @@
   // on wider screens; one row that scrolls sideways on phones. Not printed.
   const app = getApp();
 
-  const TABS: { id: View; label: string; icon: IconName }[] = [
-    { id: 'products', label: 'Explore products', icon: 'seed' },
-    { id: 'matrix', label: 'Comparison matrix', icon: 'compare' },
-    { id: 'ingredients', label: 'Ingredient guide', icon: 'flask' },
-    { id: 'guide', label: 'Treatment guide', icon: 'book' },
-    { id: 'data', label: 'Sources & updates', icon: 'source' },
+  const TABS: { id: View; icon: IconName }[] = [
+    { id: 'products', icon: 'seed' },
+    { id: 'matrix', icon: 'compare' },
+    { id: 'ingredients', icon: 'flask' },
+    { id: 'guide', icon: 'book' },
+    { id: 'data', icon: 'source' },
   ];
 
   let bar: HTMLElement | undefined = $state();
@@ -91,7 +91,7 @@
       data-tab={tab.id}
       onclick={() => app.goTo(tab.id, true)}
     >
-      <Icon name={tab.icon} />{tab.label}
+      <Icon name={tab.icon} />{VIEW_LABELS[tab.id]}
     </button>
   {/each}
 </div>

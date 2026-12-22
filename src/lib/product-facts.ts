@@ -370,8 +370,8 @@ export function detailWarning(p: Product): string {
  * How many ingredients a card or list row shows: all of them up to four; longer lists
  * (mostly stacked Bt traits) show three and count the rest, which the dialog lists.
  */
-export function shownIngredientCount(total: number): number {
-  return total > 4 ? 3 : total;
+export function shownIngredientCount(total: number, all = false): number {
+  return total > 4 && !all ? 3 : total;
 }
 
 /** Icons of the inline sprite used for purposes (a subset of `IconName`). */

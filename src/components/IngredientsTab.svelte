@@ -128,7 +128,8 @@
   /** Phones: Sort and Group by share the first toolbar row, filling it. */
   const halfRowClass = 'phone:min-w-0 phone:flex-[1_1_40%]';
   /** The card grid: three columns, two below 1000px, one on narrow pages. */
-  const gridClass = 'grid grid-cols-3 gap-4.25 max-[1000px]:grid-cols-2 max-[700px]:grid-cols-1';
+  const gridClass =
+    'grid grid-cols-3 gap-4.25 max-[1000px]:grid-cols-2 max-[700px]:grid-cols-1 print:gap-2';
 
   function reset() {
     app.resetIngredientFilters();

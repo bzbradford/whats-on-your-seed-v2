@@ -61,7 +61,9 @@
     <th scope="row">
       <!-- Long trait names: two lines (the full name is the title and in the dialog). -->
       <button
-        class={nameLink({ class: heading({ level: 'sub', class: 'line-clamp-2' }) })}
+        class={nameLink({
+          class: heading({ level: 'sub', class: 'line-clamp-2 print:line-clamp-none' }),
+        })}
         aria-haspopup="dialog"
         data-ingredient={a.name}
         title={a.name}

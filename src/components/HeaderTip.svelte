@@ -40,7 +40,7 @@
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <span
           {...props}
-          class="cursor-help underline decoration-dotted underline-offset-3"
+          class="cursor-help underline decoration-dotted underline-offset-3 print:no-underline"
           tabindex="0"
         >
           {@render children()}

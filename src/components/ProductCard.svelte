@@ -25,7 +25,7 @@
   let { product: p, level = 3 }: { product: Product; level?: number } = $props();
   const app = getApp();
   const selected = $derived(app.selected.includes(p.id));
-  const shown = $derived(shownIngredientCount(p.ingredients.length));
+  const shown = $derived(shownIngredientCount(p.ingredients.length, app.printing));
   /** FRAC / IRAC codes, only when the ingredients have reviewed assignments. */
   const groups = $derived(resistanceGroups(app.catalog.ingredient_reference, p));
 

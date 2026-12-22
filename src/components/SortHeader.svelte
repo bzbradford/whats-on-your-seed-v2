@@ -22,8 +22,9 @@
     onsort: () => void;
   } = $props();
 
+  // Printed as plain text: a button's box isn't drawn where the headings repeat on later pages.
   const buttonClass =
-    '-mx-1 -my-0.5 inline-flex min-h-8 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left not-disabled:hover:bg-dark-hover';
+    '-mx-1 -my-0.5 inline-flex min-h-8 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left not-disabled:hover:bg-dark-hover print:contents';
 </script>
 
 {#snippet text()}{label}<span class="text-xs opacity-85 print:hidden" aria-hidden="true">

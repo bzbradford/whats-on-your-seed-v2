@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import { AppState } from './lib/app-state.svelte';
   import { setApp } from './lib/context';
   import { updateWarning } from './lib/currency';
+  import { watchPrinting } from './lib/print';
   import IconSprite from './components/IconSprite.svelte';
   import AppHeader from './components/AppHeader.svelte';
+  import PrintHeader from './components/PrintHeader.svelte';
   import Hero from './components/Hero.svelte';
   import TabBar from './components/TabBar.svelte';
   import ProductsTab from './components/ProductsTab.svelte';
@@ -26,8 +28,12 @@
   onMount(() => {
     // URL state (url-state.ts): links reproduce the view; Back/Forward follow tabs and dialogs.
     const stopUrlSync = app.startUrlSync();
+    const stopPrinting = watchPrinting(window, setPrinting);
     void app.load();
-    return stopUrlSync;
+    return () => {
+      stopUrlSync();
+      stopPrinting();
+    };
   });
 
   // The notice is for loading, failures and warnings only. When the catalog loads
@@ -35,6 +41,9 @@
   // date sits by the result count and the details are in the footer and Sources tab.
   const warning = $derived(updateWarning(app.flags, app.status));
   const quietNotice = $derived(app.loadState === 'ready' && !warning);
+
+  // Drawn before the browser lays out the printed pages.
+  const setPrinting = (on: boolean) => flushSync(() => app.setPrinting(on));
 
   function skipToMain(event: MouseEvent) {
     event.preventDefault();
@@ -54,6 +63,7 @@
 <AppHeader toolName="Seed treatment database" />
 <Hero />
 <main class="shell" id="main" tabindex="-1">
+  <PrintHeader />
   <TabBar />
   <!-- Nothing to say: keep the live region in the page but take no space (.sr-only). -->
   <div class="notice" class:sr-only={quietNotice} id="notice" role="status" aria-atomic="true">

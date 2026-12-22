@@ -85,6 +85,8 @@ describe('dates and wording', () => {
     expect(c).not.toContain('repository');
     expect(c).not.toContain('danieham');
     expect(c).toMatch(/^Crop Protection Network\. \d{4}\./);
+    expect(c).toContain('Accessed [date].');
+    expect(citationText(catalog, 'Dec 22, 2026')).toContain('Accessed Dec 22, 2026.');
   });
 
   it('notices the loaded workbook with the last change instead of a check time', () => {

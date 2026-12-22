@@ -11,7 +11,7 @@ import type { Catalog, SyncStatus, UpdateHistoryEntry } from './types';
 const REPOSITORY_URL = 'https://github.com/bzbradford/whats-on-your-seed-v2';
 export const UPDATE_WORKFLOW_URL = REPOSITORY_URL + '/actions/workflows/data-update.yml';
 /** The published site (Cloudflare) during the CPN preview; its permanent address is pending. */
-const SITE_URL = 'https://seed-treatments.cpn-tools.workers.dev/';
+export const SITE_URL = 'https://seed-treatments.cpn-tools.workers.dev/';
 /** Published data the standalone file polls (the website reads its own data/). */
 export const PUBLISHED_DATA_URL = SITE_URL + 'data/';
 export const POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -121,11 +121,12 @@ export function aboutUpdateModeText(standalone: boolean): string {
     : 'An automated job checks EPA’s published export weekly, on Mondays at 6:30 a.m. America/Chicago, and publishes a new catalog only when it has changed. This hosted interface checks its published catalog every five minutes.';
 }
 
-export function citationText(catalog: Catalog): string {
+/** The suggested citation; `accessed` fills in the date on a printout. */
+export function citationText(catalog: Catalog, accessed = '[date]'): string {
   const m = catalog.meta;
   const imported = importedAt(catalog);
   const year = String(imported || m.source_snapshot_date || 'n.d.').slice(0, 4);
-  return `Crop Protection Network. ${year}. What’s on Your Seed? Seed treatment database. Catalog imported ${fmt(imported)}; EPA APPRIL workbook created ${fmt(m.source_snapshot_date)}. ${SITE_URL}. Accessed [date].`;
+  return `Crop Protection Network. ${year}. What’s on Your Seed? Seed treatment database. Catalog imported ${fmt(imported)}; EPA APPRIL workbook created ${fmt(m.source_snapshot_date)}. ${SITE_URL}. Accessed ${accessed}.`;
 }
 
 export function automaticUpdatesText(

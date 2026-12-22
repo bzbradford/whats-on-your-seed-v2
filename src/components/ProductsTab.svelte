@@ -368,6 +368,7 @@
               print={{
                 id: 'print-results',
                 label: 'Print this view',
+                hint: ready ? app.printScope.hint : undefined,
                 onSelect: () => window.print(),
               }}
             />
@@ -389,6 +390,8 @@
         <ResultStatus
           id="count"
           count={app.loadState === 'unavailable' ? 'No live catalog' : ready ? app.count : ''}
+          printed={ready && n ? app.printLabel : undefined}
+          printedNote={app.printScope.note}
           {note}
           noteId="group-note"
           class="pinned:mb-1"

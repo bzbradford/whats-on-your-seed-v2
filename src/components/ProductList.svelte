@@ -54,7 +54,7 @@
   $effect(() => listHeadHeight(table));
   const app = getApp();
   const reference = $derived(app.catalog.ingredient_reference);
-  const shown = (p: Product) => shownIngredientCount(p.ingredients.length);
+  const shown = (p: Product) => shownIngredientCount(p.ingredients.length, app.printing);
 
   // Column widths go on the header cells (the table's layout is fixed): each narrow column
   // fits its longest word ("Bacteriocide", "WARNING", "Cereal crops,"), and the ingredients
@@ -128,7 +128,7 @@
     <td data-testid="ingredients">
       {#each p.ingredients.slice(0, shown(p)) as a, i (i)}
         <span class="flex items-baseline gap-x-1.5 laptop:flex-wrap">
-          <span class="line-clamp-2 min-w-0" title={a.name}>
+          <span class="line-clamp-2 min-w-0 print:line-clamp-none" title={a.name}>
             {shortIngredientName(a.name)}
           </span>{#if a.percent != null}<span class="flex-none font-bold whitespace-nowrap">
               {a.percent}%
@@ -275,7 +275,8 @@
       {#each sections as part (part.section.id)}
         <tbody data-group={part.section.id}>
           <tr class="group-row" data-testid="group-row">
-            <td colspan={COLUMNS.length}>
+            <!-- Compare isn't printed: a wider span would add an empty column on paper. -->
+            <td colspan={COLUMNS.length - (app.printing ? 1 : 0)}>
               <GroupHeading
                 row
                 id={part.section.id}

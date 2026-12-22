@@ -189,7 +189,7 @@ test.describe('products', () => {
     await openDownloads(page);
     await expect(page.locator('#export')).toContainText('Results (CSV)');
     await expect(page.locator('#export-labels')).toContainText('Label links (CSV)');
-    await expect(page.locator('#print-results')).toHaveText('Print this view');
+    await expect(page.locator('#print-results')).toContainText('Print this view');
     const filtered = await downloadText(page, () => page.locator('#export-labels').click());
     expect(filtered.split('\r\n')).toHaveLength(2);
     expect(filtered).toContain('Lookup required');

@@ -28,13 +28,20 @@
   }
 </script>
 
-<Card as="article" class="flex flex-col p-6 phone:p-5" data-testid="ingredient-card">
+<Card
+  as="article"
+  class="flex flex-col p-6 print:break-inside-avoid print:p-2.5 phone:p-5"
+  data-testid="ingredient-card"
+>
   <svelte:element
     this={heading}
-    class={headingLook({ level: 'section', class: 'mt-0 mb-3 wrap-anywhere' })}
+    class={headingLook({
+      level: 'section',
+      class: 'mt-0 mb-3 wrap-anywhere print:mb-1 print:text-base',
+    })}
   >
     <button
-      class={nameLink()}
+      class={nameLink({ class: 'print:min-h-0' })}
       data-ingredient={a.name}
       aria-haspopup="dialog"
       title={row.short === a.name ? undefined : a.name}
@@ -46,7 +53,7 @@
   <dl
     class={facts.root({
       class:
-        'grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 phone:grid-cols-[auto_minmax(0,1fr)] phone:gap-y-1.5',
+        'grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 print:gap-y-0.5 phone:grid-cols-[auto_minmax(0,1fr)] phone:gap-y-1.5',
     })}
   >
     <dt class={term}>Purpose:</dt>
@@ -80,7 +87,7 @@
       </IngredientTag>
     </dd>
   </dl>
-  <p class="mt-3 mb-4 text-sm/[1.6] font-semibold text-ink">
+  <p class="mt-3 mb-4 text-sm/[1.6] font-semibold text-ink print:my-1">
     {#if row.reviewed}<IngredientTag
         field="chemistry"
         value={chemicalGroup(a.classification)}
@@ -93,10 +100,16 @@
       </span>{/if}
   </p>
   <footer
-    class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.25 text-sm/[1.6]"
+    class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.25 text-sm/[1.6] print:pt-1"
   >
     <span class="font-bold text-ink">In {row.shown} product{s(row.shown)}</span>
-    <Button variant="quiet" size="sm" data-testid="show-products" onclick={showProducts}>
+    <Button
+      variant="quiet"
+      size="sm"
+      class="print:hidden"
+      data-testid="show-products"
+      onclick={showProducts}
+    >
       Show in Explore →<span class="sr-only">
         ({row.shown} product{s(row.shown)} with {row.short}{app.ingredientResult.narrowed
           ? ' for the chosen crops'
