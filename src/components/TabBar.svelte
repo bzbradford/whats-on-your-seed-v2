@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { getApp } from '../lib/context';
   import type { View } from '../lib/app-state.svelte';
+  import { revealTab } from '../lib/page-dom';
   import { flowKeeper, onScrollFrame, publishPinnedHeight } from '../lib/sticky';
   import Icon, { type IconName } from './Icon.svelte';
 
@@ -33,6 +35,9 @@
       stopScroll();
     };
   });
+
+  // A link to a later tab: scroll the phone row to it (tab switches do this in goTo).
+  onMount(() => revealTab(app.view));
 
   function onKeydown(event: KeyboardEvent) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

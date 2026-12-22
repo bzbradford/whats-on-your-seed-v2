@@ -34,7 +34,7 @@
     return x < r.left || x > r.right || y < r.top || y > r.bottom;
   };
 
-  // Keep the last content while closed, as legacy did (the closed dialog isn't shown).
+  // Keep the last content while closed (the closed dialog isn't shown).
   let shown = $state<{ title: string; note: string }>({ title: '', note: '' });
 
   $effect(() => {

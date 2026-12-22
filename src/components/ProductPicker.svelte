@@ -173,12 +173,14 @@
           </li>
         {/each}
       </ul>
+      <!-- The note keeps focus in the box when clicked, as the options do. -->
       {#if full || !shown.length || result.total > shown.length}<p
           class={[
             'm-0 border-t border-line px-3.5 py-2.5 text-sm text-ink-muted',
             'peer-empty/list:border-t-0',
           ]}
           data-testid="picker-note"
+          onpointerdown={(event) => event.preventDefault()}
         >
           {status}
         </p>{/if}

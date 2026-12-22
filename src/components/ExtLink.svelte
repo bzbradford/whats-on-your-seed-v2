@@ -1,7 +1,7 @@
 <script lang="ts">
   import { safeUrl } from '../lib/format';
 
-  // Legacy `link()`: https only, new tab, with a visible arrow and screen-reader hint.
+  // An outside link: https only, new tab, with a visible arrow and screen-reader hint.
   let { url, text, title }: { url: string | null | undefined; text: string; title?: string } =
     $props();
 </script>

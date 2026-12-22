@@ -12,7 +12,7 @@
   import Card from './ui/Card.svelte';
   import { card, eyebrow, factList, signalBadgeTone } from './ui/variants';
 
-  // Oct 19 renderGuide(), as linkable sections (ids in GUIDE_SECTIONS): the text is the
+  // The Treatment guide's linkable sections (ids in GUIDE_SECTIONS): the text is the
   // catalog's reviewed education content, unchanged; FRAC/IRAC groups, signal words and
   // treatment types link into Explore products with their product counts.
   const app = getApp();

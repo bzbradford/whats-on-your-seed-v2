@@ -15,8 +15,7 @@
   import Card from './ui/Card.svelte';
   import { factList } from './ui/variants';
 
-  // Brought forward from the master-era UI (legacy #seed-abbreviations), as a Treatment
-  // guide section with a filter box. Terms naming a FRAC group (DMI, MBC, QoI, SDHI) and
+  // The Treatment guide's abbreviations, with a filter box. Terms naming a FRAC group (DMI, MBC, QoI, SDHI) and
   // RUP link to their products in Explore.
   let { frac, rupCount }: { frac: readonly MoaRow[]; rupCount: number } = $props();
 

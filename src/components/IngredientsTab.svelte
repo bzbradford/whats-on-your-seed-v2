@@ -21,7 +21,6 @@
   } from '../lib/ingredient-csv';
   import { INGREDIENT_GROUPS, groupIngredients } from '../lib/ingredient-groups';
   import { revealGroup } from '../lib/group-nav';
-  import { printCurrentView } from '../lib/print';
   import { PHONE, scroller, tabsBottom } from '../lib/sticky';
   import { sortOptions } from '../lib/sorts';
   import AppliedChips from './AppliedChips.svelte';
@@ -33,13 +32,14 @@
   import IngredientCard from './IngredientCard.svelte';
   import IngredientList from './IngredientList.svelte';
   import PinnedHead from './PinnedHead.svelte';
+  import ResultsRegion from './ResultsRegion.svelte';
   import ResultStatus from './ResultStatus.svelte';
   import SearchBox from './SearchBox.svelte';
   import TabIntro from './TabIntro.svelte';
   import ViewToggle from './ViewToggle.svelte';
   import Button from './ui/Button.svelte';
 
-  // Ingredient guide (PLAN 4e, 4i): a compact filter bar instead of Explore's sidebar
+  // Ingredient guide: a compact filter bar instead of Explore's sidebar
   // (seven filters over ~190 ingredients; the cards keep the full width), folded away
   // behind a Filters button (with the number of filters in use) at every width; the
   // applied-filter chips stay in view. The search, count, view controls and filters form
@@ -79,9 +79,9 @@
       ready ? app.ingredientFacets[field] : null,
     );
 
-  // ---- announcements and focus -----------------------------------------------
+  // ---- announcements ---------------------------------------------------------
 
-  // Legacy renderIngredients(): announce the count while this tab is showing.
+  // Announce the count while this tab is showing.
   $effect(() => {
     const count = n;
     if (!ready || !visible) return;
@@ -90,19 +90,6 @@
         countOf(count, 'ingredient') + (count ? ' found.' : '. Try a broader search.'),
       ),
     );
-  });
-
-  // If the focused control in the results disappears on re-render, focus the count.
-  let resultsEl: HTMLElement | undefined = $state();
-  let resultsHadFocus = false;
-  $effect.pre(() => {
-    void rows;
-    resultsHadFocus = !!resultsEl?.contains(document.activeElement);
-  });
-  $effect(() => {
-    void rows;
-    if (resultsHadFocus && !resultsEl?.contains(document.activeElement))
-      focusById('ingredient-count', { preventScroll: true });
   });
 
   /** The filter row, folded away by default; open or closed for the rest of the visit. */
@@ -200,7 +187,6 @@
           class={halfRowClass}
           id="ingredient-sort"
           label="Sort"
-          compact
           minWidth="11rem"
           options={SORT_OPTIONS}
           bind:value={app.ingredientFilters.sort as string}
@@ -209,7 +195,6 @@
           class={halfRowClass}
           id="ingredient-group"
           label="Group by"
-          compact
           minWidth="9.5rem"
           clearTo="none"
           options={GROUP_OPTIONS}
@@ -243,7 +228,7 @@
           print={{
             id: 'ingredient-print',
             label: 'Print this view',
-            onSelect: () => printCurrentView(app.view),
+            onSelect: () => window.print(),
           }}
         />
       </div>
@@ -306,12 +291,7 @@
       class="my-3 pinned:mt-1.5 pinned:mb-0"
     />
   </PinnedHead>
-  <div
-    id="ingredient-results"
-    role="region"
-    aria-labelledby="ingredient-count"
-    bind:this={resultsEl}
-  >
+  <ResultsRegion id="ingredient-results" countId="ingredient-count" shown={rows}>
     {#if ready && n && listView}
       <IngredientList {groups} onjump={jumpTo} />
     {:else if ready && n && grouped}
@@ -344,5 +324,5 @@
         {/each}
       </div>
     {/if}
-  </div>
+  </ResultsRegion>
 </section>

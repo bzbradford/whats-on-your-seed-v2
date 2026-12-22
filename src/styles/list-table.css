@@ -1,10 +1,10 @@
 /*
  * The List views (ProductList, IngredientList): a dense table, one `.list-row` per
  * record, sortable column headers (SortHeader), Group by heading rows (`.group-row`,
- * the guide's trait sub-sections `.subgroup-row`), and on phone screens each row
- * becomes a compact card (screen only: a narrow printed page keeps the table). What is
+ * the guide's trait sub-sections `.subgroup-row`), and where the columns
+ * don't fit each row becomes a compact card (screen only: print keeps the table). What is
  * kept here is what utilities express badly: the sticky header and heading rows, the
- * row hover and selected states, the phone cards and print. Each table sets its column
+ * row hover and selected states, the cards and print. Each table sets its column
  * widths (on its header cells) and its cells' looks with utilities.
  */
 .list-table {
@@ -87,67 +87,73 @@
   background: var(--color-surface-soft);
 }
 
-/* Phones: each row becomes a compact stacked card (a cell placed top right with
-   utilities); sort with the Sort menu. The section heading row sticks below the tab bar. */
-@media screen and (max-width: 700px) {
-  .list-table,
-  .list-table tbody,
-  .list-table tr,
-  .list-table th,
-  .list-table td {
-    display: block;
-    width: auto;
-  }
-  .list-table {
-    border: 0;
-    background: transparent;
-  }
-  .list-table thead {
-    display: none;
-  }
-  .list-table .group-row td {
-    margin: 16px 0 10px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-  .list-table .group-row:not(.subgroup-row) td {
-    position: static;
-  }
-  .list-table .group-row:not(.subgroup-row) {
-    position: sticky;
-    top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
-    z-index: 1;
-    background: var(--color-surface);
-  }
-  .list-table .subgroup-row td {
-    margin-top: 8px;
-    padding-left: 0;
-  }
-  .list-table .list-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    margin-bottom: 10px;
-    padding: 12px;
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-lg);
-  }
-  .list-table .list-row.selected {
-    background: var(--color-brand-100);
-    border-color: var(--color-brand-600);
-  }
-  .list-table .list-row > * {
-    grid-column: 1;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-  .list-table [data-label]::before {
-    content: attr(data-label) ': ';
-    font-weight: 600;
-    color: var(--color-ink);
+/* Compact cards (the `cards` variant, app.css: phones, and Explore's List up to 1100px):
+   each row becomes a stacked card (a cell placed top right with utilities); sort with the
+   Sort menu. The section heading row sticks below the tab bar and any pinned head. */
+.list-table {
+  @variant cards {
+    &,
+    & tbody,
+    & tr,
+    & th,
+    & td {
+      display: block;
+      width: auto;
+    }
+    & {
+      border: 0;
+      background: transparent;
+    }
+    & thead {
+      display: none;
+    }
+    & .group-row td {
+      margin: 16px 0 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    & .group-row:not(.subgroup-row) td {
+      position: static;
+    }
+    & .group-row:not(.subgroup-row) {
+      position: sticky;
+      top: calc(var(--tabs-h, 51px) + var(--head-h, 0px));
+      z-index: 1;
+      background: var(--color-surface);
+    }
+    & .subgroup-row td {
+      margin-top: 8px;
+      padding-left: 0;
+    }
+    & .list-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+      margin-bottom: 10px;
+      padding: 12px;
+      background: var(--color-surface-raised);
+      border: 1px solid var(--color-line-strong);
+      border-radius: var(--radius-lg);
+    }
+    & .list-row:hover {
+      background: var(--color-surface-tint);
+    }
+    & .list-row.selected {
+      background: var(--color-brand-100);
+      border-color: var(--color-brand-600);
+    }
+    & .list-row > * {
+      grid-column: 1;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    & [data-label]::before {
+      content: attr(data-label) ': ';
+      font-weight: 600;
+      color: var(--color-ink);
+    }
   }
 }
 

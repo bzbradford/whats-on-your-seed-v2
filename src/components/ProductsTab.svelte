@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { focusById } from '../lib/page-dom';
+  import { focusById, showResultsTop } from '../lib/page-dom';
   import { getApp } from '../lib/context';
   import {
     downloadCsv,
@@ -26,7 +26,6 @@
   } from '../lib/filters';
   import { revealGroup } from '../lib/group-nav';
   import { sectionPage } from '../lib/grouping';
-  import { printCurrentView } from '../lib/print';
   import { groupNote, PRODUCT_GROUPS, sectionCountText } from '../lib/product-groups';
   import { sortOptions } from '../lib/sorts';
   import { PHONE } from '../lib/sticky';
@@ -39,6 +38,7 @@
   import ProductCard from './ProductCard.svelte';
   import PinnedHead from './PinnedHead.svelte';
   import ProductList from './ProductList.svelte';
+  import ResultsRegion from './ResultsRegion.svelte';
   import ResultStatus from './ResultStatus.svelte';
   import SearchBox from './SearchBox.svelte';
   import TabIntro from './TabIntro.svelte';
@@ -69,10 +69,7 @@
     ready ? groupNote(app.filters.group, app.result.products.length, app.productSections) : null,
   );
 
-  let resultsEl: HTMLDivElement | undefined = $state();
-  let filtersEl: HTMLElement | undefined = $state();
-
-  // ---- live announcements and focus restore (legacy render()) --------------
+  // ---- live announcements ---------------------------------------------------
 
   $effect(() => {
     if (!ready) return;
@@ -88,20 +85,6 @@
       app.announcer.clearAlert();
       if (app.view === 'products') app.announcer.announce(message);
     });
-  });
-
-  // If the focused result control disappears on re-render, focus the result count.
-  let resultsHadFocus = false;
-  $effect.pre(() => {
-    void app.pageProducts;
-    void app.result;
-    resultsHadFocus = !!resultsEl?.contains(document.activeElement);
-  });
-  $effect(() => {
-    void app.pageProducts;
-    void app.result;
-    if (resultsHadFocus && !resultsEl?.contains(document.activeElement))
-      focusById('count', { preventScroll: true });
   });
 
   // ---- handlers --------------------------------------------------------------
@@ -121,30 +104,30 @@
 
   function setFiltersOpen(open: boolean) {
     app.filtersOpen = open;
-    // The class toggles synchronously in legacy; focus after Svelte updates the DOM.
+    // After Svelte updates the DOM.
     queueMicrotask(() => focusById(open ? 'filter-title' : 'mobile-filter'));
   }
 
   function onFiltersKeydown(event: KeyboardEvent) {
-    // Oct 19: Escape closes the filter drawer only at mobile widths, where it is a drawer.
+    // Only on phones, where the filters are a panel that opens; elsewhere they are the sidebar.
     if (event.key === 'Escape' && matchMedia(PHONE).matches && app.filtersOpen) {
       event.preventDefault();
       setFiltersOpen(false);
     }
   }
 
-  // Crossing the phone width moves the panel (and drops the Filters button): keep focus
-  // that was in it on the panel's title, or on the Filters button if the panel is folded.
+  // Crossing the phone width moves the panel and adds or drops the Filters button: keep
+  // focus that was in either on the panel's title, or on the button if the panel is folded.
+  // Checked before the change is drawn (afterwards the focused element is gone).
+  let filtersHadFocus = false;
+  $effect.pre(() => {
+    void phone.current;
+    filtersHadFocus = !!document.activeElement?.closest('#filters, #mobile-filter');
+  });
   $effect(() => {
-    const query = matchMedia(PHONE);
-    const onChange = (event: MediaQueryListEvent) => {
-      if (!filtersEl?.contains(document.activeElement)) return;
-      void tick().then(() =>
-        focusById(event.matches && !app.filtersOpen ? 'mobile-filter' : 'filter-title'),
-      );
-    };
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
+    const folded = phone.current && !untrack(() => app.filtersOpen);
+    if (filtersHadFocus && !document.activeElement?.closest('#filters, #mobile-filter'))
+      focusById(folded ? 'mobile-filter' : 'filter-title');
   });
 
   function exportResults() {
@@ -181,9 +164,10 @@
     revealGroup(section.id);
   }
 
-  function goToPage(page: number) {
+  async function goToPage(page: number) {
     app.page = page;
-    focusById('count');
+    await tick();
+    showResultsTop('results', 'count');
   }
 </script>
 
@@ -199,7 +183,6 @@
     ]}
     id="filters"
     aria-label="Product filters"
-    bind:this={filtersEl}
     onkeydown={onFiltersKeydown}
   >
     <!-- The title row stays put; on wider screens the filters scroll beneath it. -->
@@ -228,7 +211,7 @@
         Reset
       </Button>
     </div>
-    <!-- Deviation (user decision): no state registration filter (legacy details.state-filters). -->
+    <!-- No state registration filter, on purpose: docs/decisions.md. -->
     <div
       class="phone:grid phone:grid-cols-2 phone:items-end phone:gap-x-3 phone:gap-y-2.5 desktop:min-h-0 desktop:flex-auto desktop:overflow-y-auto desktop:overscroll-contain desktop:px-5 desktop:pt-4 desktop:pb-5"
     >
@@ -303,7 +286,7 @@
   </TabIntro>
   <!-- The filter sidebar beside the results; one column on phones and in print. -->
   <div
-    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 print:block tablet:grid-cols-[245px_minmax(0,1fr)] tablet:gap-5.5 phone:block"
+    class="grid grid-cols-[272px_minmax(0,1fr)] gap-7 *:min-w-0 print:block laptop:grid-cols-[245px_minmax(0,1fr)] laptop:gap-5.5 tablet:grid-cols-[245px_minmax(0,1fr)] tablet:gap-5.5 phone:block"
     data-testid="workspace"
   >
     {#if !phone.current}{@render filterPanel()}{/if}
@@ -339,7 +322,6 @@
               class={halfRowClass}
               id="sort"
               label="Sort"
-              compact
               options={SORT_OPTIONS}
               bind:value={app.filters.sort as string}
             />
@@ -347,7 +329,6 @@
               class={halfRowClass}
               id="group"
               label="Group by"
-              compact
               clearTo="none"
               minWidth="8rem"
               options={GROUP_OPTIONS}
@@ -387,7 +368,7 @@
               print={{
                 id: 'print-results',
                 label: 'Print this view',
-                onSelect: () => printCurrentView(app.view),
+                onSelect: () => window.print(),
               }}
             />
           </div>
@@ -413,7 +394,7 @@
           class="pinned:mb-1"
         />
       </PinnedHead>
-      <div id="results" role="region" aria-labelledby="count" bind:this={resultsEl}>
+      <ResultsRegion id="results" countId="count" shown={[app.pageProducts, app.result]}>
         {#if app.loadState === 'unavailable'}
           <div class="empty">
             <h3>Source connection required</h3>
@@ -465,7 +446,6 @@
                 >
                   Reset filters
                 </Button>
-                <!-- Deviation: Oct 19 also pointed at the state-evidence filter, which isn't ported. -->
                 <p class="small muted">
                   An empty result does not prove a product is unavailable or unregistered. Check the
                   current label and relevant state authority before use.
@@ -474,7 +454,7 @@
             {/each}
           {/if}
         {/if}
-      </div>
+      </ResultsRegion>
       <nav
         id="pager"
         class="my-5 flex flex-wrap items-center justify-between gap-3 print:hidden"

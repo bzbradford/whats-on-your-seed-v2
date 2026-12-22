@@ -23,7 +23,6 @@
     label,
     value = $bindable(),
     options,
-    compact = false,
     minWidth,
     clearTo,
     class: className = '',
@@ -32,9 +31,7 @@
     label: string;
     value: string;
     options: SelectOption[];
-    /** A results-head control (Sort, Group by): smaller label and text. */
-    compact?: boolean;
-    /** The compact button's minimum width on desktop, e.g. '8rem' (default 12rem). */
+    /** The button's minimum width on desktop, e.g. '8rem' (default 12rem). */
     minWidth?: string;
     /**
      * The default value (Group by: 'none'). Given, a changed choice looks like a filter in
@@ -61,11 +58,11 @@
   const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? '');
 </script>
 
-<div class={[!compact && 'my-3.75', className]} style:--select-min-width={minWidth}>
+<div class={className} style:--select-min-width={minWidth}>
   <!-- Mouse only: keyboard users reach the button itself. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <label
-    class={['field-label pinned:sr-only', compact && 'mb-1 whitespace-nowrap']}
+    class="field-label mb-1 whitespace-nowrap pinned:sr-only"
     id="{id}-label"
     for={id}
     onclick={openFromLabel}
@@ -74,15 +71,14 @@
   </label>
   <div class="relative">
     <Select.Root type="single" items={options} {value} bind:open onValueChange={(v) => (value = v)}>
-      <!-- A fixed height: --control-h (44px; 40px in a pinned head). Compact (a toolbar):
+      <!-- A fixed height: --control-h (44px; 40px in a pinned head);
            12rem wide or `minWidth` on desktop, shrinking on phones where Sort and Group by
            share a row. -->
       <Select.Trigger
         {id}
         class={[
-          'field-trigger h-(--control-h) px-2.5',
-          compact && 'min-w-48 phone:min-w-0',
-          compact && minWidth && 'desktop:min-w-(--select-min-width)',
+          'field-trigger h-(--control-h) min-w-48 px-2.5 phone:min-w-0',
+          minWidth && 'desktop:min-w-(--select-min-width)',
           changed && 'active',
         ]}
         aria-labelledby="{id}-label {id}-value"
