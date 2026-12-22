@@ -1,4 +1,4 @@
-// Moving between Group by sections (PLAN 4i): the ↑ / ↓ toolbar on each section heading.
+// Moving between Group by sections: the ↑ / ↓ toolbar on each section heading.
 // Framework-free; `revealGroup` touches the DOM.
 
 /**

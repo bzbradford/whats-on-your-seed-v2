@@ -8,9 +8,9 @@ const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 const validDate = (x: unknown) => typeof x === 'string' && Number.isFinite(Date.parse(x));
 
 /**
- * Validate a published catalog before it can replace the displayed one (the
- * legacy `publishedCatalog` checks): known mode, non-empty products with the
- * fields the UI relies on, unique ids, scope sites and an ingredient reference.
+ * Validate a published catalog before it can replace the displayed one: known mode,
+ * non-empty products with the fields the UI relies on, unique ids, scope sites and an
+ * ingredient reference.
  */
 export function parseCatalog(raw: unknown): Catalog {
   if (!isObject(raw)) throw new CatalogError('Catalog is not an object');
@@ -52,7 +52,7 @@ export function parseCatalog(raw: unknown): Catalog {
   return raw as unknown as Catalog;
 }
 
-/** Validate sync-status.json (legacy `refreshSyncStatus` checks). */
+/** Validate sync-status.json (a known state, and valid check dates). */
 export function parseSyncStatus(raw: unknown): SyncStatus {
   if (
     !isObject(raw) ||
@@ -100,7 +100,7 @@ export interface EmbeddedData {
 
 /**
  * The snapshot built into the standalone file. MODE is replaced at build time, so
- * the Pages bundle drops this branch and doesn't contain the data.
+ * the website's bundle drops this branch and doesn't contain the data.
  */
 export async function loadEmbedded(): Promise<EmbeddedData | null> {
   if (import.meta.env.MODE !== 'standalone') return null;
@@ -110,7 +110,7 @@ export async function loadEmbedded(): Promise<EmbeddedData | null> {
     import('$data/update-history.json?raw'),
   ]);
   const data = parseCatalog(JSON.parse(catalog.default));
-  // As in the legacy download: mark the embedded copy as a snapshot.
+  // Mark the embedded copy as a snapshot.
   data.mode = 'snapshot';
   return {
     catalog: data,

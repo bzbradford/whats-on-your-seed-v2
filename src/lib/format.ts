@@ -1,6 +1,9 @@
-// Small formatting helpers ported from the legacy script (legacy/static/index.html).
+// Small text, date and number formatting helpers.
 
-/** Lowercase, trim and collapse whitespace. Matches legacy `norm`. */
+/**
+ * Lowercase, trim and collapse whitespace. The catalog's ingredient keys are built the same
+ * way (`norm` in pipeline/reference.py), so don't fold more here.
+ */
 export function norm(value: unknown): string {
   return String(value || '')
     .trim()

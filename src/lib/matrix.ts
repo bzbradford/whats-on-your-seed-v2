@@ -1,5 +1,5 @@
 // Comparison matrix rows (screen and CSV share one definition) and the reviewed
-// label-extract guards. Ported from legacy `labelSpec` / `matrixRows`.
+// label-extract guards.
 // The matrix deliberately carries no efficacy content.
 
 import type { ListFilter } from './filters';

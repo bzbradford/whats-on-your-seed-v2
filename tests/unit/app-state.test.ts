@@ -1,6 +1,5 @@
 // AppState glue: initial load, five-minute refresh, failure handling, and that a
-// refresh keeps the user's filters, page and comparison (legacy logic_test's
-// refresh harness). Runs the real runes-based class with a stubbed fetch.
+// refresh keeps the user's filters, page and comparison. Runs the real runes-based class with a stubbed fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { AppState } from '../../src/lib/app-state.svelte';

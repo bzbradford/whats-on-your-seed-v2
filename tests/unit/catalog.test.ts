@@ -27,7 +27,7 @@ const minimal = () => ({
   ingredient_reference: {},
 });
 
-describe('parseCatalog (legacy published-catalog validation)', () => {
+describe('parseCatalog', () => {
   it('accepts the current published catalog and the frozen fixture', () => {
     expect(parseCatalog(publishedCatalog()).products.length).toBeGreaterThan(0);
     expect(parseCatalog(fixtureCatalog()).products).toHaveLength(880);
@@ -109,7 +109,7 @@ describe('fetching', () => {
     await expect(fetchJson('x', fetchFn as typeof fetch, 5)).rejects.toThrow('aborted');
   });
 
-  it('reads data/ relatively on Pages and the published URL in the standalone file', () => {
+  it('reads data/ relatively on the website and the published URL in the standalone file', () => {
     expect(dataBase(false, 'https://example.org/data/', './')).toBe('./data/');
     expect(dataBase(true, 'https://example.org/data/', './')).toBe('https://example.org/data/');
   });

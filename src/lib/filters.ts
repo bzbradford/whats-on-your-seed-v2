@@ -1,6 +1,6 @@
 // Products tab: search, filters, sort, pagination, applied-filter summary.
-// Ported from legacy `render()`; semantics (token search over a haystack, exact
-// site matching, signal "None reported" vs "Not supplied", date range) unchanged.
+// Every search word must appear somewhere in a product's text; sites match exactly; a
+// signal word EPA reports as none differs from one it doesn't supply.
 
 import {
   countFacets,
@@ -72,7 +72,7 @@ export type SortColumn = 'name' | 'ingredient' | 'purpose' | 'signal';
 
 /**
  * Result orders (`sorts.ts`). Each list column sorts by a key and its reverse (`-desc` /
- * `-asc`); the Sort menu offers all of them. `name` and `updated` are the legacy options.
+ * `-asc`); the Sort menu offers all of them.
  * Severity: "most severe first" reads as descending.
  */
 export const SORTS: SortTable<SortKey, SortColumn> = {
@@ -287,7 +287,7 @@ export function sortProducts(products: Product[], sort: SortKey): Product[] {
   const compare: Record<SortKey, (a: Product, b: Product) => number> = {
     name: byName,
     'name-desc': (a, b) => byName(b, a),
-    // Legacy order: newest status date first; no tie-break (stable).
+    // Newest status date first; ties keep catalog order.
     updated: (a, b) => compareText(b.status_date || '', a.status_date || ''),
     'updated-asc': byText((p) => p.status_date, 1),
     registrant: byText((p) => p.registrant, 1),
@@ -580,8 +580,7 @@ export function filterOptions(options: CategoryOptions): Record<ListFilter, read
 }
 
 /**
- * After the catalog is replaced, drop chosen values that no longer exist (the legacy
- * select lost them when its options were rebuilt).
+ * After the catalog is replaced, drop chosen values that no longer exist.
  */
 export function keepValidSelections(f: Filters, options: CategoryOptions): Filters {
   return keepValid(f, LIST_FILTERS, filterOptions(options));
@@ -642,7 +641,7 @@ function productFacets(catalog: Catalog): FacetModel<Product, ListFilter> {
 /**
  * Each product's values for a list filter (the option values it matches). "Missing
  * ingredients or percentages" (`needs-review`) covers only records with gaps (missing or
- * partial); base-linked distributor records have their own option (PLAN.md 3c).
+ * partial); base-linked distributor records have their own option.
  */
 function facetValues(
   reference: ReferenceMap,

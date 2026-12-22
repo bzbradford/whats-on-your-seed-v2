@@ -33,7 +33,7 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-describe('comparison selection (ported from legacy logic_test)', () => {
+describe('comparison selection', () => {
   it('caps at four and keeps selection order', () => {
     let selected: string[] = [];
     for (const id of ids) {

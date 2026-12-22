@@ -42,7 +42,7 @@ const count = (test: (p: Product) => boolean) => all.filter(test).length;
 const refCode = (name: string, scheme: 'frac_code' | 'irac_code') =>
   catalog.ingredient_reference[norm(name)]?.[scheme];
 
-describe('filterProducts (ported from legacy logic_test)', () => {
+describe('filterProducts', () => {
   it('countProducts counts what filterProducts shows, without sorting', () => {
     for (const patch of [
       {},

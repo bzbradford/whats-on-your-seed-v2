@@ -1,6 +1,5 @@
 // Per-product derived facts: ingredient classification lookup, FRAC/IRAC grouping,
 // EPA signal word / restricted-use classification and ingredient-data quality.
-// Ported from the legacy script; wording is part of the parity target.
 
 import { compareBase, compareText, count, norm } from './format';
 import type { IngredientReference, Product } from './types';
@@ -360,8 +359,7 @@ export function shownIngredientCount(total: number): number {
 export type PurposeIcon = 'fungus' | 'bug' | 'worm' | 'seed' | 'flask';
 
 /**
- * The icon for an EPA product purpose or a reviewed ingredient purpose (legacy
- * `purposeBadge`): by the first purpose named, so "Fungicide / nematicide" and
+ * The icon for an EPA product purpose or a reviewed ingredient purpose: by the first purpose named, so "Fungicide / nematicide" and
  * "Fungicide/Fungistat" read as fungicides. Anything else gets the flask.
  */
 export function purposeIcon(purpose: string): PurposeIcon {

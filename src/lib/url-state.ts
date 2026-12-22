@@ -1,4 +1,4 @@
-// Shareable URL state (PLAN 4b): what's on screen <-> the query string, so a pasted
+// Shareable URL state: what's on screen <-> the query string, so a pasted
 // link reproduces the view. Pure: no window, no runes. `app-state.svelte.ts` decides
 // when to read and write (push vs replace, popstate).
 //
@@ -12,7 +12,7 @@
 //   q=thiram+metalaxyl      search
 //
 //   The list filters take one value or a comma list (any of them matches; a repeated
-//   parameter is accepted too, as are the single-value links written before 4c):
+//   parameter is accepted too, as are the single-value links written at first):
 //   ai=thiram,metalaxyl     active ingredients (reference name, slugged)
 //   crop=soybeans,corn      seed-treatment sites (short site name, slugged)
 //   purpose=fungicide,insecticide   purposes (a combined EPA purpose in a link from before
@@ -97,7 +97,7 @@ import { PRODUCT_GROUPS } from './product-groups';
 import type { ProductView } from './preferences';
 import type { Catalog, IngredientTypeName } from './types';
 
-/** The five tabs of the Oct 19 reference. */
+/** The five tabs, in order. */
 export const VIEWS = ['products', 'matrix', 'ingredients', 'guide', 'data'] as const;
 export type View = (typeof VIEWS)[number];
 export type DialogContent =

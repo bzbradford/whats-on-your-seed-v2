@@ -1,6 +1,6 @@
 // Ingredient guide: every ingredient named in the catalog with its reviewed
 // classification and the products listing it; search, filters (with counts), sorting and
-// the applied-filter chips of the guide tab (PLAN 4e). Group by is in
+// the applied-filter chips of the guide tab. Group by is in
 // `ingredient-groups.ts`, the CSV export in `ingredient-csv.ts`. Framework-free.
 //
 // Three kinds of facts, kept apart in the wording:

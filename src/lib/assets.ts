@@ -1,5 +1,5 @@
 // The CPN fact sheet PDF lives in public/assets/ (written by pipeline/build_fact_sheet.py).
-// Pages links to it; the standalone file embeds it as a data: URL, as legacy did.
+// The website links to it; the standalone file embeds it as a data: URL.
 
 export async function factSheetUrl(): Promise<string> {
   if (import.meta.env.MODE === 'standalone') {
