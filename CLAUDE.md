@@ -5,7 +5,7 @@ A searchable database of EPA-registered seed treatments for the Crop Protection 
 ## Documentation
 
 - `PLAN.md`: what's live, what's in progress, open questions. Read it at the start of a session and update it at the end. Keep it lean: no finished work, no session notes.
-- `docs/plans/<n>-<feature>.md`: one plan per major feature, numbered in order, with a line in `PLAN.md`. When it ships, move lasting decisions to `docs/decisions.md` and the plan to `docs/history/`.
+- `docs/plans/<n>-<feature>.md`: one plan per major feature, numbered in order, with a line in `PLAN.md`. When it ships, move lasting decisions to `docs/decisions.md`.
 - `docs/decisions.md`: settled decisions and research. Check it before reopening a question.
 - `docs/styling.md`: **read before changing styles, sticky parts or Bits UI controls.**
 - `pipeline/README.md`: **read before changing the pipeline or its reference data.**
