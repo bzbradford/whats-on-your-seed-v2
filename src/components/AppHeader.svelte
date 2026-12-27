@@ -2,9 +2,9 @@
   import logo from '../assets/cpn-logo-2022.png';
   import { eyebrow } from './ui/variants';
 
-  // The CPN page header: the logo (linking to the CPN site) and the tool's name. Its own
-  // component so it can become the CPN tools' shared header (the ROI app's too). Printed
-  // as the green rule only; hidden in ?embed (embed.css).
+  // The page header where the CPN tools' toolbar (@cpn/ui) isn't shown (tools-site.ts): the
+  // logo (linking to the CPN site) and the tool's name. Printed as the green rule only;
+  // hidden in ?embed (embed.css).
   let { toolName }: { toolName: string } = $props();
 </script>
 

@@ -2,7 +2,7 @@
 
 Read this before changing styles, sticky parts or Bits UI controls. Tokens, breakpoints and stacking values are documented where they're defined, in `src/app.css`; the shared looks in `src/components/ui/variants.ts`.
 
-**Goals for every change:** one value per role, one look per kind of element, little repeated CSS, and token names compatible with the ROI app so the CPN tools can share a theme.
+**Goals for every change:** one value per role, one look per kind of element, little repeated CSS, and the shared tokens, toolbar and title band taken from `@cpn/ui` (`../cpn-tools-site/packages/cpn-ui`, pinned to a commit in `package.json`) rather than redefined here.
 
 ## Layers
 

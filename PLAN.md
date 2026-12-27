@@ -20,7 +20,7 @@ None open.
 - **Accessibility, by hand:** NVDA and VoiceOver pass; zoom at 200–400%; Windows high contrast. Decide whether the filter sidebar (about 8 tab stops) should stay before the search box.
 - **Cutover:** run the "Try these checks" table in `legacy/README-upstream.md` once more, then delete `legacy/` (git history keeps it).
 - **Hosting:** move to a UW–Madison domain on AWS, one path per app, when it's available.
-- **Shared look:** move the theme, `src/components/ui/` and `AppHeader` into a package for the CPN tools.
+- **Shared look:** the shared tokens, toolbar and title band come from `@cpn/ui` (`../cpn-tools-site`); `src/components/ui/` could follow. `AppHeader` goes once the app is only served on the tools site.
 - **Names still to clean:** the remaining typo candidates (`docs/decisions.md`, "Names"), and brand casing once a spelling is confirmed.
 
 ## Questions for CPN

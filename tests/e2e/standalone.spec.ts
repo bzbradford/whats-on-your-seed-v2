@@ -70,7 +70,7 @@ test('is one self-contained file', async ({ page }) => {
         [...sheet.cssRules].some(
           (r) =>
             r instanceof CSSFontFaceRule &&
-            r.style.getPropertyValue('src').includes('data:font/ttf'),
+            r.style.getPropertyValue('src').includes('data:font/woff2'),
         ),
       ),
     ),

@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { Toolbar } from '@cpn/ui';
   import { flushSync, onMount } from 'svelte';
   import { AppState } from './lib/app-state.svelte';
   import { setApp } from './lib/context';
   import { updateWarning } from './lib/currency';
   import { watchPrinting } from './lib/print';
+  import { showsToolbar } from './lib/tools-site';
   import IconSprite from './components/IconSprite.svelte';
   import AppHeader from './components/AppHeader.svelte';
   import PrintHeader from './components/PrintHeader.svelte';
@@ -60,7 +62,11 @@
 >
   Skip to database
 </a>
-<AppHeader toolName="Seed treatment database" />
+{#if showsToolbar(location.pathname, import.meta.env.DEV)}
+  <Toolbar current="seed" />
+{:else}
+  <AppHeader toolName="Seed treatment database" />
+{/if}
 <Hero />
 <main class="shell" id="main" tabindex="-1">
   <PrintHeader />

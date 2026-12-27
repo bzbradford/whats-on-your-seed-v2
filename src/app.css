@@ -10,14 +10,16 @@
  * one element (convert a component's rules as a whole).
  *
  * Tailwind's preflight is the reset (layer base); base.css follows it with the element
- * defaults the app keeps (paragraph spacing, link underline …). The tokens match the CPN
- * Fungicide ROI app (../cpn-roi-app/web/src/app.css), so the tools share one palette.
+ * defaults the app keeps (paragraph spacing, link underline …). The tokens every CPN tool
+ * shares come from @cpn/ui (../cpn-tools-site/packages/cpn-ui); this app's own are below.
  */
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source('.');
+
+@import '@cpn/ui/tokens.css';
 
 @import './styles/fonts.css';
 @import './styles/base.css' layer(base);
@@ -28,7 +30,9 @@
 @import './styles/embed.css' layer(components);
 
 /*
- * Design tokens. Components use these names, as utilities (bg-surface, text-ink-muted,
+ * This app's own tokens, beside the shared ones (@cpn/ui/tokens.css: the fonts, CPN green 50,
+ * 100, 600, 700 and 800, lime, yellow, the page, raised and cream surfaces, ink, ink-muted,
+ * line, control). Components use these names, as utilities (bg-surface, text-ink-muted,
  * border-line …) or as variables in CSS (var(--color-brand-700)), never raw hex values.
  * Static: always emitted, since scoped component CSS reads them as variables, which
  * Tailwind can't see.
@@ -48,50 +52,31 @@
  *           filter sidebar). On the table or anything in it; see list-table.css.
  */
 @theme static {
-  --font-sans: Arial, 'Helvetica Neue', sans-serif;
-  --font-heading: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-
-  /* CPN green (brand-50/100/600/700/800 shared with the ROI app). The light steps are the
+  /* CPN green, the steps between the shared ones. The light steps are the
      interaction tints: 50 hover on light controls, 100 selected / in use / highlighted
      option / badge hover, 200 pressed or hover on something already in use. */
-  --color-brand-50: #edf3df;
-  --color-brand-100: #e2eadb;
   --color-brand-200: #d6e4c9;
-  --color-brand-600: #0b6623;
-  --color-brand-700: #084d1a; /* headings, the tab bar, active controls */
-  --color-brand-800: #063d14;
   --color-brand-900: #173e25; /* dark panels: compare bar, tooltips */
   --color-thead: #25472f; /* list column headers */
   --color-dark-hover: #33593d; /* hover on a dark panel */
   --color-on-dark-muted: #e6eedc; /* secondary text on dark green */
-  /* CPN lime (rules and accents on green) and yellow (labels on green; never text on white) */
-  --color-accent: #a7c339;
-  --color-yellow: #feda2f;
   --color-yellow-soft: #f2e9b4; /* the compare bar's button */
 
   /* Surfaces */
-  --color-surface: #f7f7f2; /* the page */
-  --color-surface-raised: #fff; /* cards, panels, controls */
   --color-surface-soft: #fafbf7; /* quiet panels, table head fill */
   --color-surface-tint: #f3f6ef; /* row headers, quiet badges, group bands */
-  --color-cream: #f6f3ea; /* footer, start strip */
   --color-cream-strong: #e9e6d8;
-  --color-cream-line: #e2dfd2;
   --color-cream-ink: #4f4937;
   --color-backdrop: #092b24aa; /* behind a dialog */
 
   /* Text */
-  --color-ink: #233b2d;
   --color-ink-soft: #354936; /* secondary text: crops/groups columns, chips, plain badges */
-  --color-ink-muted: #566359;
 
   /* Lines, lightest first */
   --color-line-subtle: #e8ece3; /* dividers inside a card */
-  --color-line: #dce2d7;
   --color-line-strong: #d2dccb; /* cards, list tables, badges */
   --color-line-popup: #b7c8af;
   --color-line-hover: #99b59e; /* a light button's border on hover */
-  --color-control: #87967f; /* outlined tool buttons, icons (3:1 on white) */
   --color-control-strong: #71816e; /* text inputs, filter triggers */
   --color-control-hover: #6c8f64; /* hover border of badges, cards, triggers */
 

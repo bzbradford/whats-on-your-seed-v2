@@ -117,20 +117,16 @@ test.describe('hero', () => {
     test(`uses the full width without the removed art (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await openApp(page);
-      // The title, its copy block (the h1's parent) and the hero's page-width shell (the
-      // copy block's parent).
+      // The title and the band's page-width shell (its parent).
       const sizes = await page.getByRole('heading', { level: 1 }).evaluate((h1) => {
-        const copy = h1.parentElement!;
-        const shell = copy.parentElement!;
+        const shell = h1.parentElement!;
         const width = (e: Element) => e.getBoundingClientRect().width;
         const style = getComputedStyle(shell);
         return {
           inner: width(shell) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-          copy: width(copy),
           h1: width(h1),
         };
       });
-      expect(sizes.copy).toBeCloseTo(sizes.inner, 0);
       expect(sizes.h1).toBeCloseTo(sizes.inner, 0);
     });
 });

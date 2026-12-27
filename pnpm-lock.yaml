@@ -169,6 +169,9 @@ importers:
       '@axe-core/playwright':
         specifier: 4.14.0
         version: 4.14.0(playwright-core@1.65.1)
+      '@cpn/ui':
+        specifier: github:bzbradford/cpn-tools-site#18c64496070817270a79768fa1dc0d052dfd7e92&path:/packages/cpn-ui
+        version: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/18c64496070817270a79768fa1dc0d052dfd7e92#path:/packages/cpn-ui(svelte@5.59.1(@typescript-eslint/types@8.74.0))
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0))
@@ -273,6 +276,12 @@ packages:
 
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
+
+  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/18c64496070817270a79768fa1dc0d052dfd7e92#path:/packages/cpn-ui':
+    resolution: {gitHosted: true, integrity: sha512-71ADJ+Gma95GBP2vtC3w6P/K82NI8Q/8dTDgpxMMjLG5ThwctjXTK58wLLJPB7373nKhB5Cxh2MZqnwwj89PjQ==, path: /packages/cpn-ui, tarball: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/18c64496070817270a79768fa1dc0d052dfd7e92}
+    version: 0.1.0
+    peerDependencies:
+      svelte: ^5.57.0
 
   '@devframes/agentic@1.4.0':
     resolution: {integrity: sha512-SSjopXcQ4kXc1uKntx1kG4bHCMCc5FUnkdovm6/3ukDLFe6eI8MQhw9ZB3/+h/fyUs69t0rMxfQ/G4LJO9NY8Q==}
@@ -1908,6 +1917,10 @@ snapshots:
     dependencies:
       hashery: 1.5.1
       keyv: 5.6.0
+
+  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/18c64496070817270a79768fa1dc0d052dfd7e92#path:/packages/cpn-ui(svelte@5.59.1(@typescript-eslint/types@8.74.0))':
+    dependencies:
+      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
 
   '@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)':
     dependencies:
