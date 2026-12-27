@@ -60,7 +60,7 @@
 <div class="h-0" data-tabs-sentinel aria-hidden="true" bind:this={sentinel}></div>
 <div
   class={[
-    'tabs mt-2 flex flex-wrap gap-2 print:hidden tablet:gap-1.25',
+    'tabs flex flex-wrap gap-2 print:hidden tablet:gap-1.25',
     'phone:scrollbar-thin phone:flex-nowrap phone:gap-1.5 phone:overflow-x-auto phone:overscroll-x-contain',
     stuck ? 'mb-3.5 py-1.5' : 'mb-5 py-4 phone:mb-2 phone:py-3',
   ]}

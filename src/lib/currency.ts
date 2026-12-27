@@ -98,8 +98,8 @@ export function loadedNotice(
   };
 }
 
-/** The hero's data line (`#hero-mode`). */
-export function heroModeText(
+/** How current the data are, in the line above the tabs (ToolNotes, `#data-mode`). */
+export function dataModeText(
   loadState: 'loading' | 'ready' | 'unavailable',
   catalog: Catalog,
 ): string {

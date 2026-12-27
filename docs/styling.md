@@ -14,7 +14,7 @@ Read this before changing styles, sticky parts or Bits UI controls. Tokens, brea
 ## Values
 
 - Tokens only: no raw hex, no radius, shadow or z-index outside the scales, nothing from Tailwind's stock palette. If a role is missing, add a token for it.
-- Type sizes are Tailwind's standard steps. Text inputs stay 16px so phones don't zoom. The hero title's clamp is the one exception.
+- Type sizes are Tailwind's standard steps. Text inputs stay 16px so phones don't zoom.
 - `laptop:`, `tablet:`, `phone:`, `small:`, `narrow:` and `cards:` (a List shown as compact cards) are screen-only, so print keeps the desktop layout. `desktop:` and `wide:` match print too, and sort after `print:`, so `desktop:flex` beats `print:hidden`. In plain CSS, write `screen and (max-width: 700px)`.
 - `pinned:` styles a pinned tab head and its contents; `embed:` the `?embed` layout.
 

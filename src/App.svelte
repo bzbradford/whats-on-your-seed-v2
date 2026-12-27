@@ -11,6 +11,7 @@
   import PrintHeader from './components/PrintHeader.svelte';
   import Hero from './components/Hero.svelte';
   import TabBar from './components/TabBar.svelte';
+  import ToolNotes from './components/ToolNotes.svelte';
   import ProductsTab from './components/ProductsTab.svelte';
   import MatrixTab from './components/MatrixTab.svelte';
   import IngredientsTab from './components/IngredientsTab.svelte';
@@ -70,6 +71,7 @@
 <Hero />
 <main class="shell" id="main" tabindex="-1">
   <PrintHeader />
+  <ToolNotes />
   <TabBar />
   <!-- Nothing to say: keep the live region in the page but take no space (.sr-only). -->
   <div class="notice" class:sr-only={quietNotice} id="notice" role="status" aria-atomic="true">

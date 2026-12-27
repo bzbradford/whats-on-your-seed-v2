@@ -225,8 +225,10 @@ export const dialogBody = (page: Page) => page.locator('#dialog-body');
 export const matrixTable = (page: Page) => page.getByRole('table', { name: /^Selected products/ });
 export const matrixScroller = (page: Page) =>
   page.getByRole('region', { name: 'Selected product comparison' });
-/** The page hero (title, intro, shortcuts, data sources). */
+/** The page hero (title and intro). */
 export const hero = (page: Page) => page.getByRole('region', { name: /^What’s on your seed/ });
+/** The notes above the tabs (short disclaimer, data sources and date). */
+export const toolNotes = (page: Page) => page.getByRole('region', { name: 'About this database' });
 /** A product card's compare checkbox. */
 export const compareBox = (scope: Page | Locator) =>
   productCards(scope).getByRole('checkbox', { name: /^Compare / });

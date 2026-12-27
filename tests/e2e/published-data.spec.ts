@@ -93,7 +93,7 @@ test('the Treatment guide and Sources link to products that exist', async ({ pag
   await page.locator('#tab-guide').click();
   await expect(page.locator('#guide').getByTestId('explore-tag').first()).toBeVisible();
   // The data's date and its update history.
-  await expect(page.locator('#hero-mode')).toHaveText(/^EPA data as of \w{3} \d{1,2}, \d{4}$/);
+  await expect(page.locator('#data-mode')).toHaveText(/^EPA data as of \w{3} \d{1,2}, \d{4}$/);
   await page.locator('#tab-data').click();
   expect(await page.locator('#sources-currency tbody tr').count()).toBeGreaterThan(0);
   // One tag with products opens Explore with as many.

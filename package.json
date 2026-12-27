@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
-    "@cpn/ui": "github:bzbradford/cpn-tools-site#18c64496070817270a79768fa1dc0d052dfd7e92&path:/packages/cpn-ui",
+    "@cpn/ui": "github:bzbradford/cpn-tools-site#10229f77c746446b1a5bca3c10681098809e685a&path:/packages/cpn-ui",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@sveltejs/vite-devtools-svelte": "^0.11.0",

@@ -79,7 +79,7 @@ export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The hero's scope line: "14 seed-treatment sites" (no number before the catalog loads). */
+/** The scope, in the line above the tabs (ToolNotes): "14 seed-treatment sites" (no number before the catalog loads). */
 export function scopeSitesText(sites: number): string {
   return sites ? count(sites, 'seed-treatment site') : 'Seed-treatment sites';
 }

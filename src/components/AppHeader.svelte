@@ -1,5 +1,5 @@
 <script lang="ts">
-  import logo from '../assets/cpn-logo-2022.png';
+  import logo from '@cpn/ui/assets/cpn-logo.png';
   import { eyebrow } from './ui/variants';
 
   // The page header where the CPN tools' toolbar (@cpn/ui) isn't shown (tools-site.ts): the
@@ -22,9 +22,9 @@
       <img
         class="block h-auto w-60 max-w-full phone:w-52.5 narrow:w-46.25"
         src={logo}
-        width="678"
-        height="272"
-        alt="Crop Protection Network — A Product of Land Grant Universities"
+        width="640"
+        height="232"
+        alt="Crop Protection Network"
       />
     </a><span
       class={eyebrow({ class: 'py-2 text-center phone:max-w-32 phone:text-right' })}

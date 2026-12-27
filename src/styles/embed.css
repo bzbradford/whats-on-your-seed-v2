@@ -1,5 +1,5 @@
 /* ?embed: compact layout for iframes. */
-/* The page header is hidden; the hero becomes a slim banner (Hero.svelte). */
+/* The page header is hidden; the hero becomes a slim band (Hero.svelte). */
 html[data-view='embed'] header {
   display: none;
 }

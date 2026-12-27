@@ -13,6 +13,7 @@ import {
   hero,
   ingredientCards,
   openApp,
+  toolNotes,
   openDownloads,
   productCards,
   productNames,
@@ -22,18 +23,18 @@ import {
 test.describe('guides and sources', () => {
   test.beforeEach(async ({ page }) => openApp(page));
 
-  test('the hero names EPA as the live source and the others as saved references', async ({
+  test('the notes name EPA as the live source and the others as saved references', async ({
     page,
   }) => {
     await expect(
-      hero(page).getByText('EPA APPRIL data · saved Greenbook & CDMS references'),
+      toolNotes(page).getByText('EPA APPRIL data · saved Greenbook & CDMS references'),
     ).toBeVisible();
   });
 
-  test('the hero links to the full disclaimer in the footer', async ({ page }) => {
+  test('the notes link to the full disclaimer in the footer', async ({ page }) => {
     // The legacy decorative hero art (an <img>) is not shipped.
     await expect(hero(page).locator('img')).toHaveCount(0);
-    await hero(page)
+    await toolNotes(page)
       .getByRole('link', { name: /Full disclaimer/ })
       .click();
     await expect(page.locator('#tool-disclaimer')).toBeFocused();
@@ -173,8 +174,8 @@ test.describe('guides and sources', () => {
   test('data currency: EPA data date, last change and update history (no check time)', async ({
     page,
   }) => {
-    await expect(page.locator('#hero-mode')).toHaveText('EPA data as of Sep 21, 2026');
-    // No notice when all is well; details in the hero and the footer (the result
+    await expect(page.locator('#data-mode')).toHaveText('EPA data as of Sep 21, 2026');
+    // No notice when all is well; details above the tabs and the footer (the result
     // count line carries only the count and any grouping note).
     await expect(page.locator('#notice')).toHaveText('');
     await expect(page.locator('#notice')).toHaveClass(/\bsr-only\b/);
@@ -270,7 +271,7 @@ test('site counts come from the catalog scope, not hard-coded copy', async ({ pa
     ((p as { sites?: string[] }).sites ?? []).every((s) => catalog.scope.sites.includes(s)),
   );
   await openApp(page, './', { catalog, ready: productCards });
-  await expect(hero(page).getByText('13 seed-treatment sites')).toBeVisible();
+  await expect(toolNotes(page).getByText('13 seed-treatment sites')).toBeVisible();
   await page.getByRole('tab', { name: /Sources/ }).click();
   await expect(page.getByText('All 13 site names are matched exactly')).toBeVisible();
 });
@@ -346,6 +347,7 @@ test.describe('on the tools site', () => {
       'href',
       '/roi/',
     );
+    await expect(hero(page)).toContainText('Seed treatment database');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('What’s on your seed?');
     await expect(page.locator('#build-label')).toHaveCount(0);
     expect(

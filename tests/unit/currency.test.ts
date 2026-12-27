@@ -6,7 +6,7 @@ import {
   automaticUpdatesText,
   catalogLastChanged,
   citationText,
-  heroModeText,
+  dataModeText,
   loadedNotice,
   epaDataAsOf,
   historyRows,
@@ -100,9 +100,9 @@ describe('dates and wording', () => {
   });
 
   it('shows the EPA data date in the hero', () => {
-    expect(heroModeText('loading', catalog)).toBe('Connecting to catalog…');
-    expect(heroModeText('unavailable', catalog)).toBe('Live data not connected');
-    expect(heroModeText('ready', catalog)).toMatch(/^EPA data as of \w{3} \d+, \d{4}$/);
+    expect(dataModeText('loading', catalog)).toBe('Connecting to catalog…');
+    expect(dataModeText('unavailable', catalog)).toBe('Live data not connected');
+    expect(dataModeText('ready', catalog)).toMatch(/^EPA data as of \w{3} \d+, \d{4}$/);
   });
 
   it('describes automatic updates per build', () => {

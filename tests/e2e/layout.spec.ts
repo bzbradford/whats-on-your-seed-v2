@@ -13,6 +13,7 @@ import {
   rect,
   resultsHead,
   tabBar,
+  toolNotes,
 } from './fixture';
 
 test.describe('sticky stack', () => {
@@ -83,7 +84,7 @@ test.describe('hero and tabs', () => {
       return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
     });
     expect(lines).toBe(1);
-    // The hero (its short disclaimer included) leaves room for results on the first screen.
+    // The hero and the notes leave room for results on the first screen.
     await expect(productCards(page).first()).toBeInViewport();
   });
 
@@ -107,6 +108,7 @@ test.describe('hero and tabs', () => {
     await openApp(page, './?embed');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(hero(page).getByText('Get to know the ingredients')).toBeHidden();
+    await expect(toolNotes(page).getByText('Educational reference only')).toBeVisible();
     // In a typical 600 px high frame, results still start on the first screen.
     await expect(productCards(page).first()).toBeInViewport();
   });

@@ -147,7 +147,7 @@
 }
 @custom-variant desktop (@media (min-width: 701px));
 @custom-variant wide (@media (min-width: 960px));
-/* embed: the ?embed layout (html[data-view='embed']), e.g. the hero's slim banner. */
+/* embed: the ?embed layout (html[data-view='embed']), e.g. the notes above the tabs. */
 @custom-variant embed {
   :where(html[data-view='embed']) & {
     @slot;
