@@ -2,6 +2,8 @@
 
 A searchable database of EPA-registered seed treatments for the Crop Protection Network (CPN): a static Svelte app fed by a weekly Python pipeline. It began as a rebuild of a one-page tool from another repo, which is a reference only.
 
+It is one of the CPN tools, served together at https://tools.cpn-tools.workers.dev. `../cpn-tools-site/CLAUDE.md` describes the set, how the repos depend on each other and the conventions they share; its `PLAN.md` is the plan for them together. Read both before work that touches more than this app.
+
 ## Documentation
 
 - `PLAN.md`: what's live, what's in progress, open questions. Read it at the start of a session and update it at the end. Keep it lean: no finished work, no session notes.
@@ -29,7 +31,8 @@ Each module's header comment says what it does; keep it current instead of descr
 
 - **Stack:** Svelte 5 (runes only), Vite, strict TypeScript, Tailwind v4, Bits UI, pnpm. Static output, no backend.
 - **Two builds from one codebase:** the website (with a `?embed` layout for iframes), and a standalone HTML file with the catalog built in, which polls the website for newer data.
-- **Deploy:** every push to `main` goes to Cloudflare and GitHub Pages. Hosting will move to AWS under a subpath, so keep the build host-neutral.
+- **Deploy:** every push to `main` goes live, on Cloudflare and GitHub Pages. One build serves its own address and `/seed-treatments/` on the tools site (`src/lib/tools-site.ts`), and will move to AWS: keep it host-neutral.
+- **Shared look:** the tokens, fonts, toolbar and title band come from `@cpn/ui` (`../cpn-tools-site/packages/cpn-ui`), pinned to a commit in `package.json`; this app's own tokens and parts are here.
 
 ## How to work
 
@@ -46,7 +49,7 @@ Each module's header comment says what it does; keep it current instead of descr
 - **Logic stays out of `.svelte` files.** Put it in `src/lib/` with tests; components render state and dispatch.
 - **No root-absolute URLs and no CDN resources.** Use relative or `import.meta.env.BASE_URL` paths, and bundle everything.
 - **The app must work in a cross-origin iframe:** wrap `localStorage` in try/catch, open outbound links with `target="_blank"`, and scroll through `scroller()` in `sticky.ts`.
-- **Styling:** use the tokens in `app.css` and the shared looks in `src/components/ui/`. A scoped rule and a utility must never set the same property on one element.
+- **Styling:** use the tokens (`@cpn/ui`'s and those in `app.css`) and the shared looks in `src/components/ui/`. A scoped rule and a utility must never set the same property on one element.
 - **Classes are for styling,** never test or script hooks. Tests find elements by role, label or text, then `data-testid`, through the helpers in `fixture.ts`. For hidden or count-0 checks use a test id or `includeHidden: true`, so a role locator can't pass by matching nothing.
 - **Links are a contract.** Old shared URLs must keep working; the parameters are listed at the top of `url-state.ts`.
 

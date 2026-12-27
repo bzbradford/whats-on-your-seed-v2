@@ -2,7 +2,7 @@
 
 A searchable database of EPA-registered field crop seed treatments for the [Crop Protection Network](https://cropprotectionnetwork.org/). The data is checked weekly against EPA's APPRIL database and updated automatically when it changes.
 
-**Live site:** https://seed-treatments.cpn-tools.workers.dev/
+**Live site:** https://tools.cpn-tools.workers.dev/seed-treatments/, with the other CPN tools; also at its own address, https://seed-treatments.cpn-tools.workers.dev/
 
 - Compact layout for embedding in an iframe: [`?embed`](https://seed-treatments.cpn-tools.workers.dev/?embed)
 - Offline single-file version: [whats-on-your-seed-standalone.html](https://seed-treatments.cpn-tools.workers.dev/whats-on-your-seed-standalone.html)
@@ -66,7 +66,7 @@ An index of what the app does. Items marked _(v2)_ are new or substantially chan
 - Shareable links: search, filters, sort, view, tab, open product and comparison are kept in the address, and Back works _(v2)_.
 - Data-currency notices and warnings (offline, update failed), toasts and screen-reader announcements.
 - Reworked phone layouts _(v2)_; checked automatically against WCAG 2.1 AA and usable by keyboard throughout _(v2)_.
-- Disclaimer and data notes in the footer; a short notice under the page title links to the full disclaimer _(v2)_. Printed product details carry the short notice; other printouts carry the EPA credit, the short notice, funding and the citation, and point to the full disclaimer online _(v2)_.
+- Disclaimer and data notes in the footer; a short notice above the tabs links to the full disclaimer _(v2)_. Printed product details carry the short notice; other printouts carry the EPA credit, the short notice, funding and the citation, and point to the full disclaimer online _(v2)_.
 
 **Builds**
 
@@ -98,13 +98,14 @@ The rebuild starts from the October 19, 2026 version of the original tool (five 
 
 **What users will notice**
 
+- **One of the CPN tools.** On the CPN tools site it has the toolbar, title band, fonts and colors they all share, in place of the original's cream header.
 - **Shareable links.** The address bar keeps the search, filters, sort, tab and open product, so a link to "soybean fungicides, FRAC 7" can be copied, and the Back button works.
 - **Better filters.** Every filter allows several values, type-to-narrow and a count beside each option. The Fungicide filter now includes products EPA lists only as "Fungicide/Fungistat" or "Fungicide And Nematicide". New filters for active ingredient and for hiding distributor products. Tags on product cards (purpose, FRAC/IRAC group, company, crop) filter by that value.
 - **Card or List view and Group by** on Explore and the Ingredient guide (purpose, type, MOA group, signal word, crop), with group headings that stay in view while scrolling. On phones the List shows as compact cards and is the only view.
 - **Ingredient guide.** The same filters, sorting, List view and CSV download as Explore; each ingredient links to its products.
 - **Comparison.** Products are added from one search box; the comparison downloads as CSV or prints.
 - **Treatment guide and Sources.** Linkable sections with an "On this page" menu, guide terms linking to the matching products with counts, a filterable abbreviations list, and a Copy citation button.
-- **Disclaimer up front.** A short notice under the page title (also in the embedded version) says the tool is an educational reference, not a label, and links to the full disclaimer in the footer. Product cards say "EPA status date" rather than "Status", so the date isn't read as a current registration check.
+- **Disclaimer up front.** A short notice above the tabs (also in the embedded version) says the tool is an educational reference, not a label, and links to the full disclaimer in the footer. Product cards say "EPA status date" rather than "Status", so the date isn't read as a current registration check.
 - **Phones and accessibility.** Phone layouts reworked throughout; checked automatically against WCAG 2.1 AA and fully usable by keyboard.
 - **Not carried over:** the state registration filter. The original had real data for only a handful of products, and there's no usable national source of state registrations yet.
 

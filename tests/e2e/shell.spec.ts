@@ -329,23 +329,23 @@ test('the CPN badge is the favicon (32 px and a 180 px touch icon)', async ({ pa
   }
 });
 
-// On the CPN tools site the app is served under /seed/, by a router that strips the prefix.
+// On the CPN tools site the app is served under /seed-treatments/, by a router that strips the prefix.
 test.describe('on the tools site', () => {
   const toolbar = (page: Page) => page.getByRole('navigation', { name: 'Tools' });
 
   test.beforeEach(async ({ page }) => {
-    await page.route('**/seed/**', async (route) => {
-      const url = route.request().url().replace('/seed/', '/');
+    await page.route('**/seed-treatments/**', async (route) => {
+      const url = route.request().url().replace('/seed-treatments/', '/');
       await route.fulfill({ response: await route.fetch({ url }) });
     });
   });
 
   test('the toolbar links the other tools and marks this one', async ({ page }) => {
-    await openApp(page, './seed/');
+    await openApp(page, './seed-treatments/');
     await expect(toolbar(page).locator('[aria-current=page]')).toHaveText('Seed treatments');
     await expect(toolbar(page).getByRole('link', { name: 'Fungicide ROI' })).toHaveAttribute(
       'href',
-      '/roi/',
+      '/fungicide-roi/',
     );
     await expect(hero(page)).toContainText('Seed treatment database');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('What’s on your seed?');
@@ -356,7 +356,7 @@ test.describe('on the tools site', () => {
   });
 
   test('it scrolls away and leaves the tab bar pinned to the top', async ({ page }) => {
-    await openApp(page, './seed/');
+    await openApp(page, './seed-treatments/');
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect(toolbar(page)).not.toBeInViewport();
     await expect
@@ -365,18 +365,18 @@ test.describe('on the tools site', () => {
   });
 
   test('it is not embedded or printed', async ({ page }) => {
-    await openApp(page, './seed/');
+    await openApp(page, './seed-treatments/');
     await page.emulateMedia({ media: 'print' });
     await expect(toolbar(page)).toBeHidden();
     await page.emulateMedia({ media: 'screen' });
-    await openApp(page, './seed/?embed');
+    await openApp(page, './seed-treatments/?embed');
     await expect(toolbar(page)).toBeHidden();
   });
 
   for (const width of [320, 700, 1100])
     test(`nothing overflows at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await openApp(page, './seed/');
+      await openApp(page, './seed-treatments/');
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
       ).toBeLessThanOrEqual(0);

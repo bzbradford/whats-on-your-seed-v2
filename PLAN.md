@@ -4,10 +4,7 @@ Where things stand and what's next. Keep it short: each major feature gets its o
 
 ## Now
 
-_2026-12-22._ The rebuild is live at https://seed-treatments.cpn-tools.workers.dev (GitHub Pages is still deployed too). The UI port, the pipeline, the first refactor and the Tailwind v4 migration are done. The weekly data job runs clean.
-
-- **Shipped 2026-12-22:** the December code review fixes ([plan 1](docs/history/1-code-review.md)); both deploys passed, including the first with the `cloudflare` environment token.
-- **Shipped 2026-12-22:** printed views ([plan 2](docs/history/2-printed-views.md)).
+_2026-12-27._ The rebuild is live on the CPN tools site, https://tools.cpn-tools.workers.dev/seed-treatments/, in the look the tools share, and at its own address, https://seed-treatments.cpn-tools.workers.dev (GitHub Pages is still deployed too). The weekly data job runs clean. The plan for the tools as a set, AWS and retiring the older addresses included, is `../cpn-tools-site/PLAN.md`.
 
 ## Feature plans
 
@@ -19,8 +16,7 @@ None open.
 - **Embed layout:** make `?embed` properly compact and test it in an iframe on another origin. Needs a plan.
 - **Accessibility, by hand:** NVDA and VoiceOver pass; zoom at 200–400%; Windows high contrast. Decide whether the filter sidebar (about 8 tab stops) should stay before the search box.
 - **Cutover:** run the "Try these checks" table in `legacy/README-upstream.md` once more, then delete `legacy/` (git history keeps it).
-- **Hosting:** move to a UW–Madison domain on AWS, one path per app, when it's available.
-- **Shared look:** the shared tokens, toolbar and title band come from `@cpn/ui` (`../cpn-tools-site`); `src/components/ui/` could follow. `AppHeader` goes once the app is only served on the tools site.
+- **`AppHeader`,** the stand-in for the toolbar, goes once the app is only served on the tools site (the offline file needs a header still).
 - **Names still to clean:** the remaining typo candidates (`docs/decisions.md`, "Names"), and brand casing once a spelling is confirmed.
 
 ## Questions for CPN

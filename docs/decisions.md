@@ -6,9 +6,9 @@ What was decided and why, where the code alone doesn't say. Add to it when a dec
 
 - **Look (2026-11-25):** the original tool's Oct 19 version, without its hero art. It was matched pixel for pixel, signed off, and has been free to change since.
 - **CPN tool:** sanctioned by CPN and carries CPN's identity. The original repo is a reference only; we don't merge back.
-- **Hosting (2026-12-21):** Cloudflare `workers.dev` for now, later a UW–Madison domain on AWS with one path per app. Cloudflare isn't a UW-approved vendor.
-- **Shared look (2026-12-14):** the CPN tools will share one parent site and Tailwind v4. This app leads on styling; token names stay compatible with the ROI app (`../cpn-roi-app/web/src/app.css`).
-- **Toolbar (2026-12-27):** under `/seed/` on the CPN tools site the page starts with the tools' shared toolbar; at this app's own address and in the offline file, where its links wouldn't work, `AppHeader` stays (`src/lib/tools-site.ts`). The title area is the tools' shared green title band, with the yellow label "Seed treatment database"; the short disclaimer and the data line moved out of it, above the tabs (`ToolNotes`).
+- **Hosting (2026-12-21):** Cloudflare `workers.dev` for now, later UW–Madison AWS. Since 2026-12-27 on the CPN tools site at `/seed-treatments/`; decisions about the tools as a set are in `../cpn-tools-site/docs/decisions.md`.
+- **Shared look (2026-12-27):** the tokens, fonts, toolbar and title band every CPN tool uses come from `@cpn/ui`. This app's own tokens and parts stay here until another tool needs them.
+- **Toolbar (2026-12-27):** under `/seed-treatments/` on the CPN tools site the page starts with the tools' shared toolbar; at this app's own address and in the offline file, where its links wouldn't work, `AppHeader` stays (`src/lib/tools-site.ts`). The title area is the tools' shared green title band, with the yellow label "Seed treatment database"; the short disclaimer and the data line moved out of it, above the tabs (`ToolNotes`).
 - **Phones (2026-12-14):** always the List, as compact cards. No Card / List switch.
 - **Explore's List (2026-12-22):** compact cards up to 1100px, because the table's columns overlap beside the sidebar. In both views, product cards use two columns down to 880px and one below.
 - **Back button (2026-12-22):** `compare=` is read only when a link is first opened, so Back never discards or restores comparison picks.
