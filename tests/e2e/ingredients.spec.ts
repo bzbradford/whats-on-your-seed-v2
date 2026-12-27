@@ -605,7 +605,7 @@ test.describe('ingredient guide layout', () => {
     expect(filters.x).toBeLessThanOrEqual(sort.x + 1);
     expect(download.y).toBeCloseTo(filters.y, 0);
     expect(filters.x + filters.width).toBeLessThanOrEqual(download.x);
-    expect(download.x + download.width).toBeLessThanOrEqual(390 - 16 + 1);
+    expect(download.x + download.width).toBeLessThanOrEqual(390 - 12 + 1);
     await expect(page.locator('#ingredient-download')).toHaveAccessibleName('Download');
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(tabBar(page)).toHaveClass(/stuck/);

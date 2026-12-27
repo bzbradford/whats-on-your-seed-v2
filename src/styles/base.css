@@ -44,25 +44,16 @@ a {
 .muted {
   color: var(--color-ink-muted);
 }
-/* The page's width and side margins. */
+/* The page's width and side margins, the CPN tools' own (@cpn/ui): the toolbar, the title band
+   and the page line up. */
 .shell {
-  max-width: 1320px;
+  max-width: var(--container-page);
   margin: auto;
-  padding: 0 40px;
+  padding: 0 1.5rem;
 }
-@media screen and (max-width: 1100px) {
+@media screen and (max-width: 40rem) {
   .shell {
-    padding-inline: 28px;
-  }
-}
-@media screen and (max-width: 700px) {
-  .shell {
-    padding-inline: 20px;
-  }
-}
-@media screen and (max-width: 380px) {
-  .shell {
-    padding-inline: 16px;
+    padding-inline: 0.75rem;
   }
 }
 /* The loading / connection / data-warning notice under the tabs (App). */
